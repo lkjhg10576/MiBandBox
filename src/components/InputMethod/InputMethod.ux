@@ -3,7 +3,7 @@
        不用 auto：Band 11 真机固件对 absolute 根节点的 auto 高度测量不可靠，且下层包装
        全 absolute 后根流内高度会塌成 0。overflow 恒 hidden：内容最大 y471，超出根底
        466 的部分本就在画布外，hidden 不裁掉任何可见像素。 -->
-  <div class="page" style="flex-direction: column; height: {{hide ? '0px' : '365px'}}; overflow: hidden;">
+  <div class="page" style="flex-direction: column; height: {{hide ? '0px' : rootH + 'px'}}; top: {{rootTop}}px; bottom: {{rootBottom}}px; overflow: hidden;">
     <!-- 键盘内容懒建：外 if 保证键盘隐藏时整个子树不进 VDOM（chat/search 首进 1s 卡顿根因：
          旧实现 show 只是不可见，200+ 节点/图片在进页瞬间全部创建），首次弹出才创建，
          之后 keyboardCreated 保活、hide 切换只走内层 show 显隐，不重复重建。
@@ -24,7 +24,7 @@
       <div class="kbdone" @click="onDoneBar"><text class="kbdoneT">完成</text></div>
       <!-- 拼音小字行：键盘框外上方单独一行，黑底覆盖，仅中/日模式且有 cval 时显示，只展示不可点。
            if 而非 show：show 隐藏时节点仍在 VDOM，键盘顶部会残留一条黑条 -->
-      <div if="{{screentype === 'pill-shaped'}}" class="cvalrow-wrap" show="{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval}}">
+      <div if="{{shape === 'pill-shaped'}}" class="cvalrow-wrap" show="{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval}}">
         <text class="cvalrow">{{cvalDisplay}}</text>
       </div>
       <!-- 胶囊屏66 -->
@@ -33,7 +33,7 @@
            的原点完全一致 —— 其绝对定位子节点（按键区 top34 / 控制栏 top0 / 下展面板 top47）
            的绝对坐标逐一不变。切勿改成 top:0：那会把整棵按键子树上移 60px，
            控制栏盖住完成栏，所有机型回归。 -->
-      <div if="{{screentype==='pill-shaped'}}" class="kbBody">
+      <div if="{{shape === 'pill-shaped'}}" class="kbBody">
         <div static style="position:absolute;left:0px;top:34px;width:100%;height:276px;">
           <progress percent="{{30+percent66}}" type="arc" style="start-angle:204deg;total-angle:-48deg;width:188px;height:188px;top:82px;left:2px;position:absolute;color:#ffffff;stroke-width:6px;layer-color:#262626;margin-left: {{(screenWidth - 192)/2}}px;"></progress>
           <scroll id="keyboard66" scroll-x="{{true}}" onscroll="handelScroll" style="padding-left: {{(screenWidth - 192)/2}}px;padding-right: {{(screenWidth - 192)/2}}px;">
@@ -124,6 +124,38 @@
           </div>
         </div>
       </div>
+      <!-- 圆屏（circle）键面：几何不写死字面量，全部由 profile 的 IME 令牌经
+           circleGeo 逐行算出的安全盒绑定（syncKb）。不复用胶囊屏弧形横滚键面：圆屏 y>380
+           一带可用宽已窄到 250px 以下，硬套会把键帽推到圆外（真机表现为右侧键不可点）。
+           坐标一律是 root 相对值（screen 绝对值减 rootTop）。 -->
+      <div if="{{shape === 'circle'}}" class="kbC" style="height:{{rootH}}px;">
+        <div class="kbCCtl" style="left:{{ctl.x}}px;top:{{ctl.y}}px;width:{{ctl.w}}px;height:{{ctl.h}}px;">
+          <img src="./assets/arc/cn.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'cn'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
+          <img src="./assets/arc/en.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'en'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
+          <img src="./assets/arc/back2.png" show="{{keyboardtype === 'QWERTY' && (numFlag && lang === 'cn' || numFlag_jp && lang === 'jp')}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchCn')" />
+          <img src="./assets/arc/123.png" show="{{downFlag === '' && !numFlag && (lang === 'cn' || lang === 'jp')}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick(numFlag_jp ? 'switchNum_jp' : 'switchNum')" />
+          <img src="./assets/arc/bigA.png" show="{{downFlag === '' && upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchLow')" />
+          <img src="./assets/arc/a.png" show="{{downFlag === '' && !upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchUpper')" />
+          <img src="./assets/arc/del.png" style="position:absolute;left:{{ctl.b3}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('D')" />
+          <scroll id="kbCCand" scroll-x="{{true}}" style="position:absolute;left:{{cand.x}}px;top:0px;width:{{cand.w}}px;height:{{ctl.h}}px;">
+            <div style="position:absolute;left:0px;top:0px;height:{{ctl.h}}px;padding-right:14px">
+              <text for="{{resultRow0}}" class="calbtn02 kbCCandT" style="padding-right:10px" @click="onRsSelect(resultRow0[$idx])">{{resultRow0[$idx]}}</text>
+            </div>
+          </scroll>
+          <img src="./assets/arc/down2.png" show="{{resultRow0.length > 0}}" style="position:absolute;left:{{cand.d}}px;top:2px;width:38px;height:38px;" @click="onBtnClick('down')" />
+        </div>
+        <div for="{{row in kbRows}}" class="kbCRow" style="left:{{row.x}}px;top:{{row.y}}px;width:{{row.w}}px;height:{{row.h}}px;">
+          <text for="{{k in row.keys}}" class="kbKeyC" style="width:{{k.w}}px;height:{{k.h}}px;margin-right:{{k.mr}}px;font-size:{{k.fs}}px;" @click="onCircleKey(k)">{{k.t}}</text>
+        </div>
+        <div if="{{downFlag === 'down'}}" class="kbCDown" style="left:{{down.x}}px;top:{{down.y}}px;width:{{down.w}}px;height:{{down.h}}px;">
+          <scroll scroll-y="{{true}}" class="kbCDownScroll" style="left:0px;top:0px;width:{{down.w}}px;height:{{down.listH}}px;">
+            <div class="kbCDownGrid" style="width:{{down.w}}px;height:{{down.gridH}}px;">
+              <text class="kbCDownT" for="{{item in resultList2}}" @click="onRsSelect(item)">{{item}}</text>
+            </div>
+          </scroll>
+          <img src="./assets/arc/up2.png" style="left:{{down.upX}}px;top:{{down.upY}}px;width:64px;height:44px;" @click="onBtnClick('down')" />
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -132,7 +164,8 @@
 <script>
 import vibrator from "@system.vibrator";
 import { createDictionaryLoader } from "./assets/dictionaryLoader.js";
-import { SCREEN } from "../../common/layout.js";
+import { SCREEN, SHAPE, IME } from "../../common/layout.js";
+import { CIRCLE, keyboardRows, fitBox } from "../../utils/circleGeo.js";
 
 function deleteLast(t) {
   if (t) {
@@ -158,8 +191,10 @@ export default {
       default: "",
     },
     screentype: {
-      // 圆屏(circle)/方屏(rect)布局已移除，唯一在用的是胶囊屏 pill-shaped
-      default: "pill-shaped",
+      // 缺省取构建期 SCREEN.shape（band10/band9 = pill-shaped，pro336/rw432 = rect，
+      // watch* = circle）。调用方不再硬编码 screentype="pill-shaped"：硬编码会让圆屏
+      // 包体走胶囊键面，键帽越出圆外。
+      default: "",
     },
   },
   data: {
@@ -200,6 +235,16 @@ export default {
     // 模板里的 {{(screenWidth - 192)/2}} 表达式字面量保持不动：
     // profiles/pro336.json 的 14 条替换对精确命中这些子串，改表达式会造成 profile 漂移。
     screenWidth: SCREEN.w,
+    shape: SHAPE || IME.shape || "pill-shaped",
+    // 圆屏键面几何（syncKb 按当前键面重算；胶囊/方屏不读这几个字段）
+    rootH: 365,
+    rootTop: 101,
+    rootBottom: 0,
+    ctl: { x: 0, y: 0, w: 0, h: 44, b2: 54, b3: 108 },
+    cand: { x: 0, w: 0, d: 0 },
+    kbRows: [],
+    down: { x: 0, y: 0, w: 0, h: 0, listH: 0, gridH: 0, upX: 0, upY: 0 },
+    keyFont: 26,
     keys: {
       full: [
         ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
@@ -253,6 +298,9 @@ export default {
       this.numFlag = true;
       this.rgbFlag = true;
     }
+    if (!this.screentype) this.shape = SHAPE || "pill-shaped";
+    else this.shape = this.screentype;
+    if (this.shape === "circle") this.syncKb();
     if (!this.hide) this.keyboardCreated = true;
     this.$watch("hide", "watchHidePropsChange");
     this.$watch("maxlength", "watchMaxLengthPropsChange");
@@ -368,6 +416,7 @@ export default {
         }
         break;
     }
+    if (this.shape === "circle") this.syncKb();
   },
   clearWaiting() {
     this.waitingList = [];
@@ -517,6 +566,103 @@ export default {
     let percentTemp66 = (event.scrollX / 633) * 100;
     this.percent66 = parseInt(percentTemp66 <= 100 ? percentTemp66 : 100);
   },
+  /** 当前键面的行数（每行键数），与 keys 表严格对应 */
+  kbFaceRows() {
+    if (this.hexFlag) return this.keys.hex.map((r) => r.length);
+    if (this.rgbFlag) return this.keys.rgb.map((r) => r.length);
+    if (this.numFlag_jp) return this.keys.sign_jp.map((r) => r.length);
+    if (this.numFlag) return this.keys.sign.map((r) => r.length);
+    return this.keys.full.map((r) => r.length);
+  },
+  kbFaceKeys() {
+    if (this.hexFlag) return this.keys.hex;
+    if (this.rgbFlag) return this.keys.rgb;
+    if (this.numFlag_jp) return this.keys.sign_jp;
+    if (this.numFlag) return this.keys.sign;
+    return this.keys.full;
+  },
+  /**
+   * 圆屏键面几何：IME 令牌（rootH/top/ctlH/keyH/keyW/gap/rowGap/inset/canvasH）
+   * 经 circleGeo 逐行裁出安全盒，再换算成 root 相对坐标绑定到模板。
+   * 键面切换（中/英/数字/hex/rgb）后必须重算，否则行宽按上一个键面排版。
+   */
+  syncKb() {
+    const canvasH = IME.canvasH || 466;
+    const rootH = IME.rootH || 272;
+    const rootTop = IME.top != null ? IME.top : canvasH - rootH;
+    this.rootH = rootH;
+    this.rootTop = rootTop;
+    this.rootBottom = Math.max(0, canvasH - rootTop - rootH);
+    const screen = { w: SCREEN.w, h: SCREEN.h, shape: CIRCLE, cap: SCREEN.cap };
+    const inset = IME.inset || 6;
+    const doneH = 32;
+    const ctlH = IME.ctlH || 44;
+    const ctlTop = rootTop + doneH + 6;
+    const ctl = fitBox(CIRCLE, screen, { y: ctlTop, h: ctlH, w: IME.controlW || 420 }, { inset });
+    const btnW = IME.btnW || 50;
+    const candW = IME.candidateW || 170;
+    this.ctl = { x: ctl.x, y: ctl.y - rootTop, w: ctl.w, h: ctlH, b2: btnW + 4, b3: (btnW + 4) * 2 };
+    this.cand = {
+      x: btnW * 3 + 12,
+      w: Math.max(60, ctl.w - (btnW * 3 + 12) - 42),
+      d: btnW * 3 + 12 + Math.max(60, ctl.w - (btnW * 3 + 12) - 42) + 2,
+    };
+    const keyH = IME.keyH || 56;
+    const rowGap = IME.rowGap != null ? IME.rowGap : 6;
+    const rowsTop = ctlTop + ctlH + 6;
+    const counts = this.kbFaceRows();
+    const face = this.kbFaceKeys();
+    const laid = keyboardRows(CIRCLE, screen, {
+      rows: counts,
+      top: rowsTop,
+      keyH: keyH,
+      rowGap: rowGap,
+      gap: IME.gap != null ? IME.gap : 4,
+      maxKeyW: IME.keyW || 44,
+      minKeyW: IME.minKeyW || 28,
+      inset: inset,
+    });
+    const spaceKey = !this.numFlag && !this.hexFlag && !this.rgbFlag && !this.numFlag_jp;
+    const keyFont = IME.keyFont || 26;
+    // 候选下展展开时把键面清空：Vela 里 `if` 动态插入的节点会沉到静态兄弟之下（组件边界
+    // 是合成边界），展开面板压在静态键行下面只露出一点边（模拟器实测：点 ▶ 后画面只差 0.007）。
+    // 收起时 downFlag 变回 ""，syncKb 再把键行填回来。
+    this.kbRows = this.downFlag === "down" ? [] : laid.map(function (r, i) {
+      var keys = face[i].map(function (k, j) {
+        return {
+          t: k, act: k, w: r.keyW, h: r.h, fs: keyFont,
+          mr: j === face[i].length - 1 && !(spaceKey && i === laid.length - 1) ? 0 : r.gap
+        };
+      });
+      if (spaceKey && i === laid.length - 1) {
+        keys.push({ t: "空", act: "space", w: r.keyW, h: r.h, fs: keyFont, mr: 0 });
+      }
+      return { x: r.x, y: r.y - rootTop, w: r.w, h: r.h, keys: keys };
+    });
+    const downTop = rowsTop;
+    const downBottom = Math.min(canvasH - 8, rootTop + rootH);
+    const down = fitBox(CIRCLE, screen, { y: downTop, h: Math.max(120, downBottom - downTop), w: IME.expandedW || 380 }, { inset });
+    const perRow = Math.max(2, Math.floor(down.w / 92));
+    const n = this.resultList2 ? this.resultList2.length : 0;
+    const listH = Math.max(60, down.h - 52);
+    this.down = {
+      x: down.x,
+      y: down.y - rootTop,
+      w: down.w,
+      h: down.h,
+      listH: listH,
+      gridH: Math.max(listH, Math.ceil(n / perRow) * 56 + 16),
+      upX: Math.round((down.w - 64) / 2),
+      upY: Math.max(0, listH + 4),
+    };
+  },
+  onCircleKey(k) {
+    if (k && k.act === "space") {
+      this.onBtnClick("space");
+      return;
+    }
+    this.onSelect(k ? k.t : "");
+  },
   pushCval() {
     this.onVibrate();
     let temp = this.cval;
@@ -593,6 +739,7 @@ export default {
 	background-color:rgba(38,38,38,0);
 	border-radius:0px;
 	font-size:32px;
+	font-family:MiSans-Demibold;
 	text-align:center;
 	height:42px;
 }
@@ -627,6 +774,7 @@ export default {
 .calbtn-down-text {
 	color:#ffffff;
 	font-size:28px;
+	font-family:MiSans-Demibold;
 	padding:8px 10px;
 	min-height:52px;
 	max-width:100%;
@@ -656,10 +804,12 @@ export default {
 	padding-right:14px;
 	font-size:14px;
 	color:#0D6EFF;
+	font-family:MiSans-Demibold;
 }
 .cvalrow {
 	color:#0d84ff;
 	font-size:22px;
+	font-family:MiSans-Demibold;
 	font-weight:bold;
 	lines:1;
 	text-overflow:ellipsis;
@@ -685,6 +835,7 @@ export default {
 	border-radius:30px;
 	text-align:center;
 	border:3px solid rgba(255,255,255,0.06);
+	font-family:MiSans-Demibold;
 }
 .list66 {
 	position:absolute;
@@ -695,5 +846,57 @@ export default {
 	border-radius:30px;
 	background-color:#262626;
 	border:3px solid rgba(255,255,255,0.06);
+}
+.kbC {
+	position:absolute;
+	left:0;
+	top:0;
+	width:100%
+}
+.kbCCtl {
+	position:absolute;
+	flex-direction:row;
+	align-items:center
+}
+.kbCCandT {
+	height:44px;
+	font-size:28px
+}
+.kbCRow {
+	position:absolute;
+	flex-direction:row;
+	align-items:center
+}
+.kbKeyC {
+	color:#ffffff;
+	background-color:rgb(38,38,38);
+	font-weight:bold;
+	text-align:center;
+	border-radius:14px;
+	border:2px solid rgba(255,255,255,0.06);
+	font-family:MiSans-Demibold
+}
+.kbCDown {
+	position:absolute;
+	background-color:#000000
+}
+.kbCDownScroll {
+	position:absolute
+}
+.kbCDownT {
+	width:92px;
+	height:56px;
+	line-height:56px;
+	text-align:center;
+	font-size:26px;
+	color:#ffffff
+}
+.kbCDownGrid {
+	position:absolute;
+	left:0;
+	top:0;
+	flex-direction:row;
+	flex-wrap:wrap;
+	align-content:flex-start
 }
 </style>

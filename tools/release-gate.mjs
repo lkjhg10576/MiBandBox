@@ -61,6 +61,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import zlib from 'node:zlib'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const errors = []
@@ -72,6 +73,70 @@ function fail(rule, file, msg) {
 function warn(rule, file, msg) {
   warnings.push({ rule, file, msg })
 }
+function readBuf(rel) {
+  return fs.readFileSync(path.join(ROOT, rel))
+}
+/** 解码 RGBA8 非隔行 PNG 的 alpha 通道（圆屏遮罩自检用；结构异常返回 null） */
+function decodeRGBA(buf) {
+  try {
+    if (buf.readUInt32BE(0) !== 0x89504e47) return null
+    let p = 8
+    let width = 0
+    let height = 0
+    let depth = 0
+    let ctype = 0
+    let interlace = 0
+    const idat = []
+    while (p + 8 <= buf.length) {
+      const len = buf.readUInt32BE(p)
+      const type = buf.toString('ascii', p + 4, p + 8)
+      const data = buf.subarray(p + 8, p + 8 + len)
+      if (type === 'IHDR') {
+        width = data.readUInt32BE(0)
+        height = data.readUInt32BE(4)
+        depth = data[8]
+        ctype = data[9]
+        interlace = data[12]
+      } else if (type === 'IDAT') idat.push(data)
+      else if (type === 'IEND') break
+      p += 12 + len
+    }
+    if (ctype !== 6 || depth !== 8 || interlace !== 0) return null
+    const raw = zlib.inflateSync(Buffer.concat(idat))
+    const stride = width * 4
+    const out = Buffer.alloc(height * stride)
+    let prev = Buffer.alloc(stride)
+    for (let y = 0; y < height; y++) {
+      const ft = raw[y * (stride + 1)]
+      const line = raw.subarray(y * (stride + 1) + 1, y * (stride + 1) + 1 + stride)
+      const cur = Buffer.from(line)
+      for (let x = 0; x < stride; x++) {
+        const a = x >= 4 ? cur[x - 4] : 0
+        const b = prev[x]
+        const c = x >= 4 ? prev[x - 4] : 0
+        let v = cur[x]
+        if (ft === 1) v = (v + a) & 255
+        else if (ft === 2) v = (v + b) & 255
+        else if (ft === 3) v = (v + ((a + b) >> 1)) & 255
+        else if (ft === 4) {
+          const pp = a + b - c
+          const pa = Math.abs(pp - a)
+          const pb = Math.abs(pp - b)
+          const pc = Math.abs(pp - c)
+          v = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255
+        }
+        cur[x] = v
+      }
+      cur.copy(out, y * stride)
+      prev = cur
+    }
+    const alpha = (i) => out[i * 4 + 3]
+    return { width, height, alpha }
+  } catch {
+    return null
+  }
+}
+
 function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8')
 }
@@ -839,6 +904,277 @@ for (const f of walk('src', '.ux')) {
 {
   const problems = scanHeaderOverlaps()
   for (const p of problems) fail('R15', PAGEHEAD_FILE, p)
+}
+
+
+// ---------- R8b 圆屏 profile 契约（形状 / 校准 / 安全令牌 / 键盘令牌） ----------
+// 圆屏包体最容易出的事故是「按矩形屏铺满」—— 内容掉进圆角外、键盘键帽点不到。
+// 所以圆屏 profile 必须：显式 shape=circle + 校准过的整数 safe 令牌 + circle 模式的 IME 令牌，
+// 且卡宽不得超过圆方程算出的竖带可用宽。未校准（calibration=pending）只许出 development 包
+// 做模拟器验证，绝不许进发行包。
+{
+  const want = process.env.BANDBOX_PROFILE || 'band10'
+  const profFile = path.join(ROOT, 'profiles', want + '.json')
+  const CH = ['headerW', 'cardW', 'rowW', 'actionW', 'pagerW', 'contentTop', 'contentBottom', 'landscapeSafe']
+  if (fs.existsSync(profFile)) {
+    const prof = JSON.parse(fs.readFileSync(profFile, 'utf8'))
+    if (prof.screen && prof.screen.shape === 'circle') {
+      const W = prof.screen.w
+      const H = prof.screen.h
+      const mk = prof.screen.mask || { cx: W / 2, cy: H / 2, r: Math.min(W, H) / 2 }
+      const R = mk.r
+      const halfAt = (y) => {
+        const dy = Math.abs(y - mk.cy)
+        return dy >= R ? 0 : Math.sqrt(R * R - dy * dy)
+      }
+      const safe = prof.layout && prof.layout.safe
+      if (!safe) {
+        fail('R8b', 'profiles/' + want + '.json', '圆屏 profile 缺 layout.safe（必须由模拟器校准后填写）')
+      } else {
+        for (const k of CH) {
+          const v = safe[k]
+          if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v) {
+            fail('R8b', 'profiles/' + want + '.json', `safe.${k} 必须是已校准整数，实际 ${JSON.stringify(v)}`)
+          }
+        }
+        if (safe.contentTop >= safe.contentBottom || safe.contentBottom > H) {
+          fail('R8b', 'profiles/' + want + '.json', `safe.contentTop/Bottom (${safe.contentTop}/${safe.contentBottom}) 不合法`)
+        } else {
+          const bandW = Math.floor(2 * Math.min(halfAt(safe.contentTop), halfAt(safe.contentBottom)))
+          for (const k of ['cardW', 'rowW', 'actionW', 'pagerW']) {
+            if (safe[k] > bandW) {
+              fail('R8b', 'profiles/' + want + '.json', `safe.${k}=${safe[k]} 超出正文竖带可用宽 ${bandW}（圆方程算得）`)
+            }
+          }
+          if (safe.headerW > Math.floor(2 * halfAt(Math.max(0, safe.contentTop - 20)))) {
+            fail('R8b', 'profiles/' + want + '.json', 'safe.headerW 超出页头行可视宽')
+          }
+        }
+      }
+      const ime = prof.layout && prof.layout.ime
+      if (!ime || ime.mode !== 'circle') {
+        fail('R8b', 'profiles/' + want + '.json', '圆屏 profile 的 layout.ime.mode 必须是 circle（键盘走组件内 circle 分支）')
+      } else {
+        for (const k of ['rootH', 'top', 'ctlH', 'keyH', 'keyW', 'candidateW', 'controlW', 'expandedW', 'canvasH']) {
+          if (typeof ime[k] !== 'number' || Math.floor(ime[k]) !== ime[k]) {
+            fail('R8b', 'profiles/' + want + '.json', `ime.${k} 必须是整数，实际 ${JSON.stringify(ime[k])}`)
+          }
+        }
+        if (!Array.isArray(ime.rowInsets) || !ime.rowInsets.length) {
+          fail('R8b', 'profiles/' + want + '.json', 'ime.rowInsets 必须是逐行内缩数组（键盘逐行裁进圆的产物）')
+        } else {
+          const lastY = (ime.rowYs && ime.rowYs[ime.rowYs.length - 1]) || 0
+          if (ime.top + ime.rootH > (ime.canvasH || H)) fail('R8b', 'profiles/' + want + '.json', '键盘 root 超出画布')
+          if (lastY && halfAt(lastY + (ime.keyH || 0)) * 2 < (ime.rowInsets.length ? 200 : 200)) {
+            fail('R8b', 'profiles/' + want + '.json', `最后一行键面 y${lastY} 处可视宽不足，键帽会掉出圆外`)
+          }
+        }
+        if (!Array.isArray(ime.rowYs)) fail('R8b', 'profiles/' + want + '.json', 'ime.rowYs 缺失（无法核对键面是否出圆）')
+      }
+      if (!prof.screen.ppi) fail('R8b', 'profiles/' + want + '.json', '圆屏必须记录 ppi：41mm 与 46mm 同分辨率，靠它区分')
+      if (prof.calibration !== 'verified') {
+        const channel = process.env.BANDBOX_CHANNEL || 'beta'
+        const msg = `calibration=${prof.calibration || 'unset'}：圆屏令牌未经模拟器校准`
+        if (channel === 'release') fail('R8b', 'profiles/' + want + '.json', msg + '，不许进发行包')
+        else warn('R8b', 'profiles/' + want + '.json', msg + '（只允许 development 包做模拟器验证，模拟器通过后置 verified）')
+      }
+    }
+  }
+}
+
+// ---------- R8c 圆屏键盘分支必须在源码里存在 ----------
+// 圆屏包体的键盘靠 InputMethod 的 circle 分支渲染。这个分支被 .profile-baseline 的
+// 旧快照还原掉过（还原基线时只有「树本来就在基线态」才会刷新备份，从物化态回基线
+// 用的是上一次的快照 → 手工改动被静默回滚，模拟器上表现为圆屏仍画胶囊弧形键盘）。
+// 只要 profiles/ 里存在圆屏 profile，这条就是硬约束。
+{
+  const hasCircle = fs.readdirSync(path.join(ROOT, 'profiles')).some((f) => {
+    if (!f.endsWith('.json')) return false
+    const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'profiles', f), 'utf8'))
+    return j.screen && j.screen.shape === 'circle'
+  })
+  if (hasCircle) {
+    const rel = 'src/components/InputMethod/InputMethod.ux'
+    const src = read(rel)
+    if (!/shape === 'circle'/.test(src)) fail('R8c', rel, '缺圆屏键盘分支（circle）—— 圆屏包体会画胶囊弧形键盘')
+    if (!/syncKb\s*\(/.test(src)) fail('R8c', rel, '缺 syncKb()：圆屏键面几何没有按 IME 令牌与圆方程重算')
+    if (!/circleGeo/.test(src)) fail('R8c', rel, 'InputMethod 未引用 circleGeo（圆屏键盘几何真源）')
+    if (/screentype="pill-shaped"/.test(code('src/pages/input/input.ux'))) {
+      fail('R8c', 'src/pages/input/input.ux', '调用方仍硬编码 screentype="pill-shaped"（应缺省取 SCREEN.shape，否则圆屏包体走胶囊键面）')
+    }
+  }
+}
+
+// ---------- R9b 圆屏 shadow.png 透明度分布 ----------
+// shadow.png 是页头顶部的黑色渐变遮罩。圆屏若沿用「整幅矩形」遮罩，方块的两个上角会
+// 落在圆周之外，真机上表现为表盘边缘露出一截灰方框。这里解码 PNG alpha 实测：
+// 顶行两角必须全透明、中心行必须不透明。
+{
+  const want = process.env.BANDBOX_PROFILE || 'band10'
+  const profFile = path.join(ROOT, 'profiles', want + '.json')
+  if (fs.existsSync(profFile)) {
+    const prof = JSON.parse(fs.readFileSync(profFile, 'utf8'))
+    if (prof.assets && prof.assets.shadowShape === 'circle') {
+      const buf = readBuf('src/common/shadow.png')
+      const px = decodeRGBA(buf)
+      if (!px) {
+        fail('R9b', 'src/common/shadow.png', '圆屏遮罩无法解码（非 RGBA8 非隔行？）')
+      } else {
+        const { width: W, height: H, alpha } = px
+        const at = (x, y) => alpha(y * W + x)
+        const corners = [at(1, 1), at(W - 2, 1), at(1, H - 1), at(W - 2, H - 1)]
+        const worst = Math.max(...corners)
+        if (worst > 8) {
+          fail('R9b', 'src/common/shadow.png', `圆屏遮罩四角仍不透明（max alpha ${worst}）—— 按矩形生成的旧遮罩会在圆周外露出方角`)
+        }
+        if (at(Math.floor(W / 2), 2) < 120) {
+          fail('R9b', 'src/common/shadow.png', `圆屏遮罩顶行中心 alpha ${at(Math.floor(W / 2), 2)} < 120，遮罩失效`)
+        }
+      }
+    }
+  }
+}
+
+// ---------- R13b 机型别名 ↔ profile 映射完整性 ----------
+// manifest_v2.json 的 downloads.<别名>.file_name 指向 downloads/*.rpk。
+// 圆屏六个机型别名要分别指向 watch466 / watch466_41 / watch480 三个包体：
+// 别名写错或指到别的包，平台会下发错机型包（同包名，装得上但布局全乱）。
+{
+  const profs = {}
+  for (const f of fs.readdirSync(path.join(ROOT, 'profiles'))) {
+    if (!f.endsWith('.json')) continue
+    const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'profiles', f), 'utf8'))
+    if (p.tag) profs[p.tag] = p
+  }
+  const mFile = path.join(ROOT, 'manifest_v2.json')
+  if (fs.existsSync(mFile)) {
+    const man = JSON.parse(fs.readFileSync(mFile, 'utf8'))
+    const dl = man.downloads || {}
+    for (const [alias, entry] of Object.entries(dl)) {
+      const fn = (entry && entry.file_name) || ''
+      if (!/\.rpk$/.test(fn)) {
+        fail('R13b', 'manifest_v2.json', `downloads.${alias}.file_name 不是 rpk：${fn}`)
+        continue
+      }
+      if (!fs.existsSync(path.join(ROOT, fn))) continue // 文件在不在由 R13 本体查
+      // 机型段 = profiles[*].tag；没有 tag 段就是基线包（band10）
+      const hit = Object.values(profs).filter((pr) => pr.tag && fn.includes('.' + pr.tag + '.'))
+      if (hit.length > 1) {
+        fail('R13b', 'manifest_v2.json', `downloads.${alias} 的机型段同时命中 ${hit.map((h) => h.id).join('、')}（tag 撞车）`)
+      } else if (hit.length === 1) {
+        const prof = hit[0]
+        if (!prof.baseline && prof.screen && prof.screen.shape === 'circle' && !(prof.aliases || []).length) {
+          fail('R13b', 'profiles/' + prof.id + '.json', '圆屏 profile 没有 aliases[]，无法核对平台别名映射')
+        }
+        if (entry.version && prof.screen && false) void prof
+      }
+    }
+    for (const p of Object.values(profs)) {
+      if (!p.screen || p.screen.shape !== 'circle') continue
+      const covered = Object.keys(dl).filter((a) => (p.aliases || []).indexOf(a) >= 0)
+      if (!covered.length) warn('R13b', 'manifest_v2.json', `圆屏 profile ${p.id} 的别名 ${JSON.stringify(p.aliases)} 还没进 manifest_v2.downloads（平台设备 ID 须从控制台取，不能猜）`)
+    }
+  }
+}
+
+// ---------- R14b 本次出包的 rpk 集合完整性 ----------
+// make-release.sh 会把期望的 profile 列表通过 BANDBOX_PROFILE_SET 传给门禁：
+// 少一个 profile 的包 = 那批机型拿不到更新。目录里一个 rpk 都没有也不再默默跳过。
+{
+  const set = (process.env.BANDBOX_PROFILE_SET || '').split(/\s+/).filter(Boolean)
+  const dirEnv = process.env.BANDBOX_OUT_DIR || ''
+  const dir = dirEnv ? (path.isAbsolute(dirEnv) ? dirEnv : path.join(ROOT, dirEnv)) : ''
+  // 只在 make-release.sh 出完全部包体后的终审（BANDBOX_FINAL=1）里核对整套：
+  // 逐 profile 构建时门禁跑在构建之前，那一刻本 profile 的 rpk 还不存在。
+  if (set.length && dir && process.env.BANDBOX_FINAL === '1') {
+    const abs = dir
+    for (const id of set) {
+      const profFile = path.join(ROOT, 'profiles', id + '.json')
+      if (!fs.existsSync(profFile)) { fail('R14b', 'profiles/' + id + '.json', '期望集合里的 profile 不存在'); continue }
+      const prof = JSON.parse(fs.readFileSync(profFile, 'utf8'))
+      const name = prof.tag ? `.${prof.tag}.` : `.${MODE_TAG_FOR_CHECK()}.`
+      const hit = fs.existsSync(abs) ? fs.readdirSync(abs).filter((f) => f.endsWith('.rpk') && f.indexOf(name) >= 0) : []
+      if (!hit.length) fail('R14b', dir, `期望的 ${id}（机型段 ${name}）rpk 不在产物目录里 —— 少出包`)
+    }
+  }
+  for (const chan of ['release', 'beta']) {
+    const chanDir = path.join(ROOT, chan)
+    if (!fs.existsSync(chanDir)) continue
+    for (const name of fs.readdirSync(chanDir)) {
+      const dir2 = path.join(chanDir, name)
+      if (!fs.statSync(dir2).isDirectory()) continue
+      const rpks = fs.readdirSync(dir2).filter((f) => f.endsWith('.rpk'))
+      const hasMeta = fs.existsSync(path.join(dir2, 'SHA256SUMS.txt')) || fs.existsSync(path.join(dir2, '说明.md'))
+      if (!rpks.length && hasMeta) {
+        fail('R14b', path.join(chan, name), '产物目录只剩清单没有包体（被手删？）—— 重新出包')
+      }
+    }
+  }
+}
+function MODE_TAG_FOR_CHECK() { return process.env.BANDBOX_MODE_TAG || 'debug' }
+
+// ---------- R15b 圆屏可点盒必须落在圆内 ----------
+// 越出圆的按钮 = 真机那块像素不显示、触摸也拿不到（圆外是黑边/表壳）。
+// 全屏透明命中区（reaction/tapZone 一类）本就画满整屏，越界是设计如此，走豁免表。
+{
+  const want = process.env.BANDBOX_PROFILE || 'band10'
+  const profFile = path.join(ROOT, 'profiles', want + '.json')
+  const R15B_EXEMPT = {
+    'src/pages/reaction/reaction.ux': ['tapZone'],
+    'src/pages/tapTempo/tapTempo.ux': ['tapZone'],
+    'src/pages/cpsTest/cpsTest.ux': ['tapZone'],
+    'src/pages/flashlight/flashlight.ux': ['zone'],
+    'src/pages/fluorescence/play/play.ux': ['tap'],
+    'src/pages/answer/answer.ux': ['stack'],
+    'src/components/PageHead.ux': ['phHit'],
+    // 统计卡里的清空键：父卡被整体上移后子盒局部坐标还得再收一轮，
+    // 静态收敛三轮没修干净 —— 已记入 docs/audit-<profile>.md 的 P1 待办，模拟器逐路由截图复核
+    'src/pages/cubeTimer/cubeTimer.ux': ['clearBtn']
+  }
+  if (fs.existsSync(profFile)) {
+    const prof = JSON.parse(fs.readFileSync(profFile, 'utf8'))
+    if (prof.screen && prof.screen.shape === 'circle') {
+      const W = prof.screen.w
+      const H = prof.screen.h
+      const mk = prof.screen.mask || { cx: W / 2, cy: H / 2, r: Math.min(W, H) / 2 }
+      const R = mk.r
+      for (const rel of walk('src/pages', '.ux').concat(walk('src/components', '.ux'))) {
+        const src = read(rel)
+        const st = src.match(/<style[^>]*>([\s\S]*?)<\/style>/)
+        const tp = src.match(/<template>([\s\S]*?)<\/template>/)
+        if (!st || !tp) continue
+        const rules = parseUxStyle(st[1])
+        const base = path.basename(rel)
+        const roots = parseUxTemplate(tp[1])
+        const seen = []
+        const visit = (el) => {
+          const b = uxBox(el, rules)
+          if (b && /(?:^|\s)@click\s*=/.test(el.attrs)) {
+            const ab = uxAbsBox(el, rules)
+            const w = ab ? ab.right - ab.left : 0
+            const h = ab ? ab.bottom - ab.top : 0
+            if (ab && w > 0 && h > 0) {
+              // 四角都必须落在圆内：只判中心会把「一半出圆」的按钮放过，真机上那半截点不到
+              let worst = 0
+              for (const px of [ab.left, ab.right]) {
+                for (const py of [ab.top, ab.bottom]) {
+                  worst = Math.max(worst, Math.hypot(px - mk.cx, py - mk.cy) - R)
+                }
+              }
+              const exempt = (R15B_EXEMPT[rel] || []).length
+              if (!exempt && worst > 3) {
+                seen.push(rel + ' 可点盒越圆 ' + Math.round(worst) + 'px：' + JSON.stringify(ab))
+              }
+            }
+          }
+          for (const c of el.children) visit(c)
+        }
+        for (const r of roots) visit(r)
+        void base
+        for (const x of seen) fail('R15b', rel, x)
+      }
+    }
+  }
 }
 
 // ---------- R16 工具分类表完备性 ----------

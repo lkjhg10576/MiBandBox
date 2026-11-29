@@ -4,8 +4,10 @@
  * 源码基线是 band10（212×520 跑道屏），pro336 构建期物化为 336×480。
  */
 export const PROFILE = "band10"
-export const SCREEN = {"w":212,"h":520}
-export const HOME = {"cols":2,"rowH":76,"padBottom":60}
+export const SCREEN = {"w":212,"h":520,"shape":"pill-shaped","cap":54}
+export const SHAPE = "pill-shaped"
+export const SAFE = {"headerW":206,"cardW":206,"rowW":206,"actionW":206,"pagerW":206,"contentTop":92,"contentBottom":466,"landscapeSafe":206}
+export const HOME = {"cols":2,"rowH":86,"padBottom":60}
 export const MARQUEE = {"minCopyW":240}
 export const IME = {"kbW":192,"containerH":305}
 export const COMPANION = {"drawableH":466}

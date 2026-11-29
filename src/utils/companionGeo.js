@@ -46,6 +46,7 @@
  * 所有数值都是整数；改版式时优先调对应机型常量，再跑 tools/test-companion-geo.mjs。
  */
 import { SCREEN, COMPANION } from '../common/layout.js'
+import { CIRCLE, RECT, halfWidthAtY } from './circleGeo.js'
 
 /** 数字格 / 冒号格的字宽（单位 em，含粗体度量余量） */
 const DIGIT_EM = 0.6
@@ -167,10 +168,13 @@ const TALL_STRIP_MIN = 280
  * @param {number} stripH 屏宽（旋转后横条高）
  * @param {number} screenH 物理屏高（band10 520 / band9 490；缺省按 stripH）
  */
-export function visibleHalfAt(y, stripH, screenH) {
-  const r = stripH / 2
-  if (stripH >= TALL_STRIP_MIN) return r
+export function visibleHalfAt(y, stripH, screenH, shape) {
   const total = screenH || stripH
+  // 圆屏：横竖屏同形，可见半宽就是圆方程（直径 = 短边），不能再靠 stripH 猜形状
+  if (shape === CIRCLE) return halfWidthAtY(CIRCLE, { w: stripH, h: Math.max(total, stripH) }, y)
+  const r = stripH / 2
+  // stripH ≥ 280 的「高横条即矩形」只在未显式给 shape 时兜底（旧单测与历史调用）
+  if (shape === RECT || (!shape && stripH >= TALL_STRIP_MIN)) return r
   let d = 0
   if (y < r) d = r - y
   else if (y > total - r) d = y - (total - r)
@@ -431,7 +435,7 @@ function boxHalf(stripH, h) {
  * @param {number} stripH 横条高（= 屏宽）
  * @param {number} screenH 物理屏高（band10 520 / band9 490；Pro 矩形屏用不到）
  */
-function layoutFancy(stripW, stripH, screenH) {
+function layoutFancy(stripW, stripH, screenH, shape) {
   const p = FANCY
   const rowH = stripH - p.hintH - 2
   const maxH = Math.min(Math.floor(stripH * p.hCap), FD_CAP)
@@ -448,8 +452,8 @@ function layoutFancy(stripW, stripH, screenH) {
     for (let q = PAD_MIN; q <= PAD_MAX; q++) {
       const rw = stripW - q * 2
       if (cand.timeRowW + cand.infoW + p.gapMin > rw) continue
-      if (need > visibleHalfAt(q, stripH, screenH)) continue
-      if (needI > visibleHalfAt(stripW - q, stripH, screenH)) continue
+      if (need > visibleHalfAt(q, stripH, screenH, shape)) continue
+      if (needI > visibleHalfAt(stripW - q, stripH, screenH, shape)) continue
       cap = h
       m = cand
       pad = q
@@ -494,7 +498,7 @@ export function fancyFor(screen, drawableH) {
   const dh = drawableH || DRAWABLE_H
   const stripW = Math.min(screen.h, dh)
   const stripH = screen.w
-  return layoutFancy(stripW, stripH, screen.h)
+  return layoutFancy(stripW, stripH, screen.h, screen.shape)
 }
 
 /** 当前构建目标（band10 基线 / pro336 物化）的精美样式几何 */

@@ -49,8 +49,8 @@
 
     <!-- 双实例：键面进页即固定，按模式互斥显隐；共享 complete/delete，页面按模式路由。
          hex 面打不出逗号、rgb 面打不出字母，越权键由页面 onKey 过滤 + toast（色卡页同款）。 -->
-    <input-method hide="{{ !kbShow || mode !== 'hex' }}" keyboardtype="hex" maxlength="6" vibratemode="short" screentype="pill-shaped" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
-    <input-method hide="{{ !kbShow || mode !== 'rgb' }}" keyboardtype="rgb" maxlength="11" vibratemode="short" screentype="pill-shaped" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
+    <input-method hide="{{ !kbShow || mode !== 'hex' }}" keyboardtype="hex" maxlength="6" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
+    <input-method hide="{{ !kbShow || mode !== 'rgb' }}" keyboardtype="rgb" maxlength="11" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
   </div></div>
 </template>
 

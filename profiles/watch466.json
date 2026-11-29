@@ -1,0 +1,2200 @@
+{
+  "id": "watch466",
+  "tag": "watch",
+  "label": "小米手表 S3 / S4 / S4 Sport（466×466 圆屏）",
+  "baseline": false,
+  "aliases": [
+    "xiaomi_watch_s3",
+    "xiaomi_watch_s4",
+    "xiaomi_watch_s4_sport"
+  ],
+  "models": [
+    "Xiaomi Watch S3",
+    "Xiaomi Watch S4",
+    "Xiaomi Watch S4 Sport"
+  ],
+  "screen": {
+    "w": 466,
+    "h": 466,
+    "shape": "circle",
+    "ppi": 326,
+    "mask": {
+      "cx": 232,
+      "cy": 232,
+      "r": 231
+    }
+  },
+  "layout": {
+    "safe": {
+      "headerW": 240,
+      "cardW": 291,
+      "rowW": 291,
+      "actionW": 291,
+      "pagerW": 291,
+      "contentTop": 92,
+      "contentBottom": 406,
+      "landscapeSafe": 291
+    },
+    "home": {
+      "cols": 2,
+      "rowH": 86,
+      "padBottom": 24
+    },
+    "marquee": {
+      "minCopyW": 291
+    },
+    "ime": {
+      "mode": "circle",
+      "kbW": 420,
+      "containerH": 276,
+      "canvasH": 466,
+      "rootH": 276,
+      "top": 108,
+      "ctlH": 44,
+      "keyH": 56,
+      "keyW": 44,
+      "minKeyW": 28,
+      "gap": 4,
+      "rowGap": 6,
+      "candidateW": 170,
+      "controlW": 420,
+      "expandedW": 364,
+      "expandedH": 170,
+      "inset": 6,
+      "keyFont": 26,
+      "btnW": 50,
+      "rowInsets": [
+        15,
+        24,
+        67
+      ],
+      "rowKeyW": [
+        40,
+        43,
+        44
+      ],
+      "rowYs": [
+        196,
+        258,
+        320
+      ]
+    },
+    "companion": {
+      "drawableH": 466
+    },
+    "text": {
+      "inputW": 260,
+      "inputMultiW": 236,
+      "morseW": 260
+    }
+  },
+  "assets": {
+    "shadow": [
+      466,
+      84
+    ],
+    "shadowShape": "circle"
+  },
+  "calibration": "pending",
+  "calibrationNote": "屏参来自官方规格 + circleGeo 圆方程手算；快应用画布高 / 系统栏 / mask 与 docs/watch-emu-calibration.md 一致后才置 verified",
+  "files": {
+    "src/common/styles/theme.css": [
+      [
+        "width: 212px",
+        "width: 466px"
+      ],
+      [
+        "height: 520px",
+        "height: 466px"
+      ],
+      [
+        "width: 206px",
+        "width: 291px"
+      ],
+      [
+        "top: 250px",
+        "top: 222px"
+      ]
+    ],
+    "src/common/styles/actrow.css": [
+      [
+        ".actRow { position: absolute; left: 3px; top: 400px; width: 206px;",
+        ".actRow { position: absolute; left: 88px; top: 344px; width: 291px;"
+      ]
+    ],
+    "src/components/PageHead.ux": [
+      [
+        "  top: 22px;\n  width: 212px;",
+        "  top: 22px;\n  width: 240px;\n  left: 113px;"
+      ],
+      [
+        "  top: 42px;\n  width: 212px;",
+        "  top: 42px;\n  width: 240px;\n  left: 113px;"
+      ],
+      [
+        "  top: 14px;\n  width: 212px;",
+        "  top: 14px;\n  width: 240px;\n  left: 113px;"
+      ],
+      [
+        "  top: 36px;\n  width: 212px;",
+        "  top: 36px;\n  width: 240px;\n  left: 113px;"
+      ],
+      [
+        "width: 212px",
+        "width: 466px"
+      ]
+    ],
+    "src/components/BackBtn.ux": [
+      [
+        "  left: 32px;\n  top: 42px;",
+        "  left: 104px;\n  top: 42px;"
+      ]
+    ],
+    "src/pages/input/input.ux": [
+      [
+        ".editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }",
+        ".editorCard { position: absolute; left: 130px; top: 80px; width: 206px; height: 160px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }"
+      ],
+      [
+        "width: 174px;",
+        "width: 260px;"
+      ],
+      [
+        "width: 138px;",
+        "width: 236px;"
+      ]
+    ],
+    "src/pages/morseCode/morseCode.ux": [
+      [
+        ".inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }",
+        ".inputCard { position: absolute; left: 130px; top: 80px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }"
+      ],
+      [
+        ".morseCard { position: absolute; left: 3px; top: 152px; width: 206px; height: 116px; border-radius: 26px; background-color: #1A1A1A; padding: 8px 16px; flex-direction: column; }",
+        ".morseCard { position: absolute; left: 130px; top: 152px; width: 206px; height: 116px; border-radius: 26px; background-color: #1A1A1A; padding: 8px 16px; flex-direction: column; }"
+      ],
+      [
+        ".playRow { position: absolute; left: 3px; top: 276px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }",
+        ".playRow { position: absolute; left: 130px; top: 276px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".tapArea { position: absolute; left: 26px; top: 322px; width: 160px; height: 90px; border-radius: 45px; background-color: #1C1C1C; align-items: center; justify-content: center; flex-direction: column; }",
+        ".tapArea { position: absolute; left: 153px; top: 310px; width: 160px; height: 90px; border-radius: 45px; background-color: #1C1C1C; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".manualRow { position: absolute; left: 12px; top: 420px; width: 188px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".manualRow { position: absolute; left: 139px; top: 368px; width: 188px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        "width: 174px;",
+        "width: 260px;"
+      ]
+    ],
+    "src/pages/qrcode/show/show.ux": [
+      [
+        ".qrCard { position: absolute; left: 26px; top: 90px; width: 160px; height: 160px; border-radius: 26px; background-color: #FFFFFF; padding: 12px; align-items: center; justify-content: center; }",
+        ".qrCard { position: absolute; left: 153px; top: 90px; width: 160px; height: 160px; border-radius: 26px; background-color: #FFFFFF; padding: 12px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".barBtn { position: absolute; left: 26px; top: 396px; width: 160px; height: 36px; border-radius: 18px; background-color: #14324F; align-items: center; justify-content: center; }",
+        ".barBtn { position: absolute; left: 153px; top: 364px; width: 160px; height: 36px; border-radius: 18px; background-color: #14324F; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".favBtn { position: absolute; left: 26px; top: 434px; width: 160px; height: 32px; border-radius: 16px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".favBtn { position: absolute; left: 153px; top: 368px; width: 160px; height: 32px; border-radius: 16px; background-color: #262626; align-items: center; justify-content: center; }"
+      ],
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px",
+        "left: 466px; top: 0px; width: 466px; height: 466px"
+      ]
+    ],
+    "src/pages/textShow/textShow.ux": [
+      [
+        ".mqClip { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; overflow: hidden; }",
+        ".mqClip { position: absolute; left: 127px; top: 160px; width: 212px; height: 200px; overflow: hidden; }"
+      ],
+      [
+        ".mqScrollV { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }",
+        ".mqScrollV { position: absolute; left: 127px; top: 160px; width: 212px; height: 200px; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 462px; width: 170px; text-align: center; font-size: 14px; opacity: 0.4; z-index: 10; color: #FFFFFF; }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; opacity: 0.4; z-index: 10; color: #FFFFFF; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; overflow: hidden; background-color: #0D6EFF; }",
+        ".page { width: 466px; height: 520px; overflow: hidden; background-color: #0D6EFF; }"
+      ],
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px",
+        "left: 466px; top: 0px; width: 466px; height: 466px"
+      ]
+    ],
+    "src/pages/companion/clock/clock.ux": [
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px",
+        "left: 466px; top: 0px; width: 466px; height: 466px"
+      ],
+      [
+        "width: 384px; height: 196px",
+        "width: 426px; height: 466px"
+      ]
+    ],
+    "src/pages/home/home.ux": [
+      [
+        ".rowCell {\n  width: 200px;\n  height: 68px;\n  margin: 0px 0px 8px 0px;\n  border-radius: 30px;\n  background-color: #262626;\n  flex-direction: row;\n  align-items: center;\n  justify-content: flex-start;\n  padding: 0px 10px;\n}",
+        ".rowCell {\n  width: 291px;\n  height: 68px;\n  margin: 0px 0px 8px 88px;\n  border-radius: 30px;\n  background-color: #262626;\n  flex-direction: row;\n  align-items: center;\n  justify-content: flex-start;\n  padding: 0px 10px;\n}"
+      ],
+      [
+        ".listPad {\n  width: 200px;\n  height: 40px;\n}",
+        ".listPad {\n  width: 291px;\n  height: 40px;\n  margin-left: 88px;\n}"
+      ],
+      [
+        ".today {\n  position: absolute;\n  left: 3px;\n  top: 92px;\n  width: 206px;\n  height: 88px;",
+        ".today {\n  position: absolute;\n  left: 88px;\n  top: 92px;\n  width: 291px;\n  height: 88px;"
+      ],
+      [
+        ".apps {\n  position: absolute;\n  left: 0px;\n  top: 182px;\n  width: 212px;\n  height: 304px;\n  flex-direction: column;",
+        ".apps {\n  position: absolute;\n  left: 0px;\n  top: 182px;\n  width: 466px;\n  height: 224px;\n  flex-direction: column;\n  align-items: center;"
+      ],
+      [
+        ".appsUp {\n  top: 92px;\n  height: 394px;",
+        ".appsUp {\n  top: 92px;\n  height: 314px;"
+      ],
+      [
+        ".gridWrap {\n  width: 212px;",
+        ".gridWrap {\n  width: 291px;"
+      ],
+      [
+        ".grid {\n  width: 212px;",
+        ".grid {\n  width: 291px;"
+      ],
+      [
+        ".cell {\n  width: 97px;",
+        ".cell {\n  width: 136px;"
+      ],
+      [
+        ".cell2 {\n  width: 96px;",
+        ".cell2 {\n  width: 136px;"
+      ]
+    ],
+    "src/pages/calculator/calculator.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 80px; width: 212px; height: 386px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".advWrap { width: 212px; flex-direction: column; flex-shrink: 0; }",
+        ".advWrap { width: 291px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".resultCard { width: 206px; margin: 4px 3px 0px 3px; border-radius: 16px; background-color: #262626; padding: 8px 0px; flex-direction: column; }",
+        ".resultCard { width: 291px; margin: 4px 3px 0px 3px; border-radius: 16px; background-color: #262626; padding: 8px 0px; flex-direction: column; }"
+      ],
+      [
+        ".tail { width: 212px; height: 24px; flex-shrink: 0; }",
+        ".tail { width: 291px; height: 24px; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 192px; margin: 0px 10px;",
+        ".pad { width: 192px; margin: 0px 50px;"
+      ]
+    ],
+    "src/pages/numinput/numinput.ux": [
+      [
+        ".displayCard { position: absolute; left: 3px; top: 76px; width: 206px; height: 64px;",
+        ".displayCard { position: absolute; left: 88px; top: 92px; width: 291px; height: 52px;"
+      ],
+      [
+        ".padBox { position: absolute; left: 3px; top: 146px; width: 206px; height: 316px;",
+        ".padBox { position: absolute; left: 88px; top: 152px; width: 291px; height: 254px;"
+      ],
+      [
+        ".padRow { width: 206px; height: 74px;",
+        ".padRow { width: 291px; height: 60px;"
+      ],
+      [
+        ".key { width: 48px; height: 74px;",
+        ".key { width: 62px; height: 60px;"
+      ],
+      [
+        ".dispHint { width: 178px;",
+        ".dispHint { width: 263px;"
+      ],
+      [
+        ".dispVal { width: 178px;",
+        ".dispVal { width: 263px;"
+      ]
+    ],
+    "src/pages/tapTempo/tapTempo.ux": [
+      [
+        ".tapZone { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }",
+        ".tapZone { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".big { position: absolute; left: 0px; top: 112px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".big { position: absolute; left: 127px; top: 112px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".unit { position: absolute; left: 0px; top: 210px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".unit { position: absolute; left: 127px; top: 210px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".status { position: absolute; left: 20px; top: 236px; width: 172px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }",
+        ".status { position: absolute; left: 147px; top: 236px; width: 172px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".meta { position: absolute; left: 0px; top: 312px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }",
+        ".meta { position: absolute; left: 127px; top: 312px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 358px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; z-index: 20; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 352px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; z-index: 20; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 16px; top: 424px; width: 180px; height: 40px;",
+        ".hint { position: absolute; left: 143px; top: 360px; width: 180px; height: 40px;"
+      ]
+    ],
+    "src/pages/notebook/list/list.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".plus { position: absolute; left: 132px; top: 396px; width: 64px; height: 64px; }",
+        ".plus { position: absolute; left: 259px; top: 336px; width: 64px; height: 64px; }"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 88px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".empty { width: 206px; height: 240px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 240px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".pad { width: 206px; height: 110px; }",
+        ".pad { width: 291px; height: 60px; margin-left: 88px; }"
+      ]
+    ],
+    "src/pages/cubeTimer/cubeTimer.ux": [
+      [
+        ".timerView { position: absolute; left: 0px; top: 0px; width: 212px; height: 400px; }",
+        ".timerView { position: absolute; left: 0px; top: 0px; width: 466px; height: 400px; }"
+      ],
+      [
+        ".modeBtn { position: absolute; left: 26px; top: 92px; width: 160px; height: 30px; border-radius: 15px; background-color: #262626; z-index: 20; align-items: center; justify-content: center; }",
+        ".modeBtn { position: absolute; left: 153px; top: 92px; width: 160px; height: 30px; border-radius: 15px; background-color: #262626; z-index: 20; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".status { position: absolute; left: 0px; top: 130px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; }",
+        ".status { position: absolute; left: 127px; top: 130px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; }"
+      ],
+      [
+        ".bigTime { position: absolute; left: 0px; top: 162px; width: 212px; height: 64px; line-height: 64px; text-align: center; font-size: 44px; color: #FFFFFF; }",
+        ".bigTime { position: absolute; left: 127px; top: 162px; width: 212px; height: 64px; line-height: 64px; text-align: center; font-size: 44px; color: #FFFFFF; }"
+      ],
+      [
+        ".statsView { position: absolute; left: 0px; top: 0px; width: 212px; height: 460px; }",
+        ".statsView { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".rowWrap { position: absolute; left: 3px; top: 120px; width: 206px; height: 200px; flex-direction: column; }",
+        ".rowWrap { position: absolute; left: 130px; top: 120px; width: 206px; height: 200px; flex-direction: column; }"
+      ],
+      [
+        ".avgCard { position: absolute; left: 3px; top: 320px; width: 206px; height: 86px; border-radius: 26px; background-color: #262626; }",
+        ".avgCard { position: absolute; left: 130px; top: 222px; width: 206px; height: 86px; border-radius: 26px; background-color: #262626; }"
+      ],
+      [
+        ".row { width: 206px; height: 36px; margin-bottom: 4px; border-radius: 18px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 16px; }",
+        ".row { width: 291px; height: 36px; margin-bottom: 4px; border-radius: 18px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 16px;   margin-left: 88px;\n}"
+      ],
+      [
+        ".hint1 { position: absolute; left: 0px; top: 340px;",
+        ".hint1 { position: absolute; left: 127px; top: 318px;"
+      ],
+      [
+        ".hint2 { position: absolute; left: 0px; top: 366px;",
+        ".hint2 { position: absolute; left: 127px; top: 340px;"
+      ],
+      [
+        ".clearBtn { position: absolute; left: 66px; top: 424px;",
+        ".clearBtn { position: absolute; left: 193px; top: 372px;"
+      ]
+    ],
+    "src/pages/notebook/show/show.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 334px; padding: 0px 12px; align-items: flex-start; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 12px; align-items: flex-start; }"
+      ],
+      [
+        ".bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }",
+        ".bar { position: absolute; left: 145px; top: 356px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }",
+        ".menuWrap { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".mRow { position: absolute; left: 3px; width: 206px; height: 64px;",
+        ".mRow { position: absolute; left: 88px; width: 291px; height: 56px;"
+      ],
+      [
+        ".mRow1 { top: 84px; }",
+        ".mRow1 { top: 6px; }"
+      ],
+      [
+        ".mRow2 { top: 160px; }",
+        ".mRow2 { top: 66px; }"
+      ],
+      [
+        ".mRow3 { top: 236px; }",
+        ".mRow3 { top: 126px; }"
+      ],
+      [
+        ".mRow4 { top: 312px; }",
+        ".mRow4 { top: 186px; }"
+      ],
+      [
+        ".mCancel { position: absolute; left: 3px; top: 388px; width: 206px; height: 44px;",
+        ".mCancel { position: absolute; left: 88px; top: 246px; width: 291px; height: 44px;"
+      ]
+    ],
+    "src/pages/lyrics/show/show.ux": [
+      [
+        ".lyScroll { position: absolute; left: 0px; top: 80px; width: 212px; height: 336px; padding: 0px 12px; align-items: flex-start; }",
+        ".lyScroll { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 12px; align-items: flex-start; }"
+      ],
+      [
+        ".bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }",
+        ".bar { position: absolute; left: 145px; top: 356px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }",
+        ".menuWrap { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".mTip { position: absolute; left: 0px; top: 340px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".mTip { position: absolute; left: 127px; top: 288px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px",
+        "left: 466px; top: 0px; width: 466px; height: 466px"
+      ],
+      [
+        ".mRow { position: absolute; left: 3px; top: 84px; width: 206px; height: 72px;",
+        ".mRow { position: absolute; left: 88px; top: 6px; width: 291px; height: 56px;"
+      ],
+      [
+        ".mCancel { position: absolute; left: 3px; top: 420px; width: 206px; height: 44px;",
+        ".mCancel { position: absolute; left: 88px; top: 250px; width: 291px; height: 44px;"
+      ]
+    ],
+    "src/pages/PFinfo/PFinfo.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".listInner { width: 212px; flex-direction: column; }",
+        ".listInner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 3px 7px 3px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 3px 7px 3px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }"
+      ],
+      [
+        ".pad { width: 212px; height: 20px; }",
+        ".pad { width: 291px; height: 20px; }"
+      ]
+    ],
+    "src/pages/about/about.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".name { width: 212px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; }",
+        ".name { width: 291px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; }"
+      ],
+      [
+        ".ver { width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".ver { width: 291px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; }",
+        ".card { width: 291px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; }"
+      ],
+      [
+        ".pad { width: 212px; height: 24px; }",
+        ".pad { width: 291px; height: 24px; }"
+      ]
+    ],
+    "src/pages/answer/a1/a1.ux": [
+      [
+        ".card { position: absolute; left: 3px; top: 86px; width: 206px; height: 240px; border-radius: 26px; background-color: #16213A; padding: 20px 18px; flex-direction: column; opacity: 0; }",
+        ".card { position: absolute; left: 130px; top: 86px; width: 206px; height: 240px; border-radius: 26px; background-color: #16213A; padding: 20px 18px; flex-direction: column; opacity: 0; }"
+      ],
+      [
+        ".again { position: absolute; left: 26px; top: 356px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".again { position: absolute; left: 153px; top: 354px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".close { position: absolute; left: 0px; top: 420px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); }",
+        ".close { position: absolute; left: 127px; top: 380px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); }"
+      ]
+    ],
+    "src/pages/answer/answer.ux": [
+      [
+        ".stack { position: absolute; left: 0px; top: 96px; width: 212px; height: 300px; align-items: center; justify-content: center; }",
+        ".stack { position: absolute; left: 0px; top: 96px; width: 466px; height: 300px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/calendar/calendar.ux": [
+      [
+        ".month { position: absolute; left: 0px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }",
+        ".month { position: absolute; left: 127px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }"
+      ],
+      [
+        ".weekRow { position: absolute; left: 1px; top: 102px; width: 210px; height: 18px; flex-direction: row; }",
+        ".weekRow { position: absolute; left: 128px; top: 102px; width: 210px; height: 18px; flex-direction: row; }"
+      ],
+      [
+        ".days { position: absolute; left: 1px; top: 124px; width: 210px; height: 192px; flex-direction: row; flex-wrap: wrap; }",
+        ".days { position: absolute; left: 128px; top: 124px; width: 210px; height: 192px; flex-direction: row; flex-wrap: wrap; }"
+      ],
+      [
+        ".navRow { position: absolute; left: 30px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }",
+        ".navRow { position: absolute; left: 157px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }",
+        ".detailDate { position: absolute; left: 127px; top: 372px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }"
+      ],
+      [
+        ".detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }",
+        ".detailLunar { position: absolute; left: 127px; top: 376px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }"
+      ],
+      [
+        ".detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".detailWeek { position: absolute; left: 127px; top: 380px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/colorcard/colorcard.ux": [
+      [
+        ".segs { position: absolute; left: 3px; top: 76px; width: 206px; height: 36px; flex-direction: row; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }",
+        ".segs { position: absolute; left: 130px; top: 76px; width: 206px; height: 36px; flex-direction: row; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".inCard { position: absolute; left: 3px; top: 118px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; padding: 3px 12px; flex-direction: column; }",
+        ".inCard { position: absolute; left: 130px; top: 118px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; padding: 3px 12px; flex-direction: column; }"
+      ],
+      [
+        ".editCard { position: absolute; left: 3px; top: 76px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; padding: 3px 12px; flex-direction: column; }",
+        ".editCard { position: absolute; left: 130px; top: 76px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; padding: 3px 12px; flex-direction: column; }"
+      ],
+      [
+        ".pvCard { position: absolute; left: 3px; top: 178px; width: 206px; height: 88px; border-radius: 26px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".pvCard { position: absolute; left: 130px; top: 178px; width: 206px; height: 88px; border-radius: 26px; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".viewBtn { position: absolute; left: 3px; top: 274px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".viewBtn { position: absolute; left: 130px; top: 274px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".swRow { position: absolute; left: 3px; width: 206px; height: 46px; border-radius: 14px; flex-direction: row; align-items: center; }",
+        ".swRow { position: absolute; left: 130px; width: 206px; height: 46px; border-radius: 14px; flex-direction: row; align-items: center; }"
+      ],
+      [
+        ".sw2 { top: 384px; }",
+        ".sw2 { top: 354px; }"
+      ]
+    ],
+    "src/pages/colorcard/view/view.ux": [
+      [
+        ".hexT { position: absolute; left: 0px; top: 448px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; opacity: 0.85; }",
+        ".hexT { position: absolute; left: 127px; top: 378px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; opacity: 0.85; }"
+      ]
+    ],
+    "src/pages/colorpick/colorpick.ux": [
+      [
+        ".segs { position: absolute; left: 3px; top: 92px; width: 206px; height: 34px; flex-direction: row; border-radius: 17px; background-color: #1A1A1A; padding: 3px; }",
+        ".segs { position: absolute; left: 130px; top: 92px; width: 206px; height: 34px; flex-direction: row; border-radius: 17px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".inCard { position: absolute; left: 3px; top: 130px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; padding: 3px 12px; flex-direction: column; }",
+        ".inCard { position: absolute; left: 130px; top: 130px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; padding: 3px 12px; flex-direction: column; }"
+      ],
+      [
+        ".draftKb { position: absolute; left: 3px; top: 76px; width: 206px; height: 24px; border-radius: 12px; background-color: #1A1A1A; padding: 0px 12px; flex-direction: row; align-items: center; }",
+        ".draftKb { position: absolute; left: 130px; top: 76px; width: 206px; height: 24px; border-radius: 12px; background-color: #1A1A1A; padding: 0px 12px; flex-direction: row; align-items: center; }"
+      ],
+      [
+        ".pvCard { position: absolute; left: 3px; top: 186px; width: 206px; height: 88px; border-radius: 26px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".pvCard { position: absolute; left: 130px; top: 186px; width: 206px; height: 88px; border-radius: 26px; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".applyBtn { position: absolute; left: 3px; top: 278px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".applyBtn { position: absolute; left: 130px; top: 278px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".presetRow { position: absolute; left: 3px; top: 330px; width: 206px; height: 48px; border-radius: 24px; background-color: #262626; flex-direction: row; align-items: center; }",
+        ".presetRow { position: absolute; left: 130px; top: 330px; width: 206px; height: 48px; border-radius: 24px; background-color: #262626; flex-direction: row; align-items: center; }"
+      ],
+      [
+        ".hintLine { position: absolute; left: 0px; top: 384px; width: 212px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hintLine { position: absolute; left: 127px; top: 382px; width: 212px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/companion/companion.ux": [
+      [
+        ".label { position: absolute; left: 12px; top: 76px; width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".label { position: absolute; left: 139px; top: 76px; width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".pct { position: absolute; left: 122px; top: 76px; width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }",
+        ".pct { position: absolute; left: 249px; top: 76px; width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }"
+      ],
+      [
+        ".level { position: absolute; left: 6px; top: 94px; width: 200px; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }",
+        ".level { position: absolute; left: 133px; top: 94px; width: 200px; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }"
+      ],
+      [
+        ".stepRow { position: absolute; left: 6px; top: 136px; width: 200px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".stepRow { position: absolute; left: 133px; top: 136px; width: 200px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        ".card { position: absolute; left: 3px; width: 206px; height: 52px; border-radius: 20px; background-color: #262626; padding: 6px 14px; flex-direction: column; }",
+        ".card { position: absolute; left: 130px; width: 206px; height: 52px; border-radius: 20px; background-color: #262626; padding: 6px 14px; flex-direction: column; }"
+      ],
+      [
+        ".cardD { position: absolute; left: 3px; top: 344px; width: 206px; height: 52px; }",
+        ".cardD { position: absolute; left: 130px; top: 344px; width: 206px; height: 52px; }"
+      ],
+      [
+        ".actRow { top: 400px; }",
+        ".actRow { top: 344px; }"
+      ]
+    ],
+    "src/pages/counter/counter.ux": [
+      [
+        ".key { position: absolute; left: 26px; width: 160px; height: 96px; border-radius: 26px; align-items: center; justify-content: center; }",
+        ".key { position: absolute; left: 153px; width: 160px; height: 96px; border-radius: 26px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".num { position: absolute; left: 0px; top: 212px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".num { position: absolute; left: 127px; top: 212px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".keyDown { top: 324px; background-color: #262626; }",
+        ".keyDown { top: 304px; background-color: #262626; }"
+      ],
+      [
+        ".reset { position: absolute; left: 66px; top: 432px; width: 80px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }",
+        ".reset { position: absolute; left: 193px; top: 368px; width: 80px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/cpsTest/cpsTest.ux": [
+      [
+        ".tapZone { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }",
+        ".tapZone { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".big { position: absolute; left: 0px; top: 120px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".big { position: absolute; left: 127px; top: 120px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".status { position: absolute; left: 20px; top: 226px; width: 172px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.7); }",
+        ".status { position: absolute; left: 147px; top: 226px; width: 172px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.7); }"
+      ],
+      [
+        ".bar { position: absolute; left: 26px; top: 272px; width: 160px; height: 8px; border-radius: 4px; background-color: #262626; }",
+        ".bar { position: absolute; left: 153px; top: 272px; width: 160px; height: 8px; border-radius: 4px; background-color: #262626; }"
+      ],
+      [
+        ".result { position: absolute; left: 0px; top: 300px; width: 212px; text-align: center; font-size: 26px; color: #00C853; }",
+        ".result { position: absolute; left: 127px; top: 300px; width: 212px; text-align: center; font-size: 26px; color: #00C853; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }"
+      ],
+      [
+        ".startBtn { position: absolute; left: 26px; top: 360px; width: 160px; height: 44px; border-radius: 22px; background-color: #0D6EFF; z-index: 20; align-items: center; justify-content: center; }",
+        ".startBtn { position: absolute; left: 153px; top: 356px; width: 160px; height: 44px; border-radius: 22px; background-color: #0D6EFF; z-index: 20; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/dailytip/dailytip.ux": [
+      [
+        ".card { position: absolute; left: 3px; top: 100px; width: 206px; height: 250px; border-radius: 26px; background-color: #262626; padding: 16px 18px; flex-direction: column; }",
+        ".card { position: absolute; left: 130px; top: 100px; width: 206px; height: 250px; border-radius: 26px; background-color: #262626; padding: 16px 18px; flex-direction: column; }"
+      ],
+      [
+        ".actions { position: absolute; left: 26px; top: 374px; width: 160px; height: 48px; }",
+        ".actions { position: absolute; left: 153px; top: 352px; width: 160px; height: 48px; }"
+      ],
+      [
+        ".hint { position: absolute; left: 6px; top: 440px; width: 200px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 133px; top: 380px; width: 200px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/datecalc/datecalc.ux": [
+      [
+        ".pickLabel { position: absolute; left: 12px; top: 92px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".pickLabel { position: absolute; left: 139px; top: 92px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".modeCard { position: absolute; left: 3px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 0px 18px; flex-direction: column; justify-content: center; }",
+        ".modeCard { position: absolute; left: 130px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 0px 18px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".chooseHint { position: absolute; left: 0px; top: 344px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".chooseHint { position: absolute; left: 127px; top: 344px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".dateCard { position: absolute; left: 3px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 8px 18px; flex-direction: column; justify-content: center; }",
+        ".dateCard { position: absolute; left: 130px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 8px 18px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".rVal { position: absolute; left: 3px; top: 306px; width: 206px; height: 76px; line-height: 76px; text-align: center; font-size: 64px; color: #0D6EFF; text-overflow: ellipsis; lines: 1; }",
+        ".rVal { position: absolute; left: 130px; top: 306px; width: 206px; height: 76px; line-height: 76px; text-align: center; font-size: 64px; color: #0D6EFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".rUnit { position: absolute; left: 0px; top: 384px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #9FC4FF; }",
+        ".rUnit { position: absolute; left: 127px; top: 376px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #9FC4FF; }"
+      ],
+      [
+        ".rNote { position: absolute; left: 0px; top: 410px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".rNote { position: absolute; left: 127px; top: 380px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".ageLine1 { position: absolute; left: 0px; top: 244px; width: 212px; height: 56px; line-height: 56px; text-align: center; font-size: 40px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".ageLine1 { position: absolute; left: 127px; top: 244px; width: 212px; height: 56px; line-height: 56px; text-align: center; font-size: 40px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".ageLine2 { position: absolute; left: 0px; top: 312px; width: 212px; height: 30px; line-height: 30px; text-align: center; font-size: 20px; color: #9FC4FF; }",
+        ".ageLine2 { position: absolute; left: 127px; top: 312px; width: 212px; height: 30px; line-height: 30px; text-align: center; font-size: 20px; color: #9FC4FF; }"
+      ],
+      [
+        ".ageTotal { position: absolute; left: 0px; top: 350px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".ageTotal { position: absolute; left: 127px; top: 350px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".change { position: absolute; left: 21px; top: 444px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".change { position: absolute; left: 148px; top: 380px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/daysmatter/edit/edit.ux": [
+      [
+        ".body { position: absolute; left: 3px; top: 82px; width: 206px; height: 384px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 206px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 291px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".delta { width: 206px; height: 44px; margin: 0px 0px 8px 0px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); lines: 2; text-overflow: ellipsis; flex-shrink: 0; }",
+        ".delta { width: 291px; height: 44px; margin: 0px 0px 8px 0px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); lines: 2; text-overflow: ellipsis; flex-shrink: 0; }"
+      ],
+      [
+        ".save { width: 206px; height: 48px; margin: 0px 0px 8px 0px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; flex-shrink: 0; }",
+        ".save { width: 291px; height: 48px; margin: 0px 0px 8px 0px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 48px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 48px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/daysmatter/inputdate/inputdate.ux": [
+      [
+        ".mdRow { position: absolute; left: 0px; top: 140px; width: 212px; height: 176px; flex-direction: row; align-items: center; justify-content: center; }",
+        ".mdRow { position: absolute; left: 127px; top: 140px; width: 212px; height: 176px; flex-direction: row; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".go { position: absolute; left: 58px; top: 404px; width: 96px; height: 52px; border-radius: 26px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 185px; top: 348px; width: 96px; height: 52px; border-radius: 26px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/daysmatter/list/list.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".plus { position: absolute; left: 132px; top: 396px; width: 64px; height: 64px; }",
+        ".plus { position: absolute; left: 259px; top: 336px; width: 64px; height: 64px; }"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 76px; margin: 0px 0px 8px 88px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".empty { width: 206px; height: 320px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 320px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".pad { width: 206px; height: 110px; }",
+        ".pad { width: 291px; height: 110px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/diet/diet.ux": [
+      [
+        ".card { position: absolute; left: 3px; top: 80px; width: 206px; height: 140px; border-radius: 26px; background-color: #262626; padding: 12px 18px; flex-direction: column; }",
+        ".card { position: absolute; left: 130px; top: 80px; width: 206px; height: 140px; border-radius: 26px; background-color: #262626; padding: 12px 18px; flex-direction: column; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 392px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 354px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/display/display.ux": [
+      [
+        ".fill { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }",
+        ".fill { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".top { position: absolute; left: 30px; top: 42px; width: 152px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px; }",
+        ".top { position: absolute; left: 159px; top: 42px; width: 152px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px; }"
+      ],
+      [
+        ".zoneL { position: absolute; left: 0px; top: 80px; width: 106px; height: 396px; align-items: center; justify-content: center; }",
+        ".zoneL { position: absolute; left: 127px; top: 92px; width: 106px; height: 308px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".zoneR { position: absolute; left: 106px; top: 80px; width: 106px; height: 396px; align-items: center; justify-content: center; }",
+        ".zoneR { position: absolute; left: 233px; top: 92px; width: 106px; height: 308px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; opacity: 0.55; }",
+        ".tip { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; opacity: 0.55; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ]
+    ],
+    "src/pages/fish/fish.ux": [
+      [
+        ".fishBox { position: absolute; left: 31px; top: 96px; width: 150px; height: 150px; align-items: center; justify-content: center; }",
+        ".fishBox { position: absolute; left: 158px; top: 96px; width: 150px; height: 150px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".plusOne1 { position: absolute; left: 0px; top: 104px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FFD166; }",
+        ".plusOne1 { position: absolute; left: 127px; top: 104px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FFD166; }"
+      ],
+      [
+        ".plusOne2 { position: absolute; left: 0px; top: 88px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #C8A24F; }",
+        ".plusOne2 { position: absolute; left: 127px; top: 88px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #C8A24F; }"
+      ],
+      [
+        ".plusOne3 { position: absolute; left: 0px; top: 76px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #8A6E33; }",
+        ".plusOne3 { position: absolute; left: 127px; top: 76px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #8A6E33; }"
+      ],
+      [
+        ".statCard { position: absolute; left: 3px; top: 268px; width: 206px; height: 84px; border-radius: 26px; background-color: #262626; }",
+        ".statCard { position: absolute; left: 130px; top: 268px; width: 206px; height: 84px; border-radius: 26px; background-color: #262626; }"
+      ],
+      [
+        ".statNumL { position: absolute; left: 24px; top: 308px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".statNumL { position: absolute; left: 151px; top: 308px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".statNumR { position: absolute; left: 128px; top: 308px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".statNumR { position: absolute; left: 255px; top: 308px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".autoLabel { position: absolute; left: 4px; top: 366px; width: 56px; height: 30px; line-height: 30px; font-size: 14px; color: rgba(255,255,255,0.45); }",
+        ".autoLabel { position: absolute; left: 131px; top: 366px; width: 56px; height: 30px; line-height: 30px; font-size: 14px; color: rgba(255,255,255,0.45); }"
+      ],
+      [
+        ".chipOff { left: 60px; }",
+        ".chipOff { left: 187px; }"
+      ],
+      [
+        ".reset { position: absolute; left: 62px; top: 424px; width: 88px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".reset { position: absolute; left: 189px; top: 370px; width: 88px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/flashlight/flashlight.ux": [
+      [
+        ".fill { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }",
+        ".fill { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".top { position: absolute; left: 0px; top: 42px; width: 212px; height: 78px; flex-direction: column; align-items: center; }",
+        ".top { position: absolute; left: 127px; top: 42px; width: 212px; height: 78px; flex-direction: column; align-items: center; }"
+      ],
+      [
+        ".zone { position: absolute; left: 0px; top: 128px; width: 212px; height: 348px; align-items: center; justify-content: center; }",
+        ".zone { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; overflow: hidden; background-color: #FF0000; }",
+        ".page { width: 466px; height: 520px; overflow: hidden; background-color: #FF0000; }"
+      ],
+      [
+        ".name { width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 17px; }",
+        ".name { width: 291px; height: 28px; line-height: 28px; text-align: center; font-size: 17px; }"
+      ],
+      [
+        ".hint { width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; opacity: 0.7; }",
+        ".hint { width: 291px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; opacity: 0.7; }"
+      ]
+    ],
+    "src/pages/fluorescence/fluorescence.ux": [
+      [
+        ".label { position: absolute; left: 12px; width: 100px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".label { position: absolute; left: 139px; width: 100px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".segs { position: absolute; left: 6px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }",
+        ".segs { position: absolute; left: 133px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 368px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 352px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 6px; top: 436px; width: 200px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 133px; top: 380px; width: 200px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/fluorescence/play/play.ux": [
+      [
+        ".tap { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }",
+        ".tap { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".top { position: absolute; left: 32px; top: 44px; width: 148px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px; z-index: 2; }",
+        ".top { position: absolute; left: 155px; top: 44px; width: 148px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px; z-index: 2; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); z-index: 2; }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); z-index: 2; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ]
+    ],
+    "src/pages/habit/edit/edit.ux": [
+      [
+        ".body { position: absolute; left: 3px; top: 82px; width: 206px; height: 384px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 206px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 291px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".statCard { width: 206px; height: 108px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #1A1A1A; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".statCard { width: 291px; height: 108px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #1A1A1A; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".save { width: 206px; height: 48px; margin: 0px 0px 8px 0px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; flex-shrink: 0; }",
+        ".save { width: 291px; height: 48px; margin: 0px 0px 8px 0px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 206px; height: 48px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 48px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/habit/list/list.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".plus { position: absolute; left: 132px; top: 396px; width: 64px; height: 64px; }",
+        ".plus { position: absolute; left: 259px; top: 336px; width: 64px; height: 64px; }"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 12px 0px 12px; }",
+        ".card { width: 291px; height: 76px; margin: 0px 0px 8px 88px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 12px 0px 12px; }"
+      ],
+      [
+        ".empty { width: 206px; height: 320px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 320px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".pad { width: 206px; height: 112px; padding-top: 10px; align-items: flex-start; justify-content: center; }",
+        ".pad { width: 291px; height: 112px; padding-top: 10px; align-items: flex-start; justify-content: center;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/history/history.ux": [
+      [
+        ".dateRow { position: absolute; left: 3px; top: 78px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 8px; }",
+        ".dateRow { position: absolute; left: 130px; top: 78px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 8px; }"
+      ],
+      [
+        ".listScroll { position: absolute; left: 0px; top: 140px; width: 212px; height: 300px; }",
+        ".listScroll { position: absolute; left: 0px; top: 100px; width: 466px; height: 300px; }"
+      ],
+      [
+        ".foot { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".foot { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 291px; flex-direction: column; flex-shrink: 0;   margin-left: 88px;\n}"
+      ],
+      [
+        ".item { width: 206px; margin: 0px 3px 10px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px 14px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".item { width: 291px; margin: 0px 3px 10px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px 14px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 200px; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".pad { width: 212px; height: 24px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 24px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/hset/hset.ux": [
+      [
+        ".opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 12px 16px; }",
+        ".opt { position: absolute; left: 130px; width: 206px; height: 116px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 12px 16px; }"
+      ],
+      [
+        ".hint { position: absolute; left: 0px; top: 420px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }",
+        ".hint { position: absolute; left: 127px; top: 380px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }"
+      ]
+    ],
+    "src/pages/imeTest/imeTest.ux": [
+      [
+        ".card { position: absolute; left: 3px; top: 82px; width: 206px; height: 268px; border-radius: 26px; background-color: #262626; padding: 12px 16px; }",
+        ".card { position: absolute; left: 0px; top: 82px; width: 466px; height: 268px; border-radius: 26px; background-color: #262626; padding: 12px 16px; }"
+      ],
+      [
+        ".btn { position: absolute; left: 26px; top: 370px; width: 160px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; }",
+        ".btn { position: absolute; left: 153px; top: 354px; width: 160px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".qrBtn { top: 428px; }",
+        ".qrBtn { top: 354px; }"
+      ],
+      [
+        ".hint { position: absolute; left: 0px; top: 484px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 127px; top: 380px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/kinship/kinship.ux": [
+      [
+        ".resCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 102px; border-radius: 22px; background-color: #1A1A1A; padding: 8px 12px; flex-direction: column; justify-content: space-between; }",
+        ".resCard { position: absolute; left: 130px; top: 80px; width: 206px; height: 102px; border-radius: 22px; background-color: #1A1A1A; padding: 8px 12px; flex-direction: column; justify-content: space-between; }"
+      ],
+      [
+        ".pad { position: absolute; left: 6px; top: 228px; width: 200px; height: 186px; flex-direction: column; justify-content: space-between; }",
+        ".pad { position: absolute; left: 133px; top: 214px; width: 200px; height: 186px; flex-direction: column; justify-content: space-between; }"
+      ],
+      [
+        ".kRow { width: 200px; height: 58px; flex-direction: row; justify-content: space-between; align-items: center; }",
+        ".kRow { width: 291px; height: 58px; flex-direction: row; justify-content: space-between; align-items: center;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/level/level.ux": [
+      [
+        ".dial { position: absolute; left: 16px; top: 92px; width: 180px; height: 180px; border-radius: 90px; background-color: #151515; border-width: 2px; border-style: solid; border-color: #333333; }",
+        ".dial { position: absolute; left: 143px; top: 92px; width: 180px; height: 180px; border-radius: 90px; background-color: #151515; border-width: 2px; border-style: solid; border-color: #333333; }"
+      ],
+      [
+        ".angles { position: absolute; left: 0px; top: 284px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.7); }",
+        ".angles { position: absolute; left: 127px; top: 284px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.7); }"
+      ],
+      [
+        ".state { position: absolute; left: 0px; top: 312px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 17px; }",
+        ".state { position: absolute; left: 127px; top: 312px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 17px; }"
+      ],
+      [
+        ".btn { position: absolute; left: 48px; top: 352px; width: 116px; height: 42px; border-radius: 21px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".btn { position: absolute; left: 175px; top: 352px; width: 116px; height: 42px; border-radius: 21px; background-color: #262626; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".foot { position: absolute; left: 21px; top: 424px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".foot { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/lightRandom/lightRandom.ux": [
+      [
+        ".pickLabel { position: absolute; left: 12px; top: 92px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".pickLabel { position: absolute; left: 139px; top: 92px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".modeCard { position: absolute; left: 3px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 0px 18px; flex-direction: column; justify-content: center; }",
+        ".modeCard { position: absolute; left: 130px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; padding: 0px 18px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".diceLabel { position: absolute; left: 12px; top: 332px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".diceLabel { position: absolute; left: 139px; top: 332px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".segs { position: absolute; left: 6px; top: 358px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }",
+        ".segs { position: absolute; left: 133px; top: 356px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".enter { top: 412px; }",
+        ".enter { top: 352px; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".result { position: absolute; left: 3px; top: 150px; width: 206px; height: 190px; border-radius: 26px; background-color: #151515; align-items: center; justify-content: center; flex-direction: column; }",
+        ".result { position: absolute; left: 130px; top: 150px; width: 206px; height: 190px; border-radius: 26px; background-color: #151515; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".drawGo { top: 390px; }",
+        ".drawGo { top: 352px; }"
+      ],
+      [
+        ".change { position: absolute; left: 21px; top: 444px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }",
+        ".change { position: absolute; left: 148px; top: 380px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }"
+      ]
+    ],
+    "src/pages/lylist/lylist.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".plus { position: absolute; left: 132px; top: 396px; width: 64px; height: 64px; }",
+        ".plus { position: absolute; left: 259px; top: 336px; width: 64px; height: 64px; }"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 88px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".empty { width: 206px; height: 320px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 320px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".pad { width: 206px; height: 110px; }",
+        ".pad { width: 291px; height: 110px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/lyrics/edit/edit.ux": [
+      [
+        ".field { position: absolute; left: 3px; top: 80px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }",
+        ".field { position: absolute; left: 130px; top: 80px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }"
+      ],
+      [
+        ".bodyCard { position: absolute; left: 3px; top: 150px; width: 206px; height: 100px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }",
+        ".bodyCard { position: absolute; left: 130px; top: 150px; width: 206px; height: 100px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }"
+      ],
+      [
+        ".tip { position: absolute; left: 0px; top: 262px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".tip { position: absolute; left: 127px; top: 262px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/lyrics/showmode/showmode.ux": [
+      [
+        ".opt { position: absolute; left: 3px; width: 206px; height: 92px; border-radius: 26px; background-color: #262626; padding: 12px 18px; flex-direction: column; }",
+        ".opt { position: absolute; left: 130px; width: 206px; height: 92px; border-radius: 26px; background-color: #262626; padding: 12px 18px; flex-direction: column; }"
+      ],
+      [
+        ".tip { position: absolute; left: 0px; top: 320px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".tip { position: absolute; left: 127px; top: 320px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/lyrics/transfer/transfer.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
+        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 88px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".pad { width: 206px; height: 60px; }",
+        ".pad { width: 291px; height: 60px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/marquee/marquee.ux": [
+      [
+        ".preview { position: absolute; left: 3px; top: 78px; width: 206px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }",
+        ".preview { position: absolute; left: 130px; top: 78px; width: 206px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".card { position: absolute; left: 3px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }",
+        ".card { position: absolute; left: 130px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }"
+      ],
+      [
+        ".card4 { top: 338px; }",
+        ".card4 { top: 328px; }"
+      ]
+    ],
+    "src/pages/marqueeSet/marqueeSet.ux": [
+      [
+        ".inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 78px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }",
+        ".inputCard { position: absolute; left: 130px; top: 80px; width: 206px; height: 78px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }"
+      ],
+      [
+        ".label { position: absolute; left: 12px; width: 80px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".label { position: absolute; left: 139px; width: 80px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".dots { position: absolute; left: 12px; width: 188px; height: 28px; flex-direction: row; }",
+        ".dots { position: absolute; left: 139px; width: 188px; height: 28px; flex-direction: row; }"
+      ],
+      [
+        ".preview { position: absolute; left: 3px; top: 366px; width: 206px; height: 42px; border-radius: 21px; align-items: center; justify-content: center; }",
+        ".preview { position: absolute; left: 130px; top: 358px; width: 206px; height: 42px; border-radius: 21px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 414px; width: 160px; height: 36px; border-radius: 18px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 364px; width: 160px; height: 36px; border-radius: 18px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/metronome/metronome.ux": [
+      [
+        ".bpmBox { position: absolute; left: 3px; top: 84px; width: 206px; height: 96px; border-radius: 26px; background-color: #151515; flex-direction: column; align-items: center; justify-content: center; }",
+        ".bpmBox { position: absolute; left: 130px; top: 84px; width: 206px; height: 96px; border-radius: 26px; background-color: #151515; flex-direction: column; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".status { position: absolute; left: 0px; top: 186px; width: 212px; text-align: center; font-size: 14px; color: #0D6EFF; }",
+        ".status { position: absolute; left: 127px; top: 186px; width: 212px; text-align: center; font-size: 14px; color: #0D6EFF; }"
+      ],
+      [
+        ".meters { position: absolute; left: 6px; top: 266px; width: 200px; height: 34px; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 17px; background-color: #1A1A1A; padding: 3px; }",
+        ".meters { position: absolute; left: 133px; top: 266px; width: 200px; height: 34px; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 17px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".levels { position: absolute; left: 6px; top: 308px; width: 200px; height: 36px; flex-direction: row; align-items: center; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }",
+        ".levels { position: absolute; left: 133px; top: 308px; width: 200px; height: 36px; flex-direction: row; align-items: center; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 354px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 354px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 16px; top: 408px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 143px; top: 380px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/motion/gun/gun.ux": [
+      [
+        ".status { position: absolute; left: 0px; top: 90px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; }",
+        ".status { position: absolute; left: 127px; top: 90px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; }"
+      ],
+      [
+        ".shotText { position: absolute; left: 0px; top: 256px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".shotText { position: absolute; left: 127px; top: 256px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".togLabel { position: absolute; left: 27px; top: 344px; width: 74px; height: 28px; line-height: 28px; font-size: 15px; color: rgba(255,255,255,0.6); }",
+        ".togLabel { position: absolute; left: 154px; top: 344px; width: 74px; height: 28px; line-height: 28px; font-size: 15px; color: rgba(255,255,255,0.6); }"
+      ],
+      [
+        ".hint { position: absolute; left: 0px; top: 386px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 127px; top: 380px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".reset { position: absolute; left: 66px; top: 420px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".reset { position: absolute; left: 193px; top: 370px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/motion/hoop/hoop.ux": [
+      [
+        ".status { position: absolute; left: 0px; top: 86px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; }",
+        ".status { position: absolute; left: 127px; top: 86px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; }"
+      ],
+      [
+        "left: {{ ballLeft }}px; top: {{ ballTop }}px;",
+        "left: { left: 201px;{ ballLeft }}px; top: {{ ballTop }}px;"
+      ],
+      [
+        ".plus2 { position: absolute; left: 0px; top: 198px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FF9500; }",
+        ".plus2 { position: absolute; left: 127px; top: 198px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FF9500; }"
+      ],
+      [
+        ".plus3 { position: absolute; left: 0px; top: 186px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: rgba(255,255,255,0.5); }",
+        ".plus3 { position: absolute; left: 127px; top: 186px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".score { position: absolute; left: 0px; top: 286px; width: 212px; height: 80px; line-height: 80px; text-align: center; font-size: 64px; color: #FFFFFF; }",
+        ".score { position: absolute; left: 127px; top: 286px; width: 212px; height: 80px; line-height: 80px; text-align: center; font-size: 64px; color: #FFFFFF; }"
+      ],
+      [
+        ".best { position: absolute; left: 0px; top: 368px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".best { position: absolute; left: 127px; top: 368px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".reset { position: absolute; left: 66px; top: 396px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".reset { position: absolute; left: 193px; top: 370px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 0px; top: 432px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 127px; top: 380px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/motion/motion.ux": [
+      [
+        ".card { position: absolute; left: 3px; width: 196px; height: 108px; border-radius: 26px; background-color: #1A1A1A; }",
+        ".card { position: absolute; left: 135px; width: 196px; height: 108px; border-radius: 26px; background-color: #1A1A1A; }"
+      ],
+      [
+        ".cTitle1 { position: absolute; left: 84px; top: 18px; width: 114px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }",
+        ".cTitle1 { position: absolute; left: 211px; top: 18px; width: 114px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }"
+      ],
+      [
+        ".cDesc1 { position: absolute; left: 84px; top: 48px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.7); }",
+        ".cDesc1 { position: absolute; left: 211px; top: 48px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.7); }"
+      ],
+      [
+        ".cDesc2 { position: absolute; left: 84px; top: 70px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".cDesc2 { position: absolute; left: 211px; top: 70px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".cTitle2 { position: absolute; left: 84px; top: 18px; width: 114px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }",
+        ".cTitle2 { position: absolute; left: 211px; top: 18px; width: 114px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }"
+      ],
+      [
+        ".cDesc3 { position: absolute; left: 84px; top: 48px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.7); }",
+        ".cDesc3 { position: absolute; left: 211px; top: 48px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.7); }"
+      ],
+      [
+        ".cDesc4 { position: absolute; left: 84px; top: 70px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".cDesc4 { position: absolute; left: 211px; top: 70px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".hint { position: absolute; left: 6px; top: 322px; width: 200px; height: 60px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 133px; top: 322px; width: 200px; height: 60px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".sensRow { position: absolute; left: 6px; top: 386px; width: 200px; height: 32px; flex-direction: row; align-items: center; border-radius: 16px; background-color: #1A1A1A; padding: 3px; }",
+        ".sensRow { position: absolute; left: 133px; top: 368px; width: 200px; height: 32px; flex-direction: row; align-items: center; border-radius: 16px; background-color: #1A1A1A; padding: 3px; }"
+      ]
+    ],
+    "src/pages/notebook/edit/edit.ux": [
+      [
+        ".field { position: absolute; left: 3px; top: 80px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }",
+        ".field { position: absolute; left: 130px; top: 80px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }"
+      ],
+      [
+        ".bodyCard { position: absolute; left: 3px; top: 150px; width: 206px; height: 96px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }",
+        ".bodyCard { position: absolute; left: 130px; top: 150px; width: 206px; height: 96px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }"
+      ],
+      [
+        ".tip { position: absolute; left: 0px; top: 258px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".tip { position: absolute; left: 127px; top: 258px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/notebook/import/import.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
+        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".pad { width: 206px; height: 60px; }",
+        ".pad { width: 291px; height: 60px; }"
+      ]
+    ],
+    "src/pages/notebook/rename/rename.ux": [
+      [
+        ".card { position: absolute; left: 3px; top: 86px; width: 206px; height: 84px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }",
+        ".card { position: absolute; left: 130px; top: 86px; width: 206px; height: 84px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }"
+      ],
+      [
+        ".tip { position: absolute; left: 0px; top: 292px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".tip { position: absolute; left: 127px; top: 292px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/num/num.ux": [
+      [
+        ".display { position: absolute; left: 3px; top: 80px; width: 206px; height: 150px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }",
+        ".display { position: absolute; left: 130px; top: 80px; width: 206px; height: 150px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".chips { position: absolute; left: 6px; top: 276px; width: 200px; height: 64px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }",
+        ".chips { position: absolute; left: 133px; top: 276px; width: 200px; height: 64px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 370px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 354px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".reset { position: absolute; left: 71px; top: 430px; width: 70px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".reset { position: absolute; left: 198px; top: 370px; width: 70px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".num { width: 206px; height: 86px; line-height: 86px; text-align: center; font-size: 62px; color: #0D6EFF; letter-spacing: 2px; }",
+        ".num { width: 291px; height: 86px; line-height: 86px; text-align: center; font-size: 62px; color: #0D6EFF; letter-spacing: 2px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/otp/detail/detail.ux": [
+      [
+        ".aName { position: absolute; left: 21px; top: 84px; width: 170px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }",
+        ".aName { position: absolute; left: 148px; top: 84px; width: 170px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".aCode { position: absolute; left: 0px; top: 116px; width: 212px; height: 44px; line-height: 44px; text-align: center; font-size: 34px; color: #FFFFFF; }",
+        ".aCode { position: absolute; left: 127px; top: 116px; width: 212px; height: 44px; line-height: 44px; text-align: center; font-size: 34px; color: #FFFFFF; }"
+      ],
+      [
+        ".aBad { position: absolute; left: 0px; top: 126px; width: 212px; height: 30px; line-height: 30px; text-align: center; font-size: 17px; color: #FF9F0A; }",
+        ".aBad { position: absolute; left: 127px; top: 126px; width: 212px; height: 30px; line-height: 30px; text-align: center; font-size: 17px; color: #FF9F0A; }"
+      ],
+      [
+        ".bar { position: absolute; left: 0px; top: 416px; width: 212px; height: 40px; flex-direction: row; justify-content: center; }",
+        ".bar { position: absolute; left: 127px; top: 360px; width: 212px; height: 40px; flex-direction: row; justify-content: center; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ]
+    ],
+    "src/pages/otp/edit/edit.ux": [
+      [
+        ".field { position: absolute; left: 3px; top: 82px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }",
+        ".field { position: absolute; left: 130px; top: 82px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }"
+      ],
+      [
+        ".fieldBig { position: absolute; left: 3px; top: 218px; width: 206px; height: 88px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }",
+        ".fieldBig { position: absolute; left: 130px; top: 218px; width: 206px; height: 88px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 314px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".tip { position: absolute; left: 148px; top: 314px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".save { position: absolute; left: 3px; top: 348px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".save { position: absolute; left: 130px; top: 348px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".delBtn { position: absolute; left: 21px; top: 416px; width: 170px; height: 40px; border-radius: 20px; background-color: #B3261E; align-items: center; justify-content: center; }",
+        ".delBtn { position: absolute; left: 148px; top: 360px; width: 170px; height: 40px; border-radius: 20px; background-color: #B3261E; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ]
+    ],
+    "src/pages/otp/list/list.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 330px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".empty { position: absolute; left: 0px; top: 82px; width: 212px; height: 334px; flex-direction: column; align-items: center; justify-content: center; }",
+        ".empty { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; flex-direction: column; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".bar { position: absolute; left: 0px; top: 416px; width: 212px; height: 40px; flex-direction: row; justify-content: center; }",
+        ".bar { position: absolute; left: 127px; top: 360px; width: 212px; height: 40px; flex-direction: row; justify-content: center; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ],
+      [
+        ".row { width: 206px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".row { width: 291px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".pad { width: 206px; height: 60px; }",
+        ".pad { width: 291px; height: 60px; }"
+      ]
+    ],
+    "src/pages/otp/settings/settings.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; align-items: center; }",
+        ".inner { width: 291px; flex-direction: column; align-items: center; }"
+      ],
+      [
+        ".card { width: 206px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; margin-bottom: 8px; }",
+        ".card { width: 291px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; margin-bottom: 8px; }"
+      ],
+      [
+        ".notes { width: 206px; flex-direction: column; padding: 4px 6px; }",
+        ".notes { width: 291px; flex-direction: column; padding: 4px 6px; }"
+      ],
+      [
+        ".pad { width: 206px; height: 40px; }",
+        ".pad { width: 291px; height: 40px; }"
+      ]
+    ],
+    "src/pages/otp/sync/sync.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
+        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".pad { width: 206px; height: 60px; }",
+        ".pad { width: 291px; height: 60px; }"
+      ]
+    ],
+    "src/pages/password/password.ux": [
+      [
+        ".tabs { position: absolute; left: 6px; top: 82px; width: 200px; height: 40px; z-index: 50; border-radius: 20px; background-color: #1A1A1A; flex-direction: row; padding: 3px; }",
+        ".tabs { position: absolute; left: 133px; top: 82px; width: 200px; height: 40px; z-index: 50; border-radius: 20px; background-color: #1A1A1A; flex-direction: row; padding: 3px; }"
+      ],
+      [
+        ".pane { position: absolute; left: 0px; top: 126px; width: 212px; height: 340px; z-index: 1; }",
+        ".pane { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; z-index: 1; }"
+      ],
+      [
+        ".pwdCard { position: absolute; left: 3px; top: 0px; width: 206px; height: 92px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }",
+        ".pwdCard { position: absolute; left: 130px; top: 0px; width: 206px; height: 92px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".sets { position: absolute; left: 6px; top: 176px; width: 200px; height: 36px; flex-direction: row; justify-content: space-between; }",
+        ".sets { position: absolute; left: 133px; top: 176px; width: 200px; height: 36px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".actions { position: absolute; left: 18px; top: 224px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }",
+        ".actions { position: absolute; left: 145px; top: 224px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".favCard { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 0px 16px; flex-direction: column; justify-content: center; }",
+        ".favCard { width: 291px; height: 72px; margin: 0px 0px 8px 88px; border-radius: 26px; background-color: #262626; padding: 0px 16px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".empty { width: 206px; height: 240px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 240px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/passwordDetail/passwordDetail.ux": [
+      [
+        ".pwdCard { position: absolute; left: 3px; top: 84px; width: 206px; height: 132px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }",
+        ".pwdCard { position: absolute; left: 130px; top: 84px; width: 206px; height: 132px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".card { position: absolute; left: 3px; top: 236px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 18px; }",
+        ".card { position: absolute; left: 130px; top: 236px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 18px; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }",
+        ".tip { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/performance/performance.ux": [
+      [
+        ".scoreCard { position: absolute; left: 3px; top: 78px; width: 206px; height: 112px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }",
+        ".scoreCard { position: absolute; left: 130px; top: 78px; width: 206px; height: 112px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".tests { position: absolute; left: 3px; top: 198px; width: 206px; height: 136px; flex-direction: column; }",
+        ".tests { position: absolute; left: 130px; top: 198px; width: 206px; height: 136px; flex-direction: column; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 350px; width: 160px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 350px; width: 160px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".ref { position: absolute; left: 0px; top: 400px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; color: #0D6EFF; }",
+        ".ref { position: absolute; left: 127px; top: 376px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; color: #0D6EFF; }"
+      ],
+      [
+        ".hint { position: absolute; left: 16px; top: 428px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 143px; top: 380px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".sVal { width: 206px; height: 56px; line-height: 56px; text-align: center; font-size: 38px; color: #0D6EFF; }",
+        ".sVal { width: 291px; height: 56px; line-height: 56px; text-align: center; font-size: 38px; color: #0D6EFF;   margin-left: 88px;\n}"
+      ],
+      [
+        ".test { width: 206px; height: 30px; margin-bottom: 4px; border-radius: 16px; background-color: #1C1C1C; padding: 2px 12px; flex-direction: column; }",
+        ".test { width: 291px; height: 30px; margin-bottom: 4px; border-radius: 16px; background-color: #1C1C1C; padding: 2px 12px; flex-direction: column;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/qrcode/fav/fav.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".dWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }",
+        ".dWrap { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".dBody { position: absolute; left: 0px; top: 82px; width: 212px; height: 146px; }",
+        ".dBody { position: absolute; left: 127px; top: 82px; width: 212px; height: 146px; }"
+      ],
+      [
+        ".aliasBtn { position: absolute; left: 3px; top: 236px; width: 206px; height: 42px; border-radius: 21px; background-color: #1A1A1A; padding: 0px 14px; align-items: center; justify-content: center; }",
+        ".aliasBtn { position: absolute; left: 130px; top: 236px; width: 206px; height: 42px; border-radius: 21px; background-color: #1A1A1A; padding: 0px 14px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".genBtn { position: absolute; left: 3px; top: 286px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".genBtn { position: absolute; left: 130px; top: 286px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".delBtn { position: absolute; left: 3px; top: 342px; width: 206px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".delBtn { position: absolute; left: 130px; top: 268px; width: 206px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".listBtn { position: absolute; left: 3px; top: 390px; width: 206px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }",
+        ".listBtn { position: absolute; left: 130px; top: 268px; width: 206px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".itemWrap { width: 212px; flex-direction: column; flex-shrink: 0; }",
+        ".itemWrap { width: 291px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".favCard { width: 206px; height: 64px; margin: 0px 3px 6px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".favCard { width: 291px; height: 64px; margin: 0px 3px 6px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".favOps { width: 206px; margin: 0px 3px 8px 3px; height: 30px; border-radius: 15px; background-color: #1E1E1E; align-items: center; justify-content: center; flex-shrink: 0; }",
+        ".favOps { width: 291px; margin: 0px 3px 8px 3px; height: 30px; border-radius: 15px; background-color: #1E1E1E; align-items: center; justify-content: center; flex-shrink: 0; }"
+      ],
+      [
+        ".empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }",
+        ".empty { width: 291px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 48px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 48px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/qrcode/import/import.ux": [
+      [
+        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
+      ],
+      [
+        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
+        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
+      ],
+      [
+        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
+        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
+      ],
+      [
+        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
+        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
+      ],
+      [
+        ".pad { width: 206px; height: 60px; }",
+        ".pad { width: 291px; height: 60px; }"
+      ]
+    ],
+    "src/pages/qrcode/qrcode.ux": [
+      [
+        ".inputCard { position: absolute; left: 3px; top: 78px; width: 206px; height: 108px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }",
+        ".inputCard { position: absolute; left: 130px; top: 78px; width: 206px; height: 108px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }"
+      ],
+      [
+        ".hint { position: absolute; left: 16px; top: 330px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 143px; top: 330px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".favEntry { position: absolute; left: 26px; top: 372px; width: 160px; height: 40px; border-radius: 20px; background-color: #1E1E1E; align-items: center; justify-content: center; }",
+        ".favEntry { position: absolute; left: 153px; top: 360px; width: 160px; height: 40px; border-radius: 20px; background-color: #1E1E1E; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".importEntry { position: absolute; left: 26px; top: 418px; width: 160px; height: 40px; border-radius: 20px; background-color: #1E1E1E; align-items: center; justify-content: center; }",
+        ".importEntry { position: absolute; left: 153px; top: 360px; width: 160px; height: 40px; border-radius: 20px; background-color: #1E1E1E; align-items: center; justify-content: center; }"
+      ]
+    ],
+    "src/pages/qrcode/wifi/wifi.ux": [
+      [
+        ".formScroll { position: absolute; left: 0px; top: 78px; width: 212px; height: 442px; }",
+        ".formScroll { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; height: 268px; flex-direction: column; }",
+        ".inner { width: 291px; height: 268px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".field { width: 206px; margin: 0px 3px 8px 3px; height: 40px; border-radius: 20px; background-color: #262626; padding: 4px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; flex-shrink: 0; }",
+        ".field { width: 291px; margin: 0px 3px 8px 3px; height: 40px; border-radius: 20px; background-color: #262626; padding: 4px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; flex-shrink: 0; }"
+      ],
+      [
+        ".hidCard { width: 206px; margin: 8px 3px 0px 3px; height: 44px; border-radius: 20px; background-color: #262626; padding: 0px 16px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }",
+        ".hidCard { width: 291px; margin: 8px 3px 0px 3px; height: 44px; border-radius: 20px; background-color: #262626; padding: 0px 16px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/random/random.ux": [
+      [
+        ".row { position: absolute; left: 3px; top: 84px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px; }",
+        ".row { position: absolute; left: 130px; top: 84px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px; }"
+      ],
+      [
+        ".result { position: absolute; left: 3px; top: 246px; width: 206px; height: 116px; border-radius: 26px; background-color: #151515; align-items: center; justify-content: center; flex-direction: column; }",
+        ".result { position: absolute; left: 130px; top: 246px; width: 206px; height: 116px; border-radius: 26px; background-color: #151515; align-items: center; justify-content: center; flex-direction: column; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 390px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 352px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/reaction/reaction.ux": [
+      [
+        ".modes { position: absolute; left: 6px; top: 80px; width: 200px; height: 34px; border-radius: 17px; background-color: #1A1A1A; padding: 3px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".modes { position: absolute; left: 133px; top: 80px; width: 200px; height: 34px; border-radius: 17px; background-color: #1A1A1A; padding: 3px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        ".tapZone { position: absolute; left: 6px; top: 122px; width: 200px; height: 306px; border-radius: 26px; padding: 14px 12px; flex-direction: column; align-items: center; justify-content: space-between; }",
+        ".tapZone { position: absolute; left: 0px; top: 94px; width: 466px; height: 306px; border-radius: 26px; padding: 14px 12px; flex-direction: column; align-items: center; justify-content: space-between; }"
+      ]
+    ],
+    "src/pages/scoreboard/scoreboard.ux": [
+      [
+        ".timer { position: absolute; left: 3px; top: 82px; width: 206px; height: 82px; border-radius: 26px; background-color: #262626; flex-direction: column; align-items: center; justify-content: center; }",
+        ".timer { position: absolute; left: 130px; top: 82px; width: 206px; height: 82px; border-radius: 26px; background-color: #262626; flex-direction: column; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".team { position: absolute; top: 174px; width: 92px; height: 264px; border-radius: 26px; align-items: center; padding-top: 12px; flex-direction: column; }",
+        ".team { position: absolute; top: 136px; width: 92px; height: 264px; border-radius: 26px; align-items: center; padding-top: 12px; flex-direction: column; }"
+      ],
+      [
+        ".red { left: 8px; background-color: rgba(255,59,48,0.14); }",
+        ".red { left: 135px; background-color: rgba(255,59,48,0.14); }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ]
+    ],
+    "src/pages/sentence/fav/fav.ux": [
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".pager { position: absolute; left: 130px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 128px; width: 212px; height: 290px; }",
+        ".body { position: absolute; left: 0px; top: 110px; width: 466px; height: 290px; }"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 364px; }"
+      ],
+      [
+        ".dCard { position: absolute; left: 3px; top: 140px; width: 206px; height: 250px; border-radius: 26px; background-color: #262626; padding: 14px 18px; flex-direction: column; }",
+        ".dCard { position: absolute; left: 130px; top: 140px; width: 206px; height: 250px; border-radius: 26px; background-color: #262626; padding: 14px 18px; flex-direction: column; }"
+      ],
+      [
+        ".dBtnRow { position: absolute; left: 3px; top: 396px; width: 206px; height: 44px; flex-direction: row; justify-content: space-between; }",
+        ".dBtnRow { position: absolute; left: 130px; top: 356px; width: 206px; height: 44px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 291px; flex-direction: column; flex-shrink: 0;   margin-left: 88px;\n}"
+      ],
+      [
+        ".favCard { width: 206px; margin: 0px 3px 6px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".favCard { width: 291px; margin: 0px 3px 6px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }",
+        ".empty { width: 291px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/sentence/sentence.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; height: 414px; flex-direction: column; }",
+        ".inner { width: 291px; height: 414px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".card { width: 206px; height: 250px; margin: 0px 3px; border-radius: 26px; background-color: #262626; padding: 14px 18px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 291px; height: 250px; margin: 0px 3px; border-radius: 26px; background-color: #262626; padding: 14px 18px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".favCount { margin-top: 8px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); flex-shrink: 0; }",
+        ".favCount { margin-top: 8px; width: 291px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 8px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 8px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/set/set.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 291px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 48px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 48px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/storage/storage.ux": [
+      [
+        ".ringWrap { position: absolute; left: 22px; top: 86px; width: 168px; height: 168px; }",
+        ".ringWrap { position: absolute; left: 149px; top: 86px; width: 168px; height: 168px; }"
+      ],
+      [
+        ".sub { position: absolute; left: 0px; top: 258px; width: 212px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); }",
+        ".sub { position: absolute; left: 127px; top: 258px; width: 212px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".card { position: absolute; left: 3px; top: 292px; width: 206px; height: 146px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }",
+        ".card { position: absolute; left: 130px; top: 254px; width: 206px; height: 146px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }"
+      ],
+      [
+        ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/system/system.ux": [
+      [
+        ".card { position: absolute; left: 3px; top: 84px; width: 206px; height: 354px; border-radius: 26px; background-color: #262626; padding: 10px 16px 6px 16px; flex-direction: column; }",
+        ".card { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; border-radius: 26px; background-color: #262626; padding: 10px 16px 6px 16px; flex-direction: column;   align-items: center;\n}"
+      ]
+    ],
+    "src/pages/time/time.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; height: 636px; flex-direction: column; }",
+        ".inner { width: 291px; height: 636px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }",
+        ".card { width: 291px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }"
+      ],
+      [
+        ".foot { width: 212px; height: 24px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".foot { width: 291px; height: 24px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; }",
+        ".pad { width: 291px; height: 16px; }"
+      ]
+    ],
+    "src/pages/timezone/timezone.ux": [
+      [
+        ".card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; background-color: #262626; }",
+        ".card { position: absolute; left: 130px; width: 206px; height: 104px; border-radius: 26px; background-color: #262626; }"
+      ],
+      [
+        ".cityName { position: absolute; left: 16px; top: 98px; width: 144px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".cityName { position: absolute; left: 143px; top: 98px; width: 144px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".metaBox { position: absolute; left: 16px; top: 134px; width: 84px; height: 48px; flex-direction: column; justify-content: center; }",
+        ".metaBox { position: absolute; left: 143px; top: 134px; width: 84px; height: 48px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".diffLine { position: absolute; left: 8px; top: 330px; width: 196px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }",
+        ".diffLine { position: absolute; left: 135px; top: 330px; width: 196px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".btnRow { position: absolute; left: 3px; top: 362px; width: 206px; height: 44px; flex-direction: row; justify-content: space-between; }",
+        ".btnRow { position: absolute; left: 130px; top: 356px; width: 206px; height: 44px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".hint { position: absolute; left: 8px; top: 414px; width: 196px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 135px; top: 380px; width: 196px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".pager { position: absolute; left: 130px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        ".searchRow { position: absolute; left: 3px; top: 128px; width: 206px; height: 40px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".searchRow { position: absolute; left: 130px; top: 128px; width: 206px; height: 40px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        ".cityList { position: absolute; left: 0px; top: 172px; width: 212px; height: 246px; padding: 0px 3px 0px 3px; background-color: #000000; }",
+        ".cityList { position: absolute; left: 127px; top: 154px; width: 212px; height: 246px; padding: 0px 3px 0px 3px; background-color: #000000; }"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 364px; }"
+      ],
+      [
+        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
+        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+      ],
+      [
+        ".searchBox { width: 206px; height: 40px; border-radius: 20px; background-color: #262626; padding: 0px 14px; justify-content: center; }",
+        ".searchBox { width: 291px; height: 40px; border-radius: 20px; background-color: #262626; padding: 0px 14px; justify-content: center;   margin-left: 88px;\n}"
+      ],
+      [
+        ".row { width: 206px; height: 42px; margin: 0px 0px 2px 0px; border-radius: 21px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px; }",
+        ".row { width: 291px; height: 42px; margin: 0px 0px 2px 88px; border-radius: 21px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px; }"
+      ],
+      [
+        ".empty { width: 206px; height: 220px; flex-direction: column; align-items: center; justify-content: center; }",
+        ".empty { width: 291px; height: 220px; flex-direction: column; align-items: center; justify-content: center;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/toolact/toolact.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }",
+        ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 12px; flex-shrink: 0; }",
+        ".infoCard { width: 291px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 12px; flex-shrink: 0; }"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 291px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 291px; height: 16px; flex-shrink: 0; }"
+      ]
+    ],
+    "src/pages/toolcat/toolcat.ux": [
+      [
+        ".tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: #000000; }",
+        ".tools { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 6px 0px 6px; background-color: #000000; }"
+      ],
+      [
+        ".rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }",
+        ".rowCell { width: 291px; height: 68px; margin: 0px 0px 8px 88px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }"
+      ],
+      [
+        ".empty { width: 200px; height: 300px; align-items: center; justify-content: center; }",
+        ".empty { width: 291px; height: 300px; align-items: center; justify-content: center;   margin-left: 88px;\n}"
+      ],
+      [
+        ".listPad { width: 200px; height: 40px; }",
+        ".listPad { width: 291px; height: 40px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/toolfav/toolfav.ux": [
+      [
+        ".tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: #000000; }",
+        ".tools { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 6px 0px 6px; background-color: #000000; }"
+      ],
+      [
+        ".rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }",
+        ".rowCell { width: 291px; height: 68px; margin: 0px 0px 8px 88px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }"
+      ],
+      [
+        ".empty { width: 200px; height: 300px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 300px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".listPad { width: 200px; height: 40px; }",
+        ".listPad { width: 291px; height: 40px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/toolhide/toolhide.ux": [
+      [
+        ".tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: #000000; }",
+        ".tools { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 6px 0px 6px; background-color: #000000; }"
+      ],
+      [
+        ".rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }",
+        ".rowCell { width: 291px; height: 68px; margin: 0px 0px 8px 88px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }"
+      ],
+      [
+        ".empty { width: 200px; height: 300px; align-items: center; justify-content: center; flex-direction: column; }",
+        ".empty { width: 291px; height: 300px; align-items: center; justify-content: center; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".listPad { width: 200px; height: 40px; }",
+        ".listPad { width: 291px; height: 40px;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/unitconvert/convert/convert.ux": [
+      [
+        ".card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; background-color: #262626; }",
+        ".card { position: absolute; left: 130px; width: 206px; height: 104px; border-radius: 26px; background-color: #262626; }"
+      ],
+      [
+        ".unitName { position: absolute; left: 18px; top: 100px; width: 140px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".unitName { position: absolute; left: 145px; top: 100px; width: 140px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".valueBox { position: absolute; left: 18px; top: 136px; width: 174px; height: 46px; }",
+        ".valueBox { position: absolute; left: 145px; top: 136px; width: 174px; height: 46px; }"
+      ],
+      [
+        ".hint { position: absolute; left: 16px; top: 330px; width: 180px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 143px; top: 330px; width: 180px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".list { position: absolute; left: 3px; top: 90px; width: 206px; height: 360px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
+        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+      ],
+      [
+        ".rows { width: 206px; flex-direction: column; }",
+        ".rows { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".row {\n  width: 206px;\n  height: 44px;\n  margin-bottom: 6px;\n  border-radius: 22px;\n  background-color: #1A1A1A;\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0px 14px;\n}",
+        ".row {\n  width: 291px;\n  height: 44px;\n  margin-bottom: 6px;\n  border-radius: 22px;\n  background-color: #1A1A1A;\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0px 14px;\n}"
+      ]
+    ],
+    "src/pages/unitconvert/radix/radix.ux": [
+      [
+        ".chips { position: absolute; left: 3px; top: 76px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }",
+        ".chips { position: absolute; left: 130px; top: 76px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".inCard { position: absolute; left: 3px; top: 124px; width: 206px; height: 68px; border-radius: 26px; background-color: #262626; padding: 4px 12px; flex-direction: column; }",
+        ".inCard { position: absolute; left: 130px; top: 124px; width: 206px; height: 68px; border-radius: 26px; background-color: #262626; padding: 4px 12px; flex-direction: column; }"
+      ],
+      [
+        ".resCard { position: absolute; left: 3px; top: 200px; width: 206px; height: 192px; border-radius: 26px; background-color: #151515; padding: 6px 12px; flex-direction: column; }",
+        ".resCard { position: absolute; left: 130px; top: 200px; width: 206px; height: 192px; border-radius: 26px; background-color: #151515; padding: 6px 12px; flex-direction: column; }"
+      ],
+      [
+        ".editCard { position: absolute; left: 3px; top: 76px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; padding: 4px 12px; flex-direction: column; }",
+        ".editCard { position: absolute; left: 130px; top: 76px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; padding: 4px 12px; flex-direction: column; }"
+      ]
+    ],
+    "src/pages/unitconvert/unitconvert.ux": [
+      [
+        ".cats { position: absolute; left: 3px; top: 88px; width: 206px; height: 378px; flex-direction: column; }",
+        ".cats { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; flex-direction: column;   align-items: center;\n}"
+      ],
+      [
+        ".grid { width: 206px; height: 448px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }",
+        ".grid { width: 291px; height: 448px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0;   margin-left: 88px;\n}"
+      ]
+    ],
+    "src/pages/vibrate/vibrate.ux": [
+      [
+        ".modes { position: absolute; left: 6px; top: 84px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }",
+        ".modes { position: absolute; left: 133px; top: 84px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".label { position: absolute; left: 12px; top: 144px; width: 100px; font-size: 14px; color: rgba(255,255,255,0.5); }",
+        ".label { position: absolute; left: 139px; top: 144px; width: 100px; font-size: 14px; color: rgba(255,255,255,0.5); }"
+      ],
+      [
+        ".gaps { position: absolute; left: 6px; top: 170px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }",
+        ".gaps { position: absolute; left: 133px; top: 170px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }"
+      ],
+      [
+        ".visual { position: absolute; left: 16px; top: 244px; width: 180px; height: 96px; flex-direction: row; align-items: center; justify-content: space-between; }",
+        ".visual { position: absolute; left: 143px; top: 244px; width: 180px; height: 96px; flex-direction: row; align-items: center; justify-content: space-between; }"
+      ],
+      [
+        ".go { position: absolute; left: 26px; top: 378px; width: 160px; height: 48px; border-radius: 24px; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 153px; top: 352px; width: 160px; height: 48px; border-radius: 24px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".hint { position: absolute; left: 16px; top: 436px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }",
+        ".hint { position: absolute; left: 143px; top: 380px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/wasteSorting/wasteSorting.ux": [
+      [
+        ".inputCard { position: absolute; left: 3px; top: 82px; width: 206px; height: 76px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }",
+        ".inputCard { position: absolute; left: 130px; top: 82px; width: 206px; height: 76px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }"
+      ],
+      [
+        ".chips { position: absolute; left: 6px; top: 170px; width: 200px; height: 32px; flex-direction: row; justify-content: space-between; }",
+        ".chips { position: absolute; left: 133px; top: 170px; width: 200px; height: 32px; flex-direction: row; justify-content: space-between; }"
+      ],
+      [
+        ".result { position: absolute; left: 3px; top: 214px; width: 206px; height: 180px; border-radius: 26px; padding: 14px 18px; flex-direction: column; }",
+        ".result { position: absolute; left: 130px; top: 214px; width: 206px; height: 180px; border-radius: 26px; padding: 14px 18px; flex-direction: column; }"
+      ],
+      [
+        ".go { position: absolute; left: 66px; top: 400px; width: 80px; height: 38px; border-radius: 19px; background-color: #0D6EFF; align-items: center; justify-content: center; }",
+        ".go { position: absolute; left: 193px; top: 362px; width: 80px; height: 38px; border-radius: 19px; background-color: #0D6EFF; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".foot { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".foot { position: absolute; left: 148px; top: 380px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ]
+    ],
+    "src/pages/colorpick/preset/preset.ux": [
+      [
+        ".pItem { width: 206px; height: 58px; margin-bottom: 6px; border-radius: 22px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px; flex-shrink: 0; }",
+        ".pItem { width: 291px; height: 58px; margin-bottom: 6px; border-radius: 22px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px; flex-shrink: 0;   margin-left: 88px;\n}"
+      ]
+    ]
+  }
+}
