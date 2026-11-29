@@ -11,7 +11,7 @@
 | **发行版** | 用户**明确要求**「打包一个新发行版」 | production（`aiot release`） | **升** | **严格递增取号** | `release/BandBox-<版本>/` |
 
 - **Beta = 下个版本的测试包**：`versionName` 可以比当前发行版更高（正常，不是版本错乱）。**没明确说升版本号就只升 versionCode**（+1）；升版本号时 versionCode 照旧 +1，两件事别混着改。
-- 产物内容两通道一致：**每设备 profile 一个 rpk**（jsc 字节码）+ `BandBox辅助.abp`（插件源码现编，全 profile 共用一份）+ `SHA256SUMS.txt`（覆盖全部 rpk）+ `说明.md`（注明各 rpk 适用机型）。
+- 产物内容两通道一致：**每设备 profile 一个 rpk**（jsc 字节码；当前 `profiles/` 七个：band10 基线 + pro336 / band9 / rw432 + 圆屏 watch466 / watch466_41 / watch480）+ `BandBox辅助.abp`（插件源码现编，全 profile 共用一份）+ `SHA256SUMS.txt`（覆盖全部 rpk）+ `说明.md`（注明各 rpk 适用机型）。
 - 打包模式差异：发行版 production = JS 压缩混淆、剔 `.map`、发行证书签名；Beta development = 不压缩不混淆。
 - **rpk 文件名里的 `.debug.` / `.release.` 段只表示打包模式，不是包名**。包名恒 `com.lkjhg.bandbox`，`manifest.json` 的 `config.debug` 为 `false`。
 - **发行证书**：production 按 `sign/release/{certificate.pem,private.pem}` → `sign/{certificate.pem,private.pem}` 顺序找证书（`sign/` 被 .gitignore 忽略，私钥绝不入库）。**发行版必须自签发行证书，且 CN 必须等于包名**；工具链自带默认证书（CN=localhost）是 debug 证书，缺证书**绝不允许兜底复制它**。生成：`bash tools/gen-release-cert.sh`（CN 自动取 `src/manifest.json` 包名，镜像到 `sign/debug/` 供 development 共用）。
@@ -97,6 +97,10 @@ Vela 的 `<scroll>` **必须显式给内容高**（子容器给 height），不�
 
 「首页样式」页在**网格非两列**的机型多出「双栏」选项（`'grid2'`）：Pro 可选三栏/双栏/单栏；band10/band9 网格本就两列，选项自动隐藏，页面与改前逐像素一致。
 
+- **`HOME.rowH` 是行距不是卡片高**：必须等于 `.cell` 的 `height + 上下 margin`（80 + 3 + 3 = **86**）。
+  band10 原记 76 是错的（`gridHeight()` 每行少算 10px → 最后一行滚不全），本轮按 CSS 校正为 86，四台旧机型同步。
+  改 `.cell` 高或 margin 要同步 `profiles/*.json` 的 `home.rowH`；对账口径是模拟器实测
+  （`tools/watch-sweep.py` / `tools/watch-perf.py` 用图标连通域量出的 pitch）。
 - **显隐判据只有一处**：`hset.ux` 的 `hasDual: HOME.cols !== 2`；选项行 `.optC` 带 `if="{{ hasDual }}"`；预览格用独立 `.miniCell2`（避开 Pro 的 16→10 替换对）。
 - Pro 上样式页三行 top 92/216/340：`.optC` 基线 top 与 `.optB` 同写 216（band10 不渲染互不影响），Pro 靠替换对 `[".optB { top: 216px; }", ".optB { top: 340px; }"]`（整行精确对）移位；`.hint` Pro 上 `if="{{ !hasDual }}"` 隐藏。改任一行 top 时三行间距（卡高 116+8）一起对齐。
 - 渲染与 grid 分支同构（`if` 门控 + scroll + flex-wrap，**不用 show**）；卡片 `.cell2` 基线宽 96 是占位，Pro 替换对 `["width: 96px", "width: 159px"]`（=(336−18)/2）；高度沿用 `.cell` 的 70→76 对；内容高走 `dualGridHeight()` = 固定两列 × `HOME.rowH` + `HOME.padBottom`。home.ux **禁出现 `function gridHeight` 前缀的本地定义**（test-profile 硬约束）。
@@ -129,9 +133,36 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - `profiles/band10.json`（恒等基线）+ `pro336/band9/rw432.json`（逐文件替换表）是唯一真源；布局改动先改基线，再加非基线替换对，`tools/test-profile.mjs` 校验漂移。
 - **令牌**：band9 `layout.companion.drawableH=436`（桌面伴侣画布高，非快应用画布）、`assets.shadow=[192,84]`；rw432 `home.cols=3`（rowH 86、padBottom 20）、`ime.kbW=432`（全宽非滚动 10 列键盘）、`assets.shadow=[432,84]`。键盘顶恒 y101 四机型一致，**禁往页面模板加 kbBar**。
 - **rw432 真机可绘制高 = 全屏 514，底部几何按设计底 500**（模拟器底部 48px「系统底栏」是 `vela-watch-5.0` 镜像运行时自画的 UI，真机固件没有；band10 同款先例）：首页 `.apps` 182..500 / `.appsUp` 92..500、卡片/列表页滚动视口一律 `top + 418`、`.actRow` top 436（otp/edit 与 otp/detail 页面级底部行 380/448）。给 rw432 新增页面按 500 设计，**别回抄 band10 的 460/466 口径**；横屏旋转容器（466 宽）与键盘锚定（y101）暂未放宽。
+- **手工改过 `src/` 后，先跑一次 `node tools/apply-profile.mjs band10` 把 `.profile-baseline/` 刷新**：
+  还原基线只在「树本来就在基线态」时才刷新备份；从物化态直接回基线用的是上一次快照，
+  会把之后对源码的手工改动静默回滚（0.2.0 圆屏轮就丢了 InputMethod 的 circle 分支，
+  模拟器上表现为圆屏仍画胶囊弧形键盘）。门禁 R8c 现在硬查这个分支是否还在。
 - **仓库提交的源码永远 band10 基线态**：物化只在构建瞬间发生（make-release.sh 退出 trap 自动还原）；手动物化后 `node tools/apply-profile.mjs band10` 还原，提交前 `node tools/apply-profile.mjs --check band10`。
 - 门禁 **R8**（树物化态 == `BANDBOX_PROFILE`）、**R9**（shadow.png 尺寸匹配 profile）、**R10**（计算器几何常量与 CSS 自洽；**页面内容高不在 profile 按机型估**——覆盖对会随排版陈旧，排版一致就共用一套常量）。`src/common/layout.js` 是生成文件勿手改（JS 侧布局常量由 apply-profile 生成）。
 - 模拟器：Pro `Vela_BandPro`；band9 `Vela_Band9V4`（配方 `docs/band9-vela4-spike.md`，docs/ 不入库）；REDMI Watch `Vela_RedmiWatch`（432×514 `redmi_watch` 皮肤）。**V4 AVD 两个假象**：① 触摸 x<40 不注册（自动化点 x≥40）；② 布局视口高 466（y≥466 不绘制）。
+
+## 圆屏设备 profile（watch466 / watch466_41 / watch480）
+
+小米手表 S3 / S4 / S4 Sport（466×466 326ppi）、S4 41mm / S5 41mm（466×466 **352ppi，独立 profile 不得与 46mm 合并**）、S5 46mm（480×480 323ppi）沿用同一套「band10 基线 + 构建期物化」机制，rpk 文件名分别带 `.watch.` / `.watch41.` / `.watch5.` 段，包名不变。
+
+- **几何契约真源 `src/utils/circleGeo.js`**（纯函数、无状态）：`halfWidthAtY` / `visibleWidthAtY` / `safeWidthAtY` / `bandWidth` / `fitBox` / `safeViewport` / `keyboardRows` 一律**显式传 shape**（`circle` / `rect` / `pill-shaped`），禁止再用「屏宽 ≥ N」猜形状——466 圆屏比 432 方屏更宽但更矮，猜形状必越界。胶囊屏的圆帽半径可写在 `screen.cap`（band10 54 / band9 48）。单测 `node tools/test-circle-geo.mjs`。
+- **`src/common/layout.js` 新增 `SHAPE` 与 `SAFE`**（`SCREEN` 现在带 `shape` / `ppi` / `cap`）：非圆 profile 的 SAFE 由 `defaultSafe` 给「屏宽−6 / contentTop 92 / contentBottom 466」，与现状字面量逐字相等 → 旧四机型零像素回归；**圆屏必须显式声明 `layout.safe`**，`defaultSafe('circle')` 直接抛错（不许默认值掩盖未校准）。
+- **圆屏 profile 的 `files` 替换表不许手改，真源是 `tools/gen-watch-profile.mjs`**：改屏参/令牌后重跑该脚本（`--check` 校验是否漂移）。它对全部 `.ux` + `theme.css`/`actrow.css` 逐盒跑 `tools/circleAuditLib.mjs`，并**物化后迭代重扫到收敛**（父容器被搬动后子元素的局部坐标还得再修一轮），最终每条 `find` 仍是 band10 基线原文（否则 R8 基线自校验挂）。
+- **审计口径**（`node tools/circle-audit.mjs <profile> --md docs/audit-<profile>.md`）：整页容器给满宽（**只有自身 `flex-direction: column` 的容器才补 `align-items:center`**，见下方滚动壳那条）；通栏卡片裁到该竖带可用宽并居中；窄元素整体平移 `(w−212)/2`（band10 内容绕 x=106 排版）；底栏上移到 `contentBottom`；页头带（contentTop 以上）不裁宽只平移窄元素；带 `transform: rotate(90deg)` 的旋转容器及其子树**一律不改写**（改由 `LAND_PAIR()` 给 `left=屏宽 / width=可绘制高 / height=屏宽`）。透明命中区越圆不丢像素 → 只生成修正、不进违规报告。算出非法盒（负宽、越过屏边）就放弃修正并在报告里留痕，绝不写破坏性替换对（`test-profile` 第 5 节硬拦负值与横向越界）。
+- **流式居中必须改写 `margin` 简写**：Vela 里「`margin` 简写在前的规则」后面追加 `margin-left` **不生效**（实测首页分类行加了 `margin-left: 88px` 仍贴左、卡片左缘出圆 27px）。`flowWidthPairs` 现在把四值简写的左值直接改成 `(屏宽−卡宽)/2`；规则里没有简写时才追加 `margin-left`。
+- **页根容器 `.page` 走满屏宽，不按卡片宽处理**：`.page` 就是画布本身，当成卡片拉成 291 会让整页内容相对一个窄根排版、整体右移（实测动态口令页底部「设置」钮出圆 7.7px）。
+- **流式包装层单独一趟（`flowWidthPairs`）**：`.body` 被拉满宽后，里面的 `.inner`/`.pad` 仍写着 212/192 就会整块贴左（计算器键盘实测只有左半边有东西）；**`<scroll>` 的内容不按交叉轴对齐**，居中只能靠显式左偏移 `(屏宽 − 卡宽)/2`（写法见上一条：有 `margin` 简写就改简写的左值）。
+- **居中偏移只给最外层流式包装层**：`flowWidthPairs` 先收集候选类名，再按模板树把「祖先已经是候选」的降级为**只加宽、不加 `margin-left`**。工具操作页实测踩过：`.inner` 拿到 `margin-left: 88` 后它里面的 `.card`/`.infoCard` 又各拿一次 → 整列卡片右移 88px，**像素越圆检测完全抓不到**（卡片仍在圆内，只是不居中）。这类「偏心」由 `circle-overlap.mjs` 的偏心段落兜（整宽卡 ≥0.75 卡宽、中心偏离屏中轴 >12px 即报），改完要两边都跑：偏心 0 处 + 压盖不增加。
+- **`align-items: center` 只补给显式 `flex-direction: column` 的容器**：滚动壳 `.body` 是默认行向 flex，注入 align-items 会**竖直**居中超出视口的内容 —— 实测设置页/工具操作页首屏上方被裁约 166px（前两张卡看不见，用户得先往上滚）。横向居中由 `.inner` 的 `margin-left`（flowWidthPairs）负责。生成器同时丢弃 `find == replace` 的空对：改写没变化时留着会把 R8 基线自校验顶出假阳性（`scoreboard .tVal` 就是）。
+- **双重水平位移必须回收**：迭代收敛只会把新一轮修正**叠加**到旧对上，从不撤销已经没必要的旧修正。父容器（`.card`）被重新居中后，子元素在轮 1 拿到的 `(屏宽−212)/2` 平移就成了第二次位移，实测把体感游戏页的 `stLabel/stVal` 推到互相压字。`gen-watch-profile.mjs` 的 `pruneOverCorrections()` 负责回收：只撤「find/replace 之间仅 `left` 一个值变化」的审计对，且要求撤掉后该文件的**越界面积和 + 兄弟压盖计数**不变差（计数会被别处盒的增减抵消，面积才是单调量；手写对一律不撤）。
+- **压盖要单独扫**：像素级越圆检测看不见「两个盒都在圆内但互相盖住」。检测台 `node tools/circle-overlap.mjs <profile> [--md docs/overlap-<profile>.md]`（同页兄弟盒互不包含的部分相交；两行文字只算「同一行左右压字」；`<swiper>` 子页与小睡占位层跳过；页面 `@import` 的 theme.css/actrow.css 会并入规则表，否则 `.actRow` 这类公共几何整个漏扫）。当前口径：**band10 基线 11 处、三套圆屏 4 处**，剩余 4 处是 `motion.ux` 里 band10 就存在的 `text-align` 左右同盒样式，不是适配引入的。
+- **模拟器只可靠投递点击，别指望滚动**：`sendTouch` 不生效；`injectWheel` / `streamInputEvent` 未实现（UNIMPLEMENTED）；`sendMouse` 的位移几乎全被吞（200~400px 慢拖只挪 15~30px，慢拖还会被当长按，快滑 0~60px 且不可复现）。band10 控制组同样复现 → 不是圆屏适配缺陷。**首页只有前 3 行可点**，深层 tile 一律靠 `tools/watch-tool-pages.py`：把 4 个工具写进 KV `pinApps`（`/data/files/<pkg>/bandbox/store.json`，同时清 `hideApps`）→ 首屏前 4 格，重启后逐个点，11 批覆盖 44 个工具。**隐藏工具会让 tile→工具映射整体错位**（判据只看越圆/空白，错位不报警），做任何逐格扫描前先清 `hideApps`。
+- **逐路由截图台必须自标定**：`tools/watch-sweep.py` 用首页图标主色 `#5AC8FA` 做连通域量出列心/首行/行距，再把落点**吸附**到实测图标。写死坐标曾误触桌面拉起「活力指标」，其系统授权页通栏白字被误判成本 App 越圆；这批圆屏 VVD 冷启动实测 >9s，要轮询到首页图标出现才算就绪。系统授权页（黑底通栏白字 + 底部「同意」胶囊）单独识别并处理后重测，不计入本 App 异常；全屏纯色页（显示测试/红光手电）按颜色集中度判为「通栏纯色(设计)」单独审。
+- **叠放关系不许交给通用裁剪**：首页目标日卡（`.today` y92..180）与工具网格（`.apps`）上下叠放，通用「底超出就整体上移」会把网格搬到 y96 盖住卡片（模拟器实测）→ `.today`/`.apps`/`.appsUp` 由 `homeGridPairs()` 显式钉死。
+- **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。圆屏键盘不贴画布底：`rootTop` 由 profile 显式给（键面 y>406 一带可用宽已窄于键排宽度）。
+- **圆屏键盘控制行必须逐元素 `position:absolute`**：Vela 的 flex 子元素**不认 `left`**，`.kbCCtl` 里 6 个 `<img>` 与候选 `<scroll>` 不写 absolute 时会被 flex 均分，候选区（`cand.x` 起）直接盖在「123」钮上，实测键面切换点不动（中文面之外全打不中）。absolute 后按 `ctl.b2/b3 = (btnW+4)×n` 排，候选区从 `btnW*3+12` 起，与三个按钮不重叠。
+- **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求 `profiles/` 全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
+- **七个包体**：`--all-profiles` 已经按 `profiles/*.json` 动态枚举，加 profile = 落一个 json；六个圆屏机型别名指向三个包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
 
 ## 桌面伴侣「精美样式」
 
@@ -178,7 +209,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 
 页头（`PageHead.ux`）整条是**返回命中区**（`.phHit` y0..74，点了 `router.back()`），**页头里不许放任何别的可点元素**：
 
-- **动作键一律放页面底部**，通用样式 theme.css `.actRow`（band10 top 400 / Pro top 360，Pro 由 profile 替换对改）。底部多键时**主操作在上、次要/危险在最底**。
+- **动作键一律放页面底部**，通用样式 `common/styles/actrow.css` 的 `.actRow`（2026-11-28 体积轮从 theme.css 拆出：全仓仅 5 页用 `.actRow`、8 页用 `.actRowT`，使用页显式 @import；band10 top 400 / Pro top 360，Pro 由 profile 替换对改）。底部多键时**主操作在上、次要/危险在最底**。
 - 页头右上角「完成」多余：键盘态完成在输入法组件 `.kbdone`（y101..133 三机型一致）。
 - **不能靠 z-index 摆平**（Vela 渲染器丢弃 zIndex，层序按文档顺序）；唯一稳的办法是**命中区与可点元素不重叠**。
 - 门禁 **R15**（`scanHeaderOverlaps()` 扫全部页面 @click 绝对盒与 `.phHit` 求交，重叠拦下构建）；改页头命中区或动作键后跑 `node tools/release-gate.mjs --only-r15`。
@@ -219,19 +250,20 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 
 - **硬底线 14px（R18）**：`src/**/*.ux` 的 `font-size` 字面量 <14px 直接 fail；唯一白名单 `input.ux` 的 `.nlT`（30×24 按钮里的换行符字形）。
 - **目标线 15px**：提示/说明/副标题优先 15px；放不下**先删字**，仍放不下才落 14px。
-- **高频面**（已抬过别压回）：首页网格标签 18px/行高 24、图标 32×32；列表/分类/收藏/隐藏行名称 19px、副题 15px；页头标题 18px、时钟 16px；设置页与工具管理卡标题 18px、副题 15px；theme.css clock 16 / title 18 / cardTitle 18 / btnText 15 / hint 15 / actRowT 16。
+- **高频面**（已抬过别压回）：首页网格标签 19px/行高 24、图标 36×36（rw 48）；列表/分类/收藏/隐藏行名称 22px、副题 15px（首页工具列表不渲染副题）；首页字标 35px、其他页标题 18px、时钟 16px（首页大标题时钟 15px）；设置页与工具管理卡标题 19px、副题 15px；卡片底色 #262626、206 宽卡圆角 30（网格卡圆角 26）；actrow.css actRowT 16（theme.css 的 clock/title/cardTitle/btnText/hint 零模板引用已删、`.actRow/.actRowT` 拆到 actrow.css，见 2026-11-28 体积轮）。
 - **文字色三档**：主 `#FFFFFF`、次 `rgba(255,255,255,0.72)`、提示 `rgba(255,255,255,0.55)`；正文/提示**不得低于 0.55**；0.45 只给占位符，0.3 左右只给禁用态/纯装饰（R19 对独立 `color:` 白透明度 <0.4 提醒不阻断）。
 - **行高**：单行 `line-height ≥ font-size+4`；盒子高 ≥ 行高；字号/几何一律整数。
 - 改字前先看盒子：20px 行能放 14px；16px 紧凑行放 14px 要目检裁字；改盒子高度同步 `INNER_H`/`CARD_COUNT`（R17 会拦）。
 
 ### 图标规格
 
-- **44×44 RGBA8、4× 超采样 + LANCZOS；禁 PNG8 / 调色板**。
-- 线宽：主描边 6px、内部细节 5px、**最小 4px**；圆点半径 ≥2.2；**禁 2~3px DIM 辅助线**（首页按 32px 显示，只剩半像素噪点）。
-- 配色：近白 `#E8EEFF` 主色 + 蓝 `#4E87FF` 点缀；单个图形最多一处蓝。
-- 显示尺寸：首页网格 **32×32**（`home.ux` 的 `.icon`）；列表/分类/工具管理行 34×34；**只缩不放**（显示尺寸不得大于源图）。
-- 答案之书封面用专用 `answerBig.png`（88×88 源图按 66 显示）；**禁把 44 源图拉到 66**（全项目唯一放大位，必糊）。
-- 改图标后先跑 `python3 tools/gen-assets/gen.py --icon-preview`（44/32/34 三档铺 #1A1A1A），32px 档确认再打包。生成器 `gen.py`（34 个 icon_* + answerBig）/ `gen_cats.py`（9 分类）/ 8 个单图脚本共享 `MIN_W/DET_W/INK_W`，改线宽只改常量。
+- **桌面应用图标 `src/common/icon.png` 恒 192×192 RGBA 满幅圆形**（快应用官方推荐尺寸）：band9 的 Vela 4 应用选择器按原始尺寸渲染源图，>192 屏宽会显示成巨方块（2026-11-29 由 216 改 192 的根因）；改图标从现图 LANCZOS 缩放重出，禁 PNG8。
+- **52×52 RGBA8、8× 超采样 + 光学 fit 到 48/52 + LANCZOS 一次缩放；禁 PNG8 / 调色板**。
+- 线宽：主描边 ≈6px（两遍绘制按 `6/(INK_W·k)` 归一）、圆头线帽（`line` / 开放 polyline / `arc` 端点补圆）；**禁 2~3px DIM 辅助线**。
+- 配色：单色 `#5AC8FA`（浅天蓝，`C=BLUE`），`DIM`/`RED` 不再用于图标。
+- 显示尺寸：首页网格 **36×36**（rw 48×48 不变，格子 126 宽等比）；首页列表/分类行 **44×44**（band9 40×40）；toolcat/toolact/toolfav/toolhide 行 **52×52**（band9 48×48）；**只缩不放**（显示尺寸不得大于源图）。首页网格图标缩小时 `.cell`/`.cell2` 的 `padding-top` 同步加大保持卡内上下居中（36 图标 = padding 10）。
+- 答案之书封面用专用 `answerBig.png`（88×88 源图按 66 显示，fit 到 80 主体）；**禁把 52 源图拉到 66**。
+- 改图标后先跑 `python3 tools/gen-assets/gen.py --icon-preview`（52/48/44 三档铺 #262626），确认再打包。生成器 `gen.py`（35 个 icon_* 含 answerBig）/ `gen_cats.py`（9 分类）/ 12 个单图脚本共享 `@icon_asset` 装饰器与线宽常量。
 
 ## 内存与重启缓解
 

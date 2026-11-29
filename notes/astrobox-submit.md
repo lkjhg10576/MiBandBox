@@ -96,6 +96,21 @@ downloads/com.lkjhg.bandbox.band9.release.0.1.2.rpk`。
 | 小米手环 10 NFC | `xmb10nfc` | 212 × 520 | `com.lkjhg.bandbox.release.*.rpk` |
 | 小米手环 10 Pro | `xmb10p` | 336 × 480 | `com.lkjhg.bandbox.pro.release.*.rpk` |
 | 小米手环 11 / 11 NFC | `xmb11` / `xmb11nfc` | 212 × 520 | `com.lkjhg.bandbox.release.*.rpk`（与手环 10 同几何，沿用标准包） |
+| REDMI Watch 5 / 5 eSIM / 6 | **待控制台取**（下表 `rw432` profile 已就绪） | 432 × 514 | `com.lkjhg.bandbox.rw.release.*.rpk` |
+| Xiaomi Watch S3 / S4 / S4 Sport | **待控制台取**（候选 `xiaomi_watch_s3` / `_s4` / `_s4_sport`） | 466 × 466 圆屏 326ppi | `com.lkjhg.bandbox.watch.release.*.rpk`（profile `watch466`） |
+| Xiaomi Watch S4 41mm / S5 41mm | **待控制台取**（候选 `xiaomi_watch_s4_41` / `_s5_41`） | 466 × 466 圆屏 352ppi | `com.lkjhg.bandbox.watch41.release.*.rpk`（profile `watch466_41`，独立包不合并） |
+| Xiaomi Watch S5 46mm | **待控制台取**（候选 `xiaomi_watch_s5`） | 480 × 480 圆屏 323ppi | `com.lkjhg.bandbox.watch5.release.*.rpk`（profile `watch480`） |
+
+> ⚠ **分发缺口（上架前必须补）**：
+> 1. `manifest_v2.json` 至今**没有 REDMI Watch 条目**，也没有任何圆屏条目 ——
+>    平台设备代号必须从 AstroBox 控制台的设备表里取，**不许按型号猜**
+>    （猜错 = 清单里给某机型指向错包体的 rpk；同包名，装得上但布局全乱）。
+>    候选名只是 `profiles/*.json` 的 `aliases`，未经控制台确认不得写进清单。
+> 2. `manifest_v2.json` 各条 `version`/`versionCode` 仍钉在 **0.1.2 / 279**，
+>    而 `downloads/` 已有 0.1.3 全套包体（含 `.rw.` 段）—— 控制台编辑提交后要跑
+>    `node tools/astrobox-sync.mjs` 把清单拉回本地，否则清单与仓库里的包体不同步。
+> 3. 圆屏 profile 的 `calibration` 目前仍是 `pending`：**未过模拟器/真机校准的包不允许进发行版**
+>    （门禁 R8b 在 production 通道直接拦），因此圆屏三包现在只随 Beta 提供。
 
 平台设备表里**没有手环 9 的 NFC 代号**（只有 `xmb10nfc`），所以「含 NFC 版」在
 索引里就落在 `xmb10nfc` 一项。
@@ -115,7 +130,9 @@ downloads/com.lkjhg.bandbox.band9.release.0.1.2.rpk`。
 ## 商店图标（`media/icon_astrobox.png`）
 
 - **和包内图标是两个文件、两种形状，不要合并**：
-  - `src/common/icon.png`（216×216）= 手环桌面上的应用图标，**圆角方块**（Vela 运行时自己加容器）；
+  - `src/common/icon.png`（192×192）= 手环桌面上的应用图标，**满幅圆形**（0.1.3 起改圆形；
+    2026-11-29 起 216×216 → 192×192：band9 的 Vela 4 应用选择器按原始尺寸渲染超大源图，
+    216 超 192 屏宽显示成巨方块，192 = 快应用官方推荐尺寸且 ≤ 全部机型屏宽）；
   - `media/icon_astrobox.png`（500×500）= 商店图标，**满幅内切圆 + 四角透明**（平台自己套圆形容器）。
     实测在架 10 个官方源图标有 9 个是满幅圆（不透明面积占画布 79.5~80.1%，圆面积 π/4 ≈ 78.5%）。
     两者线稿与配色同源（IKB 蓝 + 白卡片），观感是同一个品牌。
