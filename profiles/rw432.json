@@ -4,13 +4,12 @@
   "tag": "rw",
   "baseline": false,
   "screen": {
-    "w": 432,
-    "h": 514
+    "w": 432, "h": 514, "shape": "rect", "ppi": 325
   },
   "layout": {
     "home": {
       "cols": 3,
-      "rowH": 86,
+      "rowH": 88,
       "padBottom": 20
     },
     "marquee": {
@@ -39,10 +38,6 @@
   "files": {
     "src/common/styles/theme.css": [
       [
-        ".actRow { position: absolute; left: 3px; top: 400px; width: 206px;",
-        ".actRow { position: absolute; left: 8px; top: 436px; width: 416px;"
-      ],
-      [
         "width: 212px",
         "width: 432px"
       ],
@@ -53,6 +48,12 @@
       [
         "width: 206px",
         "width: 416px"
+      ]
+    ],
+    "src/common/styles/actrow.css": [
+      [
+        ".actRow { position: absolute; left: 3px; top: 400px; width: 206px;",
+        ".actRow { position: absolute; left: 8px; top: 436px; width: 416px;"
       ]
     ],
     "src/components/PageHead.ux": [
@@ -197,28 +198,36 @@
         "padding: 0px 3px 20px 15px;"
       ],
       [
-        ".cell {\n  width: 97px;\n  height: 70px;\n  margin: 3px;",
-        ".cell {\n  width: 126px;\n  height: 78px;\n  margin: 4px;"
+        ".cell {\n  width: 97px;\n  height: 80px;\n  margin: 3px;",
+        ".cell {\n  width: 126px;\n  height: 80px;\n  margin: 4px;"
       ],
       [
-        ".cell2 {\n  width: 96px;\n  height: 70px;\n  margin: 3px;",
-        ".cell2 {\n  width: 193px;\n  height: 78px;\n  margin: 4px;"
+        ".cell2 {\n  width: 96px;\n  height: 80px;\n  margin: 3px;",
+        ".cell2 {\n  width: 193px;\n  height: 80px;\n  margin: 4px;"
       ],
       [
-        ".icon {\n  width: 32px;\n  height: 32px;",
-        ".icon {\n  width: 36px;\n  height: 36px;"
+        ".icon {\n  width: 36px;\n  height: 36px;",
+        ".icon {\n  width: 48px;\n  height: 48px;"
       ],
       [
-        "width: 93px;",
-        "width: 120px;"
+        ".name {\n  width: 93px;",
+        ".name {\n  width: 120px;"
       ],
       [
         "width: 200px;",
         "width: 416px;"
       ],
       [
-        "width: 128px;",
-        "width: 344px;"
+        ".rowMeta {\n  width: 120px;",
+        ".rowMeta {\n  width: 336px;"
+      ],
+      [
+        ".rowName {\n  width: 120px;",
+        ".rowName {\n  width: 336px;"
+      ],
+      [
+        ".rowDesc {\n  width: 120px;",
+        ".rowDesc {\n  width: 336px;"
       ],
       [
         "width: 212px;",
@@ -291,8 +300,8 @@
         "width: 416px;"
       ],
       [
-        "width: 128px;",
-        "width: 344px;"
+        "width: 120px;",
+        "width: 336px;"
       ],
       [
         "height: 408px;",
@@ -313,8 +322,8 @@
         "width: 416px;"
       ],
       [
-        "width: 128px;",
-        "width: 344px;"
+        "width: 120px;",
+        "width: 336px;"
       ],
       [
         "height: 408px;",
@@ -335,8 +344,8 @@
         "width: 416px;"
       ],
       [
-        "width: 128px;",
-        "width: 344px;"
+        "width: 120px;",
+        "width: 336px;"
       ],
       [
         "height: 408px;",
@@ -361,8 +370,8 @@
         "width: 384px;"
       ],
       [
-        "width: 134px;",
-        "width: 344px;"
+        "width: 120px;",
+        "width: 332px;"
       ]
     ],
     "src/pages/companion/companion.ux": [
@@ -1241,20 +1250,18 @@
       [
         "left: 16px; top: 330px; width: 180px;",
         "left: 36px; top: 330px; width: 360px;"
-      ]
-    ],
-    "src/pages/unitconvert/picker/picker.ux": [
-      [
-        "left: 3px;",
-        "left: 8px;"
       ],
       [
-        "width: 206px;",
-        "width: 416px;"
+        ".rMain { width: 150px;",
+        ".rMain { width: 360px;"
       ],
       [
-        "width: 150px;",
-        "width: 360px;"
+        ".rTop { width: 150px;",
+        ".rTop { width: 360px;"
+      ],
+      [
+        ".rSub { width: 150px;",
+        ".rSub { width: 360px;"
       ],
       [
         "width: 100px;",
@@ -1305,24 +1312,6 @@
       [
         "width: 99px;",
         "width: 202px;"
-      ]
-    ],
-    "src/pages/timezone/picker/picker.ux": [
-      [
-        "width: 212px;",
-        "width: 432px;"
-      ],
-      [
-        "padding: 0px 3px 0px 3px;",
-        "padding: 0px 8px 0px 8px;"
-      ],
-      [
-        "left: 3px;",
-        "left: 8px;"
-      ],
-      [
-        "width: 206px;",
-        "width: 416px;"
       ],
       [
         "width: 150px;",
@@ -1337,8 +1326,28 @@
         "width: 360px;"
       ],
       [
-        "height: 246px;",
-        "height: 280px;"
+        ".cityList { position: absolute; left: 0px; top: 172px; width: 212px; height: 246px; padding: 0px 3px 0px 3px;",
+        ".cityList { position: absolute; left: 0px; top: 172px; width: 432px; height: 280px; padding: 0px 8px 0px 8px;"
+      ],
+      [
+        ".pager { position: absolute; left: 3px; width: 206px;",
+        ".pager { position: absolute; left: 8px; width: 416px;"
+      ],
+      [
+        ".searchRow { position: absolute; left: 3px; top: 128px; width: 206px;",
+        ".searchRow { position: absolute; left: 8px; top: 128px; width: 416px;"
+      ],
+      [
+        ".searchBox { width: 206px; height: 40px;",
+        ".searchBox { width: 416px; height: 40px;"
+      ],
+      [
+        ".row { width: 206px; height: 42px;",
+        ".row { width: 416px; height: 42px;"
+      ],
+      [
+        ".empty { width: 206px; height: 220px;",
+        ".empty { width: 416px; height: 220px;"
       ],
       [
         "top: 422px;",
@@ -2903,24 +2912,18 @@
       [
         "top: 422px;",
         "top: 456px;"
-      ]
-    ],
-    "src/pages/sentence/favdetail/favdetail.ux": [
-      [
-        "left: 3px;",
-        "left: 8px;"
-      ],
-      [
-        "width: 206px;",
-        "width: 416px;"
       ],
       [
         "width: 170px;",
         "width: 380px;"
       ],
       [
-        "left: 26px; top: 410px; width: 160px;",
-        "left: 96px; top: 406px; width: 240px;"
+        "top: 396px;",
+        "top: 432px;"
+      ],
+      [
+        "width: 99px;",
+        "width: 204px;"
       ]
     ],
     "src/pages/password/password.ux": [

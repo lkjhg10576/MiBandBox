@@ -42,11 +42,15 @@ sign/
 tools/*
 # 例外：发行门禁是构建链的一部分，必须跟着仓库走
 !tools/release-gate.mjs
+# 例外：包体预算门禁同理（make-release.sh 出包后调用）
+!tools/package-size.mjs
 # 例外：AstroBox 上架同步脚本同理（控制台改完资源要把文件拉回本地）
 !tools/astrobox-sync.mjs
 
 # 本地验证截图（本地工具产出）
 .shots/
+# 体积优化 A/B 工作区（基线产物、分析脚本、wasm 试验品，本地用不入库）
+.size-runs/
 
 #HyperFrames宣传视频
 .promo/

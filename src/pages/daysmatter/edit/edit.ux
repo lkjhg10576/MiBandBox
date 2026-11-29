@@ -49,6 +49,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/actrow.css';
 
 /* 页面改成「scroll + inner」结构（同设置页 / 功能设置页）：两张开关卡加进来后内容高
    526px，超过任何机型的可视区。内容高必须显式写进 .inner（style="height: {{ innerH }}px;"），

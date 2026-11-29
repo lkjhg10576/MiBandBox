@@ -3,9 +3,9 @@
   "label": "小米手环 9（192×490 胶囊屏，Vela 4）",
   "tag": "band9",
   "baseline": false,
-  "screen": { "w": 192, "h": 490 },
+  "screen": { "w": 192, "h": 490, "shape": "pill-shaped", "cap": 48 },
   "layout": {
-    "home": { "cols": 2, "rowH": 76, "padBottom": 60 },
+    "home": { "cols": 2, "rowH": 86, "padBottom": 60 },
     "marquee": { "minCopyW": 200 },
     "ime": { "kbW": 192, "containerH": 305 },
     "companion": { "drawableH": 436 },
@@ -16,6 +16,9 @@
     "src/common/styles/theme.css": [
       ["width: 212px", "width: 192px"],
       ["height: 520px", "height: 490px"],
+      ["width: 206px", "width: 186px"]
+    ],
+    "src/common/styles/actrow.css": [
       ["width: 206px", "width: 186px"],
       ["top: 400px", "top: 370px"]
     ],
@@ -33,7 +36,8 @@
       ["width: 97px", "width: 87px"],
       ["width: 93px", "width: 83px"],
       ["width: 200px", "width: 180px"],
-      ["width: 128px", "width: 112px"]
+      ["width: 120px", "width: 104px"],
+      [".rowIcon {\n  width: 44px;\n  height: 44px;", ".rowIcon {\n  width: 40px;\n  height: 40px;"]
     ],
     "src/pages/set/set.ux": [
       ["width: 212px", "width: 192px"],
@@ -50,26 +54,30 @@
       ["width: 212px", "width: 192px"],
       ["height: 408px", "height: 378px"],
       ["width: 200px", "width: 180px"],
-      ["width: 128px", "width: 112px"]
+      ["width: 120px", "width: 104px"],
+      [".rowIcon { width: 52px; height: 52px;", ".rowIcon { width: 48px; height: 48px;"]
     ],
     "src/pages/toolact/toolact.ux": [
       ["width: 212px", "width: 192px"],
       ["height: 418px", "height: 388px"],
       ["width: 206px", "width: 186px"],
       ["width: 174px", "width: 154px"],
-      ["width: 134px", "width: 114px"]
+      ["width: 120px", "width: 106px"],
+      [".infoIcon { width: 52px; height: 52px;", ".infoIcon { width: 48px; height: 48px;"]
     ],
     "src/pages/toolfav/toolfav.ux": [
       ["width: 212px", "width: 192px"],
       ["height: 408px", "height: 378px"],
       ["width: 200px", "width: 180px"],
-      ["width: 128px", "width: 112px"]
+      ["width: 120px", "width: 104px"],
+      [".rowIcon { width: 52px; height: 52px;", ".rowIcon { width: 48px; height: 48px;"]
     ],
     "src/pages/toolhide/toolhide.ux": [
       ["width: 212px", "width: 192px"],
       ["height: 408px", "height: 378px"],
       ["width: 200px", "width: 180px"],
-      ["width: 128px", "width: 112px"]
+      ["width: 120px", "width: 104px"],
+      [".rowIcon { width: 52px; height: 52px;", ".rowIcon { width: 48px; height: 48px;"]
     ],
     "src/pages/about/about.ux": [
       ["height: 880px;", "height: 990px;"],
@@ -619,13 +627,10 @@
     "src/pages/sentence/fav/fav.ux": [
       ["width: 212px", "width: 192px"],
       ["width: 206px", "width: 186px"],
-      ["width: 174px", "width: 154px"]
-    ],
-    "src/pages/sentence/favdetail/favdetail.ux": [
-      ["width: 206px", "width: 186px"],
+      ["width: 174px", "width: 154px"],
       ["width: 170px", "width: 150px"],
-      ["top: 410px", "top: 380px"],
-      ["left: 26px", "left: 16px"]
+      [".listBtn { width: 99px;", ".listBtn { width: 90px;"],
+      [".delBtn { width: 99px;", ".delBtn { width: 90px;"]
     ],
     "src/pages/storage/storage.ux": [
       ["width: 212px", "width: 192px"],
@@ -664,18 +669,20 @@
     ],
     "src/pages/unitconvert/convert/convert.ux": [
       ["width: 206px", "width: 186px"],
-      ["width: 174px", "width: 150px"],
+      [".valueBox { position: absolute; left: 18px; top: 136px; width: 174px;", ".valueBox { position: absolute; left: 18px; top: 136px; width: 150px;"],
+      [".input { width: 174px;", ".input { width: 150px;"],
+      [".placeholder { width: 174px;", ".placeholder { width: 150px;"],
+      [".result { width: 174px;", ".result { width: 150px;"],
       [".sep { position: absolute; left: 16px; top: 206px; width: 180px;", ".sep { position: absolute; left: 16px; top: 206px; width: 154px;"],
       [".hint { position: absolute; left: 16px; top: 330px; width: 180px;", ".hint { position: absolute; left: 16px; top: 330px; width: 160px;"],
       ["left: 165px", "left: 145px"],
       [".to { top: 218px; }", ".to { top: 208px; }"],
       [".unitNameTo { top: 228px; }", ".unitNameTo { top: 218px; }"],
       [".chevTo { top: 226px; }", ".chevTo { top: 216px; }"],
-      [".valueTo { top: 264px; }", ".valueTo { top: 254px; }"]
-    ],
-    "src/pages/unitconvert/picker/picker.ux": [
-      ["width: 206px", "width: 186px"],
-      ["width: 150px", "width: 130px"]
+      [".valueTo { top: 264px; }", ".valueTo { top: 254px; }"],
+      [".rMain { width: 150px;", ".rMain { width: 130px;"],
+      [".rTop { width: 150px;", ".rTop { width: 130px;"],
+      [".rSub { width: 150px;", ".rSub { width: 130px;"]
     ],
     "src/pages/unitconvert/radix/radix.ux": [
       ["width: 206px", "width: 186px"],
@@ -765,11 +772,8 @@
       [".timeBoxTo { top: 260px; }", ".timeBoxTo { top: 250px; }"],
       ["top: 330px", "top: 320px"],
       ["top: 362px", "top: 350px"],
-      ["top: 414px", "top: 402px"]
-    ],
-    "src/pages/timezone/picker/picker.ux": [
+      ["top: 414px", "top: 402px"],
       ["width: 212px", "width: 192px"],
-      ["width: 206px", "width: 186px"],
       ["width: 150px", "width: 130px"],
       ["width: 50px", "width: 48px"],
       ["width: 152px", "width: 132px"]

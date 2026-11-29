@@ -62,6 +62,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/actrow.css';
 
 /* 版式（band10 基线；Pro / band9 只替换宽度，纵向节奏三机型共用 —— 三机型的快应用画布底都是 466）：
    PageHead 0..84 → 标签/百分比 76..94 → slider 94..136 → 步进行 136..172

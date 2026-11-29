@@ -28,6 +28,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/actrow.css';
 .field { position: absolute; left: 3px; top: 80px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }
 .field.on { border-color: #0D6EFF; }
 .bodyCard { position: absolute; left: 3px; top: 150px; width: 206px; height: 96px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }

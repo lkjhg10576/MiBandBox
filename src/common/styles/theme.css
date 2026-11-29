@@ -15,26 +15,18 @@
 .napWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
 /* 小睡占位提示：页面被休眠后返回时、重建完成前显示（!awake 反相门控），
    避免深路径返回时整屏空黑被误以为重启；width 212 由 profile 裸字面量对自动物化成各机型宽 */
-.napLoadT { position: absolute; left: 0px; top: 250px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); }
+.napLoadT { position: absolute; left: 0px; top: 250px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); font-family: MiSans-Demibold; }
 
-/* 页面头部：时钟 16px / 标题 18px，整体位于 y=22..72 */
-.clock { position: absolute; left: 0px; top: 22px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.72); }
-.title { position: absolute; left: 0px; top: 42px; width: 212px; height: 30px; line-height: 30px; text-align: center; font-size: 18px; color: #FFFFFF; }
+/* 页面头部令牌（clock/title）零模板引用已删（2026-11-28 体积轮）：
+   各页页头一律用 PageHead 组件（自带 .phClock/.phTitle），theme 里的
+   .clock/.title 从未被任何模板或动态类名用到。 */
 
 /* 卡片基线 */
 .card { width: 206px; border-radius: 26px; background-color: #262626; }
-.cardTitle { font-size: 18px; color: #FFFFFF; }
 
-/* 按钮与提示：正文/提示的字号底线 15px、颜色底线 0.55（见 AGENTS.md「字号与图标清晰度」） */
-.btnText { font-size: 15px; color: #FFFFFF; }
-.hint { font-size: 15px; color: rgba(255,255,255,0.55); text-align: center; }
+/* cardTitle/btnText/hint 令牌零模板引用已删（2026-11-28 体积轮）：
+   用到的页面（如 system.ux）都在自己的 <style> 里定义同名类，theme 版本
+   从未生效。删规则 = 删掉每个页面 bundle 里编译出的选择器表项。 */
 
-/* 底部动作行：主操作按钮（保存 / 完成）独占一行、贴在安全区底部。
-   为什么动作键不放页头右上角：页头整条（PageHead.phHit，y0..74）是返回命中区，
-   命中区一旦压住动作键，真机上点「保存」会被页头吞掉（变成返回，或干脆点不到）。
-   Vela 渲染器丢弃 z-index（实测日志 "Unknown style - zIndex"），层序只按文档顺序排，
-   真机与模拟器的点按判定顺序未必一致 —— 只能靠「不重叠」保证动作键可点。
-   top 400 = 安全区底部（band10 y466）往上留 18px；Pro 屏幕矮 40px，
-   profiles/pro336.json 里 theme.css 这条把 top 改成 360。 */
-.actRow { position: absolute; left: 3px; top: 400px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
-.actRowT { font-size: 16px; color: #FFFFFF; }
+/* 底部动作行 .actRow/.actRowT 已拆到 styles/actrow.css（P2.3）：全仓仅
+   5 页用 .actRow、8 页用 .actRowT，留在 theme 会被编进全部页面 bundle。 */

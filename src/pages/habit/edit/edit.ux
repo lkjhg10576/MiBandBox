@@ -45,6 +45,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/actrow.css';
 .body { position: absolute; left: 3px; top: 82px; width: 206px; height: 384px; }
 .inner { width: 206px; flex-direction: column; }
 .card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }

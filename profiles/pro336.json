@@ -3,9 +3,9 @@
   "label": "小米手环 9 Pro / 10 Pro（336×480 矩形屏）",
   "tag": "pro",
   "baseline": false,
-  "screen": { "w": 336, "h": 480 },
+  "screen": { "w": 336, "h": 480, "shape": "rect", "ppi": 326 },
   "layout": {
-    "home": { "cols": 3, "rowH": 82, "padBottom": 48 },
+    "home": { "cols": 3, "rowH": 86, "padBottom": 48 },
     "marquee": { "minCopyW": 200 },
     "ime": { "kbW": 336, "containerH": 305 },
     "companion": { "drawableH": 466 },
@@ -16,6 +16,9 @@
     "src/common/styles/theme.css": [
       ["width: 212px", "width: 336px"],
       ["height: 520px", "height: 480px"],
+      ["width: 206px", "width: 330px"]
+    ],
+    "src/common/styles/actrow.css": [
       ["width: 206px", "width: 330px"],
       ["top: 400px", "top: 360px"]
     ],
@@ -46,9 +49,8 @@
       ["width: 93px", "width: 100px"],
       ["width: 97px", "width: 104px"],
       ["width: 96px", "width: 159px"],
-      ["height: 70px", "height: 76px"],
       ["width: 200px", "width: 324px"],
-      ["width: 128px", "width: 256px"],
+      ["width: 120px", "width: 244px"],
       ["width: 212px", "width: 336px"],
       ["height: 304px", "height: 258px"],
       ["height: 394px", "height: 348px"],
@@ -83,26 +85,26 @@
     "src/pages/toolcat/toolcat.ux": [
       ["width: 212px", "width: 336px"],
       ["width: 200px", "width: 324px"],
-      ["width: 128px", "width: 256px"],
+      ["width: 120px", "width: 244px"],
       ["height: 408px", "height: 358px"]
     ],
     "src/pages/toolact/toolact.ux": [
       ["width: 212px", "width: 336px"],
       ["width: 206px", "width: 330px"],
       ["width: 174px", "width: 298px"],
-      ["width: 134px", "width: 258px"],
+      ["width: 120px", "width: 244px"],
       ["height: 418px", "height: 358px"]
     ],
     "src/pages/toolfav/toolfav.ux": [
       ["width: 212px", "width: 336px"],
       ["width: 200px", "width: 324px"],
-      ["width: 128px", "width: 256px"],
+      ["width: 120px", "width: 244px"],
       ["height: 408px", "height: 358px"]
     ],
     "src/pages/toolhide/toolhide.ux": [
       ["width: 212px", "width: 336px"],
       ["width: 200px", "width: 324px"],
-      ["width: 128px", "width: 256px"],
+      ["width: 120px", "width: 244px"],
       ["height: 408px", "height: 358px"]
     ],
     "src/pages/about/about.ux": [
@@ -609,11 +611,10 @@
       ["width: 206px", "width: 330px"],
       ["left: 165px", "left: 289px"],
       ["width: 140px", "width: 250px"],
-      ["width: 174px", "width: 294px"]
-    ],
-    "src/pages/unitconvert/picker/picker.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 150px", "width: 274px"],
+      ["width: 174px", "width: 294px"],
+      [".rMain { width: 150px;", ".rMain { width: 274px;"],
+      [".rTop { width: 150px;", ".rTop { width: 274px;"],
+      [".rSub { width: 150px;", ".rSub { width: 274px;"],
       ["width: 100px", "width: 226px"]
     ],
     "src/pages/unitconvert/radix/radix.ux": [
@@ -672,13 +673,11 @@
       ["height: 290px", "height: 268px"],
       ["width: 206px", "width: 330px"],
       ["width: 174px", "width: 298px"],
-      ["top: 422px", "top: 400px"]
-    ],
-    "src/pages/sentence/favdetail/favdetail.ux": [
+      ["top: 422px", "top: 400px"],
       ["top: 140px", "top: 115px"],
-      ["width: 206px", "width: 330px"],
       ["width: 170px", "width: 294px"],
-      ["left: 26px", "left: 88px"]
+      ["top: 396px", "top: 372px"],
+      ["width: 99px", "width: 162px"]
     ],
     "src/pages/password/password.ux": [
       ["height: 340px", "height: 314px"],
@@ -753,11 +752,8 @@
       [".timeBoxTo { top: 260px; }", ".timeBoxTo { top: 254px; }"],
       ["top: 330px", "top: 322px"],
       ["top: 362px", "top: 352px"],
-      ["top: 414px", "top: 404px"]
-    ],
-    "src/pages/timezone/picker/picker.ux": [
+      ["top: 414px", "top: 404px"],
       ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
       ["width: 150px", "width: 266px"],
       ["width: 50px", "width: 56px"],
       ["width: 152px", "width: 274px"],

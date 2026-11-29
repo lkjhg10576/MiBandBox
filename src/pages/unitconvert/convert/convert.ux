@@ -3,30 +3,48 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <pagehead title="{{ titleText }}" clock="{{ clock }}"></pagehead>
+    <pagehead title="{{ pickerView ? pickerTitle : titleText }}" clock="{{ clock }}" noback="{{ pickerView }}"></pagehead>
 
-    <!-- 卡片只做背景：前景文字/按钮必须是 .page 的直接子元素，
+    <!-- 换算视图：卡片只做背景，前景文字/按钮必须是 .page 的直接子元素，
          否则 Vela 把 absolute 子元素按卡片定位并裁剪（页面绝对坐标会跑到卡片外）。 -->
-    <div class="card from"></div>
-    <text class="f unitName">{{ fromName }}</text>
-    <div class="chev" @click="pick('from')"><text class="f chevT">›</text></div>
-    <div class="valueBox" @click="openPad">
+    <div class="card from" if="{{ !pickerView }}"></div>
+    <text class="f unitName" if="{{ !pickerView }}">{{ fromName }}</text>
+    <div class="chev" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
+    <div class="valueBox" if="{{ !pickerView }}" @click="openPad">
       <text class="f input" if="{{ hasInput }}">{{ input }}</text>
       <text class="f placeholder" if="{{ emptyInput }}">点击输入</text>
     </div>
 
-    <div class="sep"></div>
+    <div class="sep" if="{{ !pickerView }}"></div>
 
-    <div class="card to"></div>
-    <text class="f unitName unitNameTo">{{ toName }}</text>
-    <div class="chev chevTo" @click="pick('to')"><text class="f chevT">›</text></div>
-    <div class="valueBox valueTo">
+    <div class="card to" if="{{ !pickerView }}"></div>
+    <text class="f unitName unitNameTo" if="{{ !pickerView }}">{{ toName }}</text>
+    <div class="chev chevTo" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
+    <div class="valueBox valueTo" if="{{ !pickerView }}">
       <text class="f result">{{ result }}</text>
     </div>
 
-    <text class="f hint">点数值输入 · 点 › 换单位</text>
+    <text class="f hint" if="{{ !pickerView }}">点数值输入 · 点 › 换单位</text>
 
-    <backbtn></backbtn>
+    <!-- 单位选择视图（原 pages/unitconvert/picker 并入，互斥 if 切视图） -->
+    <scroll class="list" scroll-y="true" bounces="true" if="{{ pickerView }}">
+      <div class="rows" style="height: {{ rowsHeight }}px;">
+        <div class="row" for="{{ rows }}" @click="choose($item)">
+          <div class="rMain">
+            <div class="rTop">
+              <text class="f rName">{{ $item.name }}</text>
+              <text class="f rSym">{{ $item.symbol }}</text>
+            </div>
+            <text class="f rSub">{{ $item.sub }}</text>
+          </div>
+          <text class="f rCheck">{{ $item.check }}</text>
+        </div>
+      </div>
+    </scroll>
+
+    <backbtn if="{{ !pickerView }}"></backbtn>
+    <!-- picker 视图的原位返回钮：页头此时 noback，硬件返回由 pageLife beforeBack 关视图 -->
+    <div class="pvBack" if="{{ pickerView }}" @click="closePicker"><img class="pvBackIcon" src="/common/back.png" /></div>
   </div></div>
 </template>
 
@@ -48,12 +66,36 @@
 .result { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
 .sep { position: absolute; left: 16px; top: 206px; width: 180px; height: 1px; background-color: rgba(255,255,255,0.12); }
 .hint { position: absolute; left: 16px; top: 330px; width: 180px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+
+/* ===== 单位选择视图（原 pages/unitconvert/picker 并入；几何沿用原页） ===== */
+.list { position: absolute; left: 3px; top: 90px; width: 206px; height: 360px; }
+.rows { width: 206px; flex-direction: column; }
+.row {
+  width: 206px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 22px;
+  background-color: #1A1A1A;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0px 14px;
+}
+.rMain { width: 150px; height: 38px; flex-direction: column; justify-content: center; }
+.rTop { width: 150px; height: 20px; flex-direction: row; align-items: center; }
+.rName { width: 100px; height: 20px; line-height: 20px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.rSym { width: 48px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.rSub { width: 150px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.rCheck { width: 20px; height: 20px; line-height: 20px; text-align: center; font-size: 16px; color: #0D6EFF; }
+
+/* picker 视图原位返回钮：几何同 BackBtn.ux（四机型一致，无替换对） */
+.pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }
+.pvBackIcon { width: 18px; height: 18px; }
 </style>
 
 <script>
 import g from '../../../utils/g'
 import units from '../../../utils/units'
-import unitSession from '../unitSession'
 import numInputSession from '../../../utils/numInputSession'
 import inputResult from '../../../utils/inputResult'
 import life from '../../../utils/pageLife'
@@ -61,7 +103,7 @@ import life from '../../../utils/pageLife'
 const KV_KEY = 'unitConvert.last'
 
 export default life({
-  /** 入口参数：类别 id。跨页选中结果走 globalThis 会话态，不走 KV 传值。 */
+  /** 入口参数：类别 id。 */
   protected: { type: '' },
 
   // 带 protected 的页面统一用 private（仓库 13 个既有页面的已验证组合）：
@@ -77,7 +119,13 @@ export default life({
     input: '',
     hasInput: false,
     emptyInput: true,
-    result: '—'
+    result: '—',
+    pickerView: false,
+    pickerTitle: '选择单位',
+    pickSlot: 'from',
+    current: '',
+    rows: [],
+    rowsHeight: 0
   },
 
   onShow() {
@@ -102,36 +150,28 @@ export default life({
     }
 
     const cat = units.category(this.type) || units.CATEGORIES[0]
-    const pending = unitSession.take()
     const changed = this.catId !== cat.id || !this.fromId || !this.toId
 
     if (changed) {
       this.catId = cat.id
       this.fromId = cat.defaults.from
       this.toId = cat.defaults.to
-      // KV 只用于「记住上次选择」：异步读回，不阻塞首帧，且不覆盖会话态带回的选择
-      if (!pending) {
-        const target = this
-        g.kv.init(() => {
-          if (!target.$valid || target.catId !== cat.id) return
-          if (target.fromId !== cat.defaults.from || target.toId !== cat.defaults.to) return
-          const last = g.kv.get(KV_KEY, null)
-          if (last && last.type === cat.id && units.unit(cat, last.from) && units.unit(cat, last.to)) {
-            target.fromId = last.from
-            target.toId = last.to
-            target.applyUnits()
-          }
-        })
-      }
-    }
-
-    // 单位选择页返回：立即套用新单位并重算
-    if (pending && pending.unitId && units.unit(cat, pending.unitId)) {
-      if (pending.slot === 'to') this.toId = pending.unitId
-      else this.fromId = pending.unitId
+      // KV 只用于「记住上次选择」：异步读回，不阻塞首帧
+      const target = this
+      g.kv.init(() => {
+        if (!target.$valid || target.catId !== cat.id) return
+        if (target.fromId !== cat.defaults.from || target.toId !== cat.defaults.to) return
+        const last = g.kv.get(KV_KEY, null)
+        if (last && last.type === cat.id && units.unit(cat, last.from) && units.unit(cat, last.to)) {
+          target.fromId = last.from
+          target.toId = last.to
+          target.applyUnits()
+        }
+      })
     }
 
     this.applyUnits()
+    if (this.pickerView) this.build()
   },
 
   onHide() {
@@ -140,6 +180,15 @@ export default life({
 
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+
+  /** picker 视图里硬件返回先关视图，不退出页面（原独立 picker 页的返回语义） */
+  beforeBack() {
+    if (this.pickerView) {
+      this.closePicker()
+      return true
+    }
+    return false
   },
 
   /** 同步单位名、结果，并把本次选择记到 KV（仅持久化，不用于跨页传值）。 */
@@ -184,8 +233,49 @@ export default life({
 
   pick(slot) {
     g.haptic.short()
-    const current = slot === 'to' ? this.toId : this.fromId
-    g.router.push('/pages/unitconvert/picker', { type: this.catId, slot: slot, current: current })
+    this.pickSlot = slot === 'to' ? 'to' : 'from'
+    const cat = units.category(this.catId) || units.CATEGORIES[0]
+    this.pickerTitle = cat.name + ' · 选择单位'
+    this.current = this.pickSlot === 'to' ? this.toId : this.fromId
+    this.pickerView = true
+    this.build()
+  },
+
+  closePicker() {
+    this.pickerView = false
+  },
+
+  build() {
+    const cat = units.category(this.catId) || units.CATEGORIES[0]
+    const base = units.baseUnit(cat)
+    const rows = cat.units.map((u) => {
+      let sub
+      if (u.id === base.id) {
+        sub = '基准单位'
+      } else {
+        sub = '1 ' + base.symbol + ' = ' +
+          units.formatValue(units.convert(cat.id, base.id, u.id, 1)) + ' ' + u.symbol
+      }
+      if (u.note) sub = sub + ' · ' + u.note
+      return {
+        id: u.id,
+        name: u.name,
+        symbol: u.symbol,
+        sub: sub,
+        check: u.id === this.current ? '✓' : ''
+      }
+    })
+    this.rows = rows
+    this.rowsHeight = rows.length * 50 + 16
+  },
+
+  choose(item) {
+    if (!item || !item.id) return
+    g.haptic.short()
+    if (this.pickSlot === 'to') this.toId = item.id
+    else this.fromId = item.id
+    this.pickerView = false
+    this.applyUnits()
   }
 })
 </script>

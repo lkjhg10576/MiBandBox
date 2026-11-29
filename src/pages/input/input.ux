@@ -22,12 +22,13 @@
 
     <div class="actRow" show="{{ !kbShow }}" @click="done"><text class="f actRowT">完成</text></div>
     <backbtn></backbtn>
-    <input-method hide="{{ !kbShow }}" keyboardtype="QWERTY" maxlength="5" vibratemode="short" screentype="pill-shaped" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
+    <input-method hide="{{ !kbShow }}" keyboardtype="QWERTY" maxlength="5" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
   </div></div>
 </template>
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/actrow.css';
 
 .editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }
 .editorCardKb { height: 72px; }

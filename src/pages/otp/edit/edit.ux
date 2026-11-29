@@ -38,6 +38,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/actrow.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 /* 保存独占一行，放在「删除账户」上方：页头整条是返回命中区，动作键不能放那儿。 */
 .save { position: absolute; left: 3px; top: 348px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }

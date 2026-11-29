@@ -5,6 +5,9 @@
  * 遵循全仓 ES 兼容约定：不使用 .find( / .includes( / .startsWith( / .endsWith(。
  */
 import data from '../data/timezones.js'
+// 时间草稿纯函数唯一实现（pad2/parseTime24/pushTimeKey/validateTimeDraft）：
+// numinput 页只 import timeDraft（不带城市数据），这里复用并再导出，防两份实现漂移。
+import * as timeDraft from './timeDraft.js'
 
 const CITIES = data.CITIES
 const HOT_IDS = data.HOT_IDS
@@ -20,7 +23,7 @@ for (let i = 0; i < HOT_IDS.length; i++) {
 }
 
 function pad2(n) {
-  return n < 10 ? '0' + n : '' + n
+  return timeDraft.pad2(n)
 }
 
 function cityById(id) {
@@ -151,60 +154,14 @@ function defaultPair(now) {
   return { fromId: fromId, toId: toId }
 }
 
-/** 严格解析 24 小时制 H:MM / HH:MM（分钟必须两位 00..59，防止 9:5 歧义） */
-function parseTime24(str) {
-  const s = String(str || '').trim()
-  const m = /^(\d{1,2}):(\d{2})$/.exec(s)
-  if (!m) return { ok: false, reason: 'format' }
-  const hour = parseInt(m[1], 10)
-  const minute = parseInt(m[2], 10)
-  if (hour < 0 || hour > 23) return { ok: false, reason: 'hour' }
-  if (minute < 0 || minute > 59) return { ok: false, reason: 'minute' }
-  return {
-    ok: true,
-    hour: hour,
-    minute: minute,
-    formatted: pad2(hour) + ':' + pad2(minute)
-  }
-}
+/** 严格解析 24 小时制（实现唯一真源在 timeDraft.js，这里转发保持旧 API） */
+const parseTime24 = timeDraft.parseTime24
 
-/** numinput 时间键盘按键状态机：保留前导零、限制冒号前后各最多两位 */
-function pushTimeKey(draft, key) {
-  const s = String(draft || '')
-  if (key === ':') {
-    if (s.indexOf(':') >= 0) return { ok: false, draft: s }
-    if (s === '') return { ok: true, draft: '0:' }
-    return { ok: true, draft: s + ':' }
-  }
-  if (/^[0-9]$/.test(key)) {
-    if (s.length >= 5) return { ok: false, draft: s, toast: '已达最大长度限制' }
-    const ci = s.indexOf(':')
-    if (ci < 0) {
-      if (s.length >= 2) return { ok: false, draft: s, toast: '请按 : 分隔时分' }
-      return { ok: true, draft: s + key }
-    }
-    const minPart = s.slice(ci + 1)
-    if (minPart.length >= 2) return { ok: false, draft: s, toast: '分钟只需两位' }
-    return { ok: true, draft: s + key }
-  }
-  return { ok: false, draft: s }
-}
+/** numinput 时间键盘按键状态机（唯一真源 timeDraft.js） */
+const pushTimeKey = timeDraft.pushTimeKey
 
-/** numinput 点击确定时的时间校验 */
-function validateTimeDraft(draft) {
-  const parsed = parseTime24(draft)
-  if (parsed.ok) {
-    return {
-      ok: true,
-      value: parsed.formatted,
-      hour: parsed.hour,
-      minute: parsed.minute
-    }
-  }
-  if (parsed.reason === 'hour') return { ok: false, message: '小时范围 0-23' }
-  if (parsed.reason === 'minute') return { ok: false, message: '分钟范围 00-59' }
-  return { ok: false, message: '请输入完整时间 (HH:MM)' }
-}
+/** numinput 点击确定时的时间校验（唯一真源 timeDraft.js） */
+const validateTimeDraft = timeDraft.validateTimeDraft
 
 function formatDiffDuration(absMin) {
   const h = Math.floor(absMin / 60)

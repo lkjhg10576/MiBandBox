@@ -12,6 +12,11 @@
  *     栈深 <3 不睡——首页与一级页保持 UI 树，返回免整树重建，真机不再黑屏一瞬）；
  *   - router.js 每次导航后调用 rebalance()，back() 前调用 markBack()；
  *   - App 退后台/息屏不走 preNap，当前页 UI 保持。
+ *
+ * 本文件只保留「每个页面 bundle 都会内联」的页面侧代码；preNap / wakePrevious /
+ * markBack / currentFrame / snapshotCurrent / snapshot 这些只有路由层调用的
+ * 宿主侧 API 在 utils/pageLifeHost.js（两个模块共享 globalThis.__bbPageLife
+ * 状态袋），92 个页面 bundle 因此不再携带宿主侧代码（体积轮 P2.4）。
  */
 
 const globalRoot =
@@ -70,38 +75,6 @@ function rebalance() {
   else wake(e.page)
 }
 
-function preNap(len) {
-  if (!enabled()) return
-  // 浅栈不睡（2026-11-28 真机修复）：栈深 <3 时当前页保持 UI 树，返回免整树重建——
-  // 真机整树重建比返回转场慢，表现为先黑屏一下再亮起。首页与一级页（栈深 1/2）
-  // 因此常驻 UI 树、返回秒显；栈深 ≥3 才卸当前页，常驻 UI 上限收敛在 3 棵。
-  // len 缺省按旧语义必睡（单测与未知栈深兜底走保守路径）。
-  if (typeof len === 'number' && len < 3) return
-  const e = store.stack.length ? store.stack[store.stack.length - 1] : null
-  if (!e) return
-  e.preNapped = true
-  sleep(e.page)
-  if (e.wakeTimer) clearTimeout(e.wakeTimer)
-  e.wakeTimer = setTimeout(() => {
-    e.wakeTimer = null
-    if (store.stack[store.stack.length - 1] === e) {
-      e.preNapped = false
-      wake(e.page)
-    }
-  }, 1500)
-}
-
-function wakePrevious() {
-  const e = store.stack.length ? store.stack[store.stack.length - 1] : null
-  if (!e) return
-  if (e.wakeTimer) {
-    clearTimeout(e.wakeTimer)
-    e.wakeTimer = null
-  }
-  e.preNapped = false
-  wake(e.page)
-}
-
 function routeOf(page) {
   try {
     if (page && page.$page && page.$page.path) return String(page.$page.path)
@@ -117,30 +90,6 @@ function paramsOf(page) {
     const v = page[k]
     if (v === undefined || typeof v === 'function') continue
     out[k] = v
-  }
-  return out
-}
-
-function snapshot(page) {
-  if (!page) return null
-  try {
-    if (typeof page.snapshot === 'function') {
-      const s = page.snapshot()
-      return s && typeof s === 'object' ? s : null
-    }
-  } catch (e) {}
-  const out = {}
-  const keys = (page && page.__bbStateKeys) || []
-  for (let i = 0; i < keys.length; i++) {
-    const k = keys[i]
-    if (k === 'awake' || k.charAt(0) === '_' || /timer/i.test(k)) continue
-    const v = page[k]
-    if (v === undefined || v === null || typeof v === 'function') continue
-    try {
-      const text = JSON.stringify(v)
-      if (!text || text.length > 1024) continue
-      out[k] = v
-    } catch (e) {}
   }
   return out
 }
@@ -185,10 +134,6 @@ function show(page) {
     const ns = globalRoot.__bbNav
     if (ns && typeof ns.reconcile === 'function') ns.reconcile(entry.route)
   } catch (err) {}
-}
-
-function markBack() {
-  store.lastBackAt = Date.now()
 }
 
 function destroy(page) {
@@ -238,6 +183,9 @@ export default function life(options) {
   if (!opts.onBackPress) {
     opts.onBackPress = function () {
       try {
+        // beforeBack：页面级硬件返回拦截（如合并二级视图的页：先关视图再考虑退页）。
+        // 返回 true 表示已处理；false 走下面的默认返回逻辑（navBackPress 门 + 防双弹不变）。
+        if (typeof opts.beforeBack === 'function' && opts.beforeBack.call(this) === true) return true
         const path = routeOf(this)
         if (path === '/pages/home') return false
         const bb = globalRoot.__bb
@@ -268,15 +216,4 @@ export default function life(options) {
   return opts
 }
 
-function currentFrame() {
-  const e = store.stack.length ? store.stack[store.stack.length - 1] : null
-  if (!e) return null
-  return { page: e.page, route: e.route, params: e.params || {} }
-}
-
-function snapshotCurrent() {
-  const f = currentFrame()
-  return f ? snapshot(f.page) : null
-}
-
-export { rebalance, markBack, preNap, wakePrevious, currentFrame, snapshotCurrent, snapshot, restore }
+export { rebalance, restore }

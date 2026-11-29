@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+/**
+ * 包体体积门禁（docs/tall-shore-ibis.md P4）。
+ *
+ *   node tools/package-size.mjs <产物目录>             只读 report：逐产物字节 + 分类 payload + 汇总
+ *   node tools/package-size.mjs <目录A> <目录B>        compare：逐产物差值（A 相对 B）
+ *   node tools/package-size.mjs <产物目录> --check     预算门禁：超预算 exit 1
+ *
+ * 统计对象：目录内全部 *.rpk 与 *.abp。预算表在下方 BUDGETS —— 调整预算必须是
+ * 有意识的产品/功能决策（新增功能页会增包体，需同步上调并记录原因），不许为了
+ * 过门禁而放宽。预算按「2026-11-28 体积轮落定值 + 20KB 余量」设定：
+ *
+ *   release: band10 1,108,771 / pro336 1,105,063 / band9 1,105,301 / rw432 1,104,947
+ *   debug  : band10 1,143,209（其余机型按 band10 + 4KB 计）
+ *   abp    : 1,120,842（plugin wasm --minify 后）
+ *
+ * 优化红线：签名后的 rpk/abp 一律不许二次改写；本工具只读 zip 中央目录，不碰产物。
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+
+// 预算按 rpk 文件名的 tag 段（.pro. / .band9. / .rw. / 无段 = band10）与模式段
+// （.release. / .debug.）分组。abp 按 manifest 名匹配（BandBox辅助.abp）。
+const BUDGETS = {
+  release: {
+    // 0.2.0 圆屏轮：InputMethod 的 circle 键面 + circleGeo 进每个用到键盘/伴侣的 bundle，
+    // 实测每包 +6~9KB（development 模式）。预算按「支持一台新设备族」这个产品决策上调，
+    // 不是给随手加功能留空间：再涨要重新逐项确认。
+    '': 1142000,
+    pro: 1138000,
+    band9: 1138000,
+    rw: 1138000,
+    watch: 1144000,
+    watch41: 1144000,
+    watch5: 1144000
+  },
+  debug: {
+    '': 1176000,
+    pro: 1180000,
+    band9: 1180000,
+    rw: 1180000,
+    watch: 1184000,
+    watch41: 1184000,
+    watch5: 1184000
+  },
+  abp: 1142000
+}
+
+function listArtifacts(dir) {
+  const out = []
+  for (const name of fs.readdirSync(dir).sort()) {
+    if (name.endsWith('.rpk')) out.push({ file: path.join(dir, name), kind: 'rpk', name })
+    if (name.endsWith('.abp')) out.push({ file: path.join(dir, name), kind: 'abp', name })
+  }
+  return out
+}
+
+// 只读解析 zip 中央目录：逐 entry 压缩/未压缩大小 + 按扩展名分类
+function readZip(buf) {
+  let eocd = -1
+  for (let i = buf.length - 22; i >= 0 && i >= buf.length - 65557; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break }
+  }
+  if (eocd < 0) throw new Error('不是 zip（EOCD 缺失）')
+  const count = buf.readUInt16LE(eocd + 10)
+  let p = buf.readUInt32LE(eocd + 16)
+  const byExt = {}
+  let jscComp = 0, jscCount = 0, jscMax = 0, jscMaxName = ''
+  let payload = 0, entries = 0
+  for (let i = 0; i < count; i++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) break
+    const comp = buf.readUInt32LE(p + 20)
+    const nameLen = buf.readUInt16LE(p + 28)
+    const extraLen = buf.readUInt16LE(p + 30)
+    const commLen = buf.readUInt16LE(p + 32)
+    const name = buf.toString('utf8', p + 46, p + 46 + nameLen)
+    const ext = (name.match(/\.([a-z0-9]+)$/i) || [, 'none'])[1].toLowerCase()
+    if (name.endsWith('/')) {
+      p += 46 + nameLen + extraLen + commLen
+      continue
+    }
+    entries++
+    payload += comp
+    byExt[ext] = byExt[ext] || { n: 0, comp: 0 }
+    byExt[ext].n++
+    byExt[ext].comp += comp
+    if (ext === 'jsc') {
+      jscCount++
+      jscComp += comp
+    }
+    p += 46 + nameLen + extraLen + commLen
+  }
+  return { entries, payload, byExt, jsc: { count: jscCount, comp: jscComp } }
+}
+
+function measure(file) {
+  const buf = fs.readFileSync(file)
+  const z = readZip(buf)
+  return {
+    file,
+    bytes: buf.length,
+    entries: z.entries,
+    payload: z.payload,
+    overhead: buf.length - z.payload,
+    byExt: z.byExt,
+    jsc: z.jsc
+  }
+}
+
+// 包名真源 src/manifest.json：rpk 文件名以包名开头，剥掉后再解析 tag/mode 段
+// （包名本身含点，直接正则会把包名段误当 tag）
+const PKG = (() => {
+  try {
+    return JSON.parse(fs.readFileSync('src/manifest.json', 'utf8')).package
+  } catch (e) {
+    return 'com.lkjhg.bandbox'
+  }
+})()
+
+function tagOf(name) {
+  // <pkg>.<tag>.<mode>.<ver>.rpk / <pkg>.<mode>.<ver>.rpk（band10 无 tag）
+  const base = name.startsWith(PKG + '.') ? name.slice(PKG.length + 1) : name
+  const parts = base.split('.')
+  const modeIdx = parts.findIndex((p) => p === 'release' || p === 'debug')
+  const mode = modeIdx >= 0 ? parts[modeIdx] : ''
+  const tag = modeIdx === 1 ? parts[0] : ''
+  return { tag, mode }
+}
+
+function report(dir) {
+  const arts = listArtifacts(dir).map((a) => ({ ...a, m: measure(a.file) }))
+  if (!arts.length) {
+    console.log(`目录里没有 rpk/abp 产物：${dir}`)
+    return arts
+  }
+  let rpkSum = 0, abpSum = 0, abp = null
+  console.log(`== ${dir} ==`)
+  for (const a of arts) {
+    const t = a.kind === 'rpk' ? tagOf(a.name) : null
+    const label = a.kind === 'rpk' ? `rpk ${t.mode}/tag"${t.tag || 'band10'}"` : 'abp'
+    console.log(
+      `${a.name}  ${label}  ${a.m.bytes} B  (payload ${a.m.payload}, 固定开销 ${a.m.overhead}, ` +
+        `entries ${a.m.entries}, jsc ${a.m.jsc.count}个/${a.m.jsc.comp}B)`
+    )
+    const exts = Object.entries(a.m.byExt).sort((x, y) => y[1].comp - x[1].comp)
+      .map(([k, v]) => `.${k}:${v.comp}`).join(' ')
+    console.log(`    分类: ${exts}`)
+    if (a.kind === 'rpk') rpkSum += a.m.bytes
+    else abp = a.m.bytes
+  }
+  if (abp !== null) {
+    const maxRpk = Math.max(...arts.filter((a) => a.kind === 'rpk').map((a) => a.m.bytes))
+    console.log(`单用户下载（最大 rpk + abp）: ${maxRpk + abp} B`)
+    console.log(`全量发布（全部 rpk + abp）  : ${rpkSum + abp} B`)
+  }
+  return arts
+}
+
+function compare(dirA, dirB) {
+  const A = listArtifacts(dirA)
+  const B = listArtifacts(dirB)
+  const mapB = {}
+  for (const b of B) mapB[b.kind + ':' + b.name.replace(/\.\d+(\.\d+)*\.(?=[^0-9]*$)/, '.<ver>.').replace(/\.debug\.|\.release\./, '.<mode>.')] = b
+  // 简化配对：按 tag+kind 匹配（版本号与模式段允许不同）
+  const keyOf = (a) => {
+    if (a.kind === 'abp') return 'abp'
+    const t = tagOf(a.name)
+    return 'rpk:' + (t.tag || 'band10')
+  }
+  const mapB2 = {}
+  for (const b of B) mapB2[keyOf(b)] = b
+  for (const a of A) {
+    const b = mapB2[keyOf(a)]
+    if (!b) {
+      console.log(`${keyOf(a)}: B 目录无对应产物`)
+      continue
+    }
+    const ma = measure(a.file)
+    const mb = measure(b.file)
+    const d = ma.bytes - mb.bytes
+    console.log(
+      `${keyOf(a)}: ${ma.bytes} vs ${mb.bytes} = ${d >= 0 ? '+' : ''}${d} B ` +
+        `(payload ${ma.payload - mb.payload >= 0 ? '+' : ''}${ma.payload - mb.payload})`
+    )
+  }
+}
+
+function check(dir) {
+  const arts = listArtifacts(dir)
+  let failed = 0
+  for (const a of arts) {
+    const m = measure(a.file)
+    let budget = null
+    let label = a.name
+    if (a.kind === 'abp') {
+      budget = BUDGETS.abp
+    } else {
+      const t = tagOf(a.name)
+      budget = (BUDGETS[t.mode] || {})[t.tag || '']
+      if (budget === undefined) budget = (BUDGETS[t.mode] || {}).pro
+      label += ` (${t.mode}/tag ${t.tag || 'band10'})`
+    }
+    if (budget === undefined || budget === null) {
+      console.log(`  ? ${label}: 无预算项，跳过`)
+      continue
+    }
+    const ok = m.bytes <= budget
+    if (!ok) failed++
+    console.log(`  ${ok ? '✓' : '✗'} ${label}: ${m.bytes} / 预算 ${budget} ${ok ? '' : '—— 超 ' + (m.bytes - budget) + ' B'}`)
+  }
+  if (!arts.length) {
+    console.log('  ? 目录里没有 rpk/abp 产物')
+    return 0
+  }
+  if (failed) {
+    console.log(`预算门禁不通过：${failed} 项超预算。包体变化需要有意识的决策（同步上调 BUDGETS 并记录原因）。`)
+    return 1
+  }
+  console.log('预算门禁通过')
+  return 0
+}
+
+function main() {
+  const args = process.argv.slice(2).filter((a) => a !== '--check')
+  const isCheck = process.argv.includes('--check')
+  if (args.length === 0) {
+    console.error('用法: node tools/package-size.mjs <产物目录> [--check] | <目录A> <目录B>')
+    process.exit(2)
+  }
+  if (args.length === 2 && !isCheck) {
+    compare(args[0], args[1])
+    return
+  }
+  if (isCheck) {
+    process.exit(check(args[0]))
+  }
+  report(args[0])
+}
+
+main()

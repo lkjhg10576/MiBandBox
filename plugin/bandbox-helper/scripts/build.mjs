@@ -133,9 +133,13 @@ console.log('[build] entry   :', SRC)
 
 let res
 try {
+  // --minify（P1.1 体积 A/B）：同运行时同 ABI，仅 oxc 压缩 JS 源，plugin.wasm
+  // 实测 3349456 -> 3316512 B（abp 压缩后约 -9 KB）。--opt-size 换上游 0.4.4
+  // 运行时（s64/u64 从 BigInt 变 Number）会改变数值语义，必须 AstroBox 真宿主
+  // 回归后才允许启用，本轮不采用（实测可省约 445 KB 压缩后）。
   res = spawnSync(
     cli,
-    ['--wit', buildWit, '--js', SRC, '-n', WORLD, '-o', outWasm],
+    ['--wit', buildWit, '--js', SRC, '-n', WORLD, '-o', outWasm, '--minify'],
     { stdio: 'inherit' }
   )
 } finally {

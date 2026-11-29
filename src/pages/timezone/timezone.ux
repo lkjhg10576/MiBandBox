@@ -3,46 +3,86 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <pagehead title="时区换算" clock="{{ clock }}"></pagehead>
+    <pagehead title="{{ pickerView ? pickerTitle : '时区换算' }}" clock="{{ clock }}" noback="{{ pickerView }}"></pagehead>
 
-    <!-- 卡片只做背景：前景文字/按钮必须是 .page 的直接子元素 -->
-    <div class="card from"></div>
-    <text class="f cityName" @click="pick('from')">{{ fromTitle }}</text>
-    <div class="chev" @click="pick('from')"><text class="f chevT">›</text></div>
-    <div class="metaBox">
+    <!-- 换算视图：卡片只做背景，前景文字/按钮必须是 .page 的直接子元素 -->
+    <div class="card from" if="{{ !pickerView }}"></div>
+    <text class="f cityName" if="{{ !pickerView }}" @click="pick('from')">{{ fromTitle }}</text>
+    <div class="chev" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
+    <div class="metaBox" if="{{ !pickerView }}">
       <text class="f utcText">{{ fromUtc }}</text>
       <text class="f dstText" if="{{ fromDst }}">夏令时</text>
     </div>
-    <div class="timeBox" @click="openTimePad">
+    <div class="timeBox" if="{{ !pickerView }}" @click="openTimePad">
       <text class="f timeVal">{{ inputTime }}</text>
     </div>
 
-    <div class="sep"></div>
+    <div class="sep" if="{{ !pickerView }}"></div>
 
-    <div class="card to"></div>
-    <text class="f cityName cityNameTo" @click="pick('to')">{{ toTitle }}</text>
-    <div class="chev chevTo" @click="pick('to')"><text class="f chevT">›</text></div>
-    <div class="metaBox metaBoxTo">
+    <div class="card to" if="{{ !pickerView }}"></div>
+    <text class="f cityName cityNameTo" if="{{ !pickerView }}" @click="pick('to')">{{ toTitle }}</text>
+    <div class="chev chevTo" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
+    <div class="metaBox metaBoxTo" if="{{ !pickerView }}">
       <text class="f utcText">{{ toUtc }}</text>
       <div class="tagRow">
         <text class="f dayTag" style="color: {{ dayColor }};">{{ dayLabel }}</text>
         <text class="f dstTag" if="{{ toDst }}">夏令时</text>
       </div>
     </div>
-    <div class="timeBox timeBoxTo">
+    <div class="timeBox timeBoxTo" if="{{ !pickerView }}">
       <text class="f timeResult">{{ toTime }}</text>
     </div>
 
-    <text class="f diffLine">{{ diffText }}</text>
+    <text class="f diffLine" if="{{ !pickerView }}">{{ diffText }}</text>
 
-    <div class="btnRow">
+    <div class="btnRow" if="{{ !pickerView }}">
       <div class="actBtn swapBtn" @click="swapCities"><text class="f actT">交换</text></div>
       <div class="actBtn nowBtn" @click="resetNow"><text class="f actT">现在</text></div>
     </div>
 
-    <text class="f hint">点时间修改 · 点 › 换城市</text>
+    <text class="f hint" if="{{ !pickerView }}">点时间修改 · 点 › 换城市</text>
 
-    <backbtn></backbtn>
+    <!-- 城市选择视图（原 pages/timezone/picker 并入，互斥 if 切视图）。
+         分页：每页固定 5 个城市，只给当前页建 list-item（整库 246 条一次物化要 8~25s） -->
+    <div class="pager pagerTop" if="{{ pickerView }}">
+      <div class="pgBtn" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <div class="searchRow" if="{{ pickerView }}">
+      <div class="searchBox {{ query ? 'searchBoxNarrow' : '' }}" @click="openSearch">
+        <text class="f searchText" if="{{ query }}">{{ query }}</text>
+        <text class="f searchPlace" if="{{ !query }}">搜索城市 / 国家 / UTC</text>
+      </div>
+      <div class="clearBtn" if="{{ query }}" @click="clearSearch">
+        <text class="f clearT">清除</text>
+      </div>
+    </div>
+
+    <list class="cityList" bounces="true" if="{{ pickerView }}">
+      <list-item type="city" class="row" for="{{ rows }}" @click="choose($item)">
+        <div class="rMain">
+          <text class="f rName">{{ $item.title }}</text>
+          <text class="f rSub">{{ $item.sub }}</text>
+        </div>
+        <text class="f rCheck">{{ $item.check }}</text>
+      </list-item>
+      <list-item type="empty" class="empty" if="{{ rows.length === 0 }}">
+        <text class="f emptyT">未找到匹配城市</text>
+        <text class="f emptyS">试试中文、拼音或 UTC+8</text>
+      </list-item>
+    </list>
+
+    <div class="pager pagerBot" if="{{ pickerView }}">
+      <div class="pgBtn" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <backbtn if="{{ !pickerView }}"></backbtn>
+    <!-- picker 视图的原位返回钮：页头此时 noback，硬件返回由 pageLife beforeBack 关视图 -->
+    <div class="pvBack" if="{{ pickerView }}" @click="closePicker"><img class="pvBackIcon" src="/common/back.png" /></div>
   </div></div>
 </template>
 
@@ -76,14 +116,46 @@
 .nowBtn { background-color: #0D6EFF; }
 .actT { font-size: 16px; color: #FFFFFF; }
 .hint { position: absolute; left: 8px; top: 414px; width: 196px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+
+/* ===== 城市选择视图（原 pages/timezone/picker 并入；几何沿用原页） ===== */
+.pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pagerTop { top: 88px; }
+.pagerBot { top: 422px; }
+.pgBtn { width: 44px; height: 36px; border-radius: 18px; background-color: #1A1A1A; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+
+.searchRow { position: absolute; left: 3px; top: 128px; width: 206px; height: 40px; flex-direction: row; align-items: center; justify-content: space-between; }
+.searchBox { width: 206px; height: 40px; border-radius: 20px; background-color: #262626; padding: 0px 14px; justify-content: center; }
+.searchBoxNarrow { width: 150px; }
+.searchText { width: 100%; height: 20px; line-height: 20px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.searchPlace { width: 100%; height: 20px; line-height: 20px; font-size: 15px; color: rgba(255,255,255,0.45); text-overflow: ellipsis; lines: 1; }
+.clearBtn { width: 50px; height: 40px; border-radius: 20px; background-color: #333333; align-items: center; justify-content: center; }
+.clearT { font-size: 14px; color: #FFFFFF; }
+
+/* 原生 list 自身 padding 提供内缩，子项不留横向 margin，避免抢占右滑返回 */
+.cityList { position: absolute; left: 0px; top: 172px; width: 212px; height: 246px; padding: 0px 3px 0px 3px; background-color: #000000; }
+/* 行高 42 + 间距 2 = 每页 5 行共 218px，正文视口 246px（Pro 224），一页正好不滚动 */
+.row { width: 206px; height: 42px; margin: 0px 0px 2px 0px; border-radius: 21px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px; }
+.rMain { width: 152px; height: 42px; flex-direction: column; justify-content: center; }
+.rName { width: 152px; height: 22px; line-height: 22px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.rSub { width: 152px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
+.rCheck { width: 20px; height: 22px; line-height: 22px; text-align: center; font-size: 16px; color: #0D6EFF; }
+.empty { width: 206px; height: 220px; flex-direction: column; align-items: center; justify-content: center; }
+.emptyT { font-size: 16px; color: rgba(255,255,255,0.72); text-align: center; }
+.emptyS { margin-top: 6px; font-size: 14px; color: rgba(255,255,255,0.55); text-align: center; }
+
+/* picker 视图原位返回钮：几何同 BackBtn.ux（四机型一致，无替换对） */
+.pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }
+.pvBackIcon { width: 18px; height: 18px; }
 </style>
 
 <script>
 import g from '../../utils/g'
 import timezone from '../../utils/timezone'
-import tzSession from './tzSession'
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
+import pager from '../../utils/pager'
 import life from '../../utils/pageLife'
 
 const KV_KEY = 'tzConvert.last'
@@ -108,7 +180,16 @@ export default life({
     dayColor: 'rgba(255,255,255,0.65)',
     diffText: '',
     kvLoaded: false,
-    cityChosen: false
+    cityChosen: false,
+    pickerView: false,
+    pickerTitle: '选择城市',
+    pickSlot: 'from',
+    current: '',
+    query: '',
+    matches: [],
+    rows: [],
+    page: 1,
+    pageCount: 1
   },
 
   onInit() {
@@ -125,28 +206,26 @@ export default life({
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
 
-    // 接收从 pages/numinput 返回的 24 小时时间（优先内存同步读取，文件异步兜底）
+    // 接收从 pages/numinput 返回的 24 小时时间（优先内存同步读取，文件异步兜底）；
+    // 城市搜索从 pages/input 返回时走同一个一次性文件（field 区分）。
     const syncRes = numInputSession.take('tzTime')
     if (syncRes) {
       this.inputTime = syncRes.value
       inputResult.clear()
     } else {
       inputResult.take((r) => {
-        if (r && r.field === 'tzTime' && page.$valid) {
+        if (!r || !page.$valid) return
+        if (r.field === 'tzTime') {
           page.inputTime = r.value
           page.recompute()
+        } else if (r.field === 'tzSearch') {
+          page.query = String(r.value || '').trim()
+          if (page.pickerView) page.build()
         }
       })
     }
 
-    // 消费城市选择页结果（必须在 KV 异步读盘之前判断，避免被旧持久化覆盖）
-    const pending = tzSession.take()
-    if (pending && pending.cityId && timezone.cityById(pending.cityId)) {
-      this.cityChosen = true
-      if (pending.slot === 'to') this.toId = pending.cityId
-      else this.fromId = pending.cityId
-      this.saveLast()
-    } else if (!this.kvLoaded && !this.cityChosen) {
+    if (!this.kvLoaded && !this.cityChosen) {
       this.kvLoaded = true
       g.kv.init(() => {
         if (!page.$valid || page.cityChosen) return
@@ -161,6 +240,7 @@ export default life({
     }
 
     this.recompute()
+    if (this.pickerView) this.renderPage()
   },
 
   onHide() {
@@ -169,6 +249,15 @@ export default life({
 
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+
+  /** picker 视图里硬件返回先关视图，不退出页面（原独立 picker 页的返回语义） */
+  beforeBack() {
+    if (this.pickerView) {
+      this.closePicker()
+      return true
+    }
+    return false
   },
 
   saveLast() {
@@ -219,8 +308,88 @@ export default life({
 
   pick(slot) {
     g.haptic.short()
-    const current = slot === 'to' ? this.toId : this.fromId
-    g.router.push('/pages/timezone/picker', { slot: slot, current: current })
+    this.pickSlot = slot === 'to' ? 'to' : 'from'
+    this.pickerTitle = this.pickSlot === 'to' ? '选择目标城市' : '选择来源城市'
+    this.current = this.pickSlot === 'to' ? this.toId : this.fromId
+    this.query = ''
+    this.pickerView = true
+    this.build()
+  },
+
+  closePicker() {
+    this.pickerView = false
+  },
+
+  build() {
+    this.matches = timezone.searchCities(this.query, Date.now())
+    this.pageCount = pager.count(this.matches.length)
+    this.page = 1
+    this.renderPage()
+  },
+
+  /** 只对当前页 5 条算当前时间，其余城市等翻到再算 */
+  renderPage() {
+    const start = pager.start(this.page)
+    const end = Math.min(this.matches.length, start + pager.SIZE)
+    const nowMs = Date.now()
+    const rows = []
+    for (let i = start; i < end; i++) {
+      const c = this.matches[i]
+      const info = timezone.formatCityNow(c, nowMs)
+      const utcPart = info.offset.isDst ? info.offset.utcLabel + '(夏)' : info.offset.utcLabel
+      rows.push({
+        id: c.id,
+        title: c.city + ' · ' + c.country,
+        sub: utcPart + ' · ' + info.time,
+        check: c.id === this.current ? '✓' : ''
+      })
+    }
+    this.rows = rows
+  },
+
+  prevPage() {
+    this.turn(-1)
+  },
+
+  nextPage() {
+    this.turn(1)
+  },
+
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.page = next
+    this.renderPage()
+  },
+
+  openSearch() {
+    g.haptic.short()
+    g.router.push('/pages/input', {
+      field: 'tzSearch',
+      inputTitle: '搜索城市',
+      text: this.query,
+      max: '16',
+      multiline: '0',
+      hint: '城市 / 国家 / 拼音'
+    })
+  },
+
+  clearSearch() {
+    g.haptic.short()
+    this.query = ''
+    this.build()
+  },
+
+  choose(item) {
+    if (!item || !item.id) return
+    g.haptic.short()
+    if (this.pickSlot === 'to') this.toId = item.id
+    else this.fromId = item.id
+    this.cityChosen = true
+    this.saveLast()
+    this.pickerView = false
+    this.recompute()
   },
 
   swapCities() {

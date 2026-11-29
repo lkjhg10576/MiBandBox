@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.0",
-  "versionCode": 313,
+  "versionCode": 329,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -128,9 +128,6 @@
       },
       "pages/sentence/fav": {
         "component": "fav"
-      },
-      "pages/sentence/favdetail": {
-        "component": "favdetail"
       },
       "pages/password": {
         "component": "password"
@@ -273,9 +270,6 @@
       "pages/unitconvert/convert": {
         "component": "convert"
       },
-      "pages/unitconvert/picker": {
-        "component": "picker"
-      },
       "pages/unitconvert/radix": {
         "component": "radix"
       },
@@ -323,9 +317,6 @@
       },
       "pages/timezone": {
         "component": "timezone"
-      },
-      "pages/timezone/picker": {
-        "component": "picker"
       },
       "pages/habit/list": {
         "component": "list"

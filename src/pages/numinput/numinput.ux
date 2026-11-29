@@ -73,7 +73,7 @@ import g from '../../utils/g'
 import prompt from '@system.prompt'
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
-import timezone from '../../utils/timezone'
+import timeDraft from '../../utils/timeDraft'
 import life from '../../utils/pageLife'
 
 export default life({
@@ -168,7 +168,7 @@ export default life({
 
   pressNum(k) {
     if (this.isTime) {
-      const res = timezone.pushTimeKey(this.draft, k)
+      const res = timeDraft.pushTimeKey(this.draft, k)
       if (!res.ok) {
         if (res.toast) prompt.showToast({ message: res.toast, duration: 1400 })
         g.haptic.long()
@@ -197,7 +197,7 @@ export default life({
 
   pressSym() {
     if (this.isTime) {
-      const res = timezone.pushTimeKey(this.draft, ':')
+      const res = timeDraft.pushTimeKey(this.draft, ':')
       if (!res.ok) return
       this.draft = res.draft
       this.updateDisplay()
@@ -255,7 +255,7 @@ export default life({
 
   confirm() {
     if (this.isTime) {
-      const v = timezone.validateTimeDraft(this.draft)
+      const v = timeDraft.validateTimeDraft(this.draft)
       if (!v.ok) {
         prompt.showToast({ message: v.message, duration: 1400 })
         g.haptic.long()

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "aiot build",
     "build:jsc": "aiot build --enable-jsc",
-    "build:jsc:release": "aiot release --enable-jsc",
+    "build:jsc:release": "aiot release --enable-jsc --drop-console true",
     "watch": "aiot start",
     "gate": "node tools/release-gate.mjs",
     "prebuild": "node tools/release-gate.mjs",
