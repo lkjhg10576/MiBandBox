@@ -26,11 +26,11 @@
 @import '../../common/styles/theme.css';
 
 .tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: #000000; }
-.rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 12px; }
-.rowIcon { width: 34px; height: 34px; margin-right: 10px; }
-.rowMeta { width: 128px; height: 52px; flex-direction: column; align-items: flex-start; justify-content: center; }
-.rowName { width: 128px; height: 28px; line-height: 28px; text-align: left; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.rowDesc { width: 128px; height: 21px; line-height: 21px; text-align: left; font-size: 15px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
+.rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }
+.rowIcon { width: 52px; height: 52px; margin-right: 8px; }
+.rowMeta { width: 120px; height: 52px; flex-direction: column; align-items: flex-start; justify-content: center; }
+.rowName { width: 120px; height: 30px; line-height: 30px; text-align: left; font-size: 22px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.rowDesc { width: 120px; height: 21px; line-height: 21px; text-align: left; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
 .empty { width: 200px; height: 300px; align-items: center; justify-content: center; flex-direction: column; }
 .emptyT { font-size: 17px; color: #FFFFFF; margin-bottom: 6px; }
 .emptyS { font-size: 15px; color: rgba(255,255,255,0.6); }

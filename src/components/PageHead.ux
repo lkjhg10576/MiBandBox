@@ -1,10 +1,9 @@
 <template>
   <div class="ph">
     <img class="phMask" src="/common/shadow.png" />
-    <div class="phHit" @click="go">
-      <text class="f phClock">{{ clock }}</text>
-      <text class="f phTitle">{{ title }}</text>
-    </div>
+    <text class="f {{ big ? 'phClockBig' : 'phClock' }}">{{ clock }}</text>
+    <text class="f {{ big ? 'phTitleBig' : 'phTitle' }}">{{ title }}</text>
+    <div class="phHit" @click="go"></div>
   </div>
 </template>
 
@@ -62,13 +61,36 @@
   color: #FFFFFF;
   lines: 1;
 }
+.phClockBig {
+  position: absolute;
+  left: 0px;
+  top: 14px;
+  width: 212px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  font-size: 15px;
+  color: rgba(255,255,255,0.72);
+}
+.phTitleBig {
+  position: absolute;
+  left: 0px;
+  top: 36px;
+  width: 212px;
+  height: 44px;
+  line-height: 44px;
+  text-align: center;
+  font-size: 35px;
+  color: #FFFFFF;
+  lines: 1;
+}
 </style>
 
 <script>
 
 import g from '../utils/g'
 export default {
-  props: ['clock', 'title', 'noback'],
+  props: ['clock', 'title', 'noback', 'big'],
   data: {},
   go() {
     // noback：首页（无上级可回）与整屏点按类页面（手速测试/节拍测定，点按即计数）退出头部返回

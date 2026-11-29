@@ -65,9 +65,9 @@
    .card / .pad 一律 flex-shrink:0：万一常量与 CSS 对不上，宁可裁掉尾巴也不压扁文字。 */
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .inner { width: 212px; flex-direction: column; }
-.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
+.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
 .cardTop { width: 174px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }
-.cTitle { font-size: 18px; color: #FFFFFF; }
+.cTitle { font-size: 19px; color: #FFFFFF; }
 .arrow { font-size: 20px; color: rgba(255,255,255,0.5); }
 /* 开关状态字：与 calculator 的 swRow 同一套写法（内联 style 三元 + 文字「开/关」），不用 <switch> */
 .swState { width: 40px; height: 30px; line-height: 30px; text-align: right; font-size: 16px; }

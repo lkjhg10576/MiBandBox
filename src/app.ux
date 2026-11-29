@@ -1,7 +1,9 @@
 <style>
-/* 使用系统字体：Band 10/11 的系统字体覆盖完整中文，避免用户输入出现豆腐块。 */
+/* 使用系统字体：Band 10/11 的系统字体覆盖完整中文，避免用户输入出现豆腐块。
+   全局统一 MiSans Demibold：Vela 引擎把 font-family 值直接映射为 /font/<值>.ttf，
+   font-weight 不生效，必须点名文件才能选到粗体字重。 */
 .f {
-  font-family: sans-serif;
+  font-family: MiSans-Demibold;
 }
 </style>
 <script>

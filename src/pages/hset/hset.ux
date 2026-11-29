@@ -24,7 +24,7 @@
       </div>
       <div class="optText">
         <text class="f oTitle">单栏列表</text>
-        <text class="f oSub">图标大，带说明</text>
+        <text class="f oSub">大图标更干净</text>
       </div>
       <text class="f check" if="{{ current === 'list' }}">✓</text>
     </div>
@@ -48,7 +48,7 @@
 <style>
 @import '../../common/styles/theme.css';
 
-.opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 12px 16px; }
+.opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 12px 16px; }
 .optA { top: 92px; }
 .optB { top: 216px; }
 /* grid2 行（双栏）：Pro 专属，HOME.cols !== 2 才渲染，band10/band9 不出现。
@@ -65,8 +65,8 @@
 .miniList { width: 38px; height: 38px; flex-direction: column; justify-content: space-between; }
 .miniRow { width: 38px; height: 9px; border-radius: 4px; background-color: #0D6EFF; }
 .optText { width: 100px; flex-direction: column; }
-.oTitle { width: 100px; height: 26px; line-height: 26px; font-size: 17px; color: #FFFFFF; }
-.oSub { width: 100px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); }
+.oTitle { width: 100px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }
+.oSub { width: 100px; line-height: 20px; font-size: 15px; color: rgba(255,255,255,0.72); }
 .check { width: 20px; font-size: 20px; color: #0D6EFF; text-align: center; }
 .hint { position: absolute; left: 0px; top: 420px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }
 /* 注意：勿给 .hint 补 height —— text 叶子加了 height 会挪基线（band10 像素对比实测 +41 坏点）；

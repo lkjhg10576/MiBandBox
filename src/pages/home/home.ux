@@ -2,7 +2,7 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <pagehead title="BandBox" clock="{{ clock }}" noback="{{ true }}"></pagehead>
+    <pagehead title="BandBox" clock="{{ clock }}" noback="{{ true }}" big="{{ true }}"></pagehead>
 
     <!-- 不常驻模式（设置页开关）下没有目标日时整张卡不渲染，让出空间给工具列表：
          同「容器型 show 的动态翻转不可靠」的坑，这里用 if 而不是 show -->
@@ -47,7 +47,6 @@
         <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta">
           <text class="f rowName">{{ $item.name }}</text>
-          <text class="f rowDesc">{{ $item.desc }}</text>
         </div>
       </list-item>
       <list-item type="pad" class="listPad"></list-item>
@@ -78,7 +77,7 @@
   top: 92px;
   width: 206px;
   height: 88px;
-  border-radius: 26px;
+  border-radius: 30px;
   background-color: #262626;
   padding: 8px 16px;
   flex-direction: column;
@@ -112,7 +111,7 @@
   width: 174px;
   height: 26px;
   line-height: 26px;
-  font-size: 18px;
+  font-size: 19px;
   color: #FFFFFF;
   text-overflow: ellipsis;
   lines: 1;
@@ -157,41 +156,41 @@
 }
 .cell {
   width: 97px;
-  height: 70px;
+  height: 80px;
   margin: 3px;
   border-radius: 26px;
-  background-color: #1A1A1A;
+  background-color: #262626;
   align-items: center;
   justify-content: flex-start;
   flex-direction: column;
-  padding-top: 6px;
+  padding-top: 10px;
   flex-shrink: 0;
 }
 /* 双栏网格卡片：仅 grid2 分支渲染。宽度 96 是 band10 基线占位（该机型不出此模式），
    Pro 由 profiles/pro336.json 替换为 159（(336-6-12)/2，flex-wrap 每行恰好两格）；
-   高度沿用 .cell 的 70→76 替换对，行距 = 76+6 与 HOME.rowH 保持一致 */
+   高度 80 与 .cell 对齐，行距 = 80+6 与 HOME.rowH 保持一致 */
 .cell2 {
   width: 96px;
-  height: 70px;
+  height: 80px;
   margin: 3px;
   border-radius: 26px;
-  background-color: #1A1A1A;
+  background-color: #262626;
   align-items: center;
   justify-content: flex-start;
   flex-direction: column;
-  padding-top: 6px;
+  padding-top: 10px;
   flex-shrink: 0;
 }
 .icon {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 .name {
   width: 93px;
   height: 24px;
   line-height: 24px;
   text-align: center;
-  font-size: 18px;
+  font-size: 19px;
   color: #FFFFFF;
   text-overflow: ellipsis;
   lines: 1;
@@ -200,42 +199,42 @@
   width: 200px;
   height: 68px;
   margin: 0px 0px 8px 0px;
-  border-radius: 26px;
-  background-color: #1A1A1A;
+  border-radius: 30px;
+  background-color: #262626;
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  padding: 0px 12px;
+  padding: 0px 10px;
 }
 .rowIcon {
-  width: 34px;
-  height: 34px;
-  margin-right: 10px;
+  width: 44px;
+  height: 44px;
+  margin-right: 8px;
 }
 .rowMeta {
-  width: 128px;
+  width: 120px;
   height: 52px;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
 }
 .rowName {
-  width: 128px;
-  height: 28px;
-  line-height: 28px;
+  width: 120px;
+  height: 30px;
+  line-height: 30px;
   text-align: left;
-  font-size: 19px;
+  font-size: 22px;
   color: #FFFFFF;
   text-overflow: ellipsis;
   lines: 1;
 }
 .rowDesc {
-  width: 128px;
+  width: 120px;
   height: 21px;
   line-height: 21px;
   text-align: left;
   font-size: 15px;
-  color: rgba(255,255,255,0.6);
+  color: rgba(255,255,255,0.72);
   text-overflow: ellipsis;
   lines: 1;
 }
