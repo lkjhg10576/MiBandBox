@@ -1,6 +1,6 @@
 {
   "id": "watch480",
-  "tag": "watch5",
+  "tag": "S5",
   "label": "小米手表 S5 46mm（480×480 圆屏）",
   "baseline": false,
   "aliases": [
@@ -42,10 +42,10 @@
     "ime": {
       "mode": "circle",
       "kbW": 436,
-      "containerH": 282,
+      "containerH": 334,
       "canvasH": 480,
-      "rootH": 282,
-      "top": 108,
+      "rootH": 334,
+      "top": 136,
       "ctlH": 44,
       "keyH": 58,
       "keyW": 46,
@@ -54,26 +54,29 @@
       "rowGap": 6,
       "candidateW": 186,
       "controlW": 436,
-      "expandedW": 394,
+      "expandedW": 353,
       "expandedH": 170,
+      "downBottom": 414,
       "inset": 6,
       "keyFont": 27,
       "btnW": 50,
       "rowInsets": [
         12,
-        22,
-        67
+        35,
+        81
       ],
       "rowKeyW": [
         42,
-        45,
-        46
+        42,
+        42
       ],
       "rowYs": [
-        196,
-        260,
-        324
-      ]
+        224,
+        288,
+        352
+      ],
+      "spaceY": 418,
+      "spaceH": 44
     },
     "companion": {
       "drawableH": 480
@@ -532,12 +535,12 @@
         ".ver { width: 315px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }"
       ],
       [
-        ".card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; }",
-        ".card { width: 315px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; }"
+        ".card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 315px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; flex-shrink: 0; }"
       ],
       [
-        ".pad { width: 212px; height: 24px; }",
-        ".pad { width: 315px; height: 24px; }"
+        ".pad { width: 212px; height: 24px; flex-shrink: 0; }",
+        ".pad { width: 315px; height: 24px; flex-shrink: 0; }"
       ]
     ],
     "src/pages/answer/a1/a1.ux": [
@@ -1074,24 +1077,6 @@
       [
         ".hint { position: absolute; left: 0px; top: 420px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }",
         ".hint { position: absolute; left: 134px; top: 388px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }"
-      ]
-    ],
-    "src/pages/imeTest/imeTest.ux": [
-      [
-        ".card { position: absolute; left: 3px; top: 82px; width: 206px; height: 268px; border-radius: 26px; background-color: #262626; padding: 12px 16px; }",
-        ".card { position: absolute; left: 0px; top: 82px; width: 480px; height: 268px; border-radius: 26px; background-color: #262626; padding: 12px 16px; }"
-      ],
-      [
-        ".btn { position: absolute; left: 26px; top: 370px; width: 160px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; }",
-        ".btn { position: absolute; left: 160px; top: 362px; width: 160px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; }"
-      ],
-      [
-        ".qrBtn { top: 428px; }",
-        ".qrBtn { top: 362px; }"
-      ],
-      [
-        ".hint { position: absolute; left: 0px; top: 484px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".hint { position: absolute; left: 134px; top: 388px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ]
     ],
     "src/pages/kinship/kinship.ux": [

@@ -19,29 +19,32 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-// 预算按 rpk 文件名的 tag 段（.pro. / .band9. / .rw. / 无段 = band10）与模式段
+// 预算按 rpk 文件名的 tag 段（.pro. / .band9. / .rw. / .S3_4_4S. 等 / 无段 = band10）与模式段
 // （.release. / .debug.）分组。abp 按 manifest 名匹配（BandBox辅助.abp）。
 const BUDGETS = {
   release: {
     // 0.2.0 圆屏轮：InputMethod 的 circle 键面 + circleGeo 进每个用到键盘/伴侣的 bundle，
     // 实测每包 +6~9KB（development 模式）。预算按「支持一台新设备族」这个产品决策上调，
     // 不是给随手加功能留空间：再涨要重新逐项确认。
-    '': 1142000,
-    pro: 1138000,
-    band9: 1138000,
-    rw: 1138000,
-    watch: 1144000,
-    watch41: 1144000,
-    watch5: 1144000
+    // 2026-12-02 图标/毛玻璃轮：56 个 duotone 图标（52×52 RGBA）+82KB，首页氛围光 PNG +90KB；
+    // debug band10 实测 1,340,410 B（上一轮 1,166,877 B）。这是用户明确要求的视觉升级，
+    // 预算按实测 + 余量上调，不是为过门禁而放宽。
+    '': 1340000,
+    pro: 1344000,
+    band9: 1344000,
+    rw: 1344000,
+    'S3_4_4S': 1348000,
+    'S4_5-41': 1348000,
+    'S5': 1348000
   },
   debug: {
-    '': 1176000,
-    pro: 1180000,
-    band9: 1180000,
-    rw: 1180000,
-    watch: 1184000,
-    watch41: 1184000,
-    watch5: 1184000
+    '': 1365000,
+    pro: 1369000,
+    band9: 1369000,
+    rw: 1369000,
+    'S3_4_4S': 1375000,
+    'S4_5-41': 1375000,
+    'S5': 1375000
   },
   abp: 1142000
 }

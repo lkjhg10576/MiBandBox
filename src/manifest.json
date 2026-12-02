@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.0",
-  "versionCode": 330,
+  "versionCode": 333,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -260,9 +260,6 @@
       },
       "pages/level": {
         "component": "level"
-      },
-      "pages/imeTest": {
-        "component": "imeTest"
       },
       "pages/unitconvert": {
         "component": "unitconvert"

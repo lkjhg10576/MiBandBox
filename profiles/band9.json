@@ -7,7 +7,7 @@
   "layout": {
     "home": { "cols": 2, "rowH": 86, "padBottom": 60 },
     "marquee": { "minCopyW": 200 },
-    "ime": { "kbW": 192, "containerH": 305 },
+    "ime": { "kbW": 192, "containerH": 305, "canvasH": 466 },
     "companion": { "drawableH": 436 },
     "text": { "inputW": 154, "inputMultiW": 118, "morseW": 154 }
   },
@@ -30,7 +30,7 @@
       ["height: 304px", "height: 274px"],
       ["height: 394px", "height: 364px"],
       ["width: 206px", "width: 186px"],
-      ["padding: 8px 16px;", "padding: 8px 10px;"],
+      ["padding: 7px 15px;", "padding: 7px 9px;"],
       ["width: 174px", "width: 166px"],
       ["width: 66px", "width: 58px"],
       ["width: 97px", "width: 87px"],
@@ -80,7 +80,7 @@
       [".rowIcon { width: 52px; height: 52px;", ".rowIcon { width: 48px; height: 48px;"]
     ],
     "src/pages/about/about.ux": [
-      ["height: 880px;", "height: 990px;"],
+      ["height: 660px;", "height: 740px;"],
       ["width: 212px", "width: 192px"],
       ["margin-left: 78px", "margin-left: 68px"],
       ["width: 180px", "width: 160px"],
@@ -281,18 +281,6 @@
       ["width: 174px", "width: 154px"],
       ["top: 448px", "top: 418px"],
       ["width: 170px", "width: 150px"]
-    ],
-    "src/pages/imeTest/imeTest.ux": [
-      ["height: 268px", "height: 238px"],
-      ["height: 244px", "height: 214px"],
-      ["height: 240px;", "height: 210px;"],
-      ["top: 370px", "top: 340px"],
-      ["top: 428px", "top: 398px"],
-      ["top: 484px", "top: 454px"],
-      ["width: 206px", "width: 186px"],
-      ["width: 174px", "width: 154px"],
-      ["width: 212px", "width: 192px"],
-      ["left: 26px", "left: 16px"]
     ],
     "src/pages/input/input.ux": [
       ["width: 206px", "width: 186px"],

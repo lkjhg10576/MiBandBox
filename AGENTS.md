@@ -133,6 +133,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - `profiles/band10.json`（恒等基线）+ `pro336/band9/rw432.json`（逐文件替换表）是唯一真源；布局改动先改基线，再加非基线替换对，`tools/test-profile.mjs` 校验漂移。
 - **令牌**：band9 `layout.companion.drawableH=436`（桌面伴侣画布高，非快应用画布）、`assets.shadow=[192,84]`；rw432 `home.cols=3`（rowH 86、padBottom 20）、`ime.kbW=432`（全宽非滚动 10 列键盘）、`assets.shadow=[432,84]`。键盘顶恒 y101 四机型一致，**禁往页面模板加 kbBar**。
 - **rw432 真机可绘制高 = 全屏 514，底部几何按设计底 500**（模拟器底部 48px「系统底栏」是 `vela-watch-5.0` 镜像运行时自画的 UI，真机固件没有；band10 同款先例）：首页 `.apps` 182..500 / `.appsUp` 92..500、卡片/列表页滚动视口一律 `top + 418`、`.actRow` top 436（otp/edit 与 otp/detail 页面级底部行 380/448）。给 rw432 新增页面按 500 设计，**别回抄 band10 的 460/466 口径**；横屏旋转容器（466 宽）与键盘锚定（y101）暂未放宽。
+  **2026-12-02 模拟器复测修正**：`Vela_RedmiWatch` 里快应用纯色页同样只画到 **y465**（466..514 是运行时自画的底栏区，应用既画不进去也点不动）——「底部 48px 只是覆盖、应用照画」只在真机成立。所以 466..500 这段在模拟器里必然看不见（首页第 4 行格子同样点不动），**别拿模拟器截图给 rw432 的底部几何验收**；键盘按 `ime.canvasH=466` 贴画布底，真机侧是否该继续下探到 500 需真机复核。
 - **手工改过 `src/` 后，先跑一次 `node tools/apply-profile.mjs band10` 把 `.profile-baseline/` 刷新**：
   还原基线只在「树本来就在基线态」时才刷新备份；从物化态直接回基线用的是上一次快照，
   会把之后对源码的手工改动静默回滚（0.2.0 圆屏轮就丢了 InputMethod 的 circle 分支，
@@ -143,7 +144,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 
 ## 圆屏设备 profile（watch466 / watch466_41 / watch480）
 
-小米手表 S3 / S4 / S4 Sport（466×466 326ppi）、S4 41mm / S5 41mm（466×466 **352ppi，独立 profile 不得与 46mm 合并**）、S5 46mm（480×480 323ppi）沿用同一套「band10 基线 + 构建期物化」机制，rpk 文件名分别带 `.watch.` / `.watch41.` / `.watch5.` 段，包名不变。
+小米手表 S3 / S4 / S4 Sport（466×466 326ppi）、S4 41mm / S5 41mm（466×466 **352ppi，独立 profile 不得与 46mm 合并**）、S5 46mm（480×480 323ppi）沿用同一套「band10 基线 + 构建期物化」机制，rpk 文件名分别带 `.S3_4_4S.` / `.S4_5-41.` / `.S5.` 段，包名不变。
 
 - **几何契约真源 `src/utils/circleGeo.js`**（纯函数、无状态）：`halfWidthAtY` / `visibleWidthAtY` / `safeWidthAtY` / `bandWidth` / `fitBox` / `safeViewport` / `keyboardRows` 一律**显式传 shape**（`circle` / `rect` / `pill-shaped`），禁止再用「屏宽 ≥ N」猜形状——466 圆屏比 432 方屏更宽但更矮，猜形状必越界。胶囊屏的圆帽半径可写在 `screen.cap`（band10 54 / band9 48）。单测 `node tools/test-circle-geo.mjs`。
 - **`src/common/layout.js` 新增 `SHAPE` 与 `SAFE`**（`SCREEN` 现在带 `shape` / `ppi` / `cap`）：非圆 profile 的 SAFE 由 `defaultSafe` 给「屏宽−6 / contentTop 92 / contentBottom 466」，与现状字面量逐字相等 → 旧四机型零像素回归；**圆屏必须显式声明 `layout.safe`**，`defaultSafe('circle')` 直接抛错（不许默认值掩盖未校准）。
@@ -159,10 +160,18 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **模拟器只可靠投递点击，别指望滚动**：`sendTouch` 不生效；`injectWheel` / `streamInputEvent` 未实现（UNIMPLEMENTED）；`sendMouse` 的位移几乎全被吞（200~400px 慢拖只挪 15~30px，慢拖还会被当长按，快滑 0~60px 且不可复现）。band10 控制组同样复现 → 不是圆屏适配缺陷。**首页只有前 3 行可点**，深层 tile 一律靠 `tools/watch-tool-pages.py`：把 4 个工具写进 KV `pinApps`（`/data/files/<pkg>/bandbox/store.json`，同时清 `hideApps`）→ 首屏前 4 格，重启后逐个点，11 批覆盖 44 个工具。**隐藏工具会让 tile→工具映射整体错位**（判据只看越圆/空白，错位不报警），做任何逐格扫描前先清 `hideApps`。
 - **逐路由截图台必须自标定**：`tools/watch-sweep.py` 用首页图标主色 `#5AC8FA` 做连通域量出列心/首行/行距，再把落点**吸附**到实测图标。写死坐标曾误触桌面拉起「活力指标」，其系统授权页通栏白字被误判成本 App 越圆；这批圆屏 VVD 冷启动实测 >9s，要轮询到首页图标出现才算就绪。系统授权页（黑底通栏白字 + 底部「同意」胶囊）单独识别并处理后重测，不计入本 App 异常；全屏纯色页（显示测试/红光手电）按颜色集中度判为「通栏纯色(设计)」单独审。
 - **叠放关系不许交给通用裁剪**：首页目标日卡（`.today` y92..180）与工具网格（`.apps`）上下叠放，通用「底超出就整体上移」会把网格搬到 y96 盖住卡片（模拟器实测）→ `.today`/`.apps`/`.appsUp` 由 `homeGridPairs()` 显式钉死。
-- **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。圆屏键盘不贴画布底：`rootTop` 由 profile 显式给（键面 y>406 一带可用宽已窄于键排宽度）。
+- **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH/spaceY/spaceH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。`rootTop` 由 profile 显式给；三行主键之后**底部独立一条宽空格键**（`IME.spaceY/spaceH`，圆屏底部窄带恰好容得下 ~150px），键面延伸到 y≈448，不再像旧版那样离底边空 82px。**不要把空格塞回第三行末尾**（那会让整块键面抬高、第三行键宽变窄）。
 - **圆屏键盘控制行必须逐元素 `position:absolute`**：Vela 的 flex 子元素**不认 `left`**，`.kbCCtl` 里 6 个 `<img>` 与候选 `<scroll>` 不写 absolute 时会被 flex 均分，候选区（`cand.x` 起）直接盖在「123」钮上，实测键面切换点不动（中文面之外全打不中）。absolute 后按 `ctl.b2/b3 = (btnW+4)×n` 排，候选区从 `btnW*3+12` 起，与三个按钮不重叠。
 - **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求 `profiles/` 全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
 - **七个包体**：`--all-profiles` 已经按 `profiles/*.json` 动态枚举，加 profile = 落一个 json；六个圆屏机型别名指向三个包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
+- **选包警示（2026-12-02 真机复盘）**：S3 真机照片里的「ndBox + 内容贴左 + 右半圆黑」被三台圆屏 VVD 逐项复现为**装错包**——装了无机型段的 band10 基线 rpk（212 宽布局落在 466 圆屏上）。三套圆屏包装对应机型后实测内容宽 = safe.cardW（291/284/315），质心 dx≈0，全部居中。平台 `manifest_v2.json` 目前没有圆屏/`rw` 下载条目，`downloads/` 也无圆屏包 → 平台不可能给 S3 推送正确包；`说明.md` 生成器已加「无 `.S3_4_4S.`/`.S4_5-41.`/`.S5.` 段的 rpk 仅限手环 10/11」警示。基线包名是否加 `.band10.` 段需另行决定（改名前先想清楚渠道与 R14b 命名口径）。
+
+## 首页伪毛玻璃与氛围光（Vela 渐变坑）
+
+- **Vela 渲染器不画 CSS 渐变**：`background-image: radial-gradient(...)` 在构建期解析器校验通过、无警告，但模拟器实测整层纯黑（2026-12-02 首页氛围光复现）；卡片上的 `linear-gradient` 也基本不参与像素。**关键视觉光源一律用预渲染 PNG 图层**（`common/images/homeGlow.png` 方/胶囊屏、`homeGlowCircle.png` 圆屏透明裁切版），CSS 渐变只能当「真机若支持则增强」的装饰，不能当唯一实现。
+- 伪毛玻璃 = **氛围光 PNG + 半透明卡片底 + 1px 高光边 + 卡片内浅色渐变（可选）**。Vela 无 `backdrop-filter`，不要试图找替代滤镜。圆屏版 PNG 的圆外像素 **alpha=0**，否则像素级越圆检测会把氛围光当越界。
+- 首页 `.homeBg` 尺寸由 `SCREEN.w/h` 运行期绑定，圆屏 `isCircle` 用圆形版 PNG；**不要给 `.homeBg` 写死 212×520**（圆屏会只亮左上角）。
+- 列表行玻璃层用独立 `.rowGlass` 类，**不要改 `.rowCell` 块内的 `background-color`**：圆屏 profile 的替换对命中整个 `.rowCell` 块，改一个字节 apply-profile 即报找不到基线串。
 
 ## 桌面伴侣「精美样式」
 
@@ -184,8 +193,12 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节点**沉到静态兄弟之下**（组件边界是合成边界，组件子树整体盖在页面内容之上）；② `justify-content: flex-end` 分支自适应宽 `<text>` 测宽 0 不渲染。
 
 - 「完成」栏 `.kbdone` 在 `InputMethod.ux` **组件内部**（根内容 = bar 32 + 拼音行 28 + 键盘 305 = **365px**，bar 顶 = 快应用画布高 466 − 365 = **y101**）；文本显式宽度 + `text-align: right`；点击经 **`close` 事件**交回页面（`@close="closeKb"` / `doneEdit` 接线）。
-- **键盘顶恒 y101（三机型一致）**：键盘贴**快应用画布底 466**，不是「屏高 − 365」（屏高含底部系统栏 54/14/24px，键盘不吃那截）。
+- **键盘顶恒 y101（非圆屏四机型一致）**：键盘贴**快应用画布底 466**，**不是「屏高 − 365」**。画布高真源 = `profiles/*.json` 的 `layout.ime.canvasH`（四台 band 一律 466），由 `circleGeo.keyboardRootGeometry` 统一算根顶；屏高 520/490/480/514 里 466 以下那截键盘不吃。
+  **2026-12-02 四台模拟器实测**（`tools/kb-bottom-qa.py`，判据 = 显示测试纯色页 + 底区点按）：纯色页只画到 y465，y≥466 的点击**完全不响应**（首页第 4 行格子点不动）→ 画布底就是 466，按屏高贴底会把最后一行键面推进「既不绘制也不投递触摸」的死区（截出来就是键帽被切一半、点不中）。
+- **根节点锚定：只绑 `top`，绝不绑 `bottom`，组件 CSS 也不留 `bottom:0`**。Vela 里绝对定位节点的 `bottom` 压过 `top`，而输入法根节点的包含块是页面（= 屏高），`bottom:0` 实际等于贴屏底 = 贴死区（实测 top=101 / bottom=0 仍画在「屏高 − 365」，四台模拟器都是）。`keyboardRootGeometry` 仍返回 `bottom` 只作对账（单测断言 top+rootH+bottom == 屏高），**模板不许再绑它**。
+- **键面分支门禁只认「非圆屏」**：`InputMethod.ux` 的 `.kbBody` / `.cvalrow-wrap` 一律写 `if="{{shape !== 'circle'}}"`。**写成 `shape === 'pill-shaped'` 等值门禁会把 rect 机型（Pro / REDMI Watch）整块键面判没**——两个分支都不渲染，屏幕上只剩一条「完成」栏，看起来像「输入法过于靠上、下方一大片空白」（圆屏适配轮踩过，模拟器质检才发现）。`shape` 缺省取构建期 `SCREEN.shape`，调用方不传 `screentype`。
 - **键盘态页面内容只能放 y76..100**（页头命中区 0..74 与键盘顶 101 之间 25px 的缝）；弹键盘后 y101 以下全被键盘盖住（z-index 不可靠），「弹键盘时要看的值」挪进缝里。
+- **模拟器质检纪律（`tools/kb-bottom-qa.py`）**：① Vela 镜像十几秒不操作就熄屏，熄屏会把快应用**直接关掉**（logcat 里 App Closed），截图全黑但 adb 照常回 ok——判据只能是「画面点亮 + 首页格子点得动」，唤醒一律点 `(w/2, 8)`（页头时钟带，非命中区），亮着时盲点会落到桌面拉起别的快应用。② `pm install` 覆盖同名包后**运行期仍可能跑旧 bundle**（实测：包文件字节数已换、渲染没换）→ 复检必须 `--fresh`（先杀该 AVD 的模拟器再冷起），并核对机上 `pages/input/input.jsc` 字节数 == 本地包。③ 四台模拟器并发会压死（黑屏 + adb logcat 挂起），一次一台（`tools/kbq-sequential.sh`）。④ NuttX 的 `md5` 对四个不同 profile 返回同一个值，**不可用作校验**，用 `ls -l` 的字节数。
 - **页面模板禁再加 kbBar**（theme.css `.kbBar` 保留但无使用者）；键盘态草稿卡翻转显示稳妥写 `if`。
 
 ## 统一数字小键盘 pages/numinput
@@ -218,6 +231,8 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 ## 版本号同步
 
 快应用版本号 **5 处一致**（脚本自动改，手改也要改齐）：`src/manifest.json` / `package.json` / `src/pages/about/about.ux`（`v<版本>`）/ `src/pages/set/set.ux`（`版本 <版本>`）/ `README.md` 顶部「版本：」行。R6 校验前三者与 README。
+
+设置页「关于 BandBox」卡另有 **`versionCode <N>` 展示行**（2026-11-29 加：真机没有 adb，覆盖安装后无法从设备辨别装没装对新包——0.2.0 出过 313/330 两轮同名不同内容的 beta，设备上完全无法区分）：由 make-release.sh 按包内 versionCode 一并同步（源码里写当前号，构建时改成新号）；该卡用复合类名 `card cardAbout` 加高 22px，R17 的 CARD_COUNT 计数兼容 `class="card xxx"` 复合类名。
 
 插件版本号（`plugin/bandbox-helper/{manifest.json,package.json,package-lock.json}`）只在**插件源码真改**时升。自 0.1.1 起插件与快应用**共用同一条版本线**：改快应用版本号时插件 4 处一起改（manifest / package / package-lock / `src/plugin.js` 的 `PLUGIN_VERSION`，build.mjs 构建期校验一致）。插件文档/注释**禁用版本阈值表述行为**（编号归一后 `0.1.1` 会被误读成旧包，改写成不依赖版本号的表述）。
 

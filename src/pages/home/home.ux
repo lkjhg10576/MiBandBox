@@ -2,6 +2,13 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <!-- 伪毛玻璃底：黑色底 + 单团蓝色径向氛围光。Vela 无 backdrop-filter，且实测
+         background-image: radial-gradient 在 Vela 渲染器上不生效（解析器支持、运行时
+         画不出来），所以用预渲染 PNG 当光源层。圆屏版 PNG 的圆外像素 alpha=0，
+         不会在圆屏越圆像素检测里冒异常。玻璃感靠「半透明卡片 + 1px 高光边 +
+         卡片内浅色渐变」叠在这层光上伪造。 -->
+    <img if="{{ !isCircle }}" class="homeBg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
+    <img if="{{ isCircle }}" class="homeBg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
     <pagehead title="BandBox" clock="{{ clock }}" noback="{{ true }}" big="{{ true }}"></pagehead>
 
     <!-- 不常驻模式（设置页开关）下没有目标日时整张卡不渲染，让出空间给工具列表：
@@ -43,7 +50,7 @@
     </scroll>
 
     <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true">
-      <list-item type="app" class="rowCell" for="{{ cells }}" @click="open($item)" @longpress="onLong($item)">
+      <list-item type="app" class="rowCell rowGlass" for="{{ cells }}" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta">
           <text class="f rowName">{{ $item.name }}</text>
@@ -55,7 +62,7 @@
     <!-- 分类单栏：与上面 list 分支逐字同构，只把 for 的数据源换成 catCells。
          用 if 不用 show（同上：Pro 真机容器型 show 翻转不可靠）；listPad 必须保留。 -->
     <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true">
-      <list-item type="cat" class="rowCell" for="{{ catCells }}" @click="open($item)" @longpress="onLong($item)">
+      <list-item type="cat" class="rowCell rowGlass" for="{{ catCells }}" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta">
           <text class="f rowName">{{ $item.name }}</text>
@@ -78,8 +85,10 @@
   width: 206px;
   height: 88px;
   border-radius: 30px;
-  background-color: #262626;
-  padding: 8px 16px;
+  background-color: rgba(22, 36, 66, 0.62);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(168, 202, 255, 0.28);
+  padding: 7px 15px;
   flex-direction: column;
 }
 .todayTop {
@@ -139,7 +148,7 @@
   height: 394px;
 }
 .listApps {
-  background-color: #000000;
+  background-color: transparent;
   padding: 0px 6px 0px 6px;
 }
 .gridWrap {
@@ -159,7 +168,9 @@
   height: 80px;
   margin: 3px;
   border-radius: 26px;
-  background-color: #262626;
+  background-color: rgba(20, 32, 58, 0.58);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   align-items: center;
   justify-content: flex-start;
   flex-direction: column;
@@ -174,7 +185,9 @@
   height: 80px;
   margin: 3px;
   border-radius: 26px;
-  background-color: #262626;
+  background-color: rgba(20, 32, 58, 0.58);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   align-items: center;
   justify-content: flex-start;
   flex-direction: column;
@@ -205,6 +218,13 @@
   align-items: center;
   justify-content: flex-start;
   padding: 0px 10px;
+}
+/* 列表行玻璃层：单独一条规则，不动 .rowCell 原文 —— 圆屏 profile 的替换对
+   命中的是整个 .rowCell 块，块内改一个字节就会让 apply-profile 找不到基线串。 */
+.rowGlass {
+  background-color: rgba(20, 32, 58, 0.58);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .rowIcon {
   width: 44px;
@@ -244,6 +264,13 @@
   width: 200px;
   height: 40px;
 }
+/* 首页氛围光底：尺寸由 SCREEN 运行期绑定；光源是预渲染 PNG（见模板注释）。
+   圆屏版 PNG 的圆外透明，方屏版 PNG 黑底铺满。 */
+.homeBg {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+}
 </style>
 
 <script>
@@ -254,7 +281,7 @@ import layoutApi from '../../utils/homeLayout'
 import homeEvents from '../../utils/homeEvents'
 import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
-import { gridHeight, HOME } from '../../common/layout.js'
+import { gridHeight, HOME, SCREEN, SHAPE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
 
 const SETTINGS_TILE = {
@@ -298,6 +325,10 @@ export default life({
     catCells: CAT_CELLS,
     gridHeight: gridHeight(CELLS.length),
     gridHeight2: dualGridHeight(CELLS.length),
+    // 氛围光底层几何（profile 常量，非响应式）：圆屏用圆形裁切 PNG，方/胶囊屏铺满
+    bgW: SCREEN.w,
+    bgH: SCREEN.h,
+    isCircle: SHAPE === 'circle',
     timer: null,
     _ck: null
   },

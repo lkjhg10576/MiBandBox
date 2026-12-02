@@ -1,6 +1,6 @@
 {
   "id": "watch466_41",
-  "tag": "watch41",
+  "tag": "S4_5-41",
   "label": "小米手表 S4 41mm / S5 41mm（466×466 圆屏 352ppi）",
   "baseline": false,
   "aliases": [
@@ -44,10 +44,10 @@
     "ime": {
       "mode": "circle",
       "kbW": 400,
-      "containerH": 282,
+      "containerH": 334,
       "canvasH": 466,
-      "rootH": 282,
-      "top": 104,
+      "rootH": 334,
+      "top": 124,
       "ctlH": 44,
       "keyH": 58,
       "keyW": 46,
@@ -56,26 +56,29 @@
       "rowGap": 6,
       "candidateW": 150,
       "controlW": 400,
-      "expandedW": 372,
+      "expandedW": 341,
       "expandedH": 170,
+      "downBottom": 398,
       "inset": 6,
       "keyFont": 28,
       "btnW": 50,
       "rowInsets": [
         15,
-        24,
-        60
+        33,
+        78
       ],
       "rowKeyW": [
         40,
-        43,
-        46
+        41,
+        41
       ],
       "rowYs": [
-        192,
-        256,
-        320
-      ]
+        212,
+        276,
+        340
+      ],
+      "spaceY": 406,
+      "spaceH": 44
     },
     "companion": {
       "drawableH": 466
@@ -560,12 +563,12 @@
         ".ver { width: 284px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }"
       ],
       [
-        ".card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; }",
-        ".card { width: 284px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; }"
+        ".card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 284px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px; flex-direction: column; flex-shrink: 0; }"
       ],
       [
-        ".pad { width: 212px; height: 24px; }",
-        ".pad { width: 284px; height: 24px; }"
+        ".pad { width: 212px; height: 24px; flex-shrink: 0; }",
+        ".pad { width: 284px; height: 24px; flex-shrink: 0; }"
       ]
     ],
     "src/pages/answer/a1/a1.ux": [
@@ -1102,24 +1105,6 @@
       [
         ".hint { position: absolute; left: 0px; top: 420px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }",
         ".hint { position: absolute; left: 127px; top: 372px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }"
-      ]
-    ],
-    "src/pages/imeTest/imeTest.ux": [
-      [
-        ".card { position: absolute; left: 3px; top: 82px; width: 206px; height: 268px; border-radius: 26px; background-color: #262626; padding: 12px 16px; }",
-        ".card { position: absolute; left: 0px; top: 82px; width: 466px; height: 268px; border-radius: 26px; background-color: #262626; padding: 12px 16px; }"
-      ],
-      [
-        ".btn { position: absolute; left: 26px; top: 370px; width: 160px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; }",
-        ".btn { position: absolute; left: 153px; top: 346px; width: 160px; height: 46px; border-radius: 23px; align-items: center; justify-content: center; }"
-      ],
-      [
-        ".qrBtn { top: 428px; }",
-        ".qrBtn { top: 346px; }"
-      ],
-      [
-        ".hint { position: absolute; left: 0px; top: 484px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".hint { position: absolute; left: 127px; top: 372px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ]
     ],
     "src/pages/kinship/kinship.ux": [

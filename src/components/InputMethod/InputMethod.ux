@@ -1,9 +1,13 @@
 <template>
-  <!-- 根容器高度固定 365px（= 完成栏 32 + 拼音行 28 + 键盘体 305，三机型不变量），
+  <!-- 根容器几何由 keyboardRootGeometry 统一算：根高 = 完成栏 32 + 拼音行 28 +
+       键盘体 containerH（基线 305）= 365，根顶 = 快应用画布底 − 根高
+       （画布高取 profile 的 ime.canvasH，四台 band 模拟器实测恒 466，见下）；圆屏用 profile 校准值。
+       **垂直锚定只绑 top，不绑 bottom，CSS 也不留 bottom:0**：Vela 里绝对定位节点的
+       bottom 压过 top，而根节点的包含块是页面（= 屏高），bottom:0 实际等于贴屏底 = 贴死区
+       （实测 top=101 / bottom=0 仍画在 屏高−365）。
        不用 auto：Band 11 真机固件对 absolute 根节点的 auto 高度测量不可靠，且下层包装
-       全 absolute 后根流内高度会塌成 0。overflow 恒 hidden：内容最大 y471，超出根底
-       466 的部分本就在画布外，hidden 不裁掉任何可见像素。 -->
-  <div class="page" style="flex-direction: column; height: {{hide ? '0px' : rootH + 'px'}}; top: {{rootTop}}px; bottom: {{rootBottom}}px; overflow: hidden;">
+       全 absolute 后根流内高度会塌成 0。overflow 恒 hidden，只裁掉根外的不可见内容。 -->
+  <div class="page" style="flex-direction: column; height: {{hide ? '0px' : rootH + 'px'}}; top: {{rootTop}}px; overflow: hidden;">
     <!-- 键盘内容懒建：外 if 保证键盘隐藏时整个子树不进 VDOM（chat/search 首进 1s 卡顿根因：
          旧实现 show 只是不可见，200+ 节点/图片在进页瞬间全部创建），首次弹出才创建，
          之后 keyboardCreated 保活、hide 切换只走内层 show 显隐，不重复重建。
@@ -18,13 +22,15 @@
            渲染层顺序坑：同一父容器里动态插入/show 翻转的节点会沉到静态兄弟之下（V5 无此问题），
            页面侧的 kbBar 在 band9 键盘态会被输入卡等静态内容盖住（2026-11-20 band9 验收实测，
            探针 probe-v2 定位）。组件整体在页面内容之上合成，栏随键盘一起显隐；
-           高度 32 进根高 → 根顶 = 画布高 − 365（2026-11-20 三机型实测修正：
-           band10/Pro/band9 的快应用画布高都是 466，根顶恒 101；
-           旧文档记的 155/115/125 是按「屏高 − 365」算的，偏低）。点击经 close 事件交给页面收键盘。 -->
+           高度 32 进根高 → 非圆屏根底 = 画布底 466（根顶 101，四机型一致）。
+           画布高不等于屏高：band10 520 / band9 490 / Pro 480 / REDMI Watch 514 的模拟器里
+           显示测试纯色页只画到 y465，且 y≥466 的点击一律不响应（首页第 4 行格子点不动），
+           按屏高贴底会把最后一行键面推进这块死区——既看不见也点不中。圆屏屏高即画布高，
+           用 profile 的 top/rootH 校准值。点击经 close 事件交给页面收键盘。 -->
       <div class="kbdone" @click="onDoneBar"><text class="kbdoneT">完成</text></div>
       <!-- 拼音小字行：键盘框外上方单独一行，黑底覆盖，仅中/日模式且有 cval 时显示，只展示不可点。
            if 而非 show：show 隐藏时节点仍在 VDOM，键盘顶部会残留一条黑条 -->
-      <div if="{{shape === 'pill-shaped'}}" class="cvalrow-wrap" show="{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval}}">
+      <div if="{{shape !== 'circle'}}" class="cvalrow-wrap" show="{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval}}">
         <text class="cvalrow">{{cvalDisplay}}</text>
       </div>
       <!-- 胶囊屏66 -->
@@ -33,7 +39,7 @@
            的原点完全一致 —— 其绝对定位子节点（按键区 top34 / 控制栏 top0 / 下展面板 top47）
            的绝对坐标逐一不变。切勿改成 top:0：那会把整棵按键子树上移 60px，
            控制栏盖住完成栏，所有机型回归。 -->
-      <div if="{{shape === 'pill-shaped'}}" class="kbBody">
+      <div if="{{shape !== 'circle'}}" class="kbBody">
         <div static style="position:absolute;left:0px;top:34px;width:100%;height:276px;">
           <progress percent="{{30+percent66}}" type="arc" style="start-angle:204deg;total-angle:-48deg;width:188px;height:188px;top:82px;left:2px;position:absolute;color:#ffffff;stroke-width:6px;layer-color:#262626;margin-left: {{(screenWidth - 192)/2}}px;"></progress>
           <scroll id="keyboard66" scroll-x="{{true}}" onscroll="handelScroll" style="padding-left: {{(screenWidth - 192)/2}}px;padding-right: {{(screenWidth - 192)/2}}px;">
@@ -147,6 +153,12 @@
         <div for="{{row in kbRows}}" class="kbCRow" style="left:{{row.x}}px;top:{{row.y}}px;width:{{row.w}}px;height:{{row.h}}px;">
           <text for="{{k in row.keys}}" class="kbKeyC" style="width:{{k.w}}px;height:{{k.h}}px;margin-right:{{k.mr}}px;font-size:{{k.fs}}px;" @click="onCircleKey(k)">{{k.t}}</text>
         </div>
+        <!-- 底部独立空格键：圆屏下半部收窄到只剩 ~150px 宽，放不下一整排字母，
+             但这块空间正好能放一条宽空格。原来空格挤在第三行末尾，整块键面
+             离屏幕底边还有 82px 空档；独立空格键把键面延伸到 y≈448。 -->
+        <div if="{{ space.t }}" class="kbCSpaceRow" style="left:{{space.x}}px;top:{{space.y}}px;width:{{space.w}}px;height:{{space.h}}px;">
+          <text class="kbKeyC" style="width:{{space.w}}px;height:{{space.h}}px;font-size:{{space.fs}}px;" @click="onBtnClick('space')">{{space.t}}</text>
+        </div>
         <div if="{{downFlag === 'down'}}" class="kbCDown" style="left:{{down.x}}px;top:{{down.y}}px;width:{{down.w}}px;height:{{down.h}}px;">
           <scroll scroll-y="{{true}}" class="kbCDownScroll" style="left:0px;top:0px;width:{{down.w}}px;height:{{down.listH}}px;">
             <div class="kbCDownGrid" style="width:{{down.w}}px;height:{{down.gridH}}px;">
@@ -165,7 +177,7 @@
 import vibrator from "@system.vibrator";
 import { createDictionaryLoader } from "./assets/dictionaryLoader.js";
 import { SCREEN, SHAPE, IME } from "../../common/layout.js";
-import { CIRCLE, keyboardRows, fitBox } from "../../utils/circleGeo.js";
+import { CIRCLE, keyboardRows, keyboardRootGeometry, fitBox } from "../../utils/circleGeo.js";
 
 function deleteLast(t) {
   if (t) {
@@ -236,14 +248,14 @@ export default {
     // profiles/pro336.json 的 14 条替换对精确命中这些子串，改表达式会造成 profile 漂移。
     screenWidth: SCREEN.w,
     shape: SHAPE || IME.shape || "pill-shaped",
-    // 圆屏键面几何（syncKb 按当前键面重算；胶囊/方屏不读这几个字段）
-    rootH: 365,
-    rootTop: 101,
-    rootBottom: 0,
+    // 根容器几何：所有形状共用 keyboardRootGeometry；圆屏键面字段再由 syncKb 重算
+    rootH: keyboardRootGeometry(IME, SCREEN).rootH,
+    rootTop: keyboardRootGeometry(IME, SCREEN).top,
     ctl: { x: 0, y: 0, w: 0, h: 44, b2: 54, b3: 108 },
     cand: { x: 0, w: 0, d: 0 },
     kbRows: [],
     down: { x: 0, y: 0, w: 0, h: 0, listH: 0, gridH: 0, upX: 0, upY: 0 },
+    space: { t: "", x: 0, y: 0, w: 0, h: 44, fs: 20 },
     keyFont: 26,
     keys: {
       full: [
@@ -300,6 +312,7 @@ export default {
     }
     if (!this.screentype) this.shape = SHAPE || "pill-shaped";
     else this.shape = this.screentype;
+    this.syncRoot();
     if (this.shape === "circle") this.syncKb();
     if (!this.hide) this.keyboardCreated = true;
     this.$watch("hide", "watchHidePropsChange");
@@ -581,18 +594,23 @@ export default {
     if (this.numFlag) return this.keys.sign;
     return this.keys.full;
   },
+  /** 根容器几何：一律锚到画布底；模板只绑 top（Vela 里 bottom 会压过 top，把根顶到屏底死区）。 */
+  syncRoot() {
+    const root = keyboardRootGeometry(IME, SCREEN);
+    this.rootH = root.rootH;
+    this.rootTop = root.top;
+    return root;
+  },
   /**
    * 圆屏键面几何：IME 令牌（rootH/top/ctlH/keyH/keyW/gap/rowGap/inset/canvasH）
    * 经 circleGeo 逐行裁出安全盒，再换算成 root 相对坐标绑定到模板。
    * 键面切换（中/英/数字/hex/rgb）后必须重算，否则行宽按上一个键面排版。
    */
   syncKb() {
-    const canvasH = IME.canvasH || 466;
-    const rootH = IME.rootH || 272;
-    const rootTop = IME.top != null ? IME.top : canvasH - rootH;
-    this.rootH = rootH;
-    this.rootTop = rootTop;
-    this.rootBottom = Math.max(0, canvasH - rootTop - rootH);
+    const root = this.syncRoot();
+    const canvasH = root.canvasH;
+    const rootH = root.rootH;
+    const rootTop = root.top;
     const screen = { w: SCREEN.w, h: SCREEN.h, shape: CIRCLE, cap: SCREEN.cap };
     const inset = IME.inset || 6;
     const doneH = 32;
@@ -622,7 +640,10 @@ export default {
       minKeyW: IME.minKeyW || 28,
       inset: inset,
     });
-    const spaceKey = !this.numFlag && !this.hexFlag && !this.rgbFlag && !this.numFlag_jp;
+    // 空格独立成底部一行（圆屏专用）：第三行只放 7 个字母，键宽反而更宽；
+    // 候选下展展开或数字/hex/rgb 键面时不显示空格行。
+    // 数字/符号面也给空格（文本输入仍需要），只有 hex/rgb 这类定长数字键面不给
+    const showSpace = !this.hexFlag && !this.rgbFlag && this.downFlag !== "down";
     const keyFont = IME.keyFont || 26;
     // 候选下展展开时把键面清空：Vela 里 `if` 动态插入的节点会沉到静态兄弟之下（组件边界
     // 是合成边界），展开面板压在静态键行下面只露出一点边（模拟器实测：点 ▶ 后画面只差 0.007）。
@@ -631,16 +652,22 @@ export default {
       var keys = face[i].map(function (k, j) {
         return {
           t: k, act: k, w: r.keyW, h: r.h, fs: keyFont,
-          mr: j === face[i].length - 1 && !(spaceKey && i === laid.length - 1) ? 0 : r.gap
+          mr: j === face[i].length - 1 ? 0 : r.gap
         };
       });
-      if (spaceKey && i === laid.length - 1) {
-        keys.push({ t: "空", act: "space", w: r.keyW, h: r.h, fs: keyFont, mr: 0 });
-      }
       return { x: r.x, y: r.y - rootTop, w: r.w, h: r.h, keys: keys };
     });
+    // 空格行几何：y 由 profile 的 IME.spaceY 给，宽度按该竖带圆内可用宽截（约 150px）
+    const spaceH = IME.spaceH || 44;
+    const spaceY = IME.spaceY != null ? IME.spaceY : rootTop + rootH - spaceH - 8;
+    const spaceBox = fitBox(CIRCLE, screen, { y: spaceY, h: spaceH, w: IME.spaceW || 180 }, { inset });
+    this.space = showSpace
+      ? { t: "空格", x: spaceBox.x, y: spaceY - rootTop, w: spaceBox.w, h: spaceH, fs: 20 }
+      : { t: "", x: 0, y: 0, w: 0, h: spaceH, fs: 20 };
     const downTop = rowsTop;
-    const downBottom = Math.min(canvasH - 8, rootTop + rootH);
+    // 下展面板底取 IME.downBottom（= 安全区 contentBottom）而不是键盘 root 底：
+    // root 底部窄带只够放一条空格键，候选面板伸进去会被圆方程压成 ~100px 宽。
+    const downBottom = Math.min(IME.downBottom != null ? IME.downBottom : canvasH - 8, rootTop + rootH);
     const down = fitBox(CIRCLE, screen, { y: downTop, h: Math.max(120, downBottom - downTop), w: IME.expandedW || 380 }, { inset });
     const perRow = Math.max(2, Math.floor(down.w / 92));
     const n = this.resultList2 ? this.resultList2.length : 0;
@@ -679,7 +706,6 @@ export default {
 	width:100%;
 	position:absolute;
 	left:0;
-	bottom:0;
 	z-index:999
 }
 /* 键盘包装层的完整几何。
@@ -864,6 +890,18 @@ export default {
 }
 .kbCRow {
 	position:absolute;
+	flex-direction:row;
+	align-items:center
+}
+/* 底部空格行（带 if）：完整几何类（position+left/top+width/height），
+   内联 style 再按 IME.spaceY/spaceW 覆盖实际值 —— Vela 对带 if 的 div
+   要求 CSS 里有几何，否则子节点不布局（手环 11 固件）。 */
+.kbCSpaceRow {
+	position:absolute;
+	left:0px;
+	top:0px;
+	width:1px;
+	height:1px;
 	flex-direction:row;
 	align-items:center
 }

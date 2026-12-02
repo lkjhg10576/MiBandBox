@@ -97,9 +97,9 @@ downloads/com.lkjhg.bandbox.band9.release.0.1.2.rpk`。
 | 小米手环 10 Pro | `xmb10p` | 336 × 480 | `com.lkjhg.bandbox.pro.release.*.rpk` |
 | 小米手环 11 / 11 NFC | `xmb11` / `xmb11nfc` | 212 × 520 | `com.lkjhg.bandbox.release.*.rpk`（与手环 10 同几何，沿用标准包） |
 | REDMI Watch 5 / 5 eSIM / 6 | **待控制台取**（下表 `rw432` profile 已就绪） | 432 × 514 | `com.lkjhg.bandbox.rw.release.*.rpk` |
-| Xiaomi Watch S3 / S4 / S4 Sport | **待控制台取**（候选 `xiaomi_watch_s3` / `_s4` / `_s4_sport`） | 466 × 466 圆屏 326ppi | `com.lkjhg.bandbox.watch.release.*.rpk`（profile `watch466`） |
-| Xiaomi Watch S4 41mm / S5 41mm | **待控制台取**（候选 `xiaomi_watch_s4_41` / `_s5_41`） | 466 × 466 圆屏 352ppi | `com.lkjhg.bandbox.watch41.release.*.rpk`（profile `watch466_41`，独立包不合并） |
-| Xiaomi Watch S5 46mm | **待控制台取**（候选 `xiaomi_watch_s5`） | 480 × 480 圆屏 323ppi | `com.lkjhg.bandbox.watch5.release.*.rpk`（profile `watch480`） |
+| Xiaomi Watch S3 / S4 / S4 Sport | **待控制台取**（候选 `xiaomi_watch_s3` / `_s4` / `_s4_sport`） | 466 × 466 圆屏 326ppi | `com.lkjhg.bandbox.S3_4_4S.release.*.rpk`（profile `watch466`） |
+| Xiaomi Watch S4 41mm / S5 41mm | **待控制台取**（候选 `xiaomi_watch_s4_41` / `_s5_41`） | 466 × 466 圆屏 352ppi | `com.lkjhg.bandbox.S4_5-41.release.*.rpk`（profile `watch466_41`，独立包不合并） |
+| Xiaomi Watch S5 46mm | **待控制台取**（候选 `xiaomi_watch_s5`） | 480 × 480 圆屏 323ppi | `com.lkjhg.bandbox.S5.release.*.rpk`（profile `watch480`） |
 
 > ⚠ **分发缺口（上架前必须补）**：
 > 1. `manifest_v2.json` 至今**没有 REDMI Watch 条目**，也没有任何圆屏条目 ——

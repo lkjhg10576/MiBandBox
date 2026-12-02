@@ -152,6 +152,31 @@ export function keyboardBlockH(rows, rowGap) {
 }
 
 /**
+ * 输入法根容器几何（所有屏幕形状共用）。
+ *
+ * 根高 = 完成栏 32 + 拼音行 28 + 键盘体 containerH（基线 305）= 365，
+ * 根底 = **快应用画布底**。画布高取 profile 的 `ime.canvasH`：band 系四台模拟器
+ * （屏高 520 / 490 / 480 / 514）实测画布恒 **466**——显示测试纯色页只画到 y465，
+ * 且 y≥466 的点击一律不响应（首页第 4 行格子点不动），所以绝不按屏高贴底
+ * （会把最后一行键面推进既不绘制也不投递触摸的死区）。缺省同样按 466，不按屏高。
+ *
+ * **模板只许绑 top，不许绑 bottom，组件 CSS 也不留 bottom:0**：Vela 里绝对定位节点的
+ * `bottom` 压过 `top`，而根节点的包含块是页面（= 屏高），bottom=0 实际就是贴屏底 = 贴死区
+ * （实测 top=101 / bottom=0 仍画在 屏高−365）。这里仍返回 bottom 只作对账用（单测断言
+ * 「top + rootH + bottom == 屏高」），不是给模板绑的。
+ * 圆屏屏高即画布高，仍优先使用 profile 显式校准的 rootH/top/canvasH。
+ */
+export function keyboardRootGeometry(ime, screen) {
+  const cfg = ime || {}
+  const scr = screen || {}
+  const rootH = cfg.rootH != null ? cfg.rootH : (cfg.containerH || 305) + 60
+  const canvasH = cfg.canvasH != null ? cfg.canvasH : Math.min(scr.h || 466, 466)
+  const top = cfg.top != null ? cfg.top : canvasH - rootH
+  const bottom = Math.max(0, (scr.h || canvasH) - (top + rootH))
+  return { canvasH, rootH, top, bottom }
+}
+
+/**
  * 非圆形状的安全令牌默认值：与现状字面量一一对应（卡片 206/186/330/426 = 屏宽−6、
  * 正文起点 92、快应用画布底 466），保证旧机型零像素回归。
  * 圆屏必须由 profile 显式声明 safe（校准产物），不给默认值 —— 默认值会掩盖未校准。

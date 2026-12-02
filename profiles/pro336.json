@@ -7,7 +7,7 @@
   "layout": {
     "home": { "cols": 3, "rowH": 86, "padBottom": 48 },
     "marquee": { "minCopyW": 200 },
-    "ime": { "kbW": 336, "containerH": 305 },
+    "ime": { "kbW": 336, "containerH": 305, "canvasH": 466 },
     "companion": { "drawableH": 466 },
     "text": { "inputW": 298, "inputMultiW": 262, "morseW": 298 }
   },
@@ -424,18 +424,6 @@
       ["width: 138px", "width: 262px"],
       [".editorCardKb { height: 72px; }", ".editorCardKb { top: 34px; height: 78px; }"],
       [".eLabelKb {}", ".eLabelKb { padding-left: 48px; width: 220px; }"]
-    ],
-    "src/pages/imeTest/imeTest.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["height: 268px", "height: 250px"],
-      ["height: 244px", "height: 226px"],
-      ["height: 240px", "height: 222px"],
-      ["left: 26px", "left: 88px"],
-      ["top: 370px", "top: 344px"],
-      ["top: 428px", "top: 398px"],
-      ["top: 484px", "top: 452px"],
-      ["width: 212px", "width: 336px"]
     ],
     "src/pages/lyrics/edit/edit.ux": [
       ["width: 206px", "width: 330px"],

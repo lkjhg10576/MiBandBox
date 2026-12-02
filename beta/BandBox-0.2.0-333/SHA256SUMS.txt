@@ -1,0 +1,8 @@
+1cd95e8cbfc2b3cd9028729a08269a891b039db378bb30396fe771da702c4c5f  com.lkjhg.bandbox.S3_4_4S.debug.0.2.0.rpk
+218bec456757a75a4da4b1810370ecf0e8bcba010ff4f4f49a3563182bc01fd8  com.lkjhg.bandbox.S4_5-41.debug.0.2.0.rpk
+259e59aaaa75a68c8812956ce60dc92d71330798891de1ab53edac194bb588fd  com.lkjhg.bandbox.S5.debug.0.2.0.rpk
+824245313f18ab9e384f098c2c56bd3c2ab7d1a82d877e9ca333ba90091724c1  com.lkjhg.bandbox.band9.debug.0.2.0.rpk
+54db38dd34d6462544b6f2b6ce7968a2eaa7849c4df187a3645ca25e33bcf546  com.lkjhg.bandbox.debug.0.2.0.rpk
+0feabcb6ec861aa59e60ff821d8b6fb69d09b9fe1b21a9d111faac84d610c33d  com.lkjhg.bandbox.pro.debug.0.2.0.rpk
+5c5ecd0f46ae294b6bd6c04f3091fb725928ea324818516b182fc59b6fc5d04b  com.lkjhg.bandbox.rw.debug.0.2.0.rpk
+cca92a73a3edece47837bf288fe10201066faa3da2932f15115d69b8f78fe252  BandBox辅助.abp

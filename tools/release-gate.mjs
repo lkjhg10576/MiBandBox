@@ -1342,9 +1342,10 @@ function MODE_TAG_FOR_CHECK() { return process.env.BANDBOX_MODE_TAG || 'debug' }
       expect('INFO_H', px(info, 'height'), `.${page.info} 高`)
       expect('INFO_GAP', marginBottom(info), `.${page.info} 下外边距`)
     }
-    // 模板里 .card 的个数（新增设置项要改 CARD_COUNT）
+    // 模板里 .card 的个数（新增设置项要改 CARD_COUNT）；
+    // 允许复合类名 class="card cardXxx"（set.ux 的关于卡多一行 versionCode 用），但不能把 .cardXxx 单独类名算进来
     const tpl = (src.match(/<template>([\s\S]*?)<\/template>/) || ['', ''])[1]
-    const count = (tpl.match(/class="card"/g) || []).length
+    const count = (tpl.match(/class="card[ "]/g) || []).length
     expect('CARD_COUNT', count, '模板里的 .card 个数')
     // 滚动内容容器必须显式给高
     if (!/class="inner"[^>]*style="[^"]*height:/.test(tpl)) {
