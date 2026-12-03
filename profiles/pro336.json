@@ -7,7 +7,7 @@
   "layout": {
     "home": { "cols": 3, "rowH": 86, "padBottom": 48 },
     "marquee": { "minCopyW": 200 },
-    "ime": { "kbW": 336, "containerH": 305, "canvasH": 466 },
+    "ime": { "kbW": 336, "containerH": 305, "canvasH": 480 },
     "companion": { "drawableH": 466 },
     "text": { "inputW": 298, "inputMultiW": 262, "morseW": 298 }
   },

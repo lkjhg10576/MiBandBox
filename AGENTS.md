@@ -97,10 +97,7 @@ Vela 的 `<scroll>` **必须显式给内容高**（子容器给 height），不�
 
 「首页样式」页在**网格非两列**的机型多出「双栏」选项（`'grid2'`）：Pro 可选三栏/双栏/单栏；band10/band9 网格本就两列，选项自动隐藏，页面与改前逐像素一致。
 
-- **`HOME.rowH` 是行距不是卡片高**：必须等于 `.cell` 的 `height + 上下 margin`（80 + 3 + 3 = **86**）。
-  band10 原记 76 是错的（`gridHeight()` 每行少算 10px → 最后一行滚不全），本轮按 CSS 校正为 86，四台旧机型同步。
-  改 `.cell` 高或 margin 要同步 `profiles/*.json` 的 `home.rowH`；对账口径是模拟器实测
-  （`tools/watch-sweep.py` / `tools/watch-perf.py` 用图标连通域量出的 pitch）。
+- **`HOME.rowH` 是行距不是卡片高**：必须等于 `.cell` 的 `height + 上下 margin`（80 + 3 + 3 = **86**）。改 `.cell` 高或 margin 要同步 `profiles/*.json` 的 `home.rowH`；对账口径是模拟器实测（`tools/watch-sweep.py` / `tools/watch-perf.py` 用图标连通域量出的 pitch）。
 - **显隐判据只有一处**：`hset.ux` 的 `hasDual: HOME.cols !== 2`；选项行 `.optC` 带 `if="{{ hasDual }}"`；预览格用独立 `.miniCell2`（避开 Pro 的 16→10 替换对）。
 - Pro 上样式页三行 top 92/216/340：`.optC` 基线 top 与 `.optB` 同写 216（band10 不渲染互不影响），Pro 靠替换对 `[".optB { top: 216px; }", ".optB { top: 340px; }"]`（整行精确对）移位；`.hint` Pro 上 `if="{{ !hasDual }}"` 隐藏。改任一行 top 时三行间距（卡高 116+8）一起对齐。
 - 渲染与 grid 分支同构（`if` 门控 + scroll + flex-wrap，**不用 show**）；卡片 `.cell2` 基线宽 96 是占位，Pro 替换对 `["width: 96px", "width: 159px"]`（=(336−18)/2）；高度沿用 `.cell` 的 70→76 对；内容高走 `dualGridHeight()` = 固定两列 × `HOME.rowH` + `HOME.padBottom`。home.ux **禁出现 `function gridHeight` 前缀的本地定义**（test-profile 硬约束）。
@@ -131,13 +128,10 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 源码基线 **band10**（212×520 跑道屏）；`pro336`（小米手环 9/10 Pro，336×480）、`band9`（小米手环 9，192×490，Vela 4）、`rw432`（REDMI Watch 5 / 5 eSIM / 6，432×514）是构建期物化的三个包体，同包名，rpk 文件名分别带 `.pro.` / `.band9.` / `.rw.` 段。
 
 - `profiles/band10.json`（恒等基线）+ `pro336/band9/rw432.json`（逐文件替换表）是唯一真源；布局改动先改基线，再加非基线替换对，`tools/test-profile.mjs` 校验漂移。
-- **令牌**：band9 `layout.companion.drawableH=436`（桌面伴侣画布高，非快应用画布）、`assets.shadow=[192,84]`；rw432 `home.cols=3`（rowH 86、padBottom 20）、`ime.kbW=432`（全宽非滚动 10 列键盘）、`assets.shadow=[432,84]`。键盘顶恒 y101 四机型一致，**禁往页面模板加 kbBar**。
-- **rw432 真机可绘制高 = 全屏 514，底部几何按设计底 500**（模拟器底部 48px「系统底栏」是 `vela-watch-5.0` 镜像运行时自画的 UI，真机固件没有；band10 同款先例）：首页 `.apps` 182..500 / `.appsUp` 92..500、卡片/列表页滚动视口一律 `top + 418`、`.actRow` top 436（otp/edit 与 otp/detail 页面级底部行 380/448）。给 rw432 新增页面按 500 设计，**别回抄 band10 的 460/466 口径**；横屏旋转容器（466 宽）与键盘锚定（y101）暂未放宽。
-  **2026-12-02 模拟器复测修正**：`Vela_RedmiWatch` 里快应用纯色页同样只画到 **y465**（466..514 是运行时自画的底栏区，应用既画不进去也点不动）——「底部 48px 只是覆盖、应用照画」只在真机成立。所以 466..500 这段在模拟器里必然看不见（首页第 4 行格子同样点不动），**别拿模拟器截图给 rw432 的底部几何验收**；键盘按 `ime.canvasH=466` 贴画布底，真机侧是否该继续下探到 500 需真机复核。
-- **手工改过 `src/` 后，先跑一次 `node tools/apply-profile.mjs band10` 把 `.profile-baseline/` 刷新**：
-  还原基线只在「树本来就在基线态」时才刷新备份；从物化态直接回基线用的是上一次快照，
-  会把之后对源码的手工改动静默回滚（0.2.0 圆屏轮就丢了 InputMethod 的 circle 分支，
-  模拟器上表现为圆屏仍画胶囊弧形键盘）。门禁 R8c 现在硬查这个分支是否还在。
+- **令牌**：band9 `layout.companion.drawableH=436`（桌面伴侣画布高，非快应用画布）、`assets.shadow=[192,84]`；rw432 `home.cols=3`（rowH 86、padBottom 20）、`ime.kbW=432`（全宽非滚动 10 列键盘）、`assets.shadow=[432,84]`。键盘根底贴满屏底（根顶见「键盘态「完成」栏」节），**禁往页面模板加 kbBar**。
+- **rw432 真机可绘制高 = 全屏 514，底部几何按设计底 500**（模拟器底部 48px「系统底栏」是 `vela-watch-5.0` 镜像运行时自画的 UI，真机固件没有；band10 同款先例）：首页 `.apps` 182..500 / `.appsUp` 92..500、卡片/列表页滚动视口一律 `top + 418`、`.actRow` top 436（otp/edit 与 otp/detail 页面级底部行 380/448）。给 rw432 新增页面按 500 设计，**别回抄 band10 的 460/466 口径**；横屏旋转容器（466 宽）暂未放宽，键盘自 2026-12-03 起贴满屏底（真机确认）。
+  **模拟器侧**：`Vela_RedmiWatch` 里快应用纯色页只画到 y465（466..514 是运行时自画的底栏区，应用既画不进去也点不动），「底部 48px 只是覆盖、应用照画」只在真机成立。别拿模拟器截图给 rw432 的底部几何验收；键盘按 `ime.canvasH=514`（满屏高）贴画布底，模拟器 466 视口会裁掉底部，属预期。
+- **手工改过 `src/` 后，先跑一次 `node tools/apply-profile.mjs band10` 把 `.profile-baseline/` 刷新**：还原基线只在「树本来就在基线态」时才刷新备份；从物化态直接回基线用的是上一次快照，会把之后对源码的手工改动静默回滚。门禁 R8c 硬查 InputMethod 的 circle 分支是否还在。
 - **仓库提交的源码永远 band10 基线态**：物化只在构建瞬间发生（make-release.sh 退出 trap 自动还原）；手动物化后 `node tools/apply-profile.mjs band10` 还原，提交前 `node tools/apply-profile.mjs --check band10`。
 - 门禁 **R8**（树物化态 == `BANDBOX_PROFILE`）、**R9**（shadow.png 尺寸匹配 profile）、**R10**（计算器几何常量与 CSS 自洽；**页面内容高不在 profile 按机型估**——覆盖对会随排版陈旧，排版一致就共用一套常量）。`src/common/layout.js` 是生成文件勿手改（JS 侧布局常量由 apply-profile 生成）。
 - 模拟器：Pro `Vela_BandPro`；band9 `Vela_Band9V4`（配方 `docs/band9-vela4-spike.md`，docs/ 不入库）；REDMI Watch `Vela_RedmiWatch`（432×514 `redmi_watch` 皮肤）。**V4 AVD 两个假象**：① 触摸 x<40 不注册（自动化点 x≥40）；② 布局视口高 466（y≥466 不绘制）。
@@ -150,25 +144,25 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **`src/common/layout.js` 新增 `SHAPE` 与 `SAFE`**（`SCREEN` 现在带 `shape` / `ppi` / `cap`）：非圆 profile 的 SAFE 由 `defaultSafe` 给「屏宽−6 / contentTop 92 / contentBottom 466」，与现状字面量逐字相等 → 旧四机型零像素回归；**圆屏必须显式声明 `layout.safe`**，`defaultSafe('circle')` 直接抛错（不许默认值掩盖未校准）。
 - **圆屏 profile 的 `files` 替换表不许手改，真源是 `tools/gen-watch-profile.mjs`**：改屏参/令牌后重跑该脚本（`--check` 校验是否漂移）。它对全部 `.ux` + `theme.css`/`actrow.css` 逐盒跑 `tools/circleAuditLib.mjs`，并**物化后迭代重扫到收敛**（父容器被搬动后子元素的局部坐标还得再修一轮），最终每条 `find` 仍是 band10 基线原文（否则 R8 基线自校验挂）。
 - **审计口径**（`node tools/circle-audit.mjs <profile> --md docs/audit-<profile>.md`）：整页容器给满宽（**只有自身 `flex-direction: column` 的容器才补 `align-items:center`**，见下方滚动壳那条）；通栏卡片裁到该竖带可用宽并居中；窄元素整体平移 `(w−212)/2`（band10 内容绕 x=106 排版）；底栏上移到 `contentBottom`；页头带（contentTop 以上）不裁宽只平移窄元素；带 `transform: rotate(90deg)` 的旋转容器及其子树**一律不改写**（改由 `LAND_PAIR()` 给 `left=屏宽 / width=可绘制高 / height=屏宽`）。透明命中区越圆不丢像素 → 只生成修正、不进违规报告。算出非法盒（负宽、越过屏边）就放弃修正并在报告里留痕，绝不写破坏性替换对（`test-profile` 第 5 节硬拦负值与横向越界）。
-- **流式居中必须改写 `margin` 简写**：Vela 里「`margin` 简写在前的规则」后面追加 `margin-left` **不生效**（实测首页分类行加了 `margin-left: 88px` 仍贴左、卡片左缘出圆 27px）。`flowWidthPairs` 现在把四值简写的左值直接改成 `(屏宽−卡宽)/2`；规则里没有简写时才追加 `margin-left`。
-- **页根容器 `.page` 走满屏宽，不按卡片宽处理**：`.page` 就是画布本身，当成卡片拉成 291 会让整页内容相对一个窄根排版、整体右移（实测动态口令页底部「设置」钮出圆 7.7px）。
-- **流式包装层单独一趟（`flowWidthPairs`）**：`.body` 被拉满宽后，里面的 `.inner`/`.pad` 仍写着 212/192 就会整块贴左（计算器键盘实测只有左半边有东西）；**`<scroll>` 的内容不按交叉轴对齐**，居中只能靠显式左偏移 `(屏宽 − 卡宽)/2`（写法见上一条：有 `margin` 简写就改简写的左值）。
-- **居中偏移只给最外层流式包装层**：`flowWidthPairs` 先收集候选类名，再按模板树把「祖先已经是候选」的降级为**只加宽、不加 `margin-left`**。工具操作页实测踩过：`.inner` 拿到 `margin-left: 88` 后它里面的 `.card`/`.infoCard` 又各拿一次 → 整列卡片右移 88px，**像素越圆检测完全抓不到**（卡片仍在圆内，只是不居中）。这类「偏心」由 `circle-overlap.mjs` 的偏心段落兜（整宽卡 ≥0.75 卡宽、中心偏离屏中轴 >12px 即报），改完要两边都跑：偏心 0 处 + 压盖不增加。
-- **`align-items: center` 只补给显式 `flex-direction: column` 的容器**：滚动壳 `.body` 是默认行向 flex，注入 align-items 会**竖直**居中超出视口的内容 —— 实测设置页/工具操作页首屏上方被裁约 166px（前两张卡看不见，用户得先往上滚）。横向居中由 `.inner` 的 `margin-left`（flowWidthPairs）负责。生成器同时丢弃 `find == replace` 的空对：改写没变化时留着会把 R8 基线自校验顶出假阳性（`scoreboard .tVal` 就是）。
-- **双重水平位移必须回收**：迭代收敛只会把新一轮修正**叠加**到旧对上，从不撤销已经没必要的旧修正。父容器（`.card`）被重新居中后，子元素在轮 1 拿到的 `(屏宽−212)/2` 平移就成了第二次位移，实测把体感游戏页的 `stLabel/stVal` 推到互相压字。`gen-watch-profile.mjs` 的 `pruneOverCorrections()` 负责回收：只撤「find/replace 之间仅 `left` 一个值变化」的审计对，且要求撤掉后该文件的**越界面积和 + 兄弟压盖计数**不变差（计数会被别处盒的增减抵消，面积才是单调量；手写对一律不撤）。
+- **流式居中必须改写 `margin` 简写**：Vela 里「`margin` 简写在前的规则」后面追加 `margin-left` **不生效**。`flowWidthPairs` 现在把四值简写的左值直接改成 `(屏宽−卡宽)/2`；规则里没有简写时才追加 `margin-left`。
+- **页根容器 `.page` 走满屏宽，不按卡片宽处理**：`.page` 就是画布本身，当成卡片拉成 291 会让整页内容相对一个窄根排版、整体右移。
+- **流式包装层单独一趟（`flowWidthPairs`）**：`.body` 被拉满宽后，里面的 `.inner`/`.pad` 仍写着 212/192 就会整块贴左；**`<scroll>` 的内容不按交叉轴对齐**，居中只能靠显式左偏移 `(屏宽 − 卡宽)/2`（写法见上一条：有 `margin` 简写就改简写的左值）。
+- **居中偏移只给最外层流式包装层**：`flowWidthPairs` 先收集候选类名，再按模板树把「祖先已经是候选」的降级为**只加宽、不加 `margin-left`**。祖先已居中时子元素不得再拿偏移：`.inner` 拿到 `margin-left: 88` 后它里面的 `.card`/`.infoCard` 又各拿一次 → 整列卡片右移 88px，像素越圆检测抓不到（卡片仍在圆内，只是不居中）。这类「偏心」由 `circle-overlap.mjs` 的偏心段落兜（整宽卡 ≥0.75 卡宽、中心偏离屏中轴 >12px 即报），改完要两边都跑：偏心 0 处 + 压盖不增加。
+- **`align-items: center` 只补给显式 `flex-direction: column` 的容器**：滚动壳 `.body` 是默认行向 flex，注入 align-items 会**竖直**居中超出视口的内容。横向居中由 `.inner` 的 `margin-left`（flowWidthPairs）负责。生成器同时丢弃 `find == replace` 的空对：改写没变化时留着会把 R8 基线自校验顶出假阳性。
+- **双重水平位移必须回收**：迭代收敛只会把新一轮修正**叠加**到旧对上，从不撤销已经没必要的旧修正。父容器（`.card`）被重新居中后，子元素在轮 1 拿到的 `(屏宽−212)/2` 平移就成了第二次位移。`gen-watch-profile.mjs` 的 `pruneOverCorrections()` 负责回收：只撤「find/replace 之间仅 `left` 一个值变化」的审计对，且要求撤掉后该文件的**越界面积和 + 兄弟压盖计数**不变差（计数会被别处盒的增减抵消，面积才是单调量；手写对一律不撤）。
 - **压盖要单独扫**：像素级越圆检测看不见「两个盒都在圆内但互相盖住」。检测台 `node tools/circle-overlap.mjs <profile> [--md docs/overlap-<profile>.md]`（同页兄弟盒互不包含的部分相交；两行文字只算「同一行左右压字」；`<swiper>` 子页与小睡占位层跳过；页面 `@import` 的 theme.css/actrow.css 会并入规则表，否则 `.actRow` 这类公共几何整个漏扫）。当前口径：**band10 基线 11 处、三套圆屏 4 处**，剩余 4 处是 `motion.ux` 里 band10 就存在的 `text-align` 左右同盒样式，不是适配引入的。
 - **模拟器只可靠投递点击，别指望滚动**：`sendTouch` 不生效；`injectWheel` / `streamInputEvent` 未实现（UNIMPLEMENTED）；`sendMouse` 的位移几乎全被吞（200~400px 慢拖只挪 15~30px，慢拖还会被当长按，快滑 0~60px 且不可复现）。band10 控制组同样复现 → 不是圆屏适配缺陷。**首页只有前 3 行可点**，深层 tile 一律靠 `tools/watch-tool-pages.py`：把 4 个工具写进 KV `pinApps`（`/data/files/<pkg>/bandbox/store.json`，同时清 `hideApps`）→ 首屏前 4 格，重启后逐个点，11 批覆盖 44 个工具。**隐藏工具会让 tile→工具映射整体错位**（判据只看越圆/空白，错位不报警），做任何逐格扫描前先清 `hideApps`。
 - **逐路由截图台必须自标定**：`tools/watch-sweep.py` 用首页图标主色 `#5AC8FA` 做连通域量出列心/首行/行距，再把落点**吸附**到实测图标。写死坐标曾误触桌面拉起「活力指标」，其系统授权页通栏白字被误判成本 App 越圆；这批圆屏 VVD 冷启动实测 >9s，要轮询到首页图标出现才算就绪。系统授权页（黑底通栏白字 + 底部「同意」胶囊）单独识别并处理后重测，不计入本 App 异常；全屏纯色页（显示测试/红光手电）按颜色集中度判为「通栏纯色(设计)」单独审。
-- **叠放关系不许交给通用裁剪**：首页目标日卡（`.today` y92..180）与工具网格（`.apps`）上下叠放，通用「底超出就整体上移」会把网格搬到 y96 盖住卡片（模拟器实测）→ `.today`/`.apps`/`.appsUp` 由 `homeGridPairs()` 显式钉死。
-- **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH/spaceY/spaceH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。`rootTop` 由 profile 显式给；三行主键之后**底部独立一条宽空格键**（`IME.spaceY/spaceH`，圆屏底部窄带恰好容得下 ~150px），键面延伸到 y≈448，不再像旧版那样离底边空 82px。**不要把空格塞回第三行末尾**（那会让整块键面抬高、第三行键宽变窄）。
+- **叠放关系不许交给通用裁剪**：首页目标日卡（`.today` y92..180）与工具网格（`.apps`）上下叠放，通用「底超出就整体上移」会把网格搬到 y96 盖住卡片 → `.today`/`.apps`/`.appsUp` 由 `homeGridPairs()` 显式钉死。
+- **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH/spaceY/spaceH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。`rootTop` 不再手工校准，由生成器按 `canvasH − rootH` 产出（root 底贴满屏底：watch466 138 / 41mm 132 / watch480 146）；三行主键之后**底部独立一条宽空格键**（`IME.spaceY/spaceH`，贴底后圆屏底部窄带只剩 ~110px 宽，watch466 旧口径约 167px），键面延伸到 y≈458（watch480 472）。**不要把空格塞回第三行末尾**（那会让整块键面抬高、第三行键宽变窄）。
 - **圆屏键盘控制行必须逐元素 `position:absolute`**：Vela 的 flex 子元素**不认 `left`**，`.kbCCtl` 里 6 个 `<img>` 与候选 `<scroll>` 不写 absolute 时会被 flex 均分，候选区（`cand.x` 起）直接盖在「123」钮上，实测键面切换点不动（中文面之外全打不中）。absolute 后按 `ctl.b2/b3 = (btnW+4)×n` 排，候选区从 `btnW*3+12` 起，与三个按钮不重叠。
 - **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求 `profiles/` 全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
 - **七个包体**：`--all-profiles` 已经按 `profiles/*.json` 动态枚举，加 profile = 落一个 json；六个圆屏机型别名指向三个包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
-- **选包警示（2026-12-02 真机复盘）**：S3 真机照片里的「ndBox + 内容贴左 + 右半圆黑」被三台圆屏 VVD 逐项复现为**装错包**——装了无机型段的 band10 基线 rpk（212 宽布局落在 466 圆屏上）。三套圆屏包装对应机型后实测内容宽 = safe.cardW（291/284/315），质心 dx≈0，全部居中。平台 `manifest_v2.json` 目前没有圆屏/`rw` 下载条目，`downloads/` 也无圆屏包 → 平台不可能给 S3 推送正确包；`说明.md` 生成器已加「无 `.S3_4_4S.`/`.S4_5-41.`/`.S5.` 段的 rpk 仅限手环 10/11」警示。基线包名是否加 `.band10.` 段需另行决定（改名前先想清楚渠道与 R14b 命名口径）。
+- **选包警示**：「ndBox + 内容贴左 + 右半圆黑」= 装了无机型段的 band10 基线 rpk；圆屏必须核对 rpk 机型段（`.S3_4_4S.`/`.S4_5-41.`/`.S5.`），无这些段的包仅限手环 10/11。正确包内容宽 = safe.cardW（291/284/315）、质心 dx≈0。平台 `manifest_v2.json` 目前无圆屏/`rw` 下载条目，需线下提供正确包。
 
 ## 首页伪毛玻璃与氛围光（Vela 渐变坑）
 
-- **Vela 渲染器不画 CSS 渐变**：`background-image: radial-gradient(...)` 在构建期解析器校验通过、无警告，但模拟器实测整层纯黑（2026-12-02 首页氛围光复现）；卡片上的 `linear-gradient` 也基本不参与像素。**关键视觉光源一律用预渲染 PNG 图层**（`common/images/homeGlow.png` 方/胶囊屏、`homeGlowCircle.png` 圆屏透明裁切版），CSS 渐变只能当「真机若支持则增强」的装饰，不能当唯一实现。
+- **Vela 渲染器不画 CSS 渐变**：`background-image: radial-gradient(...)` 在构建期解析器校验通过、无警告，但模拟器实测整层纯黑；卡片上的 `linear-gradient` 也基本不参与像素。**关键视觉光源一律用预渲染 PNG 图层**（`common/images/homeGlow.png` 方/胶囊屏、`homeGlowCircle.png` 圆屏透明裁切版），CSS 渐变只能当「真机若支持则增强」的装饰，不能当唯一实现。
 - 伪毛玻璃 = **氛围光 PNG + 半透明卡片底 + 1px 高光边 + 卡片内浅色渐变（可选）**。Vela 无 `backdrop-filter`，不要试图找替代滤镜。圆屏版 PNG 的圆外像素 **alpha=0**，否则像素级越圆检测会把氛围光当越界。
 - 首页 `.homeBg` 尺寸由 `SCREEN.w/h` 运行期绑定，圆屏 `isCircle` 用圆形版 PNG；**不要给 `.homeBg` 写死 212×520**（圆屏会只亮左上角）。
 - 列表行玻璃层用独立 `.rowGlass` 类，**不要改 `.rowCell` 块内的 `background-color`**：圆屏 profile 的替换对命中整个 `.rowCell` 块，改一个字节 apply-profile 即报找不到基线串。
@@ -192,18 +186,18 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 
 Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节点**沉到静态兄弟之下**（组件边界是合成边界，组件子树整体盖在页面内容之上）；② `justify-content: flex-end` 分支自适应宽 `<text>` 测宽 0 不渲染。
 
-- 「完成」栏 `.kbdone` 在 `InputMethod.ux` **组件内部**（根内容 = bar 32 + 拼音行 28 + 键盘 305 = **365px**，bar 顶 = 快应用画布高 466 − 365 = **y101**）；文本显式宽度 + `text-align: right`；点击经 **`close` 事件**交回页面（`@close="closeKb"` / `doneEdit` 接线）。
-- **键盘顶恒 y101（非圆屏四机型一致）**：键盘贴**快应用画布底 466**，**不是「屏高 − 365」**。画布高真源 = `profiles/*.json` 的 `layout.ime.canvasH`（四台 band 一律 466），由 `circleGeo.keyboardRootGeometry` 统一算根顶；屏高 520/490/480/514 里 466 以下那截键盘不吃。
-  **2026-12-02 四台模拟器实测**（`tools/kb-bottom-qa.py`，判据 = 显示测试纯色页 + 底区点按）：纯色页只画到 y465，y≥466 的点击**完全不响应**（首页第 4 行格子点不动）→ 画布底就是 466，按屏高贴底会把最后一行键面推进「既不绘制也不投递触摸」的死区（截出来就是键帽被切一半、点不中）。
-- **根节点锚定：只绑 `top`，绝不绑 `bottom`，组件 CSS 也不留 `bottom:0`**。Vela 里绝对定位节点的 `bottom` 压过 `top`，而输入法根节点的包含块是页面（= 屏高），`bottom:0` 实际等于贴屏底 = 贴死区（实测 top=101 / bottom=0 仍画在「屏高 − 365」，四台模拟器都是）。`keyboardRootGeometry` 仍返回 `bottom` 只作对账（单测断言 top+rootH+bottom == 屏高），**模板不许再绑它**。
-- **键面分支门禁只认「非圆屏」**：`InputMethod.ux` 的 `.kbBody` / `.cvalrow-wrap` 一律写 `if="{{shape !== 'circle'}}"`。**写成 `shape === 'pill-shaped'` 等值门禁会把 rect 机型（Pro / REDMI Watch）整块键面判没**——两个分支都不渲染，屏幕上只剩一条「完成」栏，看起来像「输入法过于靠上、下方一大片空白」（圆屏适配轮踩过，模拟器质检才发现）。`shape` 缺省取构建期 `SCREEN.shape`，调用方不传 `screentype`。
-- **键盘态页面内容只能放 y76..100**（页头命中区 0..74 与键盘顶 101 之间 25px 的缝）；弹键盘后 y101 以下全被键盘盖住（z-index 不可靠），「弹键盘时要看的值」挪进缝里。
-- **模拟器质检纪律（`tools/kb-bottom-qa.py`）**：① Vela 镜像十几秒不操作就熄屏，熄屏会把快应用**直接关掉**（logcat 里 App Closed），截图全黑但 adb 照常回 ok——判据只能是「画面点亮 + 首页格子点得动」，唤醒一律点 `(w/2, 8)`（页头时钟带，非命中区），亮着时盲点会落到桌面拉起别的快应用。② `pm install` 覆盖同名包后**运行期仍可能跑旧 bundle**（实测：包文件字节数已换、渲染没换）→ 复检必须 `--fresh`（先杀该 AVD 的模拟器再冷起），并核对机上 `pages/input/input.jsc` 字节数 == 本地包。③ 四台模拟器并发会压死（黑屏 + adb logcat 挂起），一次一台（`tools/kbq-sequential.sh`）。④ NuttX 的 `md5` 对四个不同 profile 返回同一个值，**不可用作校验**，用 `ls -l` 的字节数。
+- 「完成」栏 `.kbdone` 在 `InputMethod.ux` **组件内部**（根内容 = bar 32 + 拼音行 28 + 键盘 305 = **365px**，bar 顶 = 满屏底 − 365 = band10 **y155** / band9 125 / Pro 115 / rw 149）；文本显式宽度 + `text-align: right`；点击经 **`close` 事件**交回页面（`@close="closeKb"` / `doneEdit` 接线）。
+- **键盘根底贴满屏底（2026-12-03 真机确认，现行契约）**：`layout.ime.canvasH` 取各机型满屏高（band10 520 / band9 490 / pro336 480 / rw432 514 / 圆屏 466·480），根顶 = 屏高 − 365 = **155 / 125 / 115 / 149**；圆屏 `rootH` 328/334、`top` 由生成器按 `canvasH − rootH` 产出（138 / 132 / 146）。**模拟器只绘制到 y466，band 系在模拟器上会裁掉键盘底部（y≥466 不绘制也不投递触摸），不能再用模拟器底部截图/底区点按当判据**；模拟器只用于非底部区域的布局检查。
+  历史依据：333 轮按 466 锚定时 `tools/kb-bottom-qa.py` 四台模拟器纯色页只画到 y465；用户真机反馈键盘下方仍留 54/24/14/48px 黑边，改贴满屏底后真机确认显示正常，不再回退 466 口径。
+- **根节点锚定：只绑 `top`，绝不绑 `bottom`，组件 CSS 也不留 `bottom:0`**。Vela 里绝对定位节点的 `bottom` 压过 `top`，而输入法根节点的包含块是页面（= 屏高），绑 `bottom:0` 会把锚定权交给页面、绕过这里的显式常量。`keyboardRootGeometry` 仍返回 `bottom` 只作对账（贴底轮恒 0），**模板不许再绑它**。
+- **键面分支门禁只认「非圆屏」**：`InputMethod.ux` 的 `.kbBody` / `.cvalrow-wrap` 一律写 `if="{{shape !== 'circle'}}"`。**写成 `shape === 'pill-shaped'` 等值门禁会把 rect 机型（Pro / REDMI Watch）整块键面判没**——两个分支都不渲染，屏幕上只剩一条「完成」栏，看起来像「输入法过于靠上、下方一大片空白」。`shape` 缺省取构建期 `SCREEN.shape`，调用方不传 `screentype`。
+- **键盘态页面内容**：可见缝 = 页头命中区底 74 到键盘根顶（band10 155 / band9 125 / Pro 115 / rw 149 / 圆屏 132~146）；既有页面仍按 y76..100 的保守缝排版，贴底后只会多出可见空间，不改页面几何。弹键盘后根顶以下全被组件盖住（z-index 不可靠），「弹键盘时要看的值」挪进 74..根顶 之间。
+- **模拟器质检纪律（`tools/kb-bottom-qa.py`）**：① Vela 镜像十几秒不操作就熄屏，熄屏会把快应用**直接关掉**（logcat 里 App Closed），截图全黑但 adb 照常回 ok——判据只能是「画面点亮 + 首页格子点得动」，唤醒一律点 `(w/2, 8)`（页头时钟带，非命中区），亮着时盲点会落到桌面拉起别的快应用。② `pm install` 覆盖同名包后**运行期仍可能跑旧 bundle**→ 复检必须 `--fresh`（先杀该 AVD 的模拟器再冷起），并核对机上 `pages/input/input.jsc` 字节数 == 本地包。③ 四台模拟器并发会压死（黑屏 + adb logcat 挂起），一次一台（`tools/kbq-sequential.sh`）。④ NuttX 的 `md5` 对四个不同 profile 返回同一个值，**不可用作校验**，用 `ls -l` 的字节数。
 - **页面模板禁再加 kbBar**（theme.css `.kbBar` 保留但无使用者）；键盘态草稿卡翻转显示稳妥写 `if`。
 
 ## 统一数字小键盘 pages/numinput
 
-全 App 共用的**整页**自绘数字键盘（随机数上下限/单位换算/密码长度等），取代页内挂 `<input-method>`（页内输入法贴画布底、键盘顶 y101，弹出就盖住正文只剩 y76..100 缝）。
+全 App 共用的**整页**自绘数字键盘（随机数上下限/单位换算/密码长度等），取代页内挂 `<input-method>`（页内输入法贴满屏底、键盘根顶随屏高：band10 155 / band9 125 / Pro 115 / rw 149，弹出就盖住正文只剩页头下沿 74 到根顶的缝）。
 
 - **调用**：`g.router.push('/pages/numinput', { field, title, value, type, allowNegative, allowDecimal, min, max, maxLen, hint })`。`type` 取 `'int'`/`'decimal'`；`allowNegative`/`allowDecimal` 传 `'0'` 关键（键面变灰）；`min`/`max`/`maxLen` 键盘页内校验（越界 toast），`maxLen` 是字符数上限。
 - **回传双通道都要走**：键盘页点「确定」先写 `numInputSession`（globalThis 会话态快通道）**和** `inputResult`（一次性文件异步兜底），写成功才 `router.back()`；调用方 onShow 先 `numInputSession.take(field)`（同步；命中后 `inputResult.clear()`），没命中再 `inputResult.take(cb)`（异步读文件）。只靠内存会跨 bundle 丢结果，只靠文件有可见延迟。
@@ -222,8 +216,8 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 
 页头（`PageHead.ux`）整条是**返回命中区**（`.phHit` y0..74，点了 `router.back()`），**页头里不许放任何别的可点元素**：
 
-- **动作键一律放页面底部**，通用样式 `common/styles/actrow.css` 的 `.actRow`（2026-11-28 体积轮从 theme.css 拆出：全仓仅 5 页用 `.actRow`、8 页用 `.actRowT`，使用页显式 @import；band10 top 400 / Pro top 360，Pro 由 profile 替换对改）。底部多键时**主操作在上、次要/危险在最底**。
-- 页头右上角「完成」多余：键盘态完成在输入法组件 `.kbdone`（y101..133 三机型一致）。
+- **动作键一律放页面底部**，通用样式 `common/styles/actrow.css` 的 `.actRow`（使用页显式 @import；band10 top 400 / Pro top 360，Pro 由 profile 替换对改）。底部多键时**主操作在上、次要/危险在最底**。
+- 页头右上角「完成」多余：键盘态完成在输入法组件 `.kbdone`（随根顶：band10 y155..187 / band9 125..157 / Pro 115..147 / rw 149..181）。
 - **不能靠 z-index 摆平**（Vela 渲染器丢弃 zIndex，层序按文档顺序）；唯一稳的办法是**命中区与可点元素不重叠**。
 - 门禁 **R15**（`scanHeaderOverlaps()` 扫全部页面 @click 绝对盒与 `.phHit` 求交，重叠拦下构建）；改页头命中区或动作键后跑 `node tools/release-gate.mjs --only-r15`。
 - 键盘态（kbShow）输入法占屏幕底部 305px，底部动作键被盖：**带输入法的页面动作键要 `show="{{ !kbShow }}"`**（照 notebook/rename 既有做法）。
@@ -232,7 +226,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 
 快应用版本号 **5 处一致**（脚本自动改，手改也要改齐）：`src/manifest.json` / `package.json` / `src/pages/about/about.ux`（`v<版本>`）/ `src/pages/set/set.ux`（`版本 <版本>`）/ `README.md` 顶部「版本：」行。R6 校验前三者与 README。
 
-设置页「关于 BandBox」卡另有 **`versionCode <N>` 展示行**（2026-11-29 加：真机没有 adb，覆盖安装后无法从设备辨别装没装对新包——0.2.0 出过 313/330 两轮同名不同内容的 beta，设备上完全无法区分）：由 make-release.sh 按包内 versionCode 一并同步（源码里写当前号，构建时改成新号）；该卡用复合类名 `card cardAbout` 加高 22px，R17 的 CARD_COUNT 计数兼容 `class="card xxx"` 复合类名。
+设置页「关于 BandBox」卡另有 **`versionCode <N>` 展示行**（真机没有 adb，辨包唯一设备端判据）：由 make-release.sh 按包内 versionCode 一并同步（源码里写当前号，构建时改成新号）；该卡用复合类名 `card cardAbout` 加高 22px，R17 的 CARD_COUNT 计数兼容 `class="card xxx"` 复合类名。
 
 插件版本号（`plugin/bandbox-helper/{manifest.json,package.json,package-lock.json}`）只在**插件源码真改**时升。自 0.1.1 起插件与快应用**共用同一条版本线**：改快应用版本号时插件 4 处一起改（manifest / package / package-lock / `src/plugin.js` 的 `PLUGIN_VERSION`，build.mjs 构建期校验一致）。插件文档/注释**禁用版本阈值表述行为**（编号归一后 `0.1.1` 会被误读成旧包，改写成不依赖版本号的表述）。
 
@@ -272,7 +266,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 
 ### 图标规格
 
-- **桌面应用图标 `src/common/icon.png` 恒 192×192 RGBA 满幅圆形**（快应用官方推荐尺寸）：band9 的 Vela 4 应用选择器按原始尺寸渲染源图，>192 屏宽会显示成巨方块（2026-11-29 由 216 改 192 的根因）；改图标从现图 LANCZOS 缩放重出，禁 PNG8。
+- **桌面应用图标 `src/common/icon.png` 恒 192×192 RGBA 满幅圆形**（快应用官方推荐尺寸）：band9 的 Vela 4 应用选择器按原始尺寸渲染源图，>192 屏宽会显示成巨方块；改图标从现图 LANCZOS 缩放重出，禁 PNG8。
 - **52×52 RGBA8、8× 超采样 + 光学 fit 到 48/52 + LANCZOS 一次缩放；禁 PNG8 / 调色板**。
 - 线宽：主描边 ≈6px（两遍绘制按 `6/(INK_W·k)` 归一）、圆头线帽（`line` / 开放 polyline / `arc` 端点补圆）；**禁 2~3px DIM 辅助线**。
 - 配色：单色 `#5AC8FA`（浅天蓝，`C=BLUE`），`DIM`/`RED` 不再用于图标。
@@ -288,8 +282,8 @@ Vela 部分系统接口隐性内存泄漏且无内存/fps 查询 API；必须压
 - **docs 跨 bundle 缓存（`utils/docs.js`）**：全局 `__bbDocsRev` 在 save/remove/rename 成功后递增；`list(dir)` 缓存 `{dir,rev,docs}`（命中返回 slice）、`read` 缓存最后一份 `{uri,rev,text}`。`pages/lyrics/**`、`pages/notebook/**` **禁直接调 g.fs.writeText/remove/rename**，一律走 docs。
 - **互联层单例（`interconnectCore.js` + `interconnect.js`）**：状态挂 `globalThis.__bbIC`；同一 connect 实例只绑一次 onmessage/subscribe/onopen/onclose/onerror（`boundConnect === connect` 守卫，1006 断连重建也只绑一次）。`otpBridge.disarm()` 在 otp/list、otp/sync 的 disarm()（onHide/onDestroy）中调用，防全局回调长期持有页面闭包。
 - **页面栈上限 5 层 + 溢出状态胶囊（`router.js` + `navStore.js`）**：`MAX_STACK=5`；第 6 页入栈时 `pageLife.currentFrame()` 抓 route/params、页面可选 `snapshot()` 抓状态，`navStore.freezeCurrent()` 写 RAM 热环再 `replace()` 销毁父页；`back()` 发现父帧冻结用 `replace(parent.route, parent.params)` 重建并 `restore()`。正常栈深仍走原生 push/back。
-- **页面小睡 Nap / preNap（`pageLife.js`）**：每页必须 `export default life({...})` 包装导出；模板根 `<div class="page">` **内部**必须有 `<div class="napWrap" if="{{ awake }}">`（theme.css 同尺寸几何；4 个不引 theme.css 的全屏叶子页豁免）。**`if="{{ awake }}"` 不能放页面根节点上**（Vela scene root 不能是 DomIfFragment，否则 `scene or root_ or app_ is null` 新页不显示）。Vela 不处理隐藏页的 awake 更新，所以 `router.push` 原生 push 前调 `preNap(len)` 卸当前页 UI 树；返回时 onShow 置 awake 重建（落在转场动画内）。**栈深 <3 不睡**（2026-11-28 真机修复：整树重建比返回转场慢，返回会先黑屏一瞬再亮起；首页与一级页 UI 树常驻、返回秒显），栈深 ≥3 才卸当前页，常驻 UI 上限 3 棵（深层栈越深睡得越多）；`memNap=0` 一键关闭 preNap。**小睡占位层**：napWrap 旁必须有反相门控的 `<div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div>`（同屏互斥，零新增替换对——`.napLoadT` 的 `width: 212px` 由 theme.css 裸字面量对自动物化成各机型宽），深路径返回重建期间显示「加载中…」而不是整屏空黑（2026-11-28 用户要求，防误以为重启）；R21 强制两者齐备。
-- **自动续页已整体移除（2026-11-28）**：曾有「双槽会话日志 + 崩溃续页」（`home.resumeLast()` 冷启动恢复到最后页面），因手环正常退出（表冠/划掉）经常不触发 onHide 或进程先于异步落盘被杀，「已进后台」标记赢不了系统杀进程 → 正常退出被误判成崩溃、重开直接跳回最后页面，误报远多于真崩溃，用户判定明显不合理。**重开恒回首页**；navStore 是纯内存虚拟帧栈 + RAM 胶囊（无任何磁盘状态），R22 会拦续页接口复活。**页面不得直接 import navStore**（经 `globalThis.__bbNav` 访问）。
+- **页面小睡 Nap / preNap（`pageLife.js`）**：每页必须 `export default life({...})` 包装导出；模板根 `<div class="page">` **内部**必须有 `<div class="napWrap" if="{{ awake }}">`（theme.css 同尺寸几何；4 个不引 theme.css 的全屏叶子页豁免）。**`if="{{ awake }}"` 不能放页面根节点上**（Vela scene root 不能是 DomIfFragment，否则 `scene or root_ or app_ is null` 新页不显示）。Vela 不处理隐藏页的 awake 更新，所以 `router.push` 原生 push 前调 `preNap(len)` 卸当前页 UI 树；返回时 onShow 置 awake 重建（落在转场动画内）。**栈深 <3 不睡**（整树重建比返回转场慢，返回会先黑屏一瞬再亮起；首页与一级页 UI 树常驻、返回秒显），栈深 ≥3 才卸当前页，常驻 UI 上限 3 棵（深层栈越深睡得越多）；`memNap=0` 一键关闭 preNap。**小睡占位层**：napWrap 旁必须有反相门控的 `<div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div>`（同屏互斥，零新增替换对——`.napLoadT` 的 `width: 212px` 由 theme.css 裸字面量对自动物化成各机型宽），深路径返回重建期间显示「加载中…」而不是整屏空黑（防误以为重启）；R21 强制两者齐备。
+- **自动续页已整体移除**：手环正常退出经常不触发 onHide 或进程先于异步落盘被杀，靠「已进后台」标记区分崩溃不可靠 → **重开恒回首页**；navStore 是纯内存虚拟帧栈 + RAM 胶囊（无任何磁盘状态），R22 会拦续页接口复活。**页面不得直接 import navStore**（经 `globalThis.__bbNav` 访问）。
 - **返回拦截**：`life()` 给每页加 `onBackPress`，非首页/栈深>1 返回 true 并延后一拍 `g.router.back()`（`$valid`/栈深检测防双弹）；`navBackPress=0` 可关闭。门禁 **R21**（根节点 napWrap/awake、小睡占位层 !awake、life 包装、禁 show 代替 if）与 **R22**（MAX_STACK=5、freeze/thaw、preNap/wakePrevious、navStore 只允许 app/router 引入）随 R1~R20 一起跑，支持 `--only-r21`/`--only-r22` 单独自查。
 - **高频计算与长亮**：`otpStore.list()` 按 `g.kv.rev()` 缓存 normalized 列表；`otpState.resolve()` 缓存 TOTP 成功态（键含 id/secret 尾6位/摘要/counter/period/digits/algorithm，上限 64 超限清空）；otp/list 与 otp/detail 每秒只重算 remaining；`pushInbox.classify()` 先 `'"bandbox-otp"'`/`'"bandbox-qr"'` 字面量过滤再 JSON.parse；companion/clock 精美样式或关秒走整分 +20ms 对齐 minuteTimer；historyData 月份缓存 LRU ≤3；performance.ux 测试链用 runTimer+runSeq 并在 onHide/onDestroy `cancelRun()`。
 - **门禁 R20**（支持 `--only-r20`）：① `@system.file` 只允许 utils/fs.js、utils/kv.js；② `@system.interconnect` 只允许 utils/interconnect.js；③ 含 `setInterval(` 的文件必须含 `clearInterval(`；④ lyrics/notebook 禁直接 g.fs 写删改。

@@ -9,7 +9,7 @@ export const SHAPE = "pill-shaped"
 export const SAFE = {"headerW":206,"cardW":206,"rowW":206,"actionW":206,"pagerW":206,"contentTop":92,"contentBottom":466,"landscapeSafe":206}
 export const HOME = {"cols":2,"rowH":86,"padBottom":60}
 export const MARQUEE = {"minCopyW":240}
-export const IME = {"kbW":192,"containerH":305,"canvasH":466}
+export const IME = {"kbW":192,"containerH":305,"canvasH":520}
 export const COMPANION = {"drawableH":466}
 export const TEXT = {"inputW":174,"inputMultiW":138,"morseW":174}
 

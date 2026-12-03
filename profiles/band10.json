@@ -6,7 +6,7 @@
   "layout": {
     "home": { "cols": 2, "rowH": 86, "padBottom": 60 },
     "marquee": { "minCopyW": 240 },
-    "ime": { "kbW": 192, "containerH": 305, "canvasH": 466 },
+    "ime": { "kbW": 192, "containerH": 305, "canvasH": 520 },
     "companion": { "drawableH": 466 },
     "text": { "inputW": 174, "inputMultiW": 138, "morseW": 174 }
   },

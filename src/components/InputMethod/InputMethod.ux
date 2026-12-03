@@ -1,10 +1,12 @@
 <template>
   <!-- 根容器几何由 keyboardRootGeometry 统一算：根高 = 完成栏 32 + 拼音行 28 +
-       键盘体 containerH（基线 305）= 365，根顶 = 快应用画布底 − 根高
-       （画布高取 profile 的 ime.canvasH，四台 band 模拟器实测恒 466，见下）；圆屏用 profile 校准值。
+       键盘体 containerH（基线 305）= 365，根顶 = 页面画布底 − 根高。
+       2026-12-03 起（真机确认）：画布底 = 各机型满屏高（band10 520 / band9 490 /
+       Pro 480 / REDMI Watch 514），键盘根容器直接贴满屏底；圆屏 466/480 同口径，
+       profile 的 top 由生成器按 canvasH − rootH 产出。模拟器只绘制到 y466，
+       band 系在模拟器上会看到键盘底部被裁，**真机才是判据**。
        **垂直锚定只绑 top，不绑 bottom，CSS 也不留 bottom:0**：Vela 里绝对定位节点的
-       bottom 压过 top，而根节点的包含块是页面（= 屏高），bottom:0 实际等于贴屏底 = 贴死区
-       （实测 top=101 / bottom=0 仍画在 屏高−365）。
+       bottom 压过 top，会绕过这里的显式常量、把锚定权交给页面。
        不用 auto：Band 11 真机固件对 absolute 根节点的 auto 高度测量不可靠，且下层包装
        全 absolute 后根流内高度会塌成 0。overflow 恒 hidden，只裁掉根外的不可见内容。 -->
   <div class="page" style="flex-direction: column; height: {{hide ? '0px' : rootH + 'px'}}; top: {{rootTop}}px; overflow: hidden;">
@@ -22,11 +24,12 @@
            渲染层顺序坑：同一父容器里动态插入/show 翻转的节点会沉到静态兄弟之下（V5 无此问题），
            页面侧的 kbBar 在 band9 键盘态会被输入卡等静态内容盖住（2026-11-20 band9 验收实测，
            探针 probe-v2 定位）。组件整体在页面内容之上合成，栏随键盘一起显隐；
-           高度 32 进根高 → 非圆屏根底 = 画布底 466（根顶 101，四机型一致）。
-           画布高不等于屏高：band10 520 / band9 490 / Pro 480 / REDMI Watch 514 的模拟器里
-           显示测试纯色页只画到 y465，且 y≥466 的点击一律不响应（首页第 4 行格子点不动），
-           按屏高贴底会把最后一行键面推进这块死区——既看不见也点不中。圆屏屏高即画布高，
-           用 profile 的 top/rootH 校准值。点击经 close 事件交给页面收键盘。 -->
+           高度 32 进根高 → 根底贴页面画布底。2026-12-03 起按满屏高锚定（真机确认）
+           （band10 520 / band9 490 / Pro 480 / REDMI Watch 514），根顶分别为
+           155 / 125 / 115 / 149；圆屏由 profile 的 top/rootH 给出同等贴底值。
+           模拟器里 y≥466 不绘制也不投递触摸，band 系键盘底部会被模拟器裁掉，
+           这是模拟器限制，不是真机回归；真机已确认显示正常。
+           点击经 close 事件交给页面收键盘。 -->
       <div class="kbdone" @click="onDoneBar"><text class="kbdoneT">完成</text></div>
       <!-- 拼音小字行：键盘框外上方单独一行，黑底覆盖，仅中/日模式且有 cval 时显示，只展示不可点。
            if 而非 show：show 隐藏时节点仍在 VDOM，键盘顶部会残留一条黑条 -->
@@ -35,9 +38,9 @@
       </div>
       <!-- 胶囊屏66 -->
       <!-- kbBody：键盘体容器。top:60px = 完成栏 32 + 拼音行 28，把键盘体的布局原点钉在
-           根顶 +60（= 画布高 466 − 365 + 60 = 161），与改造前「流内排在完成栏/拼音行之后」
+           根顶 +60（随各机型根顶一起下移），与改造前「流内排在完成栏/拼音行之后」
            的原点完全一致 —— 其绝对定位子节点（按键区 top34 / 控制栏 top0 / 下展面板 top47）
-           的绝对坐标逐一不变。切勿改成 top:0：那会把整棵按键子树上移 60px，
+           相对根的原点不变。切勿改成 top:0：那会把整棵按键子树上移 60px，
            控制栏盖住完成栏，所有机型回归。 -->
       <div if="{{shape !== 'circle'}}" class="kbBody">
         <div static style="position:absolute;left:0px;top:34px;width:100%;height:276px;">

@@ -47,7 +47,7 @@
       "containerH": 334,
       "canvasH": 466,
       "rootH": 334,
-      "top": 124,
+      "top": 132,
       "ctlH": 44,
       "keyH": 58,
       "keyW": 46,
@@ -56,7 +56,7 @@
       "rowGap": 6,
       "candidateW": 150,
       "controlW": 400,
-      "expandedW": 341,
+      "expandedW": 327,
       "expandedH": 170,
       "downBottom": 398,
       "inset": 6,
@@ -64,20 +64,20 @@
       "btnW": 50,
       "rowInsets": [
         15,
-        33,
-        78
+        37,
+        88
       ],
       "rowKeyW": [
         40,
-        41,
-        41
+        40,
+        38
       ],
       "rowYs": [
-        212,
-        276,
-        340
+        220,
+        284,
+        348
       ],
-      "spaceY": 406,
+      "spaceY": 414,
       "spaceH": 44
     },
     "companion": {
