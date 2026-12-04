@@ -42,7 +42,7 @@
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">版本 0.2.0</text>
-          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 334</text>
+          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 335</text>
         </div>
         <div class="card glassCard" @click="reset">
           <div class="cardTop">
