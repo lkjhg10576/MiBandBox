@@ -42,6 +42,7 @@
       ["event.scrollX / 633", "event.scrollX / 291"]
     ],
     "src/pages/home/home.ux": [
+      [".pager {\n  position: absolute;\n  left: 8px;\n  width: 196px;", ".pager {\n  position: absolute;\n  left: 3px;\n  width: 330px;"],
       ["width: 206px", "width: 330px"],
       ["width: 174px", "width: 298px"],
       ["width: 108px", "width: 220px"],
@@ -54,6 +55,9 @@
       ["width: 212px", "width: 336px"],
       ["height: 304px", "height: 258px"],
       ["height: 394px", "height: 348px"],
+      ["height: 238px", "height: 178px"],
+      ["height: 328px", "height: 268px"],
+      ["top: 460px", "top: 400px"],
       ["height: 40px;\n  flex-shrink: 0;", "height: 48px;\n  flex-shrink: 0;"]
     ],
     "src/pages/textShow/textShow.ux": [

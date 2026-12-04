@@ -179,8 +179,8 @@
         "width: 294px;"
       ],
       [
-        "width: 66px;",
-        "width: 90px;"
+        ".go {\n  width: 66px;",
+        ".go {\n  width: 90px;"
       ],
       [
         "height: 304px;",
@@ -189,6 +189,10 @@
       [
         "height: 394px;",
         "height: 408px;"
+      ],
+      [
+        ".pager {\n  position: absolute;\n  left: 8px;\n  width: 196px;",
+        ".pager {\n  position: absolute;\n  left: 8px;\n  width: 416px;"
       ],
       [
         "padding: 0px 6px 0px 6px;",

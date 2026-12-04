@@ -269,6 +269,22 @@
         ".appsUp {\n  top: 92px;\n  height: 314px;"
       ],
       [
+        ".appsPg {\n  top: 222px;\n  height: 238px;",
+        ".appsPg {\n  top: 222px;\n  height: 144px;"
+      ],
+      [
+        ".appsPgUp {\n  top: 132px;\n  height: 328px;",
+        ".appsPgUp {\n  top: 132px;\n  height: 234px;"
+      ],
+      [
+        ".pager {\n  position: absolute;\n  left: 8px;\n  width: 196px;\n  height: 40px;",
+        ".pager {\n  position: absolute;\n  left: 88px;\n  width: 291px;\n  height: 40px;"
+      ],
+      [
+        ".pagerBot {\n  top: 460px;",
+        ".pagerBot {\n  top: 366px;"
+      ],
+      [
         ".gridList {\n  background-color: transparent;\n  padding: 0px 3px 0px 3px;",
         ".gridList {\n  background-color: transparent;\n  width: 466px;\n  padding: 0px;"
       ],

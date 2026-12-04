@@ -4,11 +4,22 @@
  * 收藏列表与选城列表原先一次物化全部条目（收藏几十张卡、城市首屏 40 个
  * list-item），手环上要 8~25s 才出首帧。分页后每页最多 5 个节点，
  * 翻页时按需重建，首帧只付出 5 项的代价。
+ *
+ * 首页也走同一口径：单栏/双栏每页 8 项，三栏（Pro 等大屏）每页 9 项。
+ * 首页翻页时整页丢弃上一页节点、只挂当前页，等价于「切换页面」。
  */
 const SIZE = 5
+const HOME_SIZE = 8
+const HOME_3COL_SIZE = 9
 
-function count(total) {
-  const n = Math.ceil((total > 0 ? total : 0) / SIZE)
+/** 首页每页项数：三栏 9 项，其余 8 项 */
+function homeSize(cols) {
+  return cols === 3 ? HOME_3COL_SIZE : HOME_SIZE
+}
+
+function count(total, size) {
+  const s = size > 0 ? size : SIZE
+  const n = Math.ceil((total > 0 ? total : 0) / s)
   return n > 0 ? n : 1
 }
 
@@ -20,9 +31,10 @@ function clamp(page, pages) {
 }
 
 /** 当前页第一条在完整列表里的下标 */
-function start(page) {
+function start(page, size) {
+  const s = size > 0 ? size : SIZE
   const p = parseInt(page, 10)
-  return (p > 1 ? p - 1 : 0) * SIZE
+  return (p > 1 ? p - 1 : 0) * s
 }
 
-export default { SIZE, count, clamp, start }
+export default { SIZE, HOME_SIZE, HOME_3COL_SIZE, homeSize, count, clamp, start }

@@ -23,9 +23,21 @@
       <text class="f delta" style="color: {{ eventColor }};">{{ eventDelta }}</text>
     </div>
 
-    <!-- 网格（方案 B 行打包 <list>）：按两列/三列固定结构拆成完整行 <list-item>，
-         首帧只建 8/9 项，冷却期后后台分批补齐；滑到底部立刻触发按需补齐 -->
-    <list class="apps gridList {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+    <!-- 翻页条：工具列表上方与下方各一条（‹ 上一页 / x/y / › 下一页）。
+         首页按页挂载：单栏/双栏每页 8 项，三栏（Pro 等大屏）每页 9 项；
+         翻页时直接替换当前页数据源，上一页已建的节点整页丢弃，不做分批补挂。 -->
+    <div class="pager pagerTop {{ showToday ? '' : 'pagerTopUp' }}" if="{{ layoutReady && showPager }}">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
+        <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
+      </div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage">
+        <text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
+      </div>
+    </div>
+
+    <!-- 网格（两列）：当前页最多 8 项，按两列拆完整行；末页余 1 项走 tail 行 -->
+    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true">
       <list-item type="gridRow2" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
           <img class="icon" static src="{{ $item.a.icon }}" />
@@ -45,7 +57,8 @@
       <list-item type="pad" class="gridPad" static></list-item>
     </list>
 
-    <list class="apps gridList {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid' && isThreeCol }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+    <!-- 网格（三列，Pro 等大屏）：当前页最多 9 项，按三列拆完整行 -->
+    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && isThreeCol }}" bounces="true">
       <list-item type="gridRow3" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
           <img class="icon" static src="{{ $item.a.icon }}" />
@@ -79,9 +92,9 @@
       <list-item type="pad" class="gridPad" static></list-item>
     </list>
 
-    <!-- 双栏网格（grid2）：Pro/REDMI Watch 专属的两列网格形态，与 grid 两列分支同构，
+    <!-- 双栏网格（grid2）：Pro 专属的两列网格形态，与 grid 两列分支同构，
          仅卡片用 .cell2（更宽） -->
-    <list class="apps gridList {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid2' }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid2' }}" bounces="true">
       <list-item type="gridRow2b" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
           <img class="icon" static src="{{ $item.a.icon }}" />
@@ -101,7 +114,8 @@
       <list-item type="pad" class="gridPad" static></list-item>
     </list>
 
-    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+    <!-- 单栏：当前页最多 8 行 -->
+    <list class="apps appsPg listApps {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true">
       <list-item type="app" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ cells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" static src="{{ $item.icon }}" />
         <div class="rowMeta">
@@ -111,10 +125,10 @@
       <list-item type="pad" class="listPad" static></list-item>
     </list>
 
-    <!-- 分类单栏：与上面 list 分支逐字同构，只把 for 的数据源换成 catCells。
-         用 if 不用 show（同上：Pro 真机容器型 show 翻转不可靠）；listPad 必须保留；
-         rowDesc 含工具计数，保持动态更新不标 static。 -->
-    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+    <!-- 分类单栏：分类不是「功能」，数量少且稳定，整页一次性挂载、不参与翻页
+         （保持上下翻页条只服务工具列表）。用 if 不用 show（同上：Pro 真机容器型
+         show 翻转不可靠）；listPad 必须保留。rowDesc 含工具计数，保持动态更新不标 static。 -->
+    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true">
       <list-item type="cat" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ catCells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" static src="{{ $item.icon }}" />
         <div class="rowMeta">
@@ -124,6 +138,18 @@
       </list-item>
       <list-item type="pad" class="listPad" static></list-item>
     </list>
+
+    <!-- 下方翻页条：目标日在不常驻模式下收起时位置不变（列表底部固定），
+         只随布局上方区域一起移动 -->
+    <div class="pager pagerBot" if="{{ layoutReady && showPager }}">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
+        <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
+      </div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage">
+        <text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
+      </div>
+    </div>
 
   </div></div>
 </template>
@@ -191,6 +217,7 @@
   font-size: 16px;
   lines: 1;
 }
+/* 列表基类：分类模式（不翻页）仍占满目标日卡以下的整块区域 */
 .apps {
   position: absolute;
   left: 0px;
@@ -205,6 +232,60 @@
 .appsUp {
   top: 92px;
   height: 394px;
+}
+/* 翻页模式的列表视口：上下各让出 40px 给翻页条（几何随 profile 替换对调整）。
+   底部条下移到 y460（旧 450），把跑道屏底部的空闲窄带用起来，列表高度不降反增。 */
+.appsPg {
+  top: 222px;
+  height: 238px;
+}
+.appsPgUp {
+  top: 132px;
+  height: 328px;
+}
+/* 首页翻页条：按钮 64×40 加大触摸目标（旧 44×36 手环上不好点）；中间 x/y 数字
+   放大到 21px 并下移 3px，略微沉在按钮中线之下。 */
+.pager {
+  position: absolute;
+  left: 8px;
+  width: 196px;
+  height: 40px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.pagerTop {
+  top: 182px;
+}
+.pagerTopUp {
+  top: 92px;
+}
+.pagerBot {
+  top: 460px;
+}
+.pgBtn {
+  width: 64px;
+  height: 40px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.pgArr {
+  width: 64px;
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  font-size: 26px;
+}
+.pgNum {
+  position: relative;
+  top: 3px;
+  width: 56px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 21px;
+  color: rgba(255,255,255,0.72);
 }
 .listApps {
   background-color: transparent;
@@ -351,11 +432,10 @@ import layoutApi from '../../utils/homeLayout'
 import homeEvents from '../../utils/homeEvents'
 import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
-import prog from '../../utils/homeProgressive'
+import homePaging from '../../utils/homePaging'
+import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
-
-const TIER = prog.getTierConfig(SHAPE, SCREEN.w, HOME.cols)
 
 let layoutWatcher = null
 let lastLongAt = 0
@@ -381,6 +461,12 @@ export default life({
     gridRows: [],
     gridTail1: null,
     gridTail2: null,
+    // 翻页状态：工具页每页 8 项（三栏 9 项），x/y 由 page/pageCount 绑定。
+    // 分类模式不是工具列表，showPager=false 且一次挂载全部行。
+    page: 1,
+    pageCount: 1,
+    pageSize: 8,
+    showPager: true,
     // 氛围光底层几何（profile 常量，非响应式）：圆屏用圆形裁切 PNG，方/胶囊屏铺满
     bgW: SCREEN.w,
     bgH: SCREEN.h,
@@ -392,19 +478,9 @@ export default life({
     this._prefsReady = false
     this._keepFromLong = false
     this._allItems = []
-    this._allRows = []
-    this._tail1 = null
-    this._tail2 = null
-    this._renderedItems = 0
-    this._renderedRows = 0
-    this._tailMounted = false
-    this._gridCols = TIER.defaultCols
-    this._lastSig = ''
     this._builtLayout = ''
-    this._coolTimer = null
-    this._silentTimer = null
+    this._lastSig = ''
     this._remountTimer = null
-    this._lastDemandAt = 0
     this.refreshClock()
     this.refreshDate()
   },
@@ -421,24 +497,16 @@ export default life({
   },
   onHide() {
     this._visible = false
-    this.clearLoadTimers()
+    this.clearRemount()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this._visible = false
-    this.clearLoadTimers()
+    this.clearRemount()
     this.unwatchLayout()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
-  clearLoadTimers() {
-    if (this._coolTimer) {
-      clearTimeout(this._coolTimer)
-      this._coolTimer = null
-    }
-    if (this._silentTimer) {
-      clearTimeout(this._silentTimer)
-      this._silentTimer = null
-    }
+  clearRemount() {
     if (this._remountTimer) {
       clearTimeout(this._remountTimer)
       this._remountTimer = null
@@ -446,12 +514,6 @@ export default life({
   },
   isGridMode(mode) {
     return mode === 'grid' || mode === 'grid2'
-  },
-  isFillComplete() {
-    if (this.isGridMode(this._builtLayout)) {
-      return this._renderedRows >= this._allRows.length && this._tailMounted
-    }
-    return this._renderedItems >= this._allItems.length
   },
   watchLayout() {
     if (layoutWatcher) return
@@ -471,7 +533,7 @@ export default life({
     layoutWatcher = null
   },
   applyLayout(mode) {
-    const next = prog.normalizeHomeLayout(mode)
+    const next = homePaging.normalizeHomeLayout(mode)
     if (this._builtLayout === next && this.layoutReady) return
     this.syncAllOnShow()
   },
@@ -485,7 +547,7 @@ export default life({
       const rawMode = (app && app.getHomeLayout && app.isHomeLayoutReady && app.isHomeLayoutReady())
         ? app.getHomeLayout()
         : g.kv.get('home', 'grid')
-      const nextLayout = prog.normalizeHomeLayout(rawMode)
+      const nextLayout = homePaging.normalizeHomeLayout(rawMode)
 
       homeToday.read((on) => {
         if (!page.$valid || page.todayAuto === on) return
@@ -504,26 +566,19 @@ export default life({
     const nextItems = targetLayout === 'cat'
       ? homeTools.buildCatRows(catData.CATS, apps, prefs)
       : homeTools.buildMain(apps, prefs)
-    const sig = prog.buildSignature(targetLayout, nextItems)
+    const sig = homePaging.buildSignature(targetLayout, nextItems)
 
     const sameLayout = this._builtLayout === targetLayout && this.layoutReady
     const unchanged = sameLayout && !lowChanged && sig === this._lastSig
-    const keepFromLong = this._keepFromLong && sameLayout && !lowChanged
+    // 长按进工具管理再返回时停在原页；其它来源（设置页改隐藏等）也按当前页码重建并夹紧
+    const keepPage = this._keepFromLong && sameLayout && !lowChanged
     this._keepFromLong = false
 
-    if (unchanged) {
-      if (!this.isFillComplete()) {
-        this.scheduleCooldown(TIER.resumeCoolMs)
-      }
-      return
-    }
-
-    const minKeepItems = keepFromLong ? Math.max(TIER.initCount, this._renderedItems) : 0
+    if (unchanged) return
 
     if (lowChanged && this.layoutReady) {
-      this.clearLoadTimers()
+      this.clearRemount()
       this.layoutReady = false
-      this.showToday = false
       this.gridRows = []
       this.gridTail1 = null
       this.gridTail2 = null
@@ -531,171 +586,90 @@ export default life({
       this.catCells = []
       this._builtLayout = ''
       this._lastSig = ''
-      this._tailMounted = false
       const page = this
       this._remountTimer = setTimeout(() => {
         page._remountTimer = null
         if (!page.$valid || !page._visible) return
         page.lowPerf = nextLow
         page.applyToday()
-        page.mountLayout(targetLayout, nextItems, sig, minKeepItems)
+        page.mountLayout(targetLayout, nextItems, sig, keepPage)
       }, 0)
       return
     }
 
     if (this.lowPerf !== nextLow) this.lowPerf = nextLow
-    this.mountLayout(targetLayout, nextItems, sig, minKeepItems)
+    this.mountLayout(targetLayout, nextItems, sig, keepPage)
   },
-  mountLayout(targetLayout, nextItems, sig, minKeepItems) {
-    this.clearLoadTimers()
+  mountLayout(targetLayout, nextItems, sig, keepPage) {
     this._allItems = nextItems
     this._lastSig = sig
     this._builtLayout = targetLayout
-
-    if (this.isGridMode(targetLayout)) {
-      const cols = prog.getGridCols(targetLayout, HOME.cols)
-      const quotas = cols === 3 ? TIER.grid3 : TIER.grid2
-      const plan = prog.buildGridPlan(nextItems, cols)
-      const initialRows = prog.computeInitialRows(plan.rows.length, quotas.initRows, minKeepItems, cols)
-      const firstRows = initialRows > 0 ? plan.rows.slice(0, initialRows) : []
-      const complete = initialRows >= plan.rows.length
-
-      this._gridCols = cols
-      this._allRows = plan.rows
-      this._tail1 = plan.tail1
-      this._tail2 = plan.tail2
-      this._renderedRows = firstRows.length
-      this._tailMounted = complete
-      this._renderedItems = this._renderedRows * cols + (complete ? (plan.tail1 ? 1 : (plan.tail2 ? 2 : 0)) : 0)
-
-      if (this.cells.length > 0) this.cells = []
-      if (this.catCells.length > 0) this.catCells = []
-      // 先准备与目标布局匹配的行数组（清空旧 tail 再赋新行），再切换 layout 激活模板，
-      // 防止 grid2 <-> grid 切换瞬间用 2 列对象访问 $item.c。
-      this.gridTail1 = null
-      this.gridTail2 = null
-      this.gridRows = firstRows
-      if (complete) {
-        this.gridTail1 = plan.tail1
-        this.gridTail2 = plan.tail2
-      }
-      if (this.layout !== targetLayout) this.layout = targetLayout
-      if (!this.layoutReady) this.layoutReady = true
-
-      if (!complete) {
-        this.scheduleCooldown(minKeepItems > 0 ? TIER.resumeCoolMs : TIER.coolDownMs)
-      }
-      return
-    }
-
-    const firstCount = prog.computeInitialItems(nextItems.length, TIER.initCount, minKeepItems)
-    const firstSlice = nextItems.slice(0, firstCount)
-    this._allRows = []
-    this._tail1 = null
-    this._tail2 = null
-    this._renderedRows = 0
-    this._tailMounted = false
-    this._renderedItems = firstSlice.length
-
-    if (this.gridRows.length > 0) this.gridRows = []
-    if (this.gridTail1) this.gridTail1 = null
-    if (this.gridTail2) this.gridTail2 = null
-
-    if (targetLayout === 'cat') {
-      if (this.cells.length > 0) this.cells = []
-      this.catCells = firstSlice
-    } else {
-      if (this.catCells.length > 0) this.catCells = []
-      this.cells = firstSlice
-    }
+    this.pageSize = pager.homeSize(homePaging.getGridCols(targetLayout, HOME.cols))
+    if (!keepPage) this.page = 1
+    this.showPager = targetLayout !== 'cat'
+    this.renderPage()
     if (this.layout !== targetLayout) this.layout = targetLayout
     if (!this.layoutReady) this.layoutReady = true
+  },
+  /**
+   * 只挂当前页：整页替换数据源，上一页的网格行/列表行在这里被丢弃。
+   * 翻页、布局切换、工具增删都走这一处，避免出现两套页码口径。
+   */
+  renderPage() {
+    const mode = this._builtLayout
+    const items = this._allItems || []
 
-    if (this._renderedItems < nextItems.length) {
-      this.scheduleCooldown(minKeepItems > 0 ? TIER.resumeCoolMs : TIER.coolDownMs)
-    }
-  },
-  scheduleCooldown(delayMs) {
-    if (this.isFillComplete() || !this._visible) return
-    if (this._coolTimer) clearTimeout(this._coolTimer)
-    if (this._silentTimer) {
-      clearTimeout(this._silentTimer)
-      this._silentTimer = null
-    }
-    const page = this
-    this._coolTimer = setTimeout(() => {
-      page._coolTimer = null
-      if (!page.$valid || !page._visible) return
-      page.runSilentStep()
-    }, delayMs)
-  },
-  runSilentStep() {
-    if (!this.$valid || !this._visible || this.isFillComplete()) return
-    this.appendBatch(false)
-    if (!this.isFillComplete() && this._visible) {
-      const page = this
-      this._silentTimer = setTimeout(() => {
-        page._silentTimer = null
-        page.runSilentStep()
-      }, TIER.silentIntervalMs)
-    }
-  },
-  loadMoreOnDemand() {
-    if (!this.$valid || !this._visible || !this.layoutReady || this.isFillComplete()) return
-    const now = Date.now()
-    if (now - this._lastDemandAt < 80) return
-    this._lastDemandAt = now
-
-    if (this._coolTimer) {
-      clearTimeout(this._coolTimer)
-      this._coolTimer = null
-    }
-    if (this._silentTimer) {
-      clearTimeout(this._silentTimer)
-      this._silentTimer = null
-    }
-    this.appendBatch(true)
-    if (!this.isFillComplete() && this._visible) {
-      const page = this
-      this._silentTimer = setTimeout(() => {
-        page._silentTimer = null
-        page.runSilentStep()
-      }, TIER.silentIntervalMs)
-    }
-  },
-  appendBatch(isDemand) {
-    if (this.isGridMode(this._builtLayout)) {
-      const cols = this._gridCols
-      const quotas = cols === 3 ? TIER.grid3 : TIER.grid2
-      const batch = isDemand ? quotas.demandRows : quotas.silentRows
-      const range = prog.nextAppendRange(this._allRows.length, this._renderedRows, batch)
-      if (range) {
-        const chunk = this._allRows.slice(range.start, range.end)
-        Array.prototype.push.apply(this.gridRows, chunk)
-        this._renderedRows = range.end
-        this._renderedItems = this._renderedRows * cols
-      }
-      if (this._renderedRows >= this._allRows.length && !this._tailMounted) {
-        this._tailMounted = true
-        if (this._tail1) {
-          this.gridTail1 = this._tail1
-          this._renderedItems += 1
-        }
-        if (this._tail2) {
-          this.gridTail2 = this._tail2
-          this._renderedItems += 2
-        }
-      }
+    if (mode === 'cat') {
+      // 分类行数量少且稳定，不是工具列表：一次挂全，不参与翻页
+      this.page = 1
+      this.pageCount = 1
+      if (this.gridRows.length > 0) this.gridRows = []
+      if (this.cells.length > 0) this.cells = []
+      this.gridTail1 = null
+      this.gridTail2 = null
+      this.catCells = items
       return
     }
 
-    const listBatch = isDemand ? TIER.demandListBatch : TIER.silentListBatch
-    const range = prog.nextAppendRange(this._allItems.length, this._renderedItems, listBatch)
-    if (!range) return
-    const chunk = this._allItems.slice(range.start, range.end)
-    const target = this._builtLayout === 'cat' ? this.catCells : this.cells
-    Array.prototype.push.apply(target, chunk)
-    this._renderedItems = range.end
+    const size = this.pageSize
+    this.pageCount = pager.count(items.length, size)
+    this.page = pager.clamp(this.page, this.pageCount)
+    const start = pager.start(this.page, size)
+    const slice = items.slice(start, start + size)
+
+    if (this.isGridMode(mode)) {
+      if (this.cells.length > 0) this.cells = []
+      if (this.catCells.length > 0) this.catCells = []
+      const cols = homePaging.getGridCols(mode, HOME.cols)
+      const plan = homePaging.buildGridPlan(slice, cols)
+      this.gridRows = []
+      this.gridTail1 = null
+      this.gridTail2 = null
+      this.gridRows = plan.rows
+      this.gridTail1 = plan.tail1
+      this.gridTail2 = plan.tail2
+      return
+    }
+
+    if (this.gridRows.length > 0) this.gridRows = []
+    if (this.catCells.length > 0) this.catCells = []
+    this.gridTail1 = null
+    this.gridTail2 = null
+    this.cells = slice
+  },
+  prevPage() {
+    this.goPage(this.page - 1)
+  },
+  nextPage() {
+    this.goPage(this.page + 1)
+  },
+  goPage(target) {
+    if (!this.layoutReady || !this.showPager) return
+    const next = pager.clamp(target, this.pageCount)
+    if (next === this.page) return
+    this.page = next
+    g.haptic.short()
+    this.renderPage()
   },
   /** 目标日卡是否显示：常驻模式恒显示；不常驻模式仅在有目标日时显示 */
   applyToday() {
