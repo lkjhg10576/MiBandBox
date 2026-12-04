@@ -7,7 +7,7 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ titleText }}" clock="{{ clock }}"></pagehead>
     <list class="tools" bounces="true">
-      <list-item type="tool" class="rowCell glassRow" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
+      <list-item type="tool" class="rowCell {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta">
           <text class="f rowName">{{ $item.name }}</text>
@@ -49,8 +49,9 @@ let lastLongAt = 0
 export default life({
   // 路由参数：首页分类行带 cat=<类别 id>
   protected: { cat: '' },
-  private: { clock: '--:--', catId: '', titleText: '工具', items: [], _ck: null },
+  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, catId: '', titleText: '工具', items: [], _ck: null },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }

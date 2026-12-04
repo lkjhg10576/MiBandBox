@@ -7,69 +7,122 @@
          画不出来），所以用预渲染 PNG 当光源层。圆屏版 PNG 的圆外像素 alpha=0，
          不会在圆屏越圆像素检测里冒异常。玻璃感靠「半透明卡片 + 1px 高光边 +
          卡片内浅色渐变」叠在这层光上伪造。 -->
-    <img if="{{ !isCircle }}" class="homeBg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
-    <img if="{{ isCircle }}" class="homeBg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
+    <!-- 伪毛玻璃底：低性能模式开启时不挂载、不解码氛围光底图；未就绪前不先亮底图 -->
+    <img if="{{ layoutReady && !lowPerf && !isCircle }}" class="homeBg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
+    <img if="{{ layoutReady && !lowPerf && isCircle }}" class="homeBg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
     <pagehead title="BandBox" clock="{{ clock }}" noback="{{ true }}" big="{{ true }}"></pagehead>
 
     <!-- 不常驻模式（设置页开关）下没有目标日时整张卡不渲染，让出空间给工具列表：
          同「容器型 show 的动态翻转不可靠」的坑，这里用 if 而不是 show -->
-    <div class="today" if="{{ showToday }}" @click="openDays">
+    <div class="today {{ lowPerf ? 'todaySolid' : 'todayGlass' }}" if="{{ showToday }}" @click="openDays">
       <div class="todayTop">
         <text class="f date">{{ dateText }}</text>
-        <text class="f go">目标日 ></text>
+        <text class="f go" static>目标日 ></text>
       </div>
       <text class="f event">{{ eventTitle }}</text>
       <text class="f delta" style="color: {{ eventColor }};">{{ eventDelta }}</text>
     </div>
 
-    <!-- 网格必须用 if：本渲染器对容器型 show 的动态翻转不可靠（Pro 真机首启网格不出现，
-         逛一次目标日回来才显示）；if 在 layoutReady 翻转时全新建节点，规避该坑 -->
-    <scroll class="apps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid' }}" scroll-y="true" bounces="true">
-      <div class="gridWrap" style="height: {{ gridHeight }}px;">
-        <div class="grid">
-          <div class="f cell" for="{{ cells }}" @click="open($item)" @longpress="onLong($item)">
-            <img class="icon" src="{{ $item.icon }}" />
-            <text class="f name">{{ $item.name }}</text>
-          </div>
+    <!-- 网格（方案 B 行打包 <list>）：按两列/三列固定结构拆成完整行 <list-item>，
+         首帧只建 8/9 项，冷却期后后台分批补齐；滑到底部立刻触发按需补齐 -->
+    <list class="apps gridList {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+      <list-item type="gridRow2" class="gridRow" for="{{ gridRows }}" tid="rowKey">
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
+          <img class="icon" static src="{{ $item.a.icon }}" />
+          <text class="f name" static>{{ $item.a.name }}</text>
         </div>
-      </div>
-    </scroll>
-
-    <!-- 双栏网格（grid2）：Pro 专属的第二种网格形态（HOME.cols !== 2 时样式页才出该选项），
-         band10/band9 的网格本就是两列、不会出现此模式。与 grid 分支同构，仅卡片用 .cell2（更宽）、
-         内容高用 gridHeight2（固定两列）；if 而非 show（同上：容器型 show 的动态翻转不可靠） -->
-    <scroll class="apps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid2' }}" scroll-y="true" bounces="true">
-      <div class="gridWrap" style="height: {{ gridHeight2 }}px;">
-        <div class="grid">
-          <div class="f cell2" for="{{ cells }}" @click="open($item)" @longpress="onLong($item)">
-            <img class="icon" src="{{ $item.icon }}" />
-            <text class="f name">{{ $item.name }}</text>
-          </div>
-        </div>
-      </div>
-    </scroll>
-
-    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true">
-      <list-item type="app" class="rowCell rowGlass" for="{{ cells }}" @click="open($item)" @longpress="onLong($item)">
-        <img class="rowIcon" src="{{ $item.icon }}" />
-        <div class="rowMeta">
-          <text class="f rowName">{{ $item.name }}</text>
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.b)" @longpress="onLong($item.b)">
+          <img class="icon" static src="{{ $item.b.icon }}" />
+          <text class="f name" static>{{ $item.b.name }}</text>
         </div>
       </list-item>
-      <list-item type="pad" class="listPad"></list-item>
+      <list-item type="gridTail1" class="gridRow" if="{{ gridTail1 }}">
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open(gridTail1)" @longpress="onLong(gridTail1)">
+          <img class="icon" src="{{ gridTail1.icon }}" />
+          <text class="f name">{{ gridTail1.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="pad" class="gridPad" static></list-item>
+    </list>
+
+    <list class="apps gridList {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid' && isThreeCol }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+      <list-item type="gridRow3" class="gridRow" for="{{ gridRows }}" tid="rowKey">
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
+          <img class="icon" static src="{{ $item.a.icon }}" />
+          <text class="f name" static>{{ $item.a.name }}</text>
+        </div>
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.b)" @longpress="onLong($item.b)">
+          <img class="icon" static src="{{ $item.b.icon }}" />
+          <text class="f name" static>{{ $item.b.name }}</text>
+        </div>
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.c)" @longpress="onLong($item.c)">
+          <img class="icon" static src="{{ $item.c.icon }}" />
+          <text class="f name" static>{{ $item.c.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="gridTail2" class="gridRow" if="{{ gridTail2 }}">
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open(gridTail2.a)" @longpress="onLong(gridTail2.a)">
+          <img class="icon" src="{{ gridTail2.a.icon }}" />
+          <text class="f name">{{ gridTail2.a.name }}</text>
+        </div>
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open(gridTail2.b)" @longpress="onLong(gridTail2.b)">
+          <img class="icon" src="{{ gridTail2.b.icon }}" />
+          <text class="f name">{{ gridTail2.b.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="gridTail1" class="gridRow" if="{{ gridTail1 }}">
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open(gridTail1)" @longpress="onLong(gridTail1)">
+          <img class="icon" src="{{ gridTail1.icon }}" />
+          <text class="f name">{{ gridTail1.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="pad" class="gridPad" static></list-item>
+    </list>
+
+    <!-- 双栏网格（grid2）：Pro/REDMI Watch 专属的两列网格形态，与 grid 两列分支同构，
+         仅卡片用 .cell2（更宽） -->
+    <list class="apps gridList {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'grid2' }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+      <list-item type="gridRow2b" class="gridRow" for="{{ gridRows }}" tid="rowKey">
+        <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
+          <img class="icon" static src="{{ $item.a.icon }}" />
+          <text class="f name" static>{{ $item.a.name }}</text>
+        </div>
+        <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.b)" @longpress="onLong($item.b)">
+          <img class="icon" static src="{{ $item.b.icon }}" />
+          <text class="f name" static>{{ $item.b.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="gridTail1b" class="gridRow" if="{{ gridTail1 }}">
+        <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open(gridTail1)" @longpress="onLong(gridTail1)">
+          <img class="icon" src="{{ gridTail1.icon }}" />
+          <text class="f name">{{ gridTail1.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="pad" class="gridPad" static></list-item>
+    </list>
+
+    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+      <list-item type="app" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ cells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
+        <img class="rowIcon" static src="{{ $item.icon }}" />
+        <div class="rowMeta">
+          <text class="f rowName" static>{{ $item.name }}</text>
+        </div>
+      </list-item>
+      <list-item type="pad" class="listPad" static></list-item>
     </list>
 
     <!-- 分类单栏：与上面 list 分支逐字同构，只把 for 的数据源换成 catCells。
-         用 if 不用 show（同上：Pro 真机容器型 show 翻转不可靠）；listPad 必须保留。 -->
-    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true">
-      <list-item type="cat" class="rowCell rowGlass" for="{{ catCells }}" @click="open($item)" @longpress="onLong($item)">
-        <img class="rowIcon" src="{{ $item.icon }}" />
+         用 if 不用 show（同上：Pro 真机容器型 show 翻转不可靠）；listPad 必须保留；
+         rowDesc 含工具计数，保持动态更新不标 static。 -->
+    <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true" @scrollbottom="loadMoreOnDemand">
+      <list-item type="cat" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ catCells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
+        <img class="rowIcon" static src="{{ $item.icon }}" />
         <div class="rowMeta">
-          <text class="f rowName">{{ $item.name }}</text>
+          <text class="f rowName" static>{{ $item.name }}</text>
           <text class="f rowDesc">{{ $item.desc }}</text>
         </div>
       </list-item>
-      <list-item type="pad" class="listPad"></list-item>
+      <list-item type="pad" class="listPad" static></list-item>
     </list>
 
   </div></div>
@@ -85,11 +138,17 @@
   width: 206px;
   height: 88px;
   border-radius: 30px;
+  padding: 7px 15px;
+  flex-direction: column;
+}
+.todayGlass {
   background-color: rgba(22, 36, 66, 0.62);
   background-image: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(168, 202, 255, 0.28);
-  padding: 7px 15px;
-  flex-direction: column;
+}
+.todaySolid {
+  background-color: #162442;
+  border: 1px solid #2A3C60;
 }
 .todayTop {
   width: 174px;
@@ -151,16 +210,20 @@
   background-color: transparent;
   padding: 0px 6px 0px 6px;
 }
-.gridWrap {
-  width: 212px;
-  flex-direction: column;
-  flex-shrink: 0;
+.gridList {
+  background-color: transparent;
+  padding: 0px 3px 0px 3px;
 }
-.grid {
-  width: 212px;
-  padding: 0px 3px 40px 3px;
+.gridRow {
+  width: 206px;
+  height: 86px;
   flex-direction: row;
-  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.gridPad {
+  width: 206px;
+  height: 40px;
   flex-shrink: 0;
 }
 .cell {
@@ -168,9 +231,6 @@
   height: 80px;
   margin: 3px;
   border-radius: 26px;
-  background-color: rgba(20, 32, 58, 0.58);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
   align-items: center;
   justify-content: flex-start;
   flex-direction: column;
@@ -185,14 +245,20 @@
   height: 80px;
   margin: 3px;
   border-radius: 26px;
-  background-color: rgba(20, 32, 58, 0.58);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
   align-items: center;
   justify-content: flex-start;
   flex-direction: column;
   padding-top: 10px;
   flex-shrink: 0;
+}
+.cellGlass {
+  background-color: rgba(20, 32, 58, 0.58);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.cellSolid {
+  background-color: #141C2E;
+  border: 1px solid #263147;
 }
 .icon {
   width: 36px;
@@ -225,6 +291,10 @@
   background-color: rgba(20, 32, 58, 0.58);
   background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.rowSolid {
+  background-color: #141C2E;
+  border: 1px solid #263147;
 }
 .rowIcon {
   width: 44px;
@@ -281,28 +351,11 @@ import layoutApi from '../../utils/homeLayout'
 import homeEvents from '../../utils/homeEvents'
 import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
-import { gridHeight, HOME, SCREEN, SHAPE } from '../../common/layout.js'
+import prog from '../../utils/homeProgressive'
+import { HOME, SCREEN, SHAPE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
 
-const SETTINGS_TILE = {
-  id: '__settings__',
-  name: '设置',
-  desc: '首页样式 · 关于',
-  route: '/pages/set',
-  icon: '/common/icons/settings.png'
-}
-
-const CELLS = apps.concat([SETTINGS_TILE])
-
-// 分类模式的行：9 个类别 + 末尾设置行（设置行走 route 分支，不进类别页）
-const CAT_CELLS = catData.rows.concat([SETTINGS_TILE])
-
-// 双栏网格（grid2）的内容高：固定两列；行高/底部留白仍取本 profile 的 HOME
-// （band10 76/60，Pro 82/48），列数不随 profile 变化。
-// 注意：函数名避开 g-r-i-d-H-e-i-g-h-t 前缀（test-profile 会拦 home.ux 里的本地定义）
-function dualGridHeight(count) {
-  return Math.ceil(count / 2) * HOME.rowH + HOME.padBottom
-}
+const TIER = prog.getTierConfig(SHAPE, SCREEN.w, HOME.cols)
 
 let layoutWatcher = null
 let lastLongAt = 0
@@ -321,37 +374,84 @@ export default life({
     hasToday: true,
     layout: 'grid',
     layoutReady: false,
-    cells: CELLS,
-    catCells: CAT_CELLS,
-    gridHeight: gridHeight(CELLS.length),
-    gridHeight2: dualGridHeight(CELLS.length),
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    isThreeCol: HOME.cols === 3,
+    cells: [],
+    catCells: [],
+    gridRows: [],
+    gridTail1: null,
+    gridTail2: null,
     // 氛围光底层几何（profile 常量，非响应式）：圆屏用圆形裁切 PNG，方/胶囊屏铺满
     bgW: SCREEN.w,
     bgH: SCREEN.h,
-    isCircle: SHAPE === 'circle',
-    timer: null,
-    _ck: null
+    isCircle: SHAPE === 'circle'
   },
   onInit() {
+    this._ck = null
+    this._visible = false
+    this._prefsReady = false
+    this._keepFromLong = false
+    this._allItems = []
+    this._allRows = []
+    this._tail1 = null
+    this._tail2 = null
+    this._renderedItems = 0
+    this._renderedRows = 0
+    this._tailMounted = false
+    this._gridCols = TIER.defaultCols
+    this._lastSig = ''
+    this._builtLayout = ''
+    this._coolTimer = null
+    this._silentTimer = null
+    this._remountTimer = null
+    this._lastDemandAt = 0
     this.refreshClock()
     this.refreshDate()
   },
   onShow() {
+    this._visible = true
     this.watchLayout()
-    this.syncLayout()
-    this.readTodayMode()
-    this.rebuildCells()
+    this.syncAllOnShow()
     this.refresh()
-    const page = this
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
+    if (!this._ck) {
+      const page = this
+      this._ck = (s) => { if (page.$valid) page.clock = s }
+      g.clock.sub(this._ck)
+    }
   },
   onHide() {
+    this._visible = false
+    this.clearLoadTimers()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
+    this._visible = false
+    this.clearLoadTimers()
     this.unwatchLayout()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  clearLoadTimers() {
+    if (this._coolTimer) {
+      clearTimeout(this._coolTimer)
+      this._coolTimer = null
+    }
+    if (this._silentTimer) {
+      clearTimeout(this._silentTimer)
+      this._silentTimer = null
+    }
+    if (this._remountTimer) {
+      clearTimeout(this._remountTimer)
+      this._remountTimer = null
+    }
+  },
+  isGridMode(mode) {
+    return mode === 'grid' || mode === 'grid2'
+  },
+  isFillComplete() {
+    if (this.isGridMode(this._builtLayout)) {
+      return this._renderedRows >= this._allRows.length && this._tailMounted
+    }
+    return this._renderedItems >= this._allItems.length
   },
   watchLayout() {
     if (layoutWatcher) return
@@ -359,7 +459,7 @@ export default life({
     if (!app || !app.watchHomeLayout) return
     const page = this
     layoutWatcher = function (mode) {
-      if (!page.$valid) return
+      if (!page.$valid || !page._visible || !page._prefsReady) return
       page.applyLayout(mode)
     }
     app.watchHomeLayout(layoutWatcher)
@@ -370,33 +470,232 @@ export default life({
     if (app && app.unwatchHomeLayout) app.unwatchHomeLayout(layoutWatcher)
     layoutWatcher = null
   },
-  syncLayout() {
-    const app = layoutApi.api(this)
-    if (app && app.getHomeLayout && app.isHomeLayoutReady && app.isHomeLayoutReady()) {
-      this.applyLayout(app.getHomeLayout())
-      return
-    }
-    if (app && app.watchHomeLayout) {
-      // watchLayout 已注册，应用级数据就绪时会回调
-      return
-    }
-    g.kv.init(() => {
-      this.applyLayout(g.kv.get('home', 'grid'))
-    })
-  },
   applyLayout(mode) {
-    const next = mode === 'list' ? 'list' : mode === 'cat' ? 'cat' : mode === 'grid2' ? 'grid2' : 'grid'
-    if (this.layout !== next) this.layout = next
-    if (!this.layoutReady) this.layoutReady = true
+    const next = prog.normalizeHomeLayout(mode)
+    if (this._builtLayout === next && this.layoutReady) return
+    this.syncAllOnShow()
   },
-  /** 读「目标日不常驻」开关（设置页写，回到首页时生效） */
-  readTodayMode() {
+  syncAllOnShow() {
     const page = this
-    homeToday.read((on) => {
-      if (!page.$valid || page.todayAuto === on) return
-      page.todayAuto = on
-      page.applyToday()
+    const app = layoutApi.api(this)
+    g.kv.init(() => {
+      if (!page.$valid || !page._visible) return
+      const nextLow = g.lowPerf ? g.lowPerf.peek() : false
+      const lowChanged = page.lowPerf !== nextLow
+      const rawMode = (app && app.getHomeLayout && app.isHomeLayoutReady && app.isHomeLayoutReady())
+        ? app.getHomeLayout()
+        : g.kv.get('home', 'grid')
+      const nextLayout = prog.normalizeHomeLayout(rawMode)
+
+      homeToday.read((on) => {
+        if (!page.$valid || page.todayAuto === on) return
+        page.todayAuto = on
+        page.applyToday()
+      })
+
+      homeTools.read((prefs) => {
+        if (!page.$valid || !page._visible) return
+        page._prefsReady = true
+        page.syncToolList(nextLayout, prefs, lowChanged, nextLow)
+      })
     })
+  },
+  syncToolList(targetLayout, prefs, lowChanged, nextLow) {
+    const nextItems = targetLayout === 'cat'
+      ? homeTools.buildCatRows(catData.CATS, apps, prefs)
+      : homeTools.buildMain(apps, prefs)
+    const sig = prog.buildSignature(targetLayout, nextItems)
+
+    const sameLayout = this._builtLayout === targetLayout && this.layoutReady
+    const unchanged = sameLayout && !lowChanged && sig === this._lastSig
+    const keepFromLong = this._keepFromLong && sameLayout && !lowChanged
+    this._keepFromLong = false
+
+    if (unchanged) {
+      if (!this.isFillComplete()) {
+        this.scheduleCooldown(TIER.resumeCoolMs)
+      }
+      return
+    }
+
+    const minKeepItems = keepFromLong ? Math.max(TIER.initCount, this._renderedItems) : 0
+
+    if (lowChanged && this.layoutReady) {
+      this.clearLoadTimers()
+      this.layoutReady = false
+      this.showToday = false
+      this.gridRows = []
+      this.gridTail1 = null
+      this.gridTail2 = null
+      this.cells = []
+      this.catCells = []
+      this._builtLayout = ''
+      this._lastSig = ''
+      this._tailMounted = false
+      const page = this
+      this._remountTimer = setTimeout(() => {
+        page._remountTimer = null
+        if (!page.$valid || !page._visible) return
+        page.lowPerf = nextLow
+        page.applyToday()
+        page.mountLayout(targetLayout, nextItems, sig, minKeepItems)
+      }, 0)
+      return
+    }
+
+    if (this.lowPerf !== nextLow) this.lowPerf = nextLow
+    this.mountLayout(targetLayout, nextItems, sig, minKeepItems)
+  },
+  mountLayout(targetLayout, nextItems, sig, minKeepItems) {
+    this.clearLoadTimers()
+    this._allItems = nextItems
+    this._lastSig = sig
+    this._builtLayout = targetLayout
+
+    if (this.isGridMode(targetLayout)) {
+      const cols = prog.getGridCols(targetLayout, HOME.cols)
+      const quotas = cols === 3 ? TIER.grid3 : TIER.grid2
+      const plan = prog.buildGridPlan(nextItems, cols)
+      const initialRows = prog.computeInitialRows(plan.rows.length, quotas.initRows, minKeepItems, cols)
+      const firstRows = initialRows > 0 ? plan.rows.slice(0, initialRows) : []
+      const complete = initialRows >= plan.rows.length
+
+      this._gridCols = cols
+      this._allRows = plan.rows
+      this._tail1 = plan.tail1
+      this._tail2 = plan.tail2
+      this._renderedRows = firstRows.length
+      this._tailMounted = complete
+      this._renderedItems = this._renderedRows * cols + (complete ? (plan.tail1 ? 1 : (plan.tail2 ? 2 : 0)) : 0)
+
+      if (this.cells.length > 0) this.cells = []
+      if (this.catCells.length > 0) this.catCells = []
+      // 先准备与目标布局匹配的行数组（清空旧 tail 再赋新行），再切换 layout 激活模板，
+      // 防止 grid2 <-> grid 切换瞬间用 2 列对象访问 $item.c。
+      this.gridTail1 = null
+      this.gridTail2 = null
+      this.gridRows = firstRows
+      if (complete) {
+        this.gridTail1 = plan.tail1
+        this.gridTail2 = plan.tail2
+      }
+      if (this.layout !== targetLayout) this.layout = targetLayout
+      if (!this.layoutReady) this.layoutReady = true
+
+      if (!complete) {
+        this.scheduleCooldown(minKeepItems > 0 ? TIER.resumeCoolMs : TIER.coolDownMs)
+      }
+      return
+    }
+
+    const firstCount = prog.computeInitialItems(nextItems.length, TIER.initCount, minKeepItems)
+    const firstSlice = nextItems.slice(0, firstCount)
+    this._allRows = []
+    this._tail1 = null
+    this._tail2 = null
+    this._renderedRows = 0
+    this._tailMounted = false
+    this._renderedItems = firstSlice.length
+
+    if (this.gridRows.length > 0) this.gridRows = []
+    if (this.gridTail1) this.gridTail1 = null
+    if (this.gridTail2) this.gridTail2 = null
+
+    if (targetLayout === 'cat') {
+      if (this.cells.length > 0) this.cells = []
+      this.catCells = firstSlice
+    } else {
+      if (this.catCells.length > 0) this.catCells = []
+      this.cells = firstSlice
+    }
+    if (this.layout !== targetLayout) this.layout = targetLayout
+    if (!this.layoutReady) this.layoutReady = true
+
+    if (this._renderedItems < nextItems.length) {
+      this.scheduleCooldown(minKeepItems > 0 ? TIER.resumeCoolMs : TIER.coolDownMs)
+    }
+  },
+  scheduleCooldown(delayMs) {
+    if (this.isFillComplete() || !this._visible) return
+    if (this._coolTimer) clearTimeout(this._coolTimer)
+    if (this._silentTimer) {
+      clearTimeout(this._silentTimer)
+      this._silentTimer = null
+    }
+    const page = this
+    this._coolTimer = setTimeout(() => {
+      page._coolTimer = null
+      if (!page.$valid || !page._visible) return
+      page.runSilentStep()
+    }, delayMs)
+  },
+  runSilentStep() {
+    if (!this.$valid || !this._visible || this.isFillComplete()) return
+    this.appendBatch(false)
+    if (!this.isFillComplete() && this._visible) {
+      const page = this
+      this._silentTimer = setTimeout(() => {
+        page._silentTimer = null
+        page.runSilentStep()
+      }, TIER.silentIntervalMs)
+    }
+  },
+  loadMoreOnDemand() {
+    if (!this.$valid || !this._visible || !this.layoutReady || this.isFillComplete()) return
+    const now = Date.now()
+    if (now - this._lastDemandAt < 80) return
+    this._lastDemandAt = now
+
+    if (this._coolTimer) {
+      clearTimeout(this._coolTimer)
+      this._coolTimer = null
+    }
+    if (this._silentTimer) {
+      clearTimeout(this._silentTimer)
+      this._silentTimer = null
+    }
+    this.appendBatch(true)
+    if (!this.isFillComplete() && this._visible) {
+      const page = this
+      this._silentTimer = setTimeout(() => {
+        page._silentTimer = null
+        page.runSilentStep()
+      }, TIER.silentIntervalMs)
+    }
+  },
+  appendBatch(isDemand) {
+    if (this.isGridMode(this._builtLayout)) {
+      const cols = this._gridCols
+      const quotas = cols === 3 ? TIER.grid3 : TIER.grid2
+      const batch = isDemand ? quotas.demandRows : quotas.silentRows
+      const range = prog.nextAppendRange(this._allRows.length, this._renderedRows, batch)
+      if (range) {
+        const chunk = this._allRows.slice(range.start, range.end)
+        Array.prototype.push.apply(this.gridRows, chunk)
+        this._renderedRows = range.end
+        this._renderedItems = this._renderedRows * cols
+      }
+      if (this._renderedRows >= this._allRows.length && !this._tailMounted) {
+        this._tailMounted = true
+        if (this._tail1) {
+          this.gridTail1 = this._tail1
+          this._renderedItems += 1
+        }
+        if (this._tail2) {
+          this.gridTail2 = this._tail2
+          this._renderedItems += 2
+        }
+      }
+      return
+    }
+
+    const listBatch = isDemand ? TIER.demandListBatch : TIER.silentListBatch
+    const range = prog.nextAppendRange(this._allItems.length, this._renderedItems, listBatch)
+    if (!range) return
+    const chunk = this._allItems.slice(range.start, range.end)
+    const target = this._builtLayout === 'cat' ? this.catCells : this.cells
+    Array.prototype.push.apply(target, chunk)
+    this._renderedItems = range.end
   },
   /** 目标日卡是否显示：常驻模式恒显示；不常驻模式仅在有目标日时显示 */
   applyToday() {
@@ -437,43 +736,6 @@ export default life({
       this.clock = g.time.formatClock(new Date())
     }
   },
-  /** 读偏好设置并重构主要布局与分类布局的工具列表 */
-  rebuildCells() {
-    const page = this
-    homeTools.read((prefs) => {
-      if (!page.$valid) return
-      const nextCells = homeTools.buildMain(apps, prefs)
-      const nextCatCells = homeTools.buildCatRows(catData.CATS, apps, prefs)
-
-      let cellsKey = ''
-      for (let i = 0; i < nextCells.length; i++) {
-        cellsKey += nextCells[i].id + ':' + (nextCells[i].desc || '') + ','
-      }
-      let curCellsKey = ''
-      for (let i = 0; i < page.cells.length; i++) {
-        curCellsKey += page.cells[i].id + ':' + (page.cells[i].desc || '') + ','
-      }
-
-      if (cellsKey !== curCellsKey) {
-        page.cells = nextCells
-        page.gridHeight = gridHeight(nextCells.length)
-        page.gridHeight2 = dualGridHeight(nextCells.length)
-      }
-
-      let catKey = ''
-      for (let i = 0; i < nextCatCells.length; i++) {
-        catKey += nextCatCells[i].id + ':' + nextCatCells[i].desc + ','
-      }
-      let curCatKey = ''
-      for (let i = 0; i < page.catCells.length; i++) {
-        curCatKey += page.catCells[i].id + ':' + page.catCells[i].desc + ','
-      }
-
-      if (catKey !== curCatKey) {
-        page.catCells = nextCatCells
-      }
-    })
-  },
   open(item) {
     if (!item) return
     if (Date.now() - lastLongAt < 800) return
@@ -489,6 +751,7 @@ export default life({
   onLong(item) {
     if (!item || !item.id || item.cat || item.id.indexOf('__') === 0) return
     lastLongAt = Date.now()
+    this._keepFromLong = true
     g.haptic.short()
     g.router.push('/pages/toolact', { id: item.id })
   },

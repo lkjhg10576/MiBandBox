@@ -12,15 +12,15 @@
       <text class="f name">BandBox</text>
       <text class="f ver">v0.2.0</text>
       <text class="f desc">为小米手环窄长屏设计的小工具箱，包含 44 个本地小工具：计算、记录、查询与趣味功能。</text>
-      <div class="card glassCard">
+      <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
         <text class="f cTitle">设计原则</text>
         <text class="f cBody">不联网、不收费、不引流；数据全部保存在本机，删除应用即删除数据。</text>
       </div>
-      <div class="card glassCard">
+      <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
         <text class="f cTitle">字体</text>
         <text class="f cBody">界面使用系统自带的 MiSans Demibold 字体，不内置额外字库。</text>
       </div>
-      <div class="card glassCard">
+      <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
         <text class="f cTitle">致谢</text>
         <text class="f cBody">感谢小米 Vela 平台与开源社区提供的开发文档与示例，感谢各位内测用户对设备适配提供的支持。</text>
       </div>
@@ -50,8 +50,9 @@
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
 export default life({
-  data: { clock: '--:--', timer: null },
+  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, timer: null },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }

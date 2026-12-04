@@ -8,35 +8,42 @@
     <pagehead title="设置" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
-        <div class="card glassCard" @click="goStyle">
+        <div class="card {{ cardCls }}" @click="goStyle">
           <div class="cardTop">
             <text class="f cTitle">首页样式</text>
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">{{ layoutText }}</text>
         </div>
-        <div class="card glassCard" style="background-color: {{ catOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleCat">
+        <div class="card {{ cardCls }}" style="background-color: {{ catBg }};" @click="toggleCat">
           <div class="cardTop">
             <text class="f cTitle">工具分类</text>
             <text class="f swState" style="color: {{ catOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ catOn ? '开' : '关' }}</text>
           </div>
           <text class="f cSub">{{ catHint }}</text>
         </div>
-        <div class="card glassCard" @click="goHide">
+        <div class="card {{ cardCls }}" @click="goHide">
           <div class="cardTop">
             <text class="f cTitle">隐藏功能</text>
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">{{ hideCountText }}</text>
         </div>
-        <div class="card glassCard" style="background-color: {{ todayAuto ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleToday">
+        <div class="card {{ cardCls }}" style="background-color: {{ todayBg }};" @click="toggleToday">
           <div class="cardTop">
             <text class="f cTitle">目标日不常驻</text>
             <text class="f swState" style="color: {{ todayAuto ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ todayAuto ? '开' : '关' }}</text>
           </div>
           <text class="f cSub">{{ todayHint }}</text>
         </div>
-        <div class="card cardAbout glassCard" @click="goAbout">
+        <div class="card {{ cardCls }}" style="background-color: {{ lowPerfBg }};" @click="toggleLowPerf">
+          <div class="cardTop">
+            <text class="f cTitle">低性能模式</text>
+            <text class="f swState" style="color: {{ lowPerf ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ lowPerf ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">{{ lowPerfHint }}</text>
+        </div>
+        <div class="card cardAbout {{ cardCls }}" @click="goAbout">
           <div class="cardTop">
             <text class="f cTitle">关于 BandBox</text>
             <text class="f arrow">></text>
@@ -44,7 +51,7 @@
           <text class="f cSub">版本 0.2.0</text>
           <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 335</text>
         </div>
-        <div class="card glassCard" @click="reset">
+        <div class="card {{ cardCls }}" @click="reset">
           <div class="cardTop">
             <text class="f cTitle" style="color: #FF3B30;">恢复默认设置</text>
             <text class="f arrow">></text>
@@ -102,7 +109,7 @@ import life from '../../utils/pageLife'
  */
 const CARD_H = 76      // .card 高
 const CARD_GAP = 8     // .card 下外边距
-const CARD_COUNT = 6   // 模板里的 .card 个数
+const CARD_COUNT = 7   // 模板里的 .card 个数
 const PAD_H = 48       // .pad 高：末尾留白，保证滚到底时最后一张卡完整可见
 const ABOUT_EXTRA = 22 // 「关于 BandBox」卡（.cardAbout 98px）比普通卡（76px）高出的部分
 const INNER_H = CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H + ABOUT_EXTRA
@@ -125,11 +132,18 @@ export default life({
     hideCountText: '未隐藏任何工具',
     todayAuto: false,
     todayHint: '首页顶部常驻显示',
+    lowPerf: false,
+    lowPerfHint: '开启后关闭光晕与透明',
+    cardCls: 'glassCard',
+    catBg: 'rgba(20, 32, 58, 0.58)',
+    todayBg: 'rgba(20, 32, 58, 0.58)',
+    lowPerfBg: 'rgba(20, 32, 58, 0.58)',
     resetHint: '连按两次清空偏好设置',
     resetStep: 0,
     kvDirty: false,
     catBusy: false,
     todayBusy: false,
+    lowPerfBusy: false,
     innerH: INNER_H,
     timer: null
   },
@@ -137,12 +151,22 @@ export default life({
     this.clock = g.time.formatClock(new Date())
     this.catBusy = false
     this.todayBusy = false
+    this.lowPerfBusy = false
     this.kvDirty = false
+    if (g.lowPerf) {
+      this.applyLowPerf(g.lowPerf.peek())
+    }
     const page = this
     homeToday.read((on) => {
       if (!page.$valid) return
       page.applyTodayMode(on)
     })
+    if (g.lowPerf) {
+      g.lowPerf.read((on) => {
+        if (!page.$valid) return
+        page.applyLowPerf(on)
+      })
+    }
     homeTools.read((prefs) => {
       if (!page.$valid) return
       const count = (prefs && prefs.hide && prefs.hide.length) || 0
@@ -167,12 +191,22 @@ export default life({
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
+  syncCardColors() {
+    const lp = this.lowPerf
+    this.cardCls = lp ? 'solidCard' : 'glassCard'
+    const offBg = lp ? '#141C2E' : 'rgba(20, 32, 58, 0.58)'
+    const onBg = lp ? '#163770' : 'rgba(13,110,255,0.32)'
+    this.catBg = this.catOn ? onBg : offBg
+    this.todayBg = this.todayAuto ? onBg : offBg
+    this.lowPerfBg = lp ? onBg : offBg
+  },
   /** 布局模式 → 两张卡的显示字段（首页样式 + 工具分类开关） */
   applyMode(mode) {
     const m = mode === 'cat' ? 'cat' : mode === 'list' ? 'list' : mode === 'grid2' ? 'grid2' : 'grid'
     this.catOn = m === 'cat'
     this.catHint = m === 'cat' ? '首页按类别单栏显示' : '首页直接显示全部工具'
     this.layoutText = layoutName(m)
+    this.syncCardColors()
   },
   goStyle() {
     g.router.push('/pages/hset')
@@ -220,6 +254,7 @@ export default life({
   applyTodayMode(on) {
     this.todayAuto = on === true
     this.todayHint = this.todayAuto ? '无目标日时隐藏卡片' : '首页顶部常驻显示'
+    this.syncCardColors()
   },
   toggleToday() {
     if (this.todayBusy) return
@@ -229,6 +264,23 @@ export default life({
       if (!page.$valid) return
       page.applyTodayMode(on)
       page.todayBusy = false
+      g.haptic.short()
+    })
+  },
+  /** 低性能模式：开 = 隐藏氛围光底图并将卡片底色切为不透明深蓝实色 */
+  applyLowPerf(on) {
+    this.lowPerf = on === true
+    this.lowPerfHint = this.lowPerf ? '已关闭光晕与透明效果' : '开启后关闭光晕与透明'
+    this.syncCardColors()
+  },
+  toggleLowPerf() {
+    if (this.lowPerfBusy || !g.lowPerf) return
+    this.lowPerfBusy = true
+    const page = this
+    g.lowPerf.toggle((on) => {
+      if (!page.$valid) return
+      page.applyLowPerf(on)
+      page.lowPerfBusy = false
       g.haptic.short()
     })
   },
@@ -246,10 +298,12 @@ export default life({
     if (app && app.setHomeLayout) {
       app.setHomeLayout('grid')
     }
+    if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify()
     this.resetStep = 0
     this.resetHint = '连按两次清空偏好设置'
     this.applyMode('grid')
     this.applyTodayMode(false)
+    this.applyLowPerf(g.lowPerf ? g.lowPerf.isDefaultOn() : false)
     this.hideCountText = '未隐藏任何工具'
     prompt.showToast({ message: '已恢复默认设置', duration: 1600 })
   }

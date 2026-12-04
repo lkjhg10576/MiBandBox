@@ -7,13 +7,13 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ detail ? '收藏详情' : '我的收藏' }}" clock="{{ clock }}"></pagehead>
     <div class="pager pagerTop" if="{{ !detail }}">
-      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
     <scroll id="favScroll" class="body" scroll-y="true" bounces="true" if="{{ !detail }}">
       <div class="inner" style="height: {{ innerHeight }}px;">
-        <div class="favCard glassRow" for="{{ items }}" @click="tapItem($item)">
+        <div class="favCard {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="tapItem($item)">
           <text class="f favText">{{ $item.text }}</text>
         </div>
         <div class="empty" if="{{ items.length === 0 }}">
@@ -23,19 +23,19 @@
       </div>
     </scroll>
     <div class="pager pagerBot" if="{{ !detail }}">
-      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
 
     <!-- 收藏详情视图（原 pages/sentence/favdetail 并入，互斥 if 切视图；几何沿用原页） -->
-    <div class="dCard glassHero" if="{{ detail }}">
+    <div class="dCard {{ lowPerf ? 'solidHero' : 'glassHero' }}" if="{{ detail }}">
       <text class="f quoteMark">“</text>
       <text class="f quote" style="font-size: {{ long ? '19px' : '23px' }}; line-height: {{ long ? '28px' : '34px' }};">{{ text }}</text>
     </div>
     <div class="dBtnRow" if="{{ detail }}">
-      <div class="listBtn glassPill" @click="backToList"><text class="f dBtnT">返回列表</text></div>
-      <div class="delBtn glassPill" style="background-color: {{ armed ? '#FF3B30' : 'rgba(20, 32, 58, 0.54)' }};" @click="tapDelete">
+      <div class="listBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="backToList"><text class="f dBtnT">返回列表</text></div>
+      <div class="delBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" style="background-color: {{ armed ? '#FF3B30' : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.54)') }};" @click="tapDelete">
         <text class="f dBtnT">{{ armed ? '再点一次取消' : '取消收藏' }}</text>
       </div>
     </div>
@@ -112,6 +112,7 @@ export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     all: [],
     items: [],
     page: 1,
@@ -124,6 +125,7 @@ export default life({
     timer: null
   },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }

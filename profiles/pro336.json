@@ -54,7 +54,7 @@
       ["width: 212px", "width: 336px"],
       ["height: 304px", "height: 258px"],
       ["height: 394px", "height: 348px"],
-      ["0px 3px 40px 3px", "0px 3px 48px 3px"]
+      ["height: 40px;\n  flex-shrink: 0;", "height: 48px;\n  flex-shrink: 0;"]
     ],
     "src/pages/textShow/textShow.ux": [
       ["top: 160px", "top: 120px"],

@@ -7,14 +7,14 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="笔记本" clock="{{ clock }}"></pagehead>
     <list class="list" bounces="true">
-      <list-item type="transfer" class="card glassHero" @click="openImport">
+      <list-item type="transfer" class="card {{ lowPerf ? 'solidHero' : 'glassHero' }}" @click="openImport">
         <div class="cMain">
           <text class="f cTitle">从手机接收</text>
           <text class="f cSub">手机「便签」页发送</text>
         </div>
         <img class="enter" src="/common/enter.png" />
       </list-item>
-      <list-item type="note" class="card glassRow" for="{{ items }}" @click="open($item)">
+      <list-item type="note" class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
         <div class="cMain">
           <text class="f cTitle">{{ $item.title }}</text>
           <text class="f cSub">{{ $item.dateText }} · {{ $item.sizeText }}</text>
@@ -70,8 +70,9 @@ function dateText(ms) {
 }
 
 export default life({
-  data: { clock: '--:--', items: [], timer: null, _noteUnsub: null },
+  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null, _noteUnsub: null },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     this.load()
     const page = this

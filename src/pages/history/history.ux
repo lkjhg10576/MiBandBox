@@ -6,16 +6,16 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="史载今日" clock="{{ clock }}"></pagehead>
-    <div class="dateRow glassCard">
-      <div class="arrowBtn glassPill" @click="prevDay"><text class="f arrowT"><</text></div>
+    <div class="dateRow {{ lowPerf ? 'solidCard' : 'glassCard' }}">
+      <div class="arrowBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevDay"><text class="f arrowT"><</text></div>
       <text class="f dateText">{{ dateText }}</text>
-      <div class="arrowBtn glassPill" @click="nextDay"><text class="f arrowT">></text></div>
+      <div class="arrowBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextDay"><text class="f arrowT">></text></div>
     </div>
 
     <!-- 当天内容：史实条目列表，无史实时才显示一条小知识兜底 -->
     <scroll id="listScroll" class="listScroll" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerHeight }}px;">
-        <div class="item glassRow" for="{{ items }}">
+        <div class="item {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}">
           <text class="f itemMeta">{{ $item.meta }}</text>
           <text class="f itemTitle">{{ $item.title }}</text>
           <text class="f itemBody">{{ $item.body }}</text>
@@ -90,9 +90,11 @@ export default life({
     dateText: '',
     items: [],
     innerHeight: 300,
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     timer: null
   },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const now = new Date()
     this.y = now.getFullYear()

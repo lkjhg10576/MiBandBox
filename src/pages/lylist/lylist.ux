@@ -7,14 +7,14 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="歌词本" clock="{{ clock }}"></pagehead>
     <list class="list" bounces="true">
-      <list-item type="transfer" class="card glassHero" @click="openTransfer">
+      <list-item type="transfer" class="card {{ lowPerf ? 'solidHero' : 'glassHero' }}" @click="openTransfer">
         <div class="cMain">
           <text class="f cTitle">从手机传输</text>
           <text class="f cSub">在手机插件中选择 LRC 文件发送</text>
         </div>
         <img class="enter" src="/common/enter.png" />
       </list-item>
-      <list-item type="lyric" class="card glassRow" for="{{ items }}" @click="open($item)">
+      <list-item type="lyric" class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
         <div class="cMain">
           <text class="f cTitle">{{ $item.title }}</text>
           <text class="f cSub">{{ $item.dateText }} · {{ $item.sizeText }}</text>
@@ -69,8 +69,9 @@ function dateText(ms) {
 }
 
 export default life({
-  data: { clock: '--:--', items: [], timer: null },
+  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     this.load()
     const page = this

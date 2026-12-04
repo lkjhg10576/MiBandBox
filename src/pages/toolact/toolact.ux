@@ -8,7 +8,7 @@
     <pagehead title="功能设置" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
-        <div class="infoCard glassHero">
+        <div class="infoCard {{ lowPerf ? 'solidHero' : 'glassHero' }}">
           <img class="infoIcon" src="{{ tool.icon }}" />
           <div class="infoMeta">
             <text class="f infoName">{{ tool.name }}</text>
@@ -16,7 +16,7 @@
           </div>
         </div>
 
-        <div class="card glassCard" style="background-color: {{ isPin ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="togglePin">
+        <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="background-color: {{ isPin ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="togglePin">
           <div class="cardTop">
             <text class="f cTitle">功能置顶</text>
             <text class="f swState" style="color: {{ isPin ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ isPin ? '开' : '关' }}</text>
@@ -24,7 +24,7 @@
           <text class="f cSub">{{ pinSubText }}</text>
         </div>
 
-        <div class="card glassCard" style="background-color: {{ isFav ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFav">
+        <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="background-color: {{ isFav ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="toggleFav">
           <div class="cardTop">
             <text class="f cTitle">功能收藏</text>
             <text class="f swState" style="color: {{ isFav ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ isFav ? '开' : '关' }}</text>
@@ -32,7 +32,7 @@
           <text class="f cSub">{{ favSubText }}</text>
         </div>
 
-        <div class="card glassCard" @click="toggleHide">
+        <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}" @click="toggleHide">
           <div class="cardTop">
             <text class="f cTitle" style="color: {{ isHide ? '#FF9500' : '#FF453A' }};">{{ isHide ? '恢复显示' : '隐藏功能' }}</text>
             <text class="f cState" style="color: {{ isHide ? '#FF9500' : 'rgba(255,255,255,0.4)' }};">{{ isHide ? '已隐藏' : '未隐藏' }}</text>
@@ -99,6 +99,7 @@ export default life({
   protected: { id: '' },
   private: {
     clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     tool: { id: '', name: '', desc: '', icon: '' },
     isPin: false,
     isFav: false,
@@ -111,6 +112,7 @@ export default life({
     _ck: null
   },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }

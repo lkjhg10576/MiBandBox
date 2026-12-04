@@ -195,8 +195,16 @@
         "padding: 0px 8px 0px 8px;"
       ],
       [
-        "padding: 0px 3px 40px 3px;",
-        "padding: 0px 3px 20px 15px;"
+        "padding: 0px 3px 0px 3px;",
+        "padding: 0px 15px 0px 15px;"
+      ],
+      [
+        ".gridRow {\n  width: 206px;\n  height: 86px;",
+        ".gridRow {\n  width: 402px;\n  height: 88px;"
+      ],
+      [
+        ".gridPad {\n  width: 206px;\n  height: 40px;",
+        ".gridPad {\n  width: 402px;\n  height: 20px;"
       ],
       [
         ".cell {\n  width: 97px;\n  height: 80px;\n  margin: 3px;",

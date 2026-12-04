@@ -10,8 +10,8 @@
     <list class="list" bounces="true">
       <list-item
         type="habit"
-        class="card glassRow"
-        style="background-color: {{ $item.done ? 'rgba(20, 56, 36, 0.62)' : 'rgba(20, 32, 58, 0.56)' }};"
+        class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}"
+        style="background-color: {{ $item.done ? (lowPerf ? '#143824' : 'rgba(20, 56, 36, 0.62)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.56)') }};"
         for="{{ items }}"
         @click="onTap($item)"
         @longpress="onLong($item)"
@@ -100,9 +100,11 @@ export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     items: []
   },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     uiState.ignoreId = ''
     uiState.ignoreUntil = 0

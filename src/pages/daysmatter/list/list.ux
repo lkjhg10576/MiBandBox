@@ -7,7 +7,7 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="目标日" clock="{{ clock }}"></pagehead>
     <list class="list" bounces="true">
-      <list-item type="event" class="card glassRow" for="{{ items }}" @click="open($item)">
+      <list-item type="event" class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
         <div class="cMain">
           <text class="f cTitle">{{ $item.title }}</text>
           <text class="f cSub">{{ $item.date }}</text>
@@ -51,8 +51,9 @@ import life from '../../../utils/pageLife'
 const PATH = 'internal://files/bandbox/events.json'
 
 export default life({
-  data: { clock: '--:--', items: [], timer: null },
+  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     this.load()
     const page = this

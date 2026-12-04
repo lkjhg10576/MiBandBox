@@ -64,6 +64,7 @@ export default {
       layoutState.mode = flag
       layoutState.ready = true
       notifyLayout()
+      try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
       try { rebalance() } catch (e) {}
     })
     g.kv.init(() => {
@@ -77,6 +78,7 @@ export default {
       }
       layoutState.ready = true
       notifyLayout()
+      try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
       try { rebalance() } catch (e) {}
     })
   },

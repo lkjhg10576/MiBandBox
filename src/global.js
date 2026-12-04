@@ -16,6 +16,7 @@ import time from './utils/time'
 import haptic from './utils/haptic'
 import screen from './utils/screen'
 import clock from './utils/clock'
+import lowPerf from './utils/lowPerf'
 
 const g =
   typeof global !== 'undefined'
@@ -24,6 +25,6 @@ const g =
       ? globalThis
       : {}
 
-g.__bb = { kv, router, fs, time, haptic, screen, clock }
+g.__bb = { kv, router, fs, time, haptic, screen, clock, lowPerf }
 
 export default g.__bb

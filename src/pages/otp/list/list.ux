@@ -8,7 +8,7 @@
     <pagehead title="动态口令" clock="{{ clock }}"></pagehead>
 
     <list class="list" bounces="true" if="{{ rows.length > 0 }}">
-      <list-item type="row" class="row glassRow" for="{{ rows }}" @click="onRow($item)">
+      <list-item type="row" class="row {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ rows }}" @click="onRow($item)">
         <div class="rMain">
           <text class="f rName">{{ $item.name }}</text>
           <text class="f rCode" style="color: {{ $item.color }};">{{ $item.codeText }}</text>
@@ -27,10 +27,10 @@
       <div class="barBtn" @click="add">
         <text class="f barT">添加</text>
       </div>
-      <div class="barBtn2 glassPill" @click="openSync">
+      <div class="barBtn2 {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSync">
         <text class="f barT2">同步</text>
       </div>
-      <div class="barBtn2 glassPill" @click="openSettings">
+      <div class="barBtn2 {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSettings">
         <text class="f barT2">设置</text>
       </div>
     </div>
@@ -82,10 +82,12 @@ const state = {
 export default life({
   data: {
     clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     rows: []
   },
 
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     this.arm()
     this.refresh()

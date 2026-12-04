@@ -7,17 +7,17 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="垃圾分类" clock="{{ clock }}"></pagehead>
     <!-- 物品名称走通用输入页（/pages/input），本页不再挂输入法组件 -->
-    <div class="inputCard glassCard" @click="openInput">
+    <div class="inputCard {{ lowPerf ? 'solidCard' : 'glassCard' }}" @click="openInput">
       <text class="f iLabel">物品名称</text>
       <text class="f iText" if="{{ query }}">{{ query }}</text>
       <text class="f iPlace" if="{{ !query }}">点击输入，例如：塑料瓶</text>
     </div>
 
     <div class="chips">
-      <div class="chip glassPill" for="{{ quick }}" @click="pick($item)"><text class="f chipT">{{ $item }}</text></div>
+      <div class="chip {{ lowPerf ? 'solidPill' : 'glassPill' }}" for="{{ quick }}" @click="pick($item)"><text class="f chipT">{{ $item }}</text></div>
     </div>
 
-    <div class="result glassHero" style="background-color: {{ bg }};">
+    <div class="result {{ lowPerf ? 'solidHero' : 'glassHero' }}" style="background-color: {{ bg }};">
       <text class="f rCat" style="color: {{ color }};">{{ cat }}</text>
       <text class="f rItem">{{ query || '等待查询' }}</text>
       <text class="f rTip">{{ tip }}</text>
@@ -58,15 +58,17 @@ export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     query: '',
     cat: '等待查询',
     color: '#FFFFFF',
-    bg: 'rgba(20, 32, 58, 0.58)',
+    bg: (g.lowPerf && g.lowPerf.peek()) ? '#141C2E' : 'rgba(20, 32, 58, 0.58)',
     tip: '输入物品名称，或点上面的快捷词。',
     quick: ['塑料瓶', '电池', '果皮', '纸巾'],
     timer: null
   },
   onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // ① 必须在任何初始化之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果；
@@ -109,7 +111,7 @@ export default life({
     else if (!this.query) {
       this.cat = '等待查询'
       this.color = '#FFFFFF'
-      this.bg = 'rgba(20, 32, 58, 0.58)'
+      this.bg = this.lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)'
       this.tip = '输入物品名称，或点上面的快捷词。'
     }
   },
@@ -120,7 +122,7 @@ export default life({
     else {
       this.cat = '未收录'
       this.color = '#FF9500'
-      this.bg = 'rgba(255,149,0,0.12)'
+      this.bg = this.lowPerf ? '#2A1D0D' : 'rgba(255,149,0,0.12)'
       this.tip = '词表里暂时没有这个物品。建议查看当地分类指南，或换一个更通用的名称。'
       g.haptic.short()
     }
@@ -128,7 +130,7 @@ export default life({
   show(r) {
     this.cat = r.name
     this.color = r.color
-    this.bg = 'rgba(255,255,255,0.04)'
+    this.bg = this.lowPerf ? '#162442' : 'rgba(255,255,255,0.04)'
     this.tip = r.tip
     g.haptic.short()
   }

@@ -1,7 +1,7 @@
 <template>
   <div class="glowWrap" style="width: {{ bgW }}px; height: {{ bgH }}px;">
-    <img if="{{ !isCircle }}" class="glowImg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px; opacity: {{ alpha }};" />
-    <img if="{{ isCircle }}" class="glowImg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px; opacity: {{ alpha }};" />
+    <img if="{{ !off && !isCircle }}" class="glowImg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px; opacity: {{ alpha }};" />
+    <img if="{{ !off && isCircle }}" class="glowImg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px; opacity: {{ alpha }};" />
   </div>
 </template>
 
@@ -11,6 +11,7 @@
 </style>
 
 <script>
+import g from '../utils/g'
 import { SCREEN, SHAPE } from '../common/layout.js'
 
 export default {
@@ -19,11 +20,29 @@ export default {
     bgW: SCREEN.w,
     bgH: SCREEN.h,
     isCircle: SHAPE === 'circle',
-    alpha: 0.6
+    alpha: 0.6,
+    off: g.lowPerf ? g.lowPerf.peek() : false,
+    _lp: null
   },
   onInit() {
     this.syncAlpha()
     this.$watch('opacity', 'syncAlpha')
+    const comp = this
+    if (g.lowPerf) {
+      this._lp = (on) => {
+        try { comp.off = !!on } catch (e) {}
+      }
+      g.lowPerf.sub(this._lp)
+      g.lowPerf.read((on) => {
+        if (comp._lp) comp.off = !!on
+      })
+    }
+  },
+  onDestroy() {
+    if (this._lp && g.lowPerf) {
+      g.lowPerf.unsub(this._lp)
+      this._lp = null
+    }
   },
   syncAlpha() {
     const v = Number(this.opacity)

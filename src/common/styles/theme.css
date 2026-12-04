@@ -58,3 +58,20 @@
   background-color: #141C2E;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
+/* 低性能模式不透明深蓝实色家族（只增不改，消除半透明合成与线性渐变） */
+.solidHero {
+  background-color: #162442;
+  border: 1px solid #2A3C60;
+}
+.solidCard {
+  background-color: #141C2E;
+  border: 1px solid #263147;
+}
+.solidRow {
+  background-color: #141C2E;
+  border: 1px solid #263147;
+}
+.solidPill {
+  background-color: #141C2E;
+  border: 1px solid #263147;
+}

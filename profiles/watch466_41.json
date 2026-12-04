@@ -267,12 +267,16 @@
         ".appsUp {\n  top: 96px;\n  height: 302px;"
       ],
       [
-        ".gridWrap {\n  width: 212px;",
-        ".gridWrap {\n  width: 284px;"
+        ".gridList {\n  background-color: transparent;\n  padding: 0px 3px 0px 3px;",
+        ".gridList {\n  background-color: transparent;\n  width: 466px;\n  padding: 0px;"
       ],
       [
-        ".grid {\n  width: 212px;",
-        ".grid {\n  width: 284px;"
+        ".gridRow {\n  width: 206px;",
+        ".gridRow {\n  width: 284px;\n  margin-left: 91px;"
+      ],
+      [
+        ".gridPad {\n  width: 206px;",
+        ".gridPad {\n  width: 284px;\n  margin-left: 91px;"
       ],
       [
         ".cell {\n  width: 97px;",
