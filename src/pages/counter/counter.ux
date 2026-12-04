@@ -7,9 +7,9 @@
 
     <div class="key keyUp" @click="inc"><text class="f keyT">+</text></div>
     <text class="f num" style="font-size: {{ fontSize }}px;">{{ count }}</text>
-    <div class="key keyDown" @click="dec"><text class="f keyT">−</text></div>
+    <div class="key keyDown obsidianCard" @click="dec"><text class="f keyT">−</text></div>
 
-    <div class="reset" style="background-color: {{ armed ? '#FF3B30' : '#262626' }};" @click="reset"><text class="f resetT">{{ armed ? '再次点击' : '重置' }}</text></div>
+    <div class="reset obsidianCard" style="background-color: {{ armed ? '#FF3B30' : '#141C2E' }};" @click="reset"><text class="f resetT">{{ armed ? '再次点击' : '重置' }}</text></div>
 
     <backbtn></backbtn>
   </div></div>
@@ -19,7 +19,7 @@
 @import '../../common/styles/theme.css';
 .key { position: absolute; left: 26px; width: 160px; height: 96px; border-radius: 26px; align-items: center; justify-content: center; }
 .keyUp { top: 100px; background-color: #0D6EFF; }
-.keyDown { top: 324px; background-color: #262626; }
+.keyDown { top: 324px; }
 .keyT { font-size: 44px; font-weight: bold; color: #FFFFFF; }
 .num { position: absolute; left: 0px; top: 212px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .reset { position: absolute; left: 66px; top: 432px; width: 80px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }

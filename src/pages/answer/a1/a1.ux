@@ -1,10 +1,12 @@
 <import name="pagehead" src="../../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="答案" clock="{{ clock }}"></pagehead>
-    <div class="card {{ shown ? 'show' : '' }}">
+    <div class="card glassHero {{ shown ? 'show' : '' }}">
       <text class="f mark">“</text>
       <text class="f answer">{{ answer }}</text>
       <text class="f mark2">”</text>
@@ -18,7 +20,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
-.card { position: absolute; left: 3px; top: 86px; width: 206px; height: 240px; border-radius: 26px; background-color: #16213A; padding: 20px 18px; flex-direction: column; opacity: 0; }
+.card { position: absolute; left: 3px; top: 86px; width: 206px; height: 240px; border-radius: 26px; padding: 20px 18px; flex-direction: column; opacity: 0; }
 .card.show { opacity: 1; }
 .mark { width: 170px; height: 34px; line-height: 34px; font-size: 42px; color: #4E87FF; }
 .answer { width: 170px; height: 130px; font-size: 24px; line-height: 34px; color: #FFFFFF; }

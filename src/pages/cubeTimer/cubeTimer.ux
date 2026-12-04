@@ -8,7 +8,7 @@
     <!-- 计时视图 -->
     <div class="timerView" if="{{ !showStats }}">
       <!-- 模式切换钮：两模式共用，常驻正文最顶（点按开始区从 y126 起避开这一行） -->
-      <div class="modeBtn" if="{{ showModeBtn }}" @click="onToggleMode">
+      <div class="modeBtn obsidianCard" if="{{ showModeBtn }}" @click="onToggleMode">
         <text class="f modeBtnT">{{ modeBtnText }}</text>
       </div>
 
@@ -19,7 +19,7 @@
       <div class="mainBtn" if="{{ phase !== 'running' && !isCd }}" @click="onMainBtn">
         <text class="f mainBtnT">{{ mainBtnText }}</text>
       </div>
-      <div class="stopBtn" if="{{ phase === 'running' }}" @click="onManualStop">
+      <div class="stopBtn obsidianCard" if="{{ phase === 'running' }}" @click="onManualStop">
         <text class="f stopBtnT">手动结束</text>
       </div>
 
@@ -31,27 +31,27 @@
     <div class="statsView" if="{{ showStats }}">
       <text class="f secLabel">最近 5 次</text>
       <div class="rowWrap">
-        <div class="row" for="{{ recentRows }}">
+        <div class="row obsidianRow" for="{{ recentRows }}">
           <text class="f rowIdx">{{ $item.idx }}</text>
           <text class="f rowTime">{{ $item.text }}</text>
         </div>
       </div>
 
-      <div class="avgCard">
+      <div class="avgCard obsidianCard">
         <text class="f avgLabel">最近 30 次平均</text>
         <text class="f avgVal">{{ avgText }}</text>
         <text class="f avgCount">{{ avgCount }}</text>
       </div>
 
-      <div class="clearBtn" @click="onClearStats">
+      <div class="clearBtn obsidianCard" @click="onClearStats">
         <text class="f clearT">{{ clearText }}</text>
       </div>
     </div>
 
     <!-- 翻页指示点：竖排在屏幕右侧（横向留给系统返回手势） -->
     <div class="dots">
-      <div class="dot" style="background-color: {{ showStats ? '#333333' : '#0D6EFF' }};"></div>
-      <div class="dot" style="background-color: {{ showStats ? '#0D6EFF' : '#333333' }};"></div>
+      <div class="dot" style="background-color: {{ showStats ? '#243048' : '#0D6EFF' }};"></div>
+      <div class="dot" style="background-color: {{ showStats ? '#0D6EFF' : '#243048' }};"></div>
     </div>
 
     <backbtn></backbtn>
@@ -69,7 +69,7 @@
 .statsView { position: absolute; left: 0px; top: 0px; width: 212px; height: 460px; }
 /* 计时视图 */
 /* 模式切换钮：正文最顶 y92..122；倒计时模式的「点空白开始」从 y126 起判，避开这一行 */
-.modeBtn { position: absolute; left: 26px; top: 92px; width: 160px; height: 30px; border-radius: 15px; background-color: #262626; z-index: 20; align-items: center; justify-content: center; }
+.modeBtn { position: absolute; left: 26px; top: 92px; width: 160px; height: 30px; border-radius: 15px; z-index: 20; align-items: center; justify-content: center; }
 .modeBtnT { font-size: 14px; color: rgba(255,255,255,0.7); }
 .status { position: absolute; left: 0px; top: 130px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; }
 .bigTime { position: absolute; left: 0px; top: 162px; width: 212px; height: 64px; line-height: 64px; text-align: center; font-size: 44px; color: #FFFFFF; }
@@ -78,22 +78,22 @@
 .mainBtn { position: absolute; left: 26px; top: 260px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; z-index: 20; align-items: center; justify-content: center; }
 .mainBtnT { font-size: 17px; font-weight: bold; color: #FFFFFF; }
 /* 手动结束：判定失灵时的兜底（小号、弱化，不抢主按钮） */
-.stopBtn { position: absolute; left: 66px; top: 265px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; z-index: 20; align-items: center; justify-content: center; }
+.stopBtn { position: absolute; left: 66px; top: 265px; width: 80px; height: 30px; border-radius: 15px; z-index: 20; align-items: center; justify-content: center; }
 .stopBtnT { font-size: 14px; color: rgba(255,255,255,0.7); }
 .hint1 { position: absolute; left: 0px; top: 340px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .hint2 { position: absolute; left: 0px; top: 366px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 /* 统计视图 */
 .secLabel { position: absolute; left: 6px; top: 92px; width: 200px; height: 22px; line-height: 22px; font-size: 15px; color: rgba(255,255,255,0.6); }
 .rowWrap { position: absolute; left: 3px; top: 120px; width: 206px; height: 200px; flex-direction: column; }
-.row { width: 206px; height: 36px; margin-bottom: 4px; border-radius: 18px; background-color: #1A1A1A; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 16px; }
+.row { width: 206px; height: 36px; margin-bottom: 4px; border-radius: 18px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 16px; }
 .rowIdx { width: 30px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .rowTime { width: 76px; height: 26px; line-height: 26px; text-align: right; font-size: 20px; color: #FFFFFF; }
 /* 平均卡：卡是绝对定位 → 卡里的绝对定位子元素以「卡」为基准，不是页面 */
-.avgCard { position: absolute; left: 3px; top: 320px; width: 206px; height: 86px; border-radius: 26px; background-color: #262626; }
+.avgCard { position: absolute; left: 3px; top: 320px; width: 206px; height: 86px; border-radius: 26px; }
 .avgLabel { position: absolute; left: 18px; top: 10px; width: 120px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); }
 .avgVal { position: absolute; left: 18px; top: 32px; width: 140px; height: 38px; line-height: 38px; font-size: 28px; color: #FFFFFF; }
 .avgCount { position: absolute; left: 140px; top: 42px; width: 54px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); }
-.clearBtn { position: absolute; left: 66px; top: 424px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
+.clearBtn { position: absolute; left: 66px; top: 424px; width: 80px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .clearT { font-size: 14px; color: rgba(255,255,255,0.7); }
 /* 翻页指示点：竖排在屏幕右侧 */
 .dots { position: absolute; left: 203px; top: 190px; width: 6px; height: 24px; flex-direction: column; align-items: center; }

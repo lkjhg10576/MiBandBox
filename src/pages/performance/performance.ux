@@ -1,11 +1,13 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="性能测试" clock="{{ clock }}"></pagehead>
 
-    <div class="scoreCard">
+    <div class="scoreCard glassHero">
       <text class="f sLabel">{{ calibrated ? '综合参考分' : '性能校准' }}</text>
       <text class="f sVal">{{ score }}</text>
       <text class="f sSub">{{ compare }}</text>
@@ -13,7 +15,7 @@
     </div>
 
     <div class="tests">
-      <div class="test" for="{{ rows }}">
+      <div class="test glassRow" for="{{ rows }}">
         <div class="tTop">
           <text class="f tName">{{ $item.name }}</text>
           <text class="f tMs">{{ $item.ms }} ms</text>
@@ -34,7 +36,7 @@
 /* 「参考」原来在页头右上角 —— 页头整条是返回命中区，动作键压在里面真机上点不到。
    改放底部一行（蓝色文字链接，与 kbBar 的「完成」同一套链接样式）。 */
 .ref { position: absolute; left: 0px; top: 400px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; color: #0D6EFF; }
-.scoreCard { position: absolute; left: 3px; top: 78px; width: 206px; height: 112px; border-radius: 26px; background-color: #262626; align-items: center; justify-content: center; flex-direction: column; }
+.scoreCard { position: absolute; left: 3px; top: 78px; width: 206px; height: 112px; border-radius: 26px; align-items: center; justify-content: center; flex-direction: column; }
 .sLabel { font-size: 14px; color: rgba(255,255,255,0.55); }
 .sVal { width: 206px; height: 56px; line-height: 56px; text-align: center; font-size: 38px; color: #0D6EFF; }
 .sSub { width: 190px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
@@ -42,7 +44,7 @@
 /* 四条测试行压到 30px 高（原来 44px），给底部腾出「开始测试 + 参考 + 提示」三行的位置；
    Pro 屏幕矮 40px，pro336.json 再把这三行各上移一点，避免「开始测试」压到测试行。 */
 .tests { position: absolute; left: 3px; top: 198px; width: 206px; height: 136px; flex-direction: column; }
-.test { width: 206px; height: 30px; margin-bottom: 4px; border-radius: 16px; background-color: #1C1C1C; padding: 2px 12px; flex-direction: column; }
+.test { width: 206px; height: 30px; margin-bottom: 4px; border-radius: 16px; padding: 2px 12px; flex-direction: column; }
 .tTop { width: 182px; height: 20px; flex-direction: row; align-items: center; justify-content: space-between; }
 .tName { font-size: 14px; color: rgba(255,255,255,0.75); }
 .tMs { font-size: 14px; color: rgba(255,255,255,0.55); }

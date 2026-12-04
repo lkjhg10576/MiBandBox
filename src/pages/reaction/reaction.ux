@@ -5,16 +5,16 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="反应测验" clock="{{ clock }}"></pagehead>
 
-    <div class="modes">
-      <div class="modeBtn" style="background-color: {{ mode === 'visual' ? '#0D6EFF' : '#262626' }};" @click="selectMode('visual')">
+    <div class="modes obsidianCard">
+      <div class="modeBtn" style="background-color: {{ mode === 'visual' ? '#0D6EFF' : 'transparent' }};" @click="selectMode('visual')">
         <text class="f modeT" style="color: {{ mode === 'visual' ? '#FFFFFF' : 'rgba(255,255,255,0.65)' }};">视觉变色</text>
       </div>
-      <div class="modeBtn" style="background-color: {{ mode === 'haptic' ? '#0D6EFF' : '#262626' }};" @click="selectMode('haptic')">
+      <div class="modeBtn" style="background-color: {{ mode === 'haptic' ? '#0D6EFF' : 'transparent' }};" @click="selectMode('haptic')">
         <text class="f modeT" style="color: {{ mode === 'haptic' ? '#FFFFFF' : 'rgba(255,255,255,0.65)' }};">触觉盲测</text>
       </div>
     </div>
 
-    <div class="tapZone" style="background-color: {{ zoneBg }};" @click="onZoneTap">
+    <div class="tapZone obsidianCard" style="background-color: {{ zoneBg }};" @click="onZoneTap">
       <div class="dots">
         <div class="dot" for="{{ dotColors }}" style="background-color: {{ $item }};"></div>
       </div>
@@ -31,7 +31,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.modes { position: absolute; left: 6px; top: 80px; width: 200px; height: 34px; border-radius: 17px; background-color: #1A1A1A; padding: 3px; flex-direction: row; align-items: center; justify-content: space-between; }
+.modes { position: absolute; left: 6px; top: 80px; width: 200px; height: 34px; border-radius: 17px; padding: 3px; flex-direction: row; align-items: center; justify-content: space-between; }
 .modeBtn { width: 95px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; }
 .modeT { font-size: 14px; }
 .tapZone { position: absolute; left: 6px; top: 122px; width: 200px; height: 306px; border-radius: 26px; padding: 14px 12px; flex-direction: column; align-items: center; justify-content: space-between; }
@@ -58,8 +58,8 @@ export default life({
     _ck: null,
     clock: '--:--',
     mode: 'visual',
-    zoneBg: '#1C1C1E',
-    dotColors: ['#3A3A3C', '#3A3A3C', '#3A3A3C', '#3A3A3C', '#3A3A3C'],
+    zoneBg: '#141C2E',
+    dotColors: ['#253147', '#253147', '#253147', '#253147', '#253147'],
     roundText: '共 5 轮测验',
     mainText: '点击开始',
     mainSize: 32,
@@ -175,7 +175,7 @@ export default life({
       } else if (i === m.round - 1 && m.phase === 'foul') {
         dots.push('#FF3B30')
       } else {
-        dots.push('#3A3A3C')
+        dots.push('#253147')
       }
     }
     this.dotColors = dots
@@ -184,7 +184,7 @@ export default life({
     this.bestText = curBest > 0 ? '历史最佳均值：' + curBest + ' ms' : '历史最佳均值：暂无'
 
     if (m.phase === 'idle') {
-      this.zoneBg = '#1C1C1E'
+      this.zoneBg = '#141C2E'
       this.roundText = '共 5 轮测验 · ' + (m.mode === 'haptic' ? '触觉模式' : '视觉模式')
       this.mainText = '点击开始'
       this.mainSize = 32
@@ -224,7 +224,7 @@ export default life({
     }
 
     if (m.phase === 'result') {
-      this.zoneBg = '#1C1C1E'
+      this.zoneBg = '#141C2E'
       this.roundText = '第 ' + m.round + ' / ' + m.totalRounds + ' 轮完成'
       this.mainText = m.lastMs + ' ms'
       this.mainSize = 36

@@ -1,8 +1,10 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="桌面伴侣" clock="{{ clock }}"></pagehead>
 
     <text class="f label">屏幕亮度</text>
@@ -14,12 +16,12 @@
     <!-- −/+ 步进：提供逐档微调与每次点按的即时反馈，也是原生滑杆异常时的兜底调节路径。
          这三个都是 flex 子元素，绝不能声明 position（R15 会把它们算成 (0,0) 盒压住页头命中区）。 -->
     <div class="stepRow">
-      <div class="stepBtn" @click="step(-1)"><text class="f stepT">−</text></div>
+      <div class="stepBtn glassPill" @click="step(-1)"><text class="f stepT">−</text></div>
       <text class="f stepVal">{{ level }} / 10</text>
-      <div class="stepBtn" @click="step(1)"><text class="f stepT">+</text></div>
+      <div class="stepBtn glassPill" @click="step(1)"><text class="f stepT">+</text></div>
     </div>
 
-    <div class="card cardA" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleKeep">
+    <div class="card cardA glassCard" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
       <div class="cardTop">
         <text class="f cTitle">保持常亮</text>
         <text class="f swState" style="color: {{ keepOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ keepOn ? '开' : '关' }}</text>
@@ -28,7 +30,7 @@
     </div>
 
     <!-- 秒钟开关：关闭后时钟只显示时分（时分整组居中，会向右平移半格秒的位置）；精美样式固定无秒 -->
-    <div class="card cardB" style="background-color: {{ secShow ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleSec">
+    <div class="card cardB glassCard" style="background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
       <div class="cardTop">
         <text class="f cTitle">显示秒钟</text>
         <text class="f swState" style="color: {{ secShow ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ secShow ? '开' : '关' }}</text>
@@ -37,7 +39,7 @@
     </div>
 
     <!-- 精美样式开关：开启后时钟页用表盘风版式（自绘粗 condensed 数字 + 右栏信息列），固定显示时分 -->
-    <div class="card cardC" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleFancy">
+    <div class="card cardC glassCard" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
       <div class="cardTop">
         <text class="f cTitle">精美样式</text>
         <text class="f swState" style="color: {{ fancyOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ fancyOn ? '开' : '关' }}</text>
@@ -47,7 +49,7 @@
 
     <!-- 精美样式颜色入口：只在精美样式开时出现（关着时改颜色没有意义）。
          点进 pages/colorpick 取色 / 选预置色；副标题直接显示当前颜色的 HEX。 -->
-    <div class="card cardD" if="{{ fancyOn }}" @click="goColor">
+    <div class="card cardD glassCard" if="{{ fancyOn }}" @click="goColor">
       <div class="cardTop">
         <text class="f cTitle">精美样式颜色</text>
         <text class="f arrow">></text>
@@ -75,12 +77,12 @@
 .pct { position: absolute; left: 122px; top: 76px; width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }
 .level { position: absolute; left: 6px; top: 94px; width: 200px; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }
 .stepRow { position: absolute; left: 6px; top: 136px; width: 200px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
-.stepBtn { width: 56px; height: 36px; border-radius: 20px; background-color: #1A1A1A; align-items: center; justify-content: center; }
+.stepBtn { width: 56px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }
 .stepT { font-size: 20px; color: #FFFFFF; }
 .stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }
 /* .card 必须在本页写 position/top：它是可点元素，R15 靠绝对盒判断它是否压住页头命中区。
    四张卡共用宽度/高度/内边距，只差 top（cardA..cardD）；高度压到 52 = padding 6×2 + 标题行 20 + 副标题行 18 + 2px 余量。 */
-.card { position: absolute; left: 3px; width: 206px; height: 52px; border-radius: 20px; background-color: #262626; padding: 6px 14px; flex-direction: column; }
+.card { position: absolute; left: 3px; width: 206px; height: 52px; border-radius: 20px; padding: 6px 14px; flex-direction: column; }
 .cardA { top: 176px; }
 .cardB { top: 232px; }
 .cardC { top: 288px; }

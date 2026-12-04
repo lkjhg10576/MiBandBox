@@ -6,31 +6,31 @@
     <pagehead title="剩余时间" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner">
-        <div class="card c1">
+        <div class="card c1 obsidianCard">
           <text class="f cLabel">本分钟还剩</text>
           <div class="vrow"><text class="f midNum">{{ minuteSec }}</text><text class="f unit">秒</text></div>
           <div class="bar"><div class="fill" style="width: {{ minutePercent }}%;"></div></div>
           <text class="f sub">本分钟已过去 {{ minutePercent }}%</text>
         </div>
-        <div class="card c2">
+        <div class="card c2 obsidianCard">
           <text class="f cLabel">本小时还剩</text>
           <text class="f mid">{{ hourText }}</text>
           <div class="bar"><div class="fill" style="width: {{ hourPercent }}%;"></div></div>
           <text class="f sub">本小时已过去 {{ hourPercent }}%</text>
         </div>
-        <div class="card c3">
+        <div class="card c3 obsidianCard">
           <text class="f cLabel">今天还剩</text>
           <text class="f big">{{ todayText }}</text>
           <div class="bar"><div class="fill" style="width: {{ dayPercent }}%;"></div></div>
           <text class="f sub">今天已过去 {{ dayPercent }}%</text>
         </div>
-        <div class="card c4">
+        <div class="card c4 obsidianCard">
           <text class="f cLabel">本周还剩</text>
           <div class="vrowBig"><text class="f bigNum">{{ weekDays }}</text><text class="f unit">天</text></div>
           <div class="bar"><div class="fill" style="width: {{ weekPercent }}%;"></div></div>
           <text class="f sub">本周已过去 {{ weekPercent }}%</text>
         </div>
-        <div class="card c5">
+        <div class="card c5 obsidianCard">
           <text class="f cLabel">今年还剩</text>
           <div class="vrowBig"><text class="f bigNum">{{ yearDays }}</text><text class="f unit">天</text></div>
           <div class="bar"><div class="fill green" style="width: {{ yearPercent }}%;"></div></div>
@@ -48,7 +48,7 @@
 @import '../../common/styles/theme.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; height: 636px; flex-direction: column; }
-.card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }
+.card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }
 .c1 { height: 104px; }
 .c2 { height: 104px; }
 .c3 { height: 116px; }
@@ -62,7 +62,7 @@
 .midNum { height: 40px; line-height: 40px; font-size: 32px; color: #FFFFFF; }
 .bigNum { height: 48px; line-height: 48px; font-size: 38px; color: #FFFFFF; }
 .unit { font-size: 16px; color: rgba(255,255,255,0.6); margin-left: 6px; }
-.bar { width: 174px; height: 6px; border-radius: 3px; background-color: #3A3A3A; margin-top: 4px; margin-bottom: 4px; }
+.bar { width: 174px; height: 6px; border-radius: 3px; background-color: #222E46; margin-top: 4px; margin-bottom: 4px; }
 .fill { height: 6px; border-radius: 3px; background-color: #0D6EFF; }
 .green { background-color: #00C853; }
 .sub { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }

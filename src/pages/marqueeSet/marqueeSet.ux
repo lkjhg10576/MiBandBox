@@ -4,7 +4,7 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="跑马灯设置" clock="{{ clock }}"></pagehead>
-    <div class="inputCard" @click="openInput">
+    <div class="inputCard obsidianCard" @click="openInput">
       <text class="f iLabel">滚动文字</text>
       <text class="f iText" if="{{ text }}">{{ text }}</text>
       <text class="f iPlace" if="{{ !text }}">点击输入文字</text>
@@ -13,26 +13,26 @@
 
     <text class="f label" style="top: 164px;">字号</text>
     <div class="chips" style="top: 184px;">
-      <div class="chip {{ size === 24 ? 'on' : '' }}" @click="setSize(24)"><text class="f chipT">小</text></div>
-      <div class="chip {{ size === 30 ? 'on' : '' }}" @click="setSize(30)"><text class="f chipT">中</text></div>
-      <div class="chip {{ size === 38 ? 'on' : '' }}" @click="setSize(38)"><text class="f chipT">大</text></div>
+      <div class="chip obsidianCard" style="background-color: {{ size === 24 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(24)"><text class="f chipT">小</text></div>
+      <div class="chip obsidianCard" style="background-color: {{ size === 30 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(30)"><text class="f chipT">中</text></div>
+      <div class="chip obsidianCard" style="background-color: {{ size === 38 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(38)"><text class="f chipT">大</text></div>
     </div>
 
     <text class="f label" style="top: 218px;">速度</text>
     <div class="chips" style="top: 238px;">
-      <div class="chip {{ speed === 3 ? 'on' : '' }}" @click="setSpeed(3)"><text class="f chipT">慢</text></div>
-      <div class="chip {{ speed === 6 ? 'on' : '' }}" @click="setSpeed(6)"><text class="f chipT">中</text></div>
-      <div class="chip {{ speed === 12 ? 'on' : '' }}" @click="setSpeed(12)"><text class="f chipT">快</text></div>
+      <div class="chip obsidianCard" style="background-color: {{ speed === 3 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(3)"><text class="f chipT">慢</text></div>
+      <div class="chip obsidianCard" style="background-color: {{ speed === 6 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(6)"><text class="f chipT">中</text></div>
+      <div class="chip obsidianCard" style="background-color: {{ speed === 12 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(12)"><text class="f chipT">快</text></div>
     </div>
 
     <text class="f label" style="top: 272px;">文字颜色</text>
     <div class="dots" style="top: 292px;">
-      <div class="dot {{ color === $item ? 'sel' : '' }}" for="{{ textColors }}" style="background-color: {{ $item }};" @click="setColor($item)"></div>
+      <div class="dot" for="{{ textColors }}" style="background-color: {{ $item }}; border-color: {{ color === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setColor($item)"></div>
     </div>
 
     <text class="f label" style="top: 318px;">背景颜色</text>
     <div class="dots" style="top: 338px;">
-      <div class="dot {{ bg === $item ? 'sel' : '' }}" for="{{ bgColors }}" style="background-color: {{ $item }};" @click="setBg($item)"></div>
+      <div class="dot" for="{{ bgColors }}" style="background-color: {{ $item }}; border-color: {{ bg === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setBg($item)"></div>
     </div>
 
     <div class="preview" style="background-color: {{ bg }};">
@@ -47,20 +47,18 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 78px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }
+.inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 78px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
 .iLabel { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); }
 .iText { width: 158px; height: 40px; line-height: 40px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .iPlace { width: 158px; height: 40px; line-height: 40px; font-size: 15px; color: rgba(255,255,255,0.45); text-overflow: ellipsis; lines: 1; }
 .counter { position: absolute; right: 14px; top: 8px; font-size: 14px; color: rgba(255,255,255,0.45); }
 .label { position: absolute; left: 12px; width: 80px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .chips { position: absolute; left: 6px; width: 200px; height: 32px; flex-direction: row; justify-content: space-between; }
-.chip { width: 62px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
-.chip.on { background-color: rgba(13,110,255,0.35); }
+.chip { width: 62px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .chipT { font-size: 14px; color: #FFFFFF; }
 .dots { position: absolute; left: 12px; width: 188px; height: 28px; flex-direction: row; }
-.dot { width: 24px; height: 24px; border-radius: 12px; margin-right: 8px; border-width: 2px; border-style: solid; border-color: transparent; }
-.dot.sel { border-color: #FFFFFF; }
-.preview { position: absolute; left: 3px; top: 366px; width: 206px; height: 42px; border-radius: 21px; align-items: center; justify-content: center; }
+.dot { width: 24px; height: 24px; border-radius: 12px; margin-right: 8px; border-width: 2px; border-style: solid; border-color: rgba(255,255,255,0.22); }
+.preview { position: absolute; left: 3px; top: 366px; width: 206px; height: 42px; border-radius: 21px; border: 1px solid rgba(255, 255, 255, 0.12); align-items: center; justify-content: center; }
 .pv { width: 190px; text-align: center; text-overflow: ellipsis; lines: 1; }
 .go { position: absolute; left: 26px; top: 414px; width: 160px; height: 36px; border-radius: 18px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .goT { font-size: 14px; color: #FFFFFF; }

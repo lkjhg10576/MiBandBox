@@ -7,7 +7,7 @@
 
     <!-- 换算视图：卡片只做背景，前景文字/按钮必须是 .page 的直接子元素，
          否则 Vela 把 absolute 子元素按卡片定位并裁剪（页面绝对坐标会跑到卡片外）。 -->
-    <div class="card from" if="{{ !pickerView }}"></div>
+    <div class="card from obsidianCard" if="{{ !pickerView }}"></div>
     <text class="f unitName" if="{{ !pickerView }}">{{ fromName }}</text>
     <div class="chev" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
     <div class="valueBox" if="{{ !pickerView }}" @click="openPad">
@@ -17,7 +17,7 @@
 
     <div class="sep" if="{{ !pickerView }}"></div>
 
-    <div class="card to" if="{{ !pickerView }}"></div>
+    <div class="card to obsidianCard" if="{{ !pickerView }}"></div>
     <text class="f unitName unitNameTo" if="{{ !pickerView }}">{{ toName }}</text>
     <div class="chev chevTo" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
     <div class="valueBox valueTo" if="{{ !pickerView }}">
@@ -29,7 +29,7 @@
     <!-- 单位选择视图（原 pages/unitconvert/picker 并入，互斥 if 切视图） -->
     <scroll class="list" scroll-y="true" bounces="true" if="{{ pickerView }}">
       <div class="rows" style="height: {{ rowsHeight }}px;">
-        <div class="row" for="{{ rows }}" @click="choose($item)">
+        <div class="row obsidianRow" for="{{ rows }}" @click="choose($item)">
           <div class="rMain">
             <div class="rTop">
               <text class="f rName">{{ $item.name }}</text>
@@ -51,7 +51,7 @@
 <style>
 @import '../../../common/styles/theme.css';
 
-.card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; background-color: #262626; }
+.card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; }
 .from { top: 90px; }
 .to { top: 218px; }
 .unitName { position: absolute; left: 18px; top: 100px; width: 140px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
@@ -75,7 +75,6 @@
   height: 44px;
   margin-bottom: 6px;
   border-radius: 22px;
-  background-color: #1A1A1A;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;

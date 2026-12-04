@@ -6,7 +6,7 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ title || '输入' }}" clock="{{ clock }}"></pagehead>
 
-    <div class="editorCard {{ kbShow ? 'editorCardKb' : '' }}" @click="openKb">
+    <div class="editorCard obsidianCard {{ kbShow ? 'editorCardKb' : '' }}" @click="openKb">
       <text class="f eLabel {{ kbShow ? 'eLabelKb' : '' }}">{{ hintText }}</text>
       <scroll class="pvScroll {{ kbShow ? 'pvScrollKb' : '' }} {{ multi ? 'pvMulti' : '' }}" scroll-y="true" bounces="true">
         <!-- 预览内容必须显式给高：Vela 的 scroll 不给子容器高度就按视口高裁，
@@ -30,7 +30,7 @@
 @import '../../common/styles/theme.css';
 @import '../../common/styles/actrow.css';
 
-.editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; }
+.editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
 .editorCardKb { height: 72px; }
 .eLabel { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
 .eLabelKb {}
@@ -42,7 +42,7 @@
 .pv { width: 100%; font-size: 16px; line-height: 21px; color: #FFFFFF; }
 .pvPlace { width: 100%; height: 40px; line-height: 40px; font-size: 15px; color: rgba(255,255,255,0.45); }
 .pCount { position: absolute; right: 14px; top: 8px; font-size: 14px; color: rgba(255,255,255,0.45); }
-.nlBtn { position: absolute; left: 7px; top: 42px; width: 30px; height: 24px; border-radius: 12px; background-color: #333333; align-items: center; justify-content: center; }
+.nlBtn { position: absolute; left: 7px; top: 42px; width: 30px; height: 24px; border-radius: 12px; background-color: #1D2B44; border: 1px solid rgba(255, 255, 255, 0.16); align-items: center; justify-content: center; }
 .nlT { font-size: 11px; color: #FFFFFF; }
 </style>
 

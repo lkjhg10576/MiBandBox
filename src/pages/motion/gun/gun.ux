@@ -12,25 +12,25 @@
     <div class="xhV" style="background-color: {{ aimColor }};"></div>
     <div class="xhH" style="background-color: {{ aimColor }};"></div>
 
-    <div class="pip pip1" if="{{ reloadOn }}" style="background-color: {{ ammo >= 1 ? '#FFD166' : '#333333' }};"></div>
-    <div class="pip pip2" if="{{ reloadOn }}" style="background-color: {{ ammo >= 2 ? '#FFD166' : '#333333' }};"></div>
-    <div class="pip pip3" if="{{ reloadOn }}" style="background-color: {{ ammo >= 3 ? '#FFD166' : '#333333' }};"></div>
-    <div class="pip pip4" if="{{ reloadOn }}" style="background-color: {{ ammo >= 4 ? '#FFD166' : '#333333' }};"></div>
-    <div class="pip pip5" if="{{ reloadOn }}" style="background-color: {{ ammo >= 5 ? '#FFD166' : '#333333' }};"></div>
+    <div class="pip pip1" if="{{ reloadOn }}" style="background-color: {{ ammo >= 1 ? '#FFD166' : '#222E46' }};"></div>
+    <div class="pip pip2" if="{{ reloadOn }}" style="background-color: {{ ammo >= 2 ? '#FFD166' : '#222E46' }};"></div>
+    <div class="pip pip3" if="{{ reloadOn }}" style="background-color: {{ ammo >= 3 ? '#FFD166' : '#222E46' }};"></div>
+    <div class="pip pip4" if="{{ reloadOn }}" style="background-color: {{ ammo >= 4 ? '#FFD166' : '#222E46' }};"></div>
+    <div class="pip pip5" if="{{ reloadOn }}" style="background-color: {{ ammo >= 5 ? '#FFD166' : '#222E46' }};"></div>
 
     <text class="f ammoText">{{ ammoText }}</text>
     <text class="f shotText">已射击 {{ shots }}</text>
 
-    <div class="reloadBtn" if="{{ reloadOn }}" style="background-color: {{ empty ? '#FF3B30' : '#262626' }};" @click="doReload">
+    <div class="reloadBtn obsidianCard" if="{{ reloadOn }}" style="background-color: {{ empty ? '#FF3B30' : '#141C2E' }};" @click="doReload">
       <text class="f reloadT" style="color: {{ empty ? '#FFFFFF' : 'rgba(255,255,255,0.75)' }};">{{ empty ? '没弹了 · 换弹' : '换弹' }}</text>
     </div>
 
     <text class="f togLabel">需要换弹</text>
-    <div class="chip chipOn" style="background-color: {{ reloadOn ? '#0D6EFF' : '#262626' }};" @click="toggleReloadOn"><text class="f chipT">开</text></div>
-    <div class="chip chipOff" style="background-color: {{ reloadOn ? '#262626' : '#0D6EFF' }};" @click="toggleReloadOff"><text class="f chipT">关</text></div>
+    <div class="chip chipOn obsidianCard" style="background-color: {{ reloadOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleReloadOn"><text class="f chipT">开</text></div>
+    <div class="chip chipOff obsidianCard" style="background-color: {{ reloadOn ? '#141C2E' : '#0D6EFF' }};" @click="toggleReloadOff"><text class="f chipT">关</text></div>
 
     <text class="f hint">屏幕朝侧举枪稳住→就绪；抖腕开枪</text>
-    <div class="reset" @click="resetCount"><text class="f resetT">{{ armed ? '再次点击确认' : '清零射击数' }}</text></div>
+    <div class="reset obsidianCard" @click="resetCount"><text class="f resetT">{{ armed ? '再次点击确认' : '清零射击数' }}</text></div>
 
     <backbtn></backbtn>
   </div></div>
@@ -59,7 +59,7 @@
 .chipOff { left: 147px; }
 .chipT { font-size: 14px; color: #FFFFFF; }
 .hint { position: absolute; left: 0px; top: 386px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
-.reset { position: absolute; left: 66px; top: 420px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
+.reset { position: absolute; left: 66px; top: 420px; width: 80px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .resetT { font-size: 14px; color: rgba(255,255,255,0.7); }
 </style>
 

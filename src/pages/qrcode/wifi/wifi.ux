@@ -8,25 +8,25 @@
     <scroll class="formScroll" scroll-y="true" bounces="true">
       <div class="inner">
         <!-- SSID 与密码都跳通用输入页（/pages/input），本页不再挂输入法组件 -->
-        <div class="field" @click="pickSsid">
+        <div class="field obsidianCard" @click="pickSsid">
           <text class="f fLabel">WiFi 名称（SSID）</text>
           <text class="f fValue" if="{{ ssid }}">{{ ssid }}</text>
           <text class="f fPlace" if="{{ !ssid }}">点击输入 WiFi 名称</text>
         </div>
 
-        <div class="field" style="background-color: {{ auth === 'nopass' ? '#1E1E1E' : '#262626' }};" @click="pickPass">
+        <div class="field obsidianCard" style="background-color: {{ auth === 'nopass' ? '#0D121D' : '#141C2E' }};" @click="pickPass">
           <text class="f fLabel">密码</text>
           <text class="f fValue" if="{{ pass }}">{{ pass }}</text>
           <text class="f fPlace" if="{{ !pass }}">{{ auth === 'nopass' ? '开放网络无需密码' : '点击输入密码' }}</text>
         </div>
 
         <div class="chips">
-          <div class="chip" style="background-color: {{ auth === 'WPA' ? '#0D6EFF' : '#1E1E1E' }};" @click="pickAuth('WPA')"><text class="f chipT">WPA</text></div>
-          <div class="chip" style="background-color: {{ auth === 'WEP' ? '#0D6EFF' : '#1E1E1E' }};" @click="pickAuth('WEP')"><text class="f chipT">WEP</text></div>
-          <div class="chip" style="background-color: {{ auth === 'nopass' ? '#0D6EFF' : '#1E1E1E' }};" @click="pickAuth('nopass')"><text class="f chipT">开放</text></div>
+          <div class="chip obsidianCard" style="background-color: {{ auth === 'WPA' ? '#0D6EFF' : '#141C2E' }};" @click="pickAuth('WPA')"><text class="f chipT">WPA</text></div>
+          <div class="chip obsidianCard" style="background-color: {{ auth === 'WEP' ? '#0D6EFF' : '#141C2E' }};" @click="pickAuth('WEP')"><text class="f chipT">WEP</text></div>
+          <div class="chip obsidianCard" style="background-color: {{ auth === 'nopass' ? '#0D6EFF' : '#141C2E' }};" @click="pickAuth('nopass')"><text class="f chipT">开放</text></div>
         </div>
 
-        <div class="hidCard" @click="toggleHidden">
+        <div class="hidCard obsidianCard" @click="toggleHidden">
           <text class="f hidLabel">隐藏网络</text>
           <text class="f hidVal" style="color: {{ hidden ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ hidden ? '已开启' : '未开启' }}</text>
         </div>
@@ -44,14 +44,14 @@
 /* 表单整体放 scroll 里：一屏放不下往下翻（参照 notebook/edit 的滚动习惯） */
 .formScroll { position: absolute; left: 0px; top: 78px; width: 212px; height: 442px; }
 .inner { width: 212px; height: 268px; flex-direction: column; }
-.field { width: 206px; margin: 0px 3px 8px 3px; height: 40px; border-radius: 20px; background-color: #262626; padding: 4px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; flex-shrink: 0; }
+.field { width: 206px; margin: 0px 3px 8px 3px; height: 40px; border-radius: 20px; padding: 4px 16px; flex-direction: column; flex-shrink: 0; }
 .fLabel { width: 174px; height: 16px; line-height: 16px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .fValue { width: 174px; height: 20px; line-height: 20px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .fPlace { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.45); }
 .chips { margin: 4px 6px 0px 6px; height: 32px; flex-direction: row; justify-content: space-between; flex-shrink: 0; }
-.chip { width: 62px; height: 32px; border-radius: 16px; background-color: #1E1E1E; align-items: center; justify-content: center; }
+.chip { width: 62px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
 .chipT { font-size: 14px; color: #FFFFFF; }
-.hidCard { width: 206px; margin: 8px 3px 0px 3px; height: 44px; border-radius: 20px; background-color: #262626; padding: 0px 16px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.hidCard { width: 206px; margin: 8px 3px 0px 3px; height: 44px; border-radius: 20px; padding: 0px 16px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
 .hidLabel { font-size: 14px; color: rgba(255,255,255,0.7); }
 .hidVal { font-size: 14px; }
 .go { width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; margin: 12px 26px 0px 26px; flex-shrink: 0; }

@@ -20,22 +20,22 @@
       </div>
     </div>
 
-    <div class="meters">
+    <div class="meters obsidianCard">
       <div
         class="mt"
         for="{{ meters }}"
-        style="background-color: {{ meter === $item.id ? '#0D6EFF' : '#262626' }};"
+        style="background-color: {{ meter === $item.id ? '#0D6EFF' : '#1D2B44' }};"
         @click="setMeter($item.id)"
       >
         <text class="f mtT" style="color: {{ meter === $item.id ? '#FFFFFF' : 'rgba(255,255,255,0.65)' }};">{{ $item.label }}</text>
       </div>
     </div>
 
-    <div class="levels">
-      <div class="lv" style="background-color: {{ level === 'weak' ? '#0D6EFF' : '#262626' }};" @click="setLevel('weak')">
+    <div class="levels obsidianCard">
+      <div class="lv" style="background-color: {{ level === 'weak' ? '#0D6EFF' : 'transparent' }};" @click="setLevel('weak')">
         <text class="f lvT" style="color: {{ level === 'weak' ? '#FFFFFF' : 'rgba(255,255,255,0.6)' }};">弱</text>
       </div>
-      <div class="lv" style="background-color: {{ level === 'strong' ? '#0D6EFF' : '#262626' }};" @click="setLevel('strong')">
+      <div class="lv" style="background-color: {{ level === 'strong' ? '#0D6EFF' : 'transparent' }};" @click="setLevel('strong')">
         <text class="f lvT" style="color: {{ level === 'strong' ? '#FFFFFF' : 'rgba(255,255,255,0.6)' }};">强</text>
       </div>
     </div>
@@ -55,7 +55,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.bpmBox { position: absolute; left: 3px; top: 84px; width: 206px; height: 96px; border-radius: 26px; background-color: #151515; flex-direction: column; align-items: center; justify-content: center; }
+.bpmBox { position: absolute; left: 3px; top: 84px; width: 206px; height: 96px; border-radius: 26px; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); flex-direction: column; align-items: center; justify-content: center; }
 .bpmLabel { width: 190px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .val { width: 190px; height: 50px; line-height: 50px; text-align: center; font-size: 44px; color: #0D6EFF; text-overflow: ellipsis; lines: 1; }
 .status { position: absolute; left: 0px; top: 186px; width: 212px; text-align: center; font-size: 14px; color: #0D6EFF; }
@@ -64,10 +64,10 @@
 .pulse { width: 24px; height: 24px; border-radius: 12px; }
 .beatDots { flex-direction: row; align-items: center; justify-content: center; }
 .bDot { width: 18px; height: 18px; border-radius: 9px; margin: 0px 4px; }
-.meters { position: absolute; left: 6px; top: 266px; width: 200px; height: 34px; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 17px; background-color: #1A1A1A; padding: 3px; }
+.meters { position: absolute; left: 6px; top: 266px; width: 200px; height: 34px; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 17px; padding: 3px; }
 .mt { width: 36px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; }
 .mtT { font-size: 14px; lines: 1; }
-.levels { position: absolute; left: 6px; top: 308px; width: 200px; height: 36px; flex-direction: row; align-items: center; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }
+.levels { position: absolute; left: 6px; top: 308px; width: 200px; height: 36px; flex-direction: row; align-items: center; border-radius: 18px; padding: 3px; }
 .lv { width: 97px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .lvT { font-size: 14px; }
 .go { position: absolute; left: 26px; top: 354px; width: 160px; height: 46px; border-radius: 23px; background-color: #0D6EFF; align-items: center; justify-content: center; }
@@ -90,7 +90,7 @@ function buildDots(meterId, activeIndex, activeColor) {
   const m = metronomeMeter.getMeter(meterId)
   const out = []
   for (let i = 0; i < m.beats; i++) {
-    out.push(i === activeIndex ? activeColor : '#333333')
+    out.push(i === activeIndex ? activeColor : '#222E46')
   }
   return out
 }
@@ -111,7 +111,7 @@ export default life({
     timer: null,
     beatCount: 0,
     pulseOn: false,
-    pulseColor: '#333333',
+    pulseColor: '#222E46',
     meter: 'none',
     meters: metronomeMeter.METERS,
     dots: [],
@@ -159,7 +159,7 @@ export default life({
     this.beatCount++
     this.pulseOn = !this.pulseOn
     if (meta.totalBeats === 0) {
-      this.pulseColor = this.pulseOn ? '#0D6EFF' : '#333333'
+      this.pulseColor = this.pulseOn ? '#0D6EFF' : '#222E46'
     } else {
       const hex = meta.isAccent ? '#FF9500' : '#0D6EFF'
       this.pulseColor = hex
@@ -172,7 +172,7 @@ export default life({
     this.meter = m.id
     this.beatCount = 0
     this.dots = buildDots(m.id, -1, '')
-    this.pulseColor = '#333333'
+    this.pulseColor = '#222E46'
     this.updateStatus()
     g.haptic.short()
     if (this.playing) {
@@ -205,7 +205,7 @@ export default life({
     this.timer = null
     g.haptic.stop()
     this.pulseOn = false
-    this.pulseColor = '#333333'
+    this.pulseColor = '#222E46'
     this.dots = buildDots(this.meter, -1, '')
     this.updateStatus()
     g.screen.leave()

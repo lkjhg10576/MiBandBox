@@ -30,3 +30,31 @@
 
 /* 底部动作行 .actRow/.actRowT 已拆到 styles/actrow.css（P2.3）：全仓仅
    5 页用 .actRow、8 页用 .actRowT，留在 theme 会被编进全部页面 bundle。 */
+
+/* 伪毛玻璃视觉家族（Phase 0 公共样式，只增不改） */
+.glassHero {
+  background-color: rgba(22, 36, 66, 0.62);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(168, 202, 255, 0.26);
+}
+.glassCard {
+  background-color: rgba(20, 32, 58, 0.58);
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.glassRow {
+  background-color: rgba(20, 32, 58, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.glassPill {
+  background-color: rgba(20, 32, 58, 0.54);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.obsidianCard {
+  background-color: #141C2E;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.obsidianRow {
+  background-color: #141C2E;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}

@@ -1,11 +1,13 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="收藏功能" clock="{{ clock }}"></pagehead>
     <list class="tools" bounces="true">
-      <list-item type="tool" class="rowCell" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
+      <list-item type="tool" class="rowCell glassRow" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta">
           <text class="f rowName">{{ $item.name }}</text>
@@ -25,8 +27,8 @@
 <style>
 @import '../../common/styles/theme.css';
 
-.tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: #000000; }
-.rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }
+.tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: transparent; }
+.rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }
 .rowIcon { width: 52px; height: 52px; margin-right: 8px; }
 .rowMeta { width: 120px; height: 52px; flex-direction: column; align-items: flex-start; justify-content: center; }
 .rowName { width: 120px; height: 30px; line-height: 30px; text-align: left; font-size: 22px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }

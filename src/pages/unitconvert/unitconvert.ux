@@ -1,13 +1,15 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="单位换算" clock="{{ clock }}"></pagehead>
 
     <scroll class="cats" scroll-y="true" bounces="true">
       <div class="grid">
-        <div class="cell" for="{{ cats }}" @click="open($item)">
+        <div class="cell glassCard" for="{{ cats }}" @click="open($item)">
           <text class="f cName">{{ $item.name }}</text>
           <text class="f cSub">{{ $item.sub }}</text>
         </div>
@@ -28,7 +30,6 @@
   height: 58px;
   margin: 3px;
   border-radius: 26px;
-  background-color: #1A1A1A;
   flex-direction: column;
   align-items: center;
   justify-content: center;

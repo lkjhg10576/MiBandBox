@@ -1,18 +1,20 @@
 <import name="pagehead" src="../../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
 
     <scroll class="body" scroll-y="true" bounces="true" if="{{ !detail }}">
       <div class="inner" style="height: {{ listInnerH }}px;">
         <div class="itemWrap" for="{{ items }}">
-          <div class="favCard" @click="tapItem($item)">
+          <div class="favCard glassRow" @click="tapItem($item)">
             <text class="f favText">{{ $item.short }}</text>
             <text class="f favMeta">{{ $item.meta }}</text>
           </div>
-          <div class="favOps" @click="tapDetail($item)">
+          <div class="favOps glassRow" @click="tapDetail($item)">
             <text class="f favOpsT">备注 / 详情 / 删除</text>
           </div>
         </div>
@@ -29,14 +31,14 @@
         <text class="f full" style="height: {{ detailTextH }}px;">{{ detailText }}</text>
         <div class="dPad"></div>
       </scroll>
-      <div class="aliasBtn" @click="editAlias">
+      <div class="aliasBtn glassPill" @click="editAlias">
         <text class="f aliasT">{{ detailLabel ? '备注：' + detailLabel : '设置备注名' }}</text>
       </div>
       <div class="genBtn" @click="onRegen"><text class="f genT">{{ detailKind === 'barcode' ? '以条形码查看' : '重新生成二维码' }}</text></div>
-      <div class="delBtn" style="background-color: {{ armed ? '#FF3B30' : '#262626' }};" @click="tapDelete">
+      <div class="delBtn glassPill" style="background-color: {{ armed ? '#FF3B30' : 'rgba(20, 32, 58, 0.54)' }};" @click="tapDelete">
         <text class="f delT">{{ armed ? '再次点击以取消' : '取消收藏' }}</text>
       </div>
-      <div class="listBtn" @click="backToList"><text class="f listT">返回列表</text></div>
+      <div class="listBtn glassPill" @click="backToList"><text class="f listT">返回列表</text></div>
     </div>
 
     <backbtn></backbtn>
@@ -48,10 +50,10 @@
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; flex-direction: column; }
 .itemWrap { width: 212px; flex-direction: column; flex-shrink: 0; }
-.favCard { width: 206px; height: 64px; margin: 0px 3px 6px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }
+.favCard { width: 206px; height: 64px; margin: 0px 3px 6px 3px; border-radius: 26px; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }
 .favText { width: 174px; height: 24px; line-height: 24px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .favMeta { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
-.favOps { width: 206px; margin: 0px 3px 8px 3px; height: 30px; border-radius: 15px; background-color: #1E1E1E; align-items: center; justify-content: center; flex-shrink: 0; }
+.favOps { width: 206px; margin: 0px 3px 8px 3px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; flex-shrink: 0; }
 .favOpsT { font-size: 14px; color: rgba(255,255,255,0.55); }
 .empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }
 .emptyT { font-size: 16px; color: rgba(255,255,255,0.6); }
@@ -62,13 +64,13 @@
 .dBody { position: absolute; left: 0px; top: 82px; width: 212px; height: 146px; }
 .full { width: 174px; margin: 12px 19px 0px 19px; font-size: 15px; line-height: 22px; color: rgba(255,255,255,0.85); }
 .dPad { width: 174px; height: 16px; }
-.aliasBtn { position: absolute; left: 3px; top: 236px; width: 206px; height: 42px; border-radius: 21px; background-color: #1A1A1A; padding: 0px 14px; align-items: center; justify-content: center; }
+.aliasBtn { position: absolute; left: 3px; top: 236px; width: 206px; height: 42px; border-radius: 21px; padding: 0px 14px; align-items: center; justify-content: center; }
 .aliasT { width: 178px; font-size: 14px; color: #4E87FF; text-align: center; lines: 1; text-overflow: ellipsis; }
 .genBtn { position: absolute; left: 3px; top: 286px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .genT { font-size: 14px; color: #FFFFFF; }
-.delBtn { position: absolute; left: 3px; top: 342px; width: 206px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.delBtn { position: absolute; left: 3px; top: 342px; width: 206px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .delT { font-size: 14px; color: #FFFFFF; }
-.listBtn { position: absolute; left: 3px; top: 390px; width: 206px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.listBtn { position: absolute; left: 3px; top: 390px; width: 206px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .listT { font-size: 14px; color: rgba(255,255,255,0.75); }
 </style>
 

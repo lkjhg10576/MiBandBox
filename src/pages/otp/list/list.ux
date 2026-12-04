@@ -1,12 +1,14 @@
 <import name="pagehead" src="../../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="动态口令" clock="{{ clock }}"></pagehead>
 
     <list class="list" bounces="true" if="{{ rows.length > 0 }}">
-      <list-item type="row" class="row" for="{{ rows }}" @click="onRow($item)">
+      <list-item type="row" class="row glassRow" for="{{ rows }}" @click="onRow($item)">
         <div class="rMain">
           <text class="f rName">{{ $item.name }}</text>
           <text class="f rCode" style="color: {{ $item.color }};">{{ $item.codeText }}</text>
@@ -25,10 +27,10 @@
       <div class="barBtn" @click="add">
         <text class="f barT">添加</text>
       </div>
-      <div class="barBtn2" @click="openSync">
+      <div class="barBtn2 glassPill" @click="openSync">
         <text class="f barT2">同步</text>
       </div>
-      <div class="barBtn2" @click="openSettings">
+      <div class="barBtn2 glassPill" @click="openSettings">
         <text class="f barT2">设置</text>
       </div>
     </div>
@@ -41,7 +43,7 @@
 @import '../../../common/styles/theme.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 330px; padding: 0px 3px 0px 3px; }
-.row { width: 206px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }
+.row { width: 206px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }
 .rMain { width: 130px; height: 54px; flex-direction: column; justify-content: center; }
 .rName { width: 130px; height: 24px; line-height: 24px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .rCode { width: 130px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }
@@ -52,7 +54,7 @@
 .emptyS { margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.55); text-align: center; }
 .bar { position: absolute; left: 0px; top: 416px; width: 212px; height: 40px; flex-direction: row; justify-content: center; }
 .barBtn { width: 62px; height: 40px; border-radius: 20px; background-color: #0D6EFF; align-items: center; justify-content: center; }
-.barBtn2 { width: 62px; height: 40px; border-radius: 20px; background-color: #333333; align-items: center; justify-content: center; margin-left: 6px; }
+.barBtn2 { width: 62px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; margin-left: 6px; }
 .barT { font-size: 15px; color: #FFFFFF; }
 .barT2 { font-size: 15px; color: rgba(255,255,255,0.85); }
 </style>

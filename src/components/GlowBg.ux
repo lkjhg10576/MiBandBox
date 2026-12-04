@@ -1,0 +1,34 @@
+<template>
+  <div class="glowWrap" style="width: {{ bgW }}px; height: {{ bgH }}px;">
+    <img if="{{ !isCircle }}" class="glowImg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px; opacity: {{ alpha }};" />
+    <img if="{{ isCircle }}" class="glowImg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px; opacity: {{ alpha }};" />
+  </div>
+</template>
+
+<style>
+.glowWrap { position: absolute; left: 0px; top: 0px; }
+.glowImg { position: absolute; left: 0px; top: 0px; }
+</style>
+
+<script>
+import { SCREEN, SHAPE } from '../common/layout.js'
+
+export default {
+  props: ['opacity'],
+  data: {
+    bgW: SCREEN.w,
+    bgH: SCREEN.h,
+    isCircle: SHAPE === 'circle',
+    alpha: 0.6
+  },
+  onInit() {
+    this.syncAlpha()
+    this.$watch('opacity', 'syncAlpha')
+  },
+  syncAlpha() {
+    const v = Number(this.opacity)
+    if (isFinite(v)) this.alpha = Math.max(0, Math.min(1, v))
+    else this.alpha = 0.6
+  }
+}
+</script>

@@ -1,9 +1,11 @@
 <import name="pagehead" src="../../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
 <import name="ring" src="../../../components/Ring.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="验证码" clock="{{ clock }}"></pagehead>
 
     <text class="f aName">{{ name }}</text>
@@ -19,10 +21,10 @@
     <text class="f aHintDel" if="{{ delArm }}">再点一次「删除」确认删除</text>
 
     <div class="bar">
-      <div class="barBtn2" @click="edit">
+      <div class="barBtn2 glassPill" @click="edit">
         <text class="f barT2">编辑</text>
       </div>
-      <div class="barBtn2" @click="exportQr">
+      <div class="barBtn2 glassPill" @click="exportQr">
         <text class="f barT2">导出</text>
       </div>
       <div class="delBtn" @click="del">
@@ -45,7 +47,7 @@
 .aHint { position: absolute; left: 21px; top: 306px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .aHintDel { position: absolute; left: 21px; top: 306px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: #FF9F0A; }
 .bar { position: absolute; left: 0px; top: 416px; width: 212px; height: 40px; flex-direction: row; justify-content: center; }
-.barBtn2 { width: 62px; height: 40px; border-radius: 20px; background-color: #333333; align-items: center; justify-content: center; margin-left: 6px; }
+.barBtn2 { width: 62px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; margin-left: 6px; }
 .delBtn { width: 62px; height: 40px; border-radius: 20px; background-color: #B3261E; align-items: center; justify-content: center; margin-left: 6px; }
 .barT2 { font-size: 15px; color: rgba(255,255,255,0.85); }
 .delT { font-size: 15px; color: #FFFFFF; }

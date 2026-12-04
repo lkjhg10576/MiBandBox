@@ -10,7 +10,7 @@
       <text class="f big" style="color: {{ bigColor }};">{{ big }}</text>
       <text class="f unit">BPM</text>
       <text class="f status">{{ status }}</text>
-      <div class="pulse" style="background-color: {{ pulseOn ? '#0D6EFF' : '#333333' }};"></div>
+      <div class="pulse" style="background-color: {{ pulseOn ? '#0D6EFF' : '#1E293D' }};"></div>
       <text class="f meta" style="color: {{ metaColor }};">{{ meta }}</text>
       <text class="f hint">{{ hint }}</text>
     </div>
@@ -38,7 +38,7 @@
 .big { position: absolute; left: 0px; top: 112px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .unit { position: absolute; left: 0px; top: 210px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .status { position: absolute; left: 20px; top: 236px; width: 172px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }
-.pulse { position: absolute; left: 91px; top: 272px; width: 30px; height: 30px; border-radius: 15px; background-color: #333333; }
+.pulse { position: absolute; left: 91px; top: 272px; width: 30px; height: 30px; border-radius: 15px; background-color: #1E293D; border: 1px solid rgba(255, 255, 255, 0.14); }
 .meta { position: absolute; left: 0px; top: 312px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
 .go { position: absolute; left: 26px; top: 358px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; z-index: 20; align-items: center; justify-content: center; }
 .goStop { background-color: #FF3B30; }

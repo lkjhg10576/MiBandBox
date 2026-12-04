@@ -5,13 +5,13 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="编辑歌词" clock="{{ clock }}"></pagehead>
 
-    <div class="field {{ active === 'title' ? 'on' : '' }}" @click="openTitle">
+    <div class="field obsidianCard" style="border-color: {{ active === 'title' ? '#0D6EFF' : 'rgba(255, 255, 255, 0.12)' }};" @click="openTitle">
       <text class="f fLabel">标题</text>
       <text class="f fTitle" if="{{ title }}">{{ title }}</text>
       <text class="f fPlace" if="{{ !title }}">歌曲名称</text>
     </div>
 
-    <div class="bodyCard {{ active === 'body' ? 'on' : '' }}" @click="openBody">
+    <div class="bodyCard obsidianCard" style="border-color: {{ active === 'body' ? '#0D6EFF' : 'rgba(255, 255, 255, 0.12)' }};" @click="openBody">
       <text class="f fLabel">歌词正文 · 支持换行</text>
       <scroll class="bodyScroll" scroll-y="true">
         <text class="f fBody" if="{{ body }}">{{ body }}</text>
@@ -29,10 +29,8 @@
 <style>
 @import '../../../common/styles/theme.css';
 @import '../../../common/styles/actrow.css';
-.field { position: absolute; left: 3px; top: 80px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }
-.field.on { border-color: #0D6EFF; }
-.bodyCard { position: absolute; left: 3px; top: 150px; width: 206px; height: 100px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; border-width: 1px; border-style: solid; border-color: transparent; }
-.bodyCard.on { border-color: #0D6EFF; }
+.field { position: absolute; left: 3px; top: 80px; width: 206px; height: 62px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
+.bodyCard { position: absolute; left: 3px; top: 150px; width: 206px; height: 100px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
 .fLabel { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .fTitle { width: 174px; height: 32px; line-height: 32px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .fPlace { width: 174px; height: 32px; line-height: 32px; font-size: 15px; color: rgba(255,255,255,0.45); }

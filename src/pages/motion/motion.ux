@@ -5,7 +5,7 @@
   <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ pageTitle }}" clock="{{ clock }}"></pagehead>
 
-    <div class="card cardGun" if="{{ !showStats }}" @click="openGun">
+    <div class="card cardGun obsidianCard" if="{{ !showStats }}" @click="openGun">
       <div class="xh"></div>
       <div class="xhDot"></div>
       <text class="f cTitle1">体感手枪</text>
@@ -13,7 +13,7 @@
       <text class="f cDesc2">5发弹匣·可关换弹</text>
     </div>
 
-    <div class="card cardHoop" if="{{ !showStats }}" @click="openHoop">
+    <div class="card cardHoop obsidianCard" if="{{ !showStats }}" @click="openHoop">
       <div class="board"></div>
       <div class="rim"></div>
       <div class="ball"></div>
@@ -25,7 +25,7 @@
     <text class="f hint" if="{{ !showStats }}">进游戏后摆好姿势稳住，长振提示就绪。两个游戏全程屏幕常亮。</text>
 
     <!-- 灵敏度：决定准备姿势的标准程度与触发所需的动作幅度，选完即存盘 -->
-    <div class="sensRow" if="{{ !showStats }}">
+    <div class="sensRow obsidianCard" if="{{ !showStats }}">
       <text class="f sensLabel">灵敏度</text>
       <div class="sn" style="background-color: {{ sensLevel === 'low' ? '#0D6EFF' : 'transparent' }};" @click="setSens('low')">
         <text class="f snT">低</text>
@@ -39,14 +39,14 @@
     </div>
 
     <!-- 统计页：与游戏卡片同位，翻页时卡片不跳动；今日数跨天自动清零 -->
-    <div class="card statCard1" if="{{ showStats }}">
+    <div class="card statCard1 obsidianCard" if="{{ showStats }}">
       <text class="f stTitle">体感手枪</text>
       <text class="f stLabel stL1">今日已射击</text>
       <text class="f stVal stV1">{{ gunToday }}</text>
       <text class="f stLabel stL2">总计已射击</text>
       <text class="f stVal stV2">{{ gunTotal }}</text>
     </div>
-    <div class="card statCard2" if="{{ showStats }}">
+    <div class="card statCard2 obsidianCard" if="{{ showStats }}">
       <text class="f stTitle">空气投篮</text>
       <text class="f stLabel stL1">今日已投进</text>
       <text class="f stVal stV1">{{ hoopToday }}</text>
@@ -56,8 +56,8 @@
 
     <!-- 翻页指示点：上点=游戏列表，下点=统计数据，页面上下滑动切换（横向留给系统返回手势） -->
     <div class="dots">
-      <div class="dot" style="background-color: {{ showStats ? '#333333' : '#0D6EFF' }};"></div>
-      <div class="dot" style="background-color: {{ showStats ? '#0D6EFF' : '#333333' }};"></div>
+      <div class="dot" style="background-color: {{ showStats ? '#243048' : '#0D6EFF' }};"></div>
+      <div class="dot" style="background-color: {{ showStats ? '#0D6EFF' : '#243048' }};"></div>
     </div>
 
     <backbtn></backbtn>
@@ -67,12 +67,12 @@
 <style>
 @import '../../common/styles/theme.css';
 /* 卡片是绝对定位 → 卡片里的绝对定位子元素以「卡片」为基准，不是页面 */
-.card { position: absolute; left: 3px; width: 196px; height: 108px; border-radius: 26px; background-color: #1A1A1A; }
+.card { position: absolute; left: 3px; width: 196px; height: 108px; border-radius: 26px; }
 .cardGun { top: 90px; }
 .cardHoop { top: 206px; }
 .xh { position: absolute; left: 20px; top: 28px; width: 48px; height: 48px; border-radius: 24px; border-width: 2px; border-style: solid; border-color: #0D6EFF; }
 .xhDot { position: absolute; left: 41px; top: 49px; width: 6px; height: 6px; border-radius: 3px; background-color: #0D6EFF; }
-.board { position: absolute; left: 20px; top: 20px; width: 56px; height: 44px; border-radius: 6px; background-color: #222222; border-width: 2px; border-style: solid; border-color: #3A3A3A; }
+.board { position: absolute; left: 20px; top: 20px; width: 56px; height: 44px; border-radius: 6px; background-color: #1B263B; border-width: 2px; border-style: solid; border-color: rgba(255, 255, 255, 0.22); }
 .rim { position: absolute; left: 22px; top: 60px; width: 52px; height: 15px; border-radius: 8px; border-width: 3px; border-style: solid; border-color: #FF9500; }
 .ball { position: absolute; left: 41px; top: 84px; width: 16px; height: 16px; border-radius: 8px; background-color: #FF9500; }
 .cTitle1 { position: absolute; left: 84px; top: 18px; width: 114px; height: 26px; line-height: 26px; font-size: 18px; color: #FFFFFF; }
@@ -83,7 +83,7 @@
 .cDesc4 { position: absolute; left: 84px; top: 70px; width: 114px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .hint { position: absolute; left: 6px; top: 322px; width: 200px; height: 60px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }
 /* 灵敏度三档：低 / 中 / 高 */
-.sensRow { position: absolute; left: 6px; top: 386px; width: 200px; height: 32px; flex-direction: row; align-items: center; border-radius: 16px; background-color: #1A1A1A; padding: 3px; }
+.sensRow { position: absolute; left: 6px; top: 386px; width: 200px; height: 32px; flex-direction: row; align-items: center; border-radius: 16px; padding: 3px; }
 .sensLabel { width: 44px; height: 26px; line-height: 26px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .sn { flex: 1; height: 26px; margin-right: 4px; border-radius: 13px; align-items: center; justify-content: center; }
 .snT { font-size: 14px; color: #FFFFFF; }

@@ -1,10 +1,12 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="首页样式" clock="{{ clock }}"></pagehead>
-    <div class="opt optA" style="background-color: {{ current === 'grid' ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="pick('grid')">
+    <div class="opt optA glassCard" style="background-color: {{ current === 'grid' ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="pick('grid')">
       <div class="optIcon">
         <div class="miniGrid">
           <div class="miniCell" for="{{ gridCells }}"></div>
@@ -16,7 +18,7 @@
       </div>
       <text class="f check" if="{{ current === 'grid' }}">✓</text>
     </div>
-    <div class="opt optB" style="background-color: {{ current === 'list' ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="pick('list')">
+    <div class="opt optB glassCard" style="background-color: {{ current === 'list' ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="pick('list')">
       <div class="optIcon">
         <div class="miniList">
           <div class="miniRow" for="{{ three }}"></div>
@@ -28,7 +30,7 @@
       </div>
       <text class="f check" if="{{ current === 'list' }}">✓</text>
     </div>
-    <div class="opt optC" if="{{ hasDual }}" style="background-color: {{ current === 'grid2' ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="pick('grid2')">
+    <div class="opt optC glassCard" if="{{ hasDual }}" style="background-color: {{ current === 'grid2' ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="pick('grid2')">
       <div class="optIcon">
         <div class="miniGrid">
           <div class="miniCell2" for="{{ dualCells }}"></div>
@@ -48,7 +50,7 @@
 <style>
 @import '../../common/styles/theme.css';
 
-.opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 12px 16px; }
+.opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 30px; flex-direction: row; align-items: center; padding: 12px 16px; }
 .optA { top: 92px; }
 .optB { top: 216px; }
 /* grid2 行（双栏）：Pro 专属，HOME.cols !== 2 才渲染，band10/band9 不出现。

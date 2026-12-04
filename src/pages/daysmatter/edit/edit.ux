@@ -7,13 +7,13 @@
 
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
-        <div class="card" @click="openTitle">
+        <div class="card obsidianCard" @click="openTitle">
           <text class="f label">事件名称</text>
           <text class="f value" if="{{ title }}">{{ title }}</text>
           <text class="f iPlace" if="{{ !title }}">例如：考试、生日、旅行</text>
         </div>
 
-        <div class="card" @click="pickDate">
+        <div class="card obsidianCard" @click="pickDate">
           <text class="f label">日期</text>
           <text class="f value" style="color: #0D6EFF;">{{ date }}</text>
         </div>
@@ -22,7 +22,7 @@
 
         <!-- 两张开关卡照功能设置页（toolact）的范式：整卡可点、卡底内联三元、状态字用 .swState。
              开关只改草稿态，互斥收口在 homeEvents.saveEvent（保存时才落库）。 -->
-        <div class="card" style="background-color: {{ homeOn ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleHome">
+        <div class="card obsidianCard" style="background-color: {{ homeOn ? 'rgba(13,110,255,0.28)' : '#141C2E' }};" @click="toggleHome">
           <div class="cardTop">
             <text class="f cTitle">在主页显示</text>
             <text class="f swState" style="color: {{ homeOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ homeOn ? '开' : '关' }}</text>
@@ -30,7 +30,7 @@
           <text class="f cSub">{{ homeSubText }}</text>
         </div>
 
-        <div class="card" style="background-color: {{ compOn ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleComp">
+        <div class="card obsidianCard" style="background-color: {{ compOn ? 'rgba(13,110,255,0.28)' : '#141C2E' }};" @click="toggleComp">
           <div class="cardTop">
             <text class="f cTitle">在桌面伴侣中显示</text>
             <text class="f swState" style="color: {{ compOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ compOn ? '开' : '关' }}</text>
@@ -59,7 +59,7 @@
    宽度 206 是唯一随 profile 物化的宽度令牌：band10 206 / Pro 330 / band9 186（左右各留 3px）。 */
 .body { position: absolute; left: 3px; top: 82px; width: 206px; height: 384px; }
 .inner { width: 206px; flex-direction: column; }
-.card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; background-color: #262626; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }
+.card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; padding: 8px 16px; flex-direction: column; flex-shrink: 0; }
 .label { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .value { width: 174px; height: 38px; line-height: 38px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .iPlace { width: 174px; height: 38px; line-height: 38px; font-size: 15px; color: rgba(255,255,255,0.45); text-overflow: ellipsis; lines: 1; }

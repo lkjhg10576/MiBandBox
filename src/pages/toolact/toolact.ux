@@ -1,12 +1,14 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="功能设置" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
-        <div class="infoCard">
+        <div class="infoCard glassHero">
           <img class="infoIcon" src="{{ tool.icon }}" />
           <div class="infoMeta">
             <text class="f infoName">{{ tool.name }}</text>
@@ -14,7 +16,7 @@
           </div>
         </div>
 
-        <div class="card" style="background-color: {{ isPin ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="togglePin">
+        <div class="card glassCard" style="background-color: {{ isPin ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="togglePin">
           <div class="cardTop">
             <text class="f cTitle">功能置顶</text>
             <text class="f swState" style="color: {{ isPin ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ isPin ? '开' : '关' }}</text>
@@ -22,7 +24,7 @@
           <text class="f cSub">{{ pinSubText }}</text>
         </div>
 
-        <div class="card" style="background-color: {{ isFav ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleFav">
+        <div class="card glassCard" style="background-color: {{ isFav ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFav">
           <div class="cardTop">
             <text class="f cTitle">功能收藏</text>
             <text class="f swState" style="color: {{ isFav ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ isFav ? '开' : '关' }}</text>
@@ -30,7 +32,7 @@
           <text class="f cSub">{{ favSubText }}</text>
         </div>
 
-        <div class="card" @click="toggleHide">
+        <div class="card glassCard" @click="toggleHide">
           <div class="cardTop">
             <text class="f cTitle" style="color: {{ isHide ? '#FF9500' : '#FF453A' }};">{{ isHide ? '恢复显示' : '隐藏功能' }}</text>
             <text class="f cState" style="color: {{ isHide ? '#FF9500' : 'rgba(255,255,255,0.4)' }};">{{ isHide ? '已隐藏' : '未隐藏' }}</text>
@@ -54,12 +56,12 @@
    .card / .pad 一律 flex-shrink:0：常量与 CSS 对不上时宁可裁掉尾巴也不压扁文字。 */
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .inner { width: 212px; flex-direction: column; }
-.infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 12px; flex-shrink: 0; }
+.infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; flex-direction: row; align-items: center; padding: 0px 12px; flex-shrink: 0; }
 .infoIcon { width: 52px; height: 52px; margin-right: 8px; }
 .infoMeta { width: 120px; height: 52px; flex-direction: column; align-items: flex-start; justify-content: center; }
 .infoName { width: 120px; height: 28px; line-height: 28px; text-align: left; font-size: 21px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .infoDesc { width: 120px; height: 21px; line-height: 21px; text-align: left; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
-.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
+.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
 .cardTop { width: 174px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }
 .cTitle { font-size: 19px; color: #FFFFFF; }
 /* 开关状态字：与设置页「工具分类」开关同一套写法（整张卡作开关：开=卡底染蓝 + 「开」，

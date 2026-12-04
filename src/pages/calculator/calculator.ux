@@ -47,21 +47,21 @@
           <text class="f noSol" if="{{ solveNoSolution }}">无解</text>
 
           <!-- 结果卡：一行一个 text（<text> 不保证 \n 生效） -->
-          <div class="resultCard" if="{{ showResultCard }}">
+          <div class="resultCard obsidianCard" if="{{ showResultCard }}">
             <text class="f rLine" for="{{ resultLines }}">{{ $item }}</text>
           </div>
         </div>
 
         <!-- 三个开关一行一个；选中态只用内联 style 三元，禁用复合类选择器 -->
-        <div class="swRow" style="background-color: {{ advOn ? '#0D6EFF' : '#333333' }};" @click="toggleAdv">
+        <div class="swRow" style="background-color: {{ advOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleAdv">
           <text class="f swLabel">高级计算</text>
           <text class="f swState">{{ advOn ? '开' : '关' }}</text>
         </div>
-        <div class="swRow" style="background-color: {{ fracOn ? '#0D6EFF' : '#333333' }};" @click="toggleFrac">
+        <div class="swRow" style="background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
           <text class="f swLabel">精确形式显示</text>
           <text class="f swState">{{ fracOn ? '精确' : '小数' }}</text>
         </div>
-        <div class="swRow" style="background-color: {{ vibOn ? '#0D6EFF' : '#333333' }};" @click="toggleVib">
+        <div class="swRow" style="background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
           <text class="f swLabel">按键振动</text>
           <text class="f swState">{{ vibOn ? '开' : '关' }}</text>
         </div>
@@ -95,9 +95,9 @@
 .preview { width: 188px; height: 46px; margin: 2px 12px; line-height: 46px; text-align: right; font-size: 34px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; flex-shrink: 0; }
 .pad { width: 192px; margin: 0px 10px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
 
-.key { width: 44px; height: 42px; line-height: 42px; margin: 2px; text-align: center; border-radius: 14px; font-size: 22px; color: #FFFFFF; background-color: #262626; }
-.num { background-color: #1E1E1E; }
-.fn { background-color: #333333; color: #9FC4FF; }
+.key { width: 44px; height: 42px; line-height: 42px; margin: 2px; text-align: center; border-radius: 14px; font-size: 22px; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); }
+.num { background-color: #141C2E; }
+.fn { background-color: #1D2B44; color: #9FC4FF; }
 .op { background-color: #0D6EFF; }
 .eq { background-color: #0D6EFF; }
 .clear { background-color: #3A2020; color: #FF8A80; }
@@ -114,10 +114,10 @@
 .noSol { width: 192px; height: 24px; margin: 4px 10px 0px 10px; line-height: 24px; font-size: 16px; color: #FF8A80; }
 /* 卡片不用横向 padding：宽度只走 margin，不依赖 box-sizing 的取值。
    宽度取到 206（与 theme.css 的 .card 一致）：解集那行最长约 188px，136px 会被截断。 */
-.resultCard { width: 206px; margin: 4px 3px 0px 3px; border-radius: 16px; background-color: #262626; padding: 8px 0px; flex-direction: column; }
+.resultCard { width: 206px; margin: 4px 3px 0px 3px; border-radius: 16px; padding: 8px 0px; flex-direction: column; }
 .rLine { width: 194px; margin: 0px 6px; height: 22px; line-height: 22px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 
-.swRow { width: 192px; height: 46px; margin: 2px 10px; border-radius: 14px; flex-direction: row; align-items: center; flex-shrink: 0; }
+.swRow { width: 192px; height: 46px; margin: 2px 10px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); flex-direction: row; align-items: center; flex-shrink: 0; }
 .swLabel { width: 116px; margin-left: 14px; font-size: 15px; color: #FFFFFF; }
 .swState { width: 44px; margin-right: 14px; text-align: right; font-size: 15px; color: rgba(255,255,255,0.7); }
 

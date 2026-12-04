@@ -1,10 +1,12 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="系统信息" clock="{{ clock }}"></pagehead>
-    <div class="card">
+    <div class="card glassCard">
       <text class="f cardTitle">本机信息</text>
       <div class="row" for="{{ rows }}">
         <text class="f k">{{ $item.k }}</text>
@@ -18,7 +20,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.card { position: absolute; left: 3px; top: 84px; width: 206px; height: 354px; border-radius: 26px; background-color: #262626; padding: 10px 16px 6px 16px; flex-direction: column; }
+.card { position: absolute; left: 3px; top: 84px; width: 206px; height: 354px; border-radius: 26px; padding: 10px 16px 6px 16px; flex-direction: column; }
 .cardTitle { width: 174px; height: 26px; line-height: 26px; font-size: 16px; color: #0D6EFF; }
 .row { width: 174px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; }
 .k { width: 74px; font-size: 14px; color: rgba(255,255,255,0.5); }

@@ -22,7 +22,7 @@
     <text class="f score" style="font-size: {{ scoreFont }}px;">{{ score }}</text>
     <text class="f best">最佳 {{ best }}</text>
 
-    <div class="reset" @click="resetScore"><text class="f resetT">{{ armed ? '再次点击确认' : '清零得分' }}</text></div>
+    <div class="reset obsidianCard" @click="resetScore"><text class="f resetT">{{ armed ? '再次点击确认' : '清零得分' }}</text></div>
     <text class="f hint">翻腕手心朝上稳住→就绪；向上投出</text>
 
     <backbtn></backbtn>
@@ -32,18 +32,18 @@
 <style>
 @import '../../../common/styles/theme.css';
 .status { position: absolute; left: 0px; top: 86px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; }
-.board { position: absolute; left: 46px; top: 116px; width: 120px; height: 60px; border-radius: 8px; background-color: #1F1F1F; border-width: 2px; border-style: solid; border-color: #3A3A3A; }
+.board { position: absolute; left: 46px; top: 116px; width: 120px; height: 60px; border-radius: 8px; background-color: #141C2E; border-width: 2px; border-style: solid; border-color: rgba(255, 255, 255, 0.22); }
 .rim { position: absolute; left: 56px; top: 174px; width: 100px; height: 20px; border-radius: 10px; border-width: 3px; border-style: solid; border-color: #FF9500; }
-.net1 { position: absolute; left: 76px; top: 194px; width: 2px; height: 22px; background-color: #3A3A3A; }
-.net2 { position: absolute; left: 105px; top: 194px; width: 2px; height: 22px; background-color: #3A3A3A; }
-.net3 { position: absolute; left: 134px; top: 194px; width: 2px; height: 22px; background-color: #3A3A3A; }
+.net1 { position: absolute; left: 76px; top: 194px; width: 2px; height: 22px; background-color: rgba(255, 255, 255, 0.28); }
+.net2 { position: absolute; left: 105px; top: 194px; width: 2px; height: 22px; background-color: rgba(255, 255, 255, 0.28); }
+.net3 { position: absolute; left: 134px; top: 194px; width: 2px; height: 22px; background-color: rgba(255, 255, 255, 0.28); }
 .ball { position: absolute; width: 40px; height: 40px; border-radius: 20px; background-color: #FF9500; }
 .plus1 { position: absolute; left: 0px; top: 214px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FFD166; }
 .plus2 { position: absolute; left: 0px; top: 198px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FF9500; }
 .plus3 { position: absolute; left: 0px; top: 186px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: rgba(255,255,255,0.5); }
 .score { position: absolute; left: 0px; top: 286px; width: 212px; height: 80px; line-height: 80px; text-align: center; font-size: 64px; color: #FFFFFF; }
 .best { position: absolute; left: 0px; top: 368px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
-.reset { position: absolute; left: 66px; top: 396px; width: 80px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
+.reset { position: absolute; left: 66px; top: 396px; width: 80px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .resetT { font-size: 14px; color: rgba(255,255,255,0.7); }
 .hint { position: absolute; left: 0px; top: 432px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>

@@ -5,19 +5,19 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ isNew ? '添加账户' : '编辑账户' }}" clock="{{ clock }}"></pagehead>
 
-    <div class="field" @click="openName">
+    <div class="field obsidianCard" @click="openName">
       <text class="f fLabel">名称</text>
       <text class="f fValue" if="{{ name }}">{{ name }}</text>
       <text class="f fPlace" if="{{ !name }}">例如：alice</text>
     </div>
 
-    <div class="field field2" @click="openIssuer">
+    <div class="field field2 obsidianCard" @click="openIssuer">
       <text class="f fLabel">颁发者</text>
       <text class="f fValue" if="{{ issuer }}">{{ issuer }}</text>
       <text class="f fPlace" if="{{ !issuer }}">例如：GitHub</text>
     </div>
 
-    <div class="fieldBig" @click="openSecret">
+    <div class="fieldBig obsidianCard" @click="openSecret">
       <text class="f fLabel">密钥（Base32）</text>
       <text class="f fSecret" if="{{ secret }}">{{ secret }}</text>
       <text class="f fPlace" if="{{ !secret }}">粘贴或手输 Base32 密钥</text>
@@ -42,9 +42,9 @@
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 /* 保存独占一行，放在「删除账户」上方：页头整条是返回命中区，动作键不能放那儿。 */
 .save { position: absolute; left: 3px; top: 348px; width: 206px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
-.field { position: absolute; left: 3px; top: 82px; width: 206px; height: 62px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }
+.field { position: absolute; left: 3px; top: 82px; width: 206px; height: 62px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
 .field2 { top: 150px; }
-.fieldBig { position: absolute; left: 3px; top: 218px; width: 206px; height: 88px; border-radius: 26px; background-color: #262626; padding: 6px 16px; flex-direction: column; }
+.fieldBig { position: absolute; left: 3px; top: 218px; width: 206px; height: 88px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
 .fLabel { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .fValue { width: 174px; height: 30px; line-height: 30px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .fSecret { width: 174px; height: 56px; line-height: 22px; font-size: 16px; color: #FFFFFF; }

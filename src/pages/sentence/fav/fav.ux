@@ -1,17 +1,19 @@
 <import name="pagehead" src="../../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ detail ? '收藏详情' : '我的收藏' }}" clock="{{ clock }}"></pagehead>
     <div class="pager pagerTop" if="{{ !detail }}">
-      <div class="pgBtn" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
     <scroll id="favScroll" class="body" scroll-y="true" bounces="true" if="{{ !detail }}">
       <div class="inner" style="height: {{ innerHeight }}px;">
-        <div class="favCard" for="{{ items }}" @click="tapItem($item)">
+        <div class="favCard glassRow" for="{{ items }}" @click="tapItem($item)">
           <text class="f favText">{{ $item.text }}</text>
         </div>
         <div class="empty" if="{{ items.length === 0 }}">
@@ -21,19 +23,19 @@
       </div>
     </scroll>
     <div class="pager pagerBot" if="{{ !detail }}">
-      <div class="pgBtn" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
 
     <!-- 收藏详情视图（原 pages/sentence/favdetail 并入，互斥 if 切视图；几何沿用原页） -->
-    <div class="dCard" if="{{ detail }}">
+    <div class="dCard glassHero" if="{{ detail }}">
       <text class="f quoteMark">“</text>
       <text class="f quote" style="font-size: {{ long ? '19px' : '23px' }}; line-height: {{ long ? '28px' : '34px' }};">{{ text }}</text>
     </div>
     <div class="dBtnRow" if="{{ detail }}">
-      <div class="listBtn" @click="backToList"><text class="f dBtnT">返回列表</text></div>
-      <div class="delBtn" style="background-color: {{ armed ? '#FF3B30' : '#262626' }};" @click="tapDelete">
+      <div class="listBtn glassPill" @click="backToList"><text class="f dBtnT">返回列表</text></div>
+      <div class="delBtn glassPill" style="background-color: {{ armed ? '#FF3B30' : 'rgba(20, 32, 58, 0.54)' }};" @click="tapDelete">
         <text class="f dBtnT">{{ armed ? '再点一次取消' : '取消收藏' }}</text>
       </div>
     </div>
@@ -48,7 +50,7 @@
    翻页条在正文上下各一条，左 ‹ 上一页 / 中 x/y / 右 › 下一页。 */
 .body { position: absolute; left: 0px; top: 128px; width: 212px; height: 290px; }
 .inner { width: 212px; flex-direction: column; flex-shrink: 0; }
-.favCard { width: 206px; margin: 0px 3px 6px 3px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }
+.favCard { width: 206px; margin: 0px 3px 6px 3px; border-radius: 26px; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }
 .favText { width: 174px; font-size: 18px; line-height: 26px; color: #FFFFFF; flex-shrink: 0; }
 .empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }
 .emptyT { font-size: 16px; color: rgba(255,255,255,0.6); }
@@ -56,18 +58,18 @@
 .pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
 .pagerTop { top: 88px; }
 .pagerBot { top: 422px; }
-.pgBtn { width: 44px; height: 36px; border-radius: 18px; background-color: #1A1A1A; align-items: center; justify-content: center; }
+.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
 .pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
 .pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
 
 /* 详情卡复刻每日一言主界面样式（原 favdetail 页几何） */
-.dCard { position: absolute; left: 3px; top: 140px; width: 206px; height: 250px; border-radius: 26px; background-color: #262626; padding: 14px 18px; flex-direction: column; }
+.dCard { position: absolute; left: 3px; top: 140px; width: 206px; height: 250px; border-radius: 26px; padding: 14px 18px; flex-direction: column; }
 .quoteMark { width: 170px; height: 36px; line-height: 36px; font-size: 44px; color: #4E87FF; }
 .quote { width: 170px; height: 170px; color: #FFFFFF; }
 /* 底部双钮：次要（返回列表）在上排左侧、危险（取消收藏）在右；双击确认走 armed 状态 */
 .dBtnRow { position: absolute; left: 3px; top: 396px; width: 206px; height: 44px; flex-direction: row; justify-content: space-between; }
-.listBtn { width: 99px; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
-.delBtn { width: 99px; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
+.listBtn { width: 99px; height: 44px; border-radius: 22px; align-items: center; justify-content: center; }
+.delBtn { width: 99px; height: 44px; border-radius: 22px; align-items: center; justify-content: center; }
 .dBtnT { font-size: 15px; color: #FFFFFF; }
 </style>
 

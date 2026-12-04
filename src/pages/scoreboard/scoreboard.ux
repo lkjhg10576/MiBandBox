@@ -4,7 +4,7 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="记分牌" clock="{{ clock }}"></pagehead>
-    <div class="timer">
+    <div class="timer obsidianCard">
       <text class="f tVal">{{ timerText }}</text>
       <div class="tBtns">
         <div class="tBtn" @click="toggleTimer"><text class="f tBtnT">{{ running ? '暂停' : '开始' }}</text></div>
@@ -33,14 +33,14 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.timer { position: absolute; left: 3px; top: 82px; width: 206px; height: 82px; border-radius: 26px; background-color: #262626; flex-direction: column; align-items: center; justify-content: center; }
+.timer { position: absolute; left: 3px; top: 82px; width: 206px; height: 82px; border-radius: 26px; flex-direction: column; align-items: center; justify-content: center; }
 .tVal { position: absolute; left: 0px; top: 10px; width: 206px; height: 30px; line-height: 30px; text-align: center; font-size: 24px; color: #FFFFFF; }
 .tBtns { position: absolute; left: 41px; top: 44px; width: 124px; height: 28px; flex-direction: row; justify-content: space-between; }
-.tBtn { width: 56px; height: 28px; border-radius: 14px; background-color: #333333; align-items: center; justify-content: center; }
+.tBtn { width: 56px; height: 28px; border-radius: 14px; background-color: #1D2B44; border: 1px solid rgba(255, 255, 255, 0.16); align-items: center; justify-content: center; }
 .tBtnT { font-size: 14px; color: #FFFFFF; }
 .team { position: absolute; top: 174px; width: 92px; height: 264px; border-radius: 26px; align-items: center; padding-top: 12px; flex-direction: column; }
-.red { left: 8px; background-color: rgba(255,59,48,0.14); }
-.blue { left: 112px; background-color: rgba(13,110,255,0.14); }
+.red { left: 8px; background-color: rgba(255,59,48,0.14); border: 1px solid rgba(255, 107, 107, 0.24); }
+.blue { left: 112px; background-color: rgba(13,110,255,0.14); border: 1px solid rgba(91, 157, 255, 0.24); }
 .teamName { font-size: 17px; }
 .score { width: 92px; height: 86px; line-height: 86px; text-align: center; font-size: 58px; }
 .score.small { font-size: 34px; }

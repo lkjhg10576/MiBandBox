@@ -9,20 +9,20 @@
     <!-- 进制 chips：点按切换输入进制（数值守恒重解释）。键盘态隐藏：键面固定为 hex，切了无意义。
          选中色预计算进 chips 数据（仿 otp/list 的 $item.color），不依赖模板三元。 -->
     <div class="chips" show="{{ !kbShow }}">
-      <div class="chip" for="{{ chips }}" @click="pickBase($item)" style="background-color: {{ $item.bg }};">
+      <div class="chip obsidianCard" for="{{ chips }}" @click="pickBase($item)" style="background-color: {{ $item.bg }};">
         <text class="f chipT" style="color: {{ $item.fg }};">{{ $item.symbol }}</text>
       </div>
     </div>
 
     <!-- 卡片只做背景：前景文本必须是卡的 flex 子元素（absolute 子元素会被按卡片定位裁剪）。 -->
-    <div class="inCard" show="{{ !kbShow }}" @click="openInput">
+    <div class="inCard obsidianCard" show="{{ !kbShow }}" @click="openInput">
       <text class="f inLabel">输入 · {{ baseLabel }}</text>
       <text class="f inVal" if="{{ !empty }}">{{ inL1 }}</text>
       <text class="f inVal inPh" if="{{ empty }}">{{ placeText }}</text>
       <text class="f inVal" if="{{ !empty }}">{{ inL2 }}</text>
     </div>
 
-    <div class="resCard" show="{{ !kbShow }}">
+    <div class="resCard obsidianCard" show="{{ !kbShow }}">
       <div class="rRow" for="{{ rows }}">
         <text class="f rLabel">{{ $item.name }}</text>
         <text class="f rVal">{{ $item.l1 }}</text>
@@ -35,7 +35,7 @@
     <!-- 键盘态草稿卡：band10 两行 y76..148，Pro 单行 y74..112（editCardKb 由 profile 填值），
          都不压 kbBar（155/115 起）与 BackBtn（y42..70）。点草稿卡收键盘（键盘外点击收起的惯例），
          也是模拟器上唯一能收起键盘的入口（AVD 视口压缩把 kbBar 压在输入法下面，见 Beta 248 记录）。 -->
-    <div class="editCard editCardKb" if="{{ kbShow }}" @click="doneEdit">
+    <div class="editCard editCardKb obsidianCard" if="{{ kbShow }}" @click="doneEdit">
       <text class="f eLabel" show="{{ showELabel }}">{{ baseLabel }}</text>
       <text class="f eVal" if="{{ draft }}">{{ dL1 }}</text>
       <text class="f eVal ePh" if="{{ !draft }}">{{ placeText }}</text>
@@ -54,17 +54,17 @@
 @import '../../../common/styles/actrow.css';
 
 .chips { position: absolute; left: 3px; top: 76px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }
-.chip { width: 47px; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.chip { width: 47px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .chipT { font-size: 14px; }
-.inCard { position: absolute; left: 3px; top: 124px; width: 206px; height: 68px; border-radius: 26px; background-color: #262626; padding: 4px 12px; flex-direction: column; }
+.inCard { position: absolute; left: 3px; top: 124px; width: 206px; height: 68px; border-radius: 26px; padding: 4px 12px; flex-direction: column; }
 .inLabel { width: 182px; height: 16px; line-height: 16px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .inVal { width: 182px; height: 22px; line-height: 22px; font-size: 18px; color: #FFFFFF; }
 .inPh { color: rgba(255,255,255,0.45); }
-.resCard { position: absolute; left: 3px; top: 200px; width: 206px; height: 192px; border-radius: 26px; background-color: #151515; padding: 6px 12px; flex-direction: column; }
+.resCard { position: absolute; left: 3px; top: 200px; width: 206px; height: 192px; border-radius: 26px; padding: 6px 12px; flex-direction: column; }
 .rRow { width: 182px; height: 60px; flex-direction: column; }
 .rLabel { width: 182px; height: 16px; line-height: 16px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .rVal { width: 182px; height: 22px; line-height: 22px; font-size: 18px; color: #9FC4FF; }
-.editCard { position: absolute; left: 3px; top: 76px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; padding: 4px 12px; flex-direction: column; }
+.editCard { position: absolute; left: 3px; top: 76px; width: 206px; height: 72px; border-radius: 26px; padding: 4px 12px; flex-direction: column; }
 .editCardKb {}
 .eLabel { width: 182px; height: 16px; line-height: 16px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .eVal { width: 182px; height: 24px; line-height: 24px; text-align: center; font-size: 20px; color: #0D6EFF; }
@@ -103,7 +103,7 @@ function chipList(selectedId) {
   for (let i = 0; i < radix.BASES.length; i++) {
     const b = radix.BASES[i]
     const on = b.id === selectedId
-    out.push({ id: b.id, symbol: b.symbol, bg: on ? '#0D6EFF' : '#262626', fg: on ? '#FFFFFF' : 'rgba(255,255,255,0.65)' })
+    out.push({ id: b.id, symbol: b.symbol, bg: on ? '#0D6EFF' : '#141C2E', fg: on ? '#FFFFFF' : 'rgba(255,255,255,0.65)' })
   }
   return out
 }

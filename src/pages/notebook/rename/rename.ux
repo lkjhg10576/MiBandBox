@@ -4,7 +4,7 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="重命名" clock="{{ clock }}"></pagehead>
-    <div class="card" @click="openInput">
+    <div class="card obsidianCard" @click="openInput">
       <text class="f label">新名称</text>
       <text class="f value" if="{{ value }}">{{ value }}</text>
       <text class="f iPlace" if="{{ !value }}">点击输入</text>
@@ -19,7 +19,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
-.card { position: absolute; left: 3px; top: 86px; width: 206px; height: 84px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }
+.card { position: absolute; left: 3px; top: 86px; width: 206px; height: 84px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }
 .label { width: 174px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .value { width: 174px; height: 40px; line-height: 40px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .iPlace { width: 174px; height: 40px; line-height: 40px; font-size: 15px; color: rgba(255,255,255,0.45); text-overflow: ellipsis; lines: 1; }

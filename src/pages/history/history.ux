@@ -1,19 +1,21 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="史载今日" clock="{{ clock }}"></pagehead>
-    <div class="dateRow">
-      <div class="arrowBtn" @click="prevDay"><text class="f arrowT"><</text></div>
+    <div class="dateRow glassCard">
+      <div class="arrowBtn glassPill" @click="prevDay"><text class="f arrowT"><</text></div>
       <text class="f dateText">{{ dateText }}</text>
-      <div class="arrowBtn" @click="nextDay"><text class="f arrowT">></text></div>
+      <div class="arrowBtn glassPill" @click="nextDay"><text class="f arrowT">></text></div>
     </div>
 
     <!-- 当天内容：史实条目列表，无史实时才显示一条小知识兜底 -->
     <scroll id="listScroll" class="listScroll" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerHeight }}px;">
-        <div class="item" for="{{ items }}">
+        <div class="item glassRow" for="{{ items }}">
           <text class="f itemMeta">{{ $item.meta }}</text>
           <text class="f itemTitle">{{ $item.title }}</text>
           <text class="f itemBody">{{ $item.body }}</text>
@@ -32,14 +34,14 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.dateRow { position: absolute; left: 3px; top: 78px; width: 206px; height: 52px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 8px; }
-.arrowBtn { width: 40px; height: 40px; border-radius: 20px; background-color: #333333; align-items: center; justify-content: center; }
+.dateRow { position: absolute; left: 3px; top: 78px; width: 206px; height: 52px; border-radius: 26px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 8px; }
+.arrowBtn { width: 40px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .arrowT { font-size: 24px; color: #FFFFFF; }
 .dateText { width: 110px; text-align: center; font-size: 17px; color: #FFFFFF; }
 .listScroll { position: absolute; left: 0px; top: 140px; width: 212px; height: 300px; }
 .inner { width: 212px; flex-direction: column; flex-shrink: 0; }
 /* 条目高度随正文行数自适应，正文完整可读，不做省略号截断 */
-.item { width: 206px; margin: 0px 3px 10px 3px; border-radius: 26px; background-color: #262626; padding: 12px 16px 14px 16px; flex-direction: column; flex-shrink: 0; }
+.item { width: 206px; margin: 0px 3px 10px 3px; border-radius: 26px; padding: 12px 16px 14px 16px; flex-direction: column; flex-shrink: 0; }
 .itemMeta { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: #4E87FF; flex-shrink: 0; margin-bottom: 2px; }
 .itemTitle { width: 174px; font-size: 16px; line-height: 22px; color: #FFFFFF; font-weight: bold; flex-shrink: 0; margin-bottom: 6px; }
 .itemBody { width: 174px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.85); flex-shrink: 0; }

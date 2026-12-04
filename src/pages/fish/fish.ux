@@ -13,19 +13,19 @@
     <text class="f plusOne2" if="{{ plusStep === 2 }}">功德 +1</text>
     <text class="f plusOne3" if="{{ plusStep === 3 }}">功德 +1</text>
 
-    <div class="statCard"></div>
+    <div class="statCard obsidianCard"></div>
     <text class="f statLabelL">今日</text>
     <text class="f statNumL">{{ dayCount }}</text>
     <text class="f statLabelR">累计</text>
     <text class="f statNumR">{{ total }}</text>
 
     <text class="f autoLabel">自动敲击</text>
-    <div class="chip chipOff" style="background-color: {{ autoMode === 'off' ? '#0D6EFF' : '#262626' }};" @click="setAuto('off')"><text class="f chipT">关</text></div>
-    <div class="chip chipSlow" style="background-color: {{ autoMode === 'slow' ? '#0D6EFF' : '#262626' }};" @click="setAuto('slow')"><text class="f chipT">慢</text></div>
-    <div class="chip chipMid" style="background-color: {{ autoMode === 'mid' ? '#0D6EFF' : '#262626' }};" @click="setAuto('mid')"><text class="f chipT">中</text></div>
-    <div class="chip chipFast" style="background-color: {{ autoMode === 'fast' ? '#0D6EFF' : '#262626' }};" @click="setAuto('fast')"><text class="f chipT">快</text></div>
+    <div class="chip chipOff obsidianCard" style="background-color: {{ autoMode === 'off' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('off')"><text class="f chipT">关</text></div>
+    <div class="chip chipSlow obsidianCard" style="background-color: {{ autoMode === 'slow' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('slow')"><text class="f chipT">慢</text></div>
+    <div class="chip chipMid obsidianCard" style="background-color: {{ autoMode === 'mid' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('mid')"><text class="f chipT">中</text></div>
+    <div class="chip chipFast obsidianCard" style="background-color: {{ autoMode === 'fast' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('fast')"><text class="f chipT">快</text></div>
 
-    <div class="reset" @click="reset"><text class="f resetT">{{ delStep === 0 ? '功德归零' : '再次点击确认' }}</text></div>
+    <div class="reset obsidianCard" @click="reset"><text class="f resetT">{{ delStep === 0 ? '功德归零' : '再次点击确认' }}</text></div>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -38,19 +38,19 @@
 .plusOne1 { position: absolute; left: 0px; top: 104px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FFD166; }
 .plusOne2 { position: absolute; left: 0px; top: 88px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #C8A24F; }
 .plusOne3 { position: absolute; left: 0px; top: 76px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #8A6E33; }
-.statCard { position: absolute; left: 3px; top: 268px; width: 206px; height: 84px; border-radius: 26px; background-color: #262626; }
+.statCard { position: absolute; left: 3px; top: 268px; width: 206px; height: 84px; border-radius: 26px; }
 .statLabelL { position: absolute; left: 24px; top: 286px; width: 60px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); }
 .statNumL { position: absolute; left: 24px; top: 308px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .statLabelR { position: absolute; left: 128px; top: 286px; width: 60px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); }
 .statNumR { position: absolute; left: 128px; top: 308px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .autoLabel { position: absolute; left: 4px; top: 366px; width: 56px; height: 30px; line-height: 30px; font-size: 14px; color: rgba(255,255,255,0.45); }
-.chip { position: absolute; top: 366px; width: 35px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
+.chip { position: absolute; top: 366px; width: 35px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .chipOff { left: 60px; }
 .chipSlow { left: 97px; }
 .chipMid { left: 134px; }
 .chipFast { left: 171px; }
 .chipT { font-size: 14px; color: #FFFFFF; }
-.reset { position: absolute; left: 62px; top: 424px; width: 88px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
+.reset { position: absolute; left: 62px; top: 424px; width: 88px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .resetT { font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 

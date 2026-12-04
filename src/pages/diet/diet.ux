@@ -1,16 +1,18 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="今日饮食" clock="{{ clock }}"></pagehead>
-    <div class="card" @click="rollEat">
+    <div class="card glassCard" @click="rollEat">
       <text class="f cLabel">吃什么</text>
       <text class="f cVal">{{ eatText }}</text>
       <text class="f cHint">轻触换一个</text>
     </div>
 
-    <div class="card card2" @click="rollDrink">
+    <div class="card card2 glassCard" @click="rollDrink">
       <text class="f cLabel">喝什么</text>
       <text class="f cVal" style="color: #5B9DFF;">{{ drinkText }}</text>
       <text class="f cHint">轻触换一个</text>
@@ -24,7 +26,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.card { position: absolute; left: 3px; top: 80px; width: 206px; height: 140px; border-radius: 26px; background-color: #262626; padding: 12px 18px; flex-direction: column; }
+.card { position: absolute; left: 3px; top: 80px; width: 206px; height: 140px; border-radius: 26px; padding: 12px 18px; flex-direction: column; }
 .card2 { top: 232px; }
 .cLabel { width: 170px; height: 24px; line-height: 24px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .cVal { width: 170px; height: 58px; line-height: 58px; font-size: 28px; color: #FFB74D; text-overflow: ellipsis; lines: 1; }

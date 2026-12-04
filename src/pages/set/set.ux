@@ -1,40 +1,42 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="设置" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
-        <div class="card" @click="goStyle">
+        <div class="card glassCard" @click="goStyle">
           <div class="cardTop">
             <text class="f cTitle">首页样式</text>
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">{{ layoutText }}</text>
         </div>
-        <div class="card" style="background-color: {{ catOn ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleCat">
+        <div class="card glassCard" style="background-color: {{ catOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleCat">
           <div class="cardTop">
             <text class="f cTitle">工具分类</text>
             <text class="f swState" style="color: {{ catOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ catOn ? '开' : '关' }}</text>
           </div>
           <text class="f cSub">{{ catHint }}</text>
         </div>
-        <div class="card" @click="goHide">
+        <div class="card glassCard" @click="goHide">
           <div class="cardTop">
             <text class="f cTitle">隐藏功能</text>
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">{{ hideCountText }}</text>
         </div>
-        <div class="card" style="background-color: {{ todayAuto ? 'rgba(13,110,255,0.24)' : '#262626' }};" @click="toggleToday">
+        <div class="card glassCard" style="background-color: {{ todayAuto ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleToday">
           <div class="cardTop">
             <text class="f cTitle">目标日不常驻</text>
             <text class="f swState" style="color: {{ todayAuto ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ todayAuto ? '开' : '关' }}</text>
           </div>
           <text class="f cSub">{{ todayHint }}</text>
         </div>
-        <div class="card cardAbout" @click="goAbout">
+        <div class="card cardAbout glassCard" @click="goAbout">
           <div class="cardTop">
             <text class="f cTitle">关于 BandBox</text>
             <text class="f arrow">></text>
@@ -42,7 +44,7 @@
           <text class="f cSub">版本 0.2.0</text>
           <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 334</text>
         </div>
-        <div class="card" @click="reset">
+        <div class="card glassCard" @click="reset">
           <div class="cardTop">
             <text class="f cTitle" style="color: #FF3B30;">恢复默认设置</text>
             <text class="f arrow">></text>
@@ -66,7 +68,7 @@
    .card / .pad 一律 flex-shrink:0：万一常量与 CSS 对不上，宁可裁掉尾巴也不压扁文字。 */
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .inner { width: 212px; flex-direction: column; }
-.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; background-color: #262626; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
+.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
 .cardTop { width: 174px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }
 .cTitle { font-size: 19px; color: #FFFFFF; }
 .arrow { font-size: 20px; color: rgba(255,255,255,0.5); }

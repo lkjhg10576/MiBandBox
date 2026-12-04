@@ -2,16 +2,18 @@
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
 
 <import name="ring" src="../../components/Ring.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="存储空间" clock="{{ clock }}"></pagehead>
     <div class="ringWrap">
       <ring percent="{{ percent }}" color="{{ color }}" size="{{ 168 }}" label="{{ percentText }}"></ring>
     </div>
     <text class="f sub">已使用 {{ usedText }}</text>
 
-    <div class="card">
+    <div class="card glassCard">
       <div class="line">
         <text class="f lLabel">总容量</text>
         <text class="f lVal">{{ totalText }}</text>
@@ -35,7 +37,7 @@
 @import '../../common/styles/theme.css';
 .ringWrap { position: absolute; left: 22px; top: 86px; width: 168px; height: 168px; }
 .sub { position: absolute; left: 0px; top: 258px; width: 212px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); }
-.card { position: absolute; left: 3px; top: 292px; width: 206px; height: 146px; border-radius: 26px; background-color: #262626; padding: 10px 16px; flex-direction: column; }
+.card { position: absolute; left: 3px; top: 292px; width: 206px; height: 146px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }
 .line { width: 174px; height: 42px; flex-direction: row; align-items: center; justify-content: space-between; }
 .lLabel { font-size: 16px; color: rgba(255,255,255,0.55); }
 .lVal { font-size: 18px; color: #FFFFFF; }

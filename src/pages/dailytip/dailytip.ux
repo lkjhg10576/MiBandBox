@@ -1,10 +1,12 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
     <pagehead title="每日新知" clock="{{ clock }}"></pagehead>
-    <div class="card">
+    <div class="card glassHero">
       <text class="f cLabel">{{ label }}</text>
       <text class="f tip">{{ tip }}</text>
       <text class="f idx">第 {{ index + 1 }} / {{ total }} 条</text>
@@ -19,7 +21,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
-.card { position: absolute; left: 3px; top: 100px; width: 206px; height: 250px; border-radius: 26px; background-color: #262626; padding: 16px 18px; flex-direction: column; }
+.card { position: absolute; left: 3px; top: 100px; width: 206px; height: 250px; border-radius: 26px; padding: 16px 18px; flex-direction: column; }
 .cLabel { width: 170px; height: 20px; line-height: 20px; font-size: 14px; color: #4E87FF; }
 .tip { width: 170px; margin-top: 12px; font-size: 17px; line-height: 27px; color: #FFFFFF; }
 .idx { width: 170px; position: absolute; left: 18px; bottom: 14px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.45); }

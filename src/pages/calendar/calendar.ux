@@ -46,7 +46,7 @@
 .today { background-color: rgba(13,110,255,0.18); color: #9FC4FF; }
 .navRow { position: absolute; left: 30px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }
 .navBtn { width: 72px; height: 40px; border-radius: 14px; background-color: #0D6EFF; padding: 2px; align-items: center; justify-content: center; }
-.navInner { width: 68px; height: 36px; border-radius: 12px; background-color: #050505; align-items: center; justify-content: center; }
+.navInner { width: 68px; height: 36px; border-radius: 12px; background-color: #141C2E; align-items: center; justify-content: center; }
 .chev { width: 68px; height: 36px; line-height: 36px; text-align: center; font-size: 26px; color: #4E87FF; }
 .line2 { position: absolute; left: 44px; top: 370px; width: 124px; height: 1px; background-color: rgba(255,255,255,0.12); }
 .detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }
