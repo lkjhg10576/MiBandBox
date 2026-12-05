@@ -169,6 +169,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求 `profiles/` 全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
 - **七个包体**：`--all-profiles` 已经按 `profiles/*.json` 动态枚举，加 profile = 落一个 json；六个圆屏机型别名指向三个包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
 - **选包警示**：「ndBox + 内容贴左 + 右半圆黑」= 装了无机型段的 band10 基线 rpk；圆屏必须核对 rpk 机型段（`.S3_4_4S.`/`.S4_5-41.`/`.S5.`），无这些段的包仅限手环 10/11。正确包内容宽 = safe.cardW（291/284/315）、质心 dx≈0。平台 `manifest_v2.json` 目前无圆屏/`rw` 下载条目，需线下提供正确包。
+- **圆屏版式目标（用户 2026-12-05 拍板，效果图 `assets/circle-home-reference.png`，逐项尺寸见 `notes/circle-design-brief.md`；圆屏适配轮落地前是待办）**：不做「居中一根窄柱」。页面内容**沿圆的弦宽逐行铺开**——越靠近圆心的行越宽、越靠上下越窄，每行的列数与宽度按该行高度上的弦宽定（`circleGeo` 的 `safeWidthAtY` / `visibleWidthAtY`，显式传 `'circle'`）。首页照效果图走：时钟与字标 BandBox 在顶部，下面一张通栏目标日卡，工具卡按行居中排成 **3-4-3**（466 画布一页 10 个），卡片比效果图**再略小一点**，底部空出一条放翻页键（`‹ x/y ›`；效果图漏画了）。其它页面同理：列表行、卡片、按钮沿弦宽取宽，关键操作落在圆中部易点区，触控目标四角留在圆内。`docs/circle-design-guideline.md` 与后续修复都以这条为准。
 
 ## 首页伪毛玻璃与氛围光（Vela 渐变坑）
 
