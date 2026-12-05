@@ -435,6 +435,7 @@ import homeTools from '../../utils/homeTools'
 import homePaging from '../../utils/homePaging'
 import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE } from '../../common/layout.js'
+import qaRoute from '../../utils/qaRoute'
 import life from '../../utils/pageLife'
 
 let layoutWatcher = null
@@ -485,6 +486,9 @@ export default life({
     this.refreshDate()
   },
   onShow() {
+    // QA 直达钩子：测试台在 internal://files/bandbox/qa/route.json 写了目标路由时，
+    // 首页一显示就跳过去（文件不存在 = 一次几十字节的失败读取，真实用户无感）。
+    qaRoute.apply()
     this._visible = true
     this.watchLayout()
     this.syncAllOnShow()
