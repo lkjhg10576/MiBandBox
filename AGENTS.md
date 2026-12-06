@@ -11,7 +11,8 @@
 | **发行版** | 用户**明确要求**「打包一个新发行版」 | production（`aiot release`） | **升** | **严格递增取号** | `release/BandBox-<版本>/` |
 
 - **Beta = 下个版本的测试包**：`versionName` 可以比当前发行版更高（正常，不是版本错乱）。**没明确说升版本号就只升 versionCode**（+1）；升版本号时 versionCode 照旧 +1，两件事别混着改。
-- 产物内容两通道一致：**每设备 profile 一个 rpk**（jsc 字节码；当前 `profiles/` 七个：band10 基线 + pro336 / band9 / rw432 + 圆屏 watch466 / watch466_41 / watch480）+ `BandBox辅助.abp`（插件源码现编，全 profile 共用一份）+ `SHA256SUMS.txt`（覆盖全部 rpk）+ `说明.md`（注明各 rpk 适用机型）。
+- **分支 × 机型组（2026-12-06 用户定）**：`main` 只出非圆屏包（band10 / pro336 / band9 / rw432），`circle` 只出圆屏包（watch466 / watch466_41 / watch480）。`--all-profiles` 按当前分支过滤 `profiles/*.json`；`--profile <id>` 选跨组机型直接报错；`circle` 不带选择参数时默认出全套圆屏包（该分支没有基线包可出）。圆屏与非圆屏共用一棵源码树（运行期 `SHAPE` 分支隔离），但出包必须按分支分工：`main` 的圆屏替换表可能还没同步圆屏轮修复，`circle` 的非圆屏替换表也还没做该分支回归。
+- 产物内容两通道一致：**本分支机型组每设备一个 rpk**（jsc 字节码）+ `BandBox辅助.abp`（插件源码现编，全 profile 共用一份）+ `SHA256SUMS.txt`（覆盖全部 rpk）+ `说明.md`（注明各 rpk 适用机型）。完整发布 = 两分支各自出包后合并同一版本的上架清单。
 - 打包模式差异：发行版 production = JS 压缩混淆、剔 `.map`、发行证书签名；Beta development = 不压缩不混淆。
 - **rpk 文件名里的 `.debug.` / `.release.` 段只表示打包模式，不是包名**。包名恒 `com.lkjhg.bandbox`，`manifest.json` 的 `config.debug` 为 `false`。
 - **发行证书**：production 按 `sign/release/{certificate.pem,private.pem}` → `sign/{certificate.pem,private.pem}` 顺序找证书（`sign/` 被 .gitignore 忽略，私钥绝不入库）。**发行版必须自签发行证书，且 CN 必须等于包名**；工具链自带默认证书（CN=localhost）是 debug 证书，缺证书**绝不允许兜底复制它**。生成：`bash tools/gen-release-cert.sh`（CN 自动取 `src/manifest.json` 包名，镜像到 `sign/debug/` 供 development 共用）。
@@ -21,7 +22,7 @@
 ### 包名与 versionCode 规则
 
 - 包名真源只有 `src/manifest.json` 的 `package` 字段；**包名必须六处同步**（见「其它硬约束」）。换包名 = 平台上是**另一个应用**（控制台包名一旦确认不可更改，须按新包名重建应用条目）；手环上新旧包可共存互不覆盖，老包数据留在旧应用里。
-- 发行版 `versionCode` 取「所有已构建产物用过的最大号 + 1」（脚本扫 `beta/*/说明.md` 与 `release/*/说明.md`；发行版重建时排除自己目录，重打同号）。**同号会被平台与手环覆盖安装判旧包拒收**。`--code <n>` 显式指定。改取号规则时 AGENTS.md / README 的通道表同步改。
+- 发行版 `versionCode` 取「所有已构建产物用过的最大号 + 1」（脚本扫**全部 git worktree** 的 `beta/*/说明.md` 与 `release/*/说明.md`，两分支共用一条版本线；发行版重建时排除自己目录，重打同号）。**同号会被平台与手环覆盖安装判旧包拒收**。`--code <n>` 显式指定；跨分支组装同一次发布时，后出包的一侧用 `--code` 显式对齐同号。改取号规则时 AGENTS.md / README 的通道表同步改。
 
 ### 上架分发平台
 
@@ -33,8 +34,10 @@
   ```bash
   # Beta（默认，development 模式；版本号不动，只升 versionCode）
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta
-  # Beta（多包：band10 + band9 + pro336 + rw432 一次出齐，同一产物目录）
+  # Beta（多包：本分支机型组一次出齐，同一产物目录；main = 非圆屏四包，circle = 圆屏三包）
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta --all-profiles
+  # 只查看当前分支的机型组与将构建的 profile（不出包）
+  bash tools/make-release.sh --list-profiles --all-profiles
   # Beta（用户明确要求升版本号时：--ver 升版本号，versionCode 照旧 +1）
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta --ver 0.1.3 --all-profiles
   # 发行版（production 模式，产物文件名带 .release. 段）
@@ -166,8 +169,8 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **叠放关系不许交给通用裁剪**：首页目标日卡（`.today` y92..180）与工具网格（`.apps`）上下叠放，通用「底超出就整体上移」会把网格搬到 y96 盖住卡片 → `.today`/`.apps`/`.appsUp` 由 `homeGridPairs()` 显式钉死。
 - **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH/spaceY/spaceH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。`rootTop` 不再手工校准，由生成器按 `canvasH − rootH` 产出（root 底贴满屏底：watch466 138 / 41mm 132 / watch480 146）；三行主键之后**底部独立一条宽空格键**（`IME.spaceY/spaceH`，贴底后圆屏底部窄带只剩 ~110px 宽，watch466 旧口径约 167px），键面延伸到 y≈458（watch480 472）。**不要把空格塞回第三行末尾**（那会让整块键面抬高、第三行键宽变窄）。
 - **圆屏键盘控制行必须逐元素 `position:absolute`**：Vela 的 flex 子元素**不认 `left`**，`.kbCCtl` 里 6 个 `<img>` 与候选 `<scroll>` 不写 absolute 时会被 flex 均分，候选区（`cand.x` 起）直接盖在「123」钮上，实测键面切换点不动（中文面之外全打不中）。absolute 后按 `ctl.b2/b3 = (btnW+4)×n` 排，候选区从 `btnW*3+12` 起，与三个按钮不重叠。
-- **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求 `profiles/` 全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
-- **七个包体**：`--all-profiles` 已经按 `profiles/*.json` 动态枚举，加 profile = 落一个 json；六个圆屏机型别名指向三个包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
+- **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求本次机型组全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
+- **机型组与包体**：`--all-profiles` 按当前分支过滤 `profiles/*.json`（见「打包与发行」的「分支 × 机型组」），加 profile = 落一个 json；六个圆屏机型别名指向三个圆屏包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
 - **选包警示**：「ndBox + 内容贴左 + 右半圆黑」= 装了无机型段的 band10 基线 rpk；圆屏必须核对 rpk 机型段（`.S3_4_4S.`/`.S4_5-41.`/`.S5.`），无这些段的包仅限手环 10/11。正确包内容宽 = safe.cardW（291/284/315）、质心 dx≈0。平台 `manifest_v2.json` 目前无圆屏/`rw` 下载条目，需线下提供正确包。
 - **圆屏版式目标（用户 2026-12-05 拍板，效果图 `assets/circle-home-reference.png`，逐项尺寸见 `notes/circle-design-brief.md`；圆屏适配轮落地前是待办）**：不做「居中一根窄柱」。页面内容**沿圆的弦宽逐行铺开**——越靠近圆心的行越宽、越靠上下越窄，每行的列数与宽度按该行高度上的弦宽定（`circleGeo` 的 `safeWidthAtY` / `visibleWidthAtY`，显式传 `'circle'`）。首页照效果图走：时钟与字标 BandBox 在顶部，下面一张通栏目标日卡，工具卡按行居中排成 **3-4-3**（466 画布一页 10 个），卡片比效果图**再略小一点**，底部空出一条放翻页键（`‹ x/y ›`；效果图漏画了）。其它页面同理：列表行、卡片、按钮沿弦宽取宽，关键操作落在圆中部易点区，触控目标四角留在圆内。`docs/circle-design-guideline.md` 与后续修复都以这条为准。
 
