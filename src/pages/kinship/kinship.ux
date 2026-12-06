@@ -9,7 +9,8 @@
 
     <div class="resCard glassHero">
       <text class="f crumb">{{ breadcrumb }}</text>
-      <text class="f mainAns">{{ primaryTitle }}</text>
+      <text class="f mainAns" if="{{ !eggMode }}">{{ primaryTitle }}</text>
+      <text class="f eggAns" if="{{ eggMode }}">{{ primaryTitle }}</text>
       <text class="f subAns">{{ secondaryText }}</text>
     </div>
 
@@ -44,6 +45,9 @@
 .resCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 102px; border-radius: 22px; padding: 8px 12px; flex-direction: column; justify-content: space-between; }
 .crumb { width: 182px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
 .mainAns { width: 182px; height: 40px; line-height: 40px; font-size: 26px; font-weight: bold; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+/* 彩蛋主答案：最长一句「咱家关系挺乱啊...」18px ≈ 144px，band9 卡片内宽 162px 也放得下；
+   不加 text-overflow（Vela 的截断测量按 1.8~2× 估宽，会把放得下的句子误截） */
+.eggAns { width: 182px; height: 40px; line-height: 40px; font-size: 18px; font-weight: bold; color: #FFD166; lines: 1; }
 .subAns { width: 182px; height: 22px; line-height: 22px; font-size: 14px; color: #4E87FF; text-overflow: ellipsis; lines: 1; }
 .ctrlRow { position: absolute; left: 3px; top: 188px; width: 206px; height: 34px; flex-direction: row; justify-content: space-between; align-items: center; }
 .sexBtn { width: 68px; height: 34px; border-radius: 17px; align-items: center; justify-content: center; }
@@ -71,7 +75,8 @@ export default life({
     rows: kinship.KEYPAD_ROWS,
     breadcrumb: '我',
     primaryTitle: '自己',
-    secondaryText: '反查 TA 叫我：自己'
+    secondaryText: '反查 TA 叫我：自己',
+    eggMode: false
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -88,14 +93,7 @@ export default life({
   },
   toggleSex() {
     g.haptic.short()
-    const nextSex = this.selfSex === 'M' ? 'F' : 'M'
-    const check = kinship.validateChain(this.chain, nextSex)
-    if (!check.ok && this.chain.length > 0) {
-      // 若原链对新性别失效，清空以防出现非法状态并提示用户
-      this.chain = []
-      prompt.showToast({ message: check.message + '，已重置链路', duration: 1500 })
-    }
-    this.selfSex = nextSex
+    this.selfSex = this.selfSex === 'M' ? 'F' : 'M'
     this.recalc()
   },
   toggleDir() {
@@ -135,9 +133,17 @@ export default life({
       this.breadcrumb = kinship.formatBreadcrumb(this.chain)
       this.primaryTitle = '关系冲突'
       this.secondaryText = out.message
+      this.eggMode = false
       return
     }
     this.breadcrumb = out.breadcrumb
+    // 彩蛋态（同性关系 / 关系过乱）：主答案位置换成彩蛋文案，副行清空
+    this.eggMode = !!out.egg
+    if (out.egg) {
+      this.primaryTitle = out.eggText
+      this.secondaryText = ''
+      return
+    }
     if (this.dir === 'fwd') {
       this.primaryTitle = out.callTitle
       this.secondaryText = 'TA 叫我：' + out.reverseTitle
