@@ -10,7 +10,7 @@
       <text class="f iPlace" if="{{ !value }}">点击输入</text>
     </div>
 
-    <div class="check" @click="save"><img class="checkImg" src="/common/check.png" /></div>
+    <div class="check" style="{{ checkStyle }}" @click="save"><img class="checkImg" src="/common/check.png" /></div>
     <text class="f tip">名称最多 20 个字</text>
 
     <backbtn></backbtn>
@@ -34,10 +34,18 @@ import docs from '../../../utils/docs'
 import prompt from '@system.prompt'
 import inputResult from '../../../utils/inputResult'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE } from '../../../common/layout.js'
+
+// ✓ 按钮水平居中：band10 基线沿用 CSS 里的 left:74px（212 宽下逐步调出来的位置）；
+// 圆屏按屏宽算 (屏宽−64)/2，弯曲半径内保持不变（§6.2 居中轴 = SCREEN.w/2）。
+const CHECK_W = 64
 
 export default life({
   protected: { docName: '' },
-  private: { clock: '--:--', value: '', oldName: '', loaded: false, timer: null },
+  private: { clock: '--:--', value: '', oldName: '', loaded: false, timer: null,
+    // 动态几何整串走 data 绑定（模板只写一个 {{ }}，生成器不改写内联 mustache）；
+    // band10 基线沿用 CSS 的 left:74px，圆屏按屏宽居中 (屏宽−64)/2。
+    checkStyle: SHAPE === 'circle' ? 'left: ' + Math.round((SCREEN.w - CHECK_W) / 2) + 'px;' : 'left: 74px;' },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：

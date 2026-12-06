@@ -6,13 +6,27 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="系统信息" clock="{{ clock }}"></pagehead>
-    <div class="card glassCard">
+    <!-- 非圆屏：绝对定位卡（band10/Pro/band9/rw 的替换对都按这一句基线宽高走，勿改） -->
+    <div class="card glassCard" if="{{ !isCircle }}">
       <text class="f cardTitle">本机信息</text>
       <div class="row" for="{{ rows }}">
         <text class="f k">{{ $item.k }}</text>
         <text class="f v">{{ $item.v }}</text>
       </div>
     </div>
+    <!-- 圆屏：卡宽收到 SAFE.cardW 并居中（绝对定位通栏卡会被审计整块拉满屏宽 → 越圆），
+         12 行 + 标题要 354 高，圆屏正文带只有 contentBottom-contentTop（316/302），放进 scroll 可达。 -->
+    <scroll class="bodyC" scroll-y="true" if="{{ isCircle }}" style="width: {{ screenW }}px; top: {{ bodyTop }}px; height: {{ bodyH }}px;">
+      <div class="innerC" style="width: {{ cardW }}px; margin-left: {{ cardL }}px; height: 354px;">
+        <div class="cardC glassCard" style="width: {{ cardW }}px; margin-left: 0px;">
+          <text class="f cardTitle" style="width: {{ rowW }}px;">本机信息</text>
+          <div class="row" for="{{ rows }}" style="width: {{ rowW }}px;">
+            <text class="f k" style="width: {{ kW }}px;">{{ $item.k }}</text>
+            <text class="f v" style="width: {{ vW }}px;">{{ $item.v }}</text>
+          </div>
+        </div>
+      </div>
+    </scroll>
 
     <backbtn></backbtn>
   </div></div>
@@ -25,12 +39,24 @@
 .row { width: 174px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; }
 .k { width: 74px; font-size: 14px; color: rgba(255,255,255,0.5); }
 .v { width: 100px; text-align: right; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+/* 圆屏分支：几何由 data（SAFE/SCREEN）内联给，这里只放类允许的几何与样式（if 包装层必须有完整几何类） */
+.bodyC { position: absolute; left: 0px; top: 84px; width: 212px; height: 322px; }
+.innerC { width: 212px; flex-direction: column; }
+.cardC { width: 206px; height: 354px; border-radius: 26px; padding: 10px 16px 6px 16px; flex-direction: column; flex-shrink: 0; }
 </style>
 
 <script>
 import g from '../../utils/g'
 import device from '@system.device'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+
+// 圆屏几何（连续量，按 profile 算；band10/Pro/band9/rw 走 !isCircle 分支，这里的值不参与渲染）
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = CIRCLE ? SAFE.cardW : 206
+const CARD_L = CIRCLE ? Math.round((SCREEN.w - CARD_W) / 2) : 3
+const ROW_W = CARD_W - 32
+const KEY_W = CIRCLE ? 112 : 74
 
 function gb(n) {
   if (!n && n !== 0) return '—'
@@ -54,6 +80,15 @@ export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    isCircle: CIRCLE,
+    screenW: SCREEN.w,
+    cardW: CARD_W,
+    cardL: CARD_L,
+    rowW: ROW_W,
+    kW: KEY_W,
+    vW: ROW_W - KEY_W,
+    bodyTop: SAFE.contentTop,
+    bodyH: SAFE.contentBottom - SAFE.contentTop,
     rows: [
       { k: '设备类型', v: '读取中' },
       { k: '品牌', v: '—' },

@@ -3,11 +3,11 @@
 <import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="动态口令" clock="{{ clock }}"></pagehead>
 
-    <list class="list" bounces="true" if="{{ rows.length > 0 }}">
+    <list class="list" bounces="true" if="{{ !isCircle && rows.length > 0 }}">
       <list-item type="row" class="row {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ rows }}" @click="onRow($item)">
         <div class="rMain">
           <text class="f rName">{{ $item.name }}</text>
@@ -18,12 +18,12 @@
       <list-item type="pad" class="pad"></list-item>
     </list>
 
-    <div class="empty" if="{{ rows.length === 0 }}">
+    <div class="empty" if="{{ !isCircle && rows.length === 0 }}">
       <text class="f emptyT">还没有账户</text>
       <text class="f emptyS">点下方「添加」或用插件同步</text>
     </div>
 
-    <div class="bar">
+    <div class="bar" if="{{ !isCircle }}">
       <div class="barBtn" @click="add">
         <text class="f barT">添加</text>
       </div>
@@ -35,11 +35,43 @@
       </div>
     </div>
 
+    <!-- 圆屏分支（circle-self-managed）：正文视口 = contentTop..底栏上沿，内容列用 list 自身对称
+         padding 推到圆心轴（卡片宽 = SAFE.cardW）；几何全部由 data 运行期绑定，非圆屏不渲染。 -->
+    <scroll class="bodyC" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: 0px; top: {{ cTop }}px; width: {{ pageW }}px; height: {{ listH }}px;">
+      <div class="innerC" style="width: {{ cardW }}px; height: {{ innerH }}px; margin-left: {{ padR }}px;">
+        <div class="rowC {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ rows }}" @click="onRow($item)" style="width: {{ cardW }}px; height: {{ rowH }}px;">
+          <div class="rMain" style="width: {{ nameW }}px;">
+            <text class="f rName" style="width: {{ nameW }}px;">{{ $item.name }}</text>
+            <text class="f rCode" style="width: {{ nameW }}px; color: {{ $item.color }};">{{ $item.codeText }}</text>
+          </div>
+          <text class="f rLeft">{{ $item.left }}</text>
+        </div>
+        <div class="emptyC" if="{{ rows.length === 0 }}" style="width: {{ cardW }}px;">
+          <text class="f emptyT">还没有账户</text>
+          <text class="f emptyS">点下方「添加」或用插件同步</text>
+        </div>
+        <div class="padC" style="width: {{ cardW }}px; height: {{ padH }}px;"></div>
+      </div>
+    </scroll>
+
+    <div class="barC" if="{{ isCircle }}" style="left: {{ padR }}px; top: {{ barTop }}px; width: {{ cardW }}px;">
+      <div class="barBtnC barBtnMainC" @click="add" style="width: {{ btnW }}px;">
+        <text class="f barT">添加</text>
+      </div>
+      <div class="barBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSync" style="width: {{ btnW }}px;">
+        <text class="f barT2">同步</text>
+      </div>
+      <div class="barBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSettings" style="width: {{ btnW }}px;">
+        <text class="f barT2">设置</text>
+      </div>
+    </div>
+
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 330px; padding: 0px 3px 0px 3px; }
@@ -57,6 +89,18 @@
 .barBtn2 { width: 62px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; margin-left: 6px; }
 .barT { font-size: 15px; color: #FFFFFF; }
 .barT2 { font-size: 15px; color: rgba(255,255,255,0.85); }
+/* 圆屏分支类：只放定位/布局属性，尺寸与坐标由 data 绑定（R15b 静态扫不到 mustache，不误报）。
+   卡片是 border-box（glassRow 1px 边框）：内容宽 = cardW − 2 − 横向 padding。
+   底栏三键用普通按钮类（不是 flex 子项，具备静态几何，R15b 才能判四角）。 */
+.bodyC { position: absolute; }
+.innerC { flex-direction: column; }
+.rowC { border-radius: 26px; flex-direction: row; align-items: center; margin: 0px 0px 8px 0px; padding: 0px 14px 0px 16px; flex-shrink: 0; }
+.padC { flex-shrink: 0; }
+.emptyC { height: 200px; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.barC { position: absolute; height: 40px; flex-direction: row; justify-content: center; }
+.barBtnC { height: 40px; border-radius: 20px; align-items: center; justify-content: center; margin-left: 6px; }
+/* 主操作「添加」的实心蓝底（基线 .barBtn 的 #0D6EFF）：后两个键沿用 glassPill 的半透明底 */
+.barBtnMainC { background-color: #0D6EFF; }
 </style>
 
 <script>
@@ -67,6 +111,21 @@ import otpState from '../../../utils/otpState'
 import otpBridge from '../../../utils/otpBridge'
 import otpSession from '../otpSession'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：正文视口 = contentTop..底栏上沿，内容列宽 =
+ * SAFE.cardW 且 .innerC 用显式 margin-left 居中（scroll 内容不按交叉轴对齐，只能靠左偏移）；
+ * 底栏三键贴 contentBottom−62。非圆屏一律走原来的 .list/.row/.bar 分支（isCircle 恒假）。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const BAR_TOP = SAFE.contentBottom - 62
+const ROW_H = 68
+// 有底栏时视口收到动作栏上沿之上（与 gen-watch-profile 的 stackBottomRows 同口径），
+// 否则底栏会压住滚动列表的最后一行。
+const LIST_BOTTOM = CIRCLE ? BAR_TOP - 6 : SAFE.contentBottom
+const LIST_H = Math.max(120, LIST_BOTTOM - SAFE.contentTop)
 
 /**
  * 页面内部状态：定时器与订阅句柄放模块闭包，不进 data 响应式代理。
@@ -83,7 +142,23 @@ export default life({
   data: {
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
-    rows: []
+    rows: [],
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    cardW: CARD_W,
+    // 右侧 .rLeft（right:14 / 宽 48）是绝对定位，不占 flex，但会压字：内容列必须扣掉它
+    nameW: CARD_W - 84,
+    padR: Math.round((SCREEN.w - CARD_W) / 2),
+    cTop: SAFE.contentTop,
+    listH: LIST_H,
+    innerH: 0,
+    rowH: ROW_H,
+    padH: 24,
+    barTop: BAR_TOP,
+    // 三键 + 6px 间距必须整块落在 cardW 内（41mm 284 → 88/键）
+    btnW: Math.floor((CARD_W - 18) / 3)
   },
 
   onShow() {
@@ -180,6 +255,11 @@ export default life({
       })
     }
     this.rows = rows
+    // 圆屏滚动内容高：卡片数 ×(行高 + 下间距) + 末尾 pad（≥24，保证末卡完整落在视口底之上）；
+    // 空态时按占位卡高（200）给，不让 scroll 按视口高裁（R17）。
+    if (CIRCLE) {
+      this.innerH = rows.length > 0 ? rows.length * (ROW_H + 8) + 24 : 200
+    }
   },
 
   onRow(item) {

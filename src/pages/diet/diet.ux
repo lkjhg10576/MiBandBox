@@ -6,20 +6,20 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="今日饮食" clock="{{ clock }}"></pagehead>
-    <div class="card glassCard" @click="rollEat">
-      <text class="f cLabel">吃什么</text>
-      <text class="f cVal">{{ eatText }}</text>
-      <text class="f cHint">轻触换一个</text>
+    <div class="card glassCard" style="{{ card1Style }}" @click="rollEat">
+      <text class="f cLabel" style="{{ cMetaStyle }}">吃什么</text>
+      <text class="f cVal" style="{{ cValStyle }}">{{ eatText }}</text>
+      <text class="f cHint" style="{{ cMetaStyle }}">轻触换一个</text>
     </div>
 
-    <div class="card card2 glassCard" @click="rollDrink">
-      <text class="f cLabel">喝什么</text>
-      <text class="f cVal" style="color: #5B9DFF;">{{ drinkText }}</text>
-      <text class="f cHint">轻触换一个</text>
+    <div class="card card2 glassCard" style="{{ card2Style }}" @click="rollDrink">
+      <text class="f cLabel" style="{{ cMetaStyle }}">喝什么</text>
+      <text class="f cVal" style="color: #5B9DFF;{{ cValStyle }}">{{ drinkText }}</text>
+      <text class="f cHint" style="{{ cMetaStyle }}">轻触换一个</text>
     </div>
 
-    <div class="go" @click="rollBoth"><text class="f goT">都换一换</text></div>
-    <text class="f hint">选择困难时，交给随机</text>
+    <div class="go" style="{{ goStyle }}" @click="rollBoth"><text class="f goT">都换一换</text></div>
+    <text class="f hint" style="{{ hintStyle }}">选择困难时，交给随机</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -40,6 +40,48 @@
 import g from '../../utils/g'
 import food from '../../data/food'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { fitBox } from '../../utils/circleGeo'
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      card1Style: '',
+      card2Style: '',
+      cMetaStyle: '',
+      cValStyle: '',
+      goStyle: '',
+      hintStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const goH = 44
+  const goY = cb - 62
+  const goBox = fitBox('circle', SCREEN, { y: goY, h: goH, w: 200 }, { inset: 8 })
+  const hintY = goY + goH + 6
+  const hintBox = fitBox('circle', SCREEN, { y: hintY, h: 20, w: 240 }, { inset: 8 })
+  const avail = goY - 10 - ct
+  const gap = 8
+  const cardH = Math.floor((avail - gap) / 2)
+  const card1Box = fitBox('circle', SCREEN, { y: ct, h: cardH, w: 344 }, { inset: 10 })
+  const card2Box = fitBox('circle', SCREEN, { y: ct + cardH + gap, h: cardH, w: 344 }, { inset: 10 })
+  const innerW = card1Box.w - 36
+  return {
+    card1Style: boxStyle(card1Box) + ' padding: 10px 18px;',
+    card2Style: boxStyle(card2Box) + ' padding: 10px 18px;',
+    cMetaStyle: 'width: ' + innerW + 'px; height: 20px; line-height: 20px;',
+    cValStyle: 'width: ' + innerW + 'px; height: 48px; line-height: 48px;',
+    goStyle: boxStyle(goBox),
+    hintStyle: 'left: ' + hintBox.x + 'px; top: ' + hintBox.y + 'px; width: ' + hintBox.w + 'px;'
+  }
+}
+
+const CL = buildCircleLayout()
 
 export default life({
   data: {
@@ -54,7 +96,13 @@ export default life({
     // 滚动用的 55ms 定时器句柄。
     // 注意：Vela 运行时不允许页面对象同时出现 data 与 private，故此字段放在 data 里
     // （句柄数组只在启动/清理时换引用，响应式开销可忽略）。
-    rollTimers: []
+    rollTimers: [],
+    card1Style: CL.card1Style,
+    card2Style: CL.card2Style,
+    cMetaStyle: CL.cMetaStyle,
+    cValStyle: CL.cValStyle,
+    goStyle: CL.goStyle,
+    hintStyle: CL.hintStyle
   },
   onShow() {
     this.rollTimers = []

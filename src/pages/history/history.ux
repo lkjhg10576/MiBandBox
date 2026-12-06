@@ -6,14 +6,35 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="史载今日" clock="{{ clock }}"></pagehead>
-    <div class="dateRow {{ lowPerf ? 'solidCard' : 'glassCard' }}">
+    <!-- 圆屏日期条（运行期几何）：基线 78..130 与列表 top 只差 10px，生成器把列表顶到 96~108
+         后两者叠在一起（r1 复核 #7/#8/#9）。这里日期条留在页头带下沿、按卡宽加宽，
+         列表从日期条之下 8px 起（§2.1 正文带 / §2.8 命中区不叠放）。 -->
+    <div class="dateRow {{ lowPerf ? 'solidCard' : 'glassCard' }}" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cDateTop }}px; width: {{ cCardW }}px;">
+      <div class="arrowBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevDay"><text class="f arrowT"><</text></div>
+      <text class="f dateText" style="width: {{ cDateTextW }}px;">{{ dateText }}</text>
+      <div class="arrowBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextDay"><text class="f arrowT">></text></div>
+    </div>
+    <div class="dateRow {{ lowPerf ? 'solidCard' : 'glassCard' }}" if="{{ !isCircle }}">
       <div class="arrowBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevDay"><text class="f arrowT"><</text></div>
       <text class="f dateText">{{ dateText }}</text>
       <div class="arrowBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextDay"><text class="f arrowT">></text></div>
     </div>
 
     <!-- 当天内容：史实条目列表，无史实时才显示一条小知识兜底 -->
-    <scroll id="listScroll" class="listScroll" scroll-y="true" bounces="true">
+    <scroll id="listScrollC" class="listScroll" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cListTop }}px; width: {{ cCardW }}px; height: {{ cListH }}px;">
+      <div class="inner" style="width: {{ cCardW }}px; height: {{ innerHeight }}px; margin-left: 0px;">
+        <div class="item {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" style="width: {{ cCardW }}px; margin: 0px 0px 10px 0px;">
+          <text class="f itemMeta" style="width: {{ cTextW }}px;">{{ $item.meta }}</text>
+          <text class="f itemTitle" style="width: {{ cTextW }}px;">{{ $item.title }}</text>
+          <text class="f itemBody" style="width: {{ cTextW }}px;">{{ $item.body }}</text>
+        </div>
+        <div class="empty" if="{{ items.length === 0 }}" style="width: {{ cCardW }}px;">
+          <text class="f emptyT">今日小知识</text>
+        </div>
+        <div class="pad" style="width: {{ cCardW }}px;"></div>
+      </div>
+    </scroll>
+    <scroll id="listScroll" class="listScroll" scroll-y="true" bounces="true" if="{{ !isCircle }}">
       <div class="inner" style="height: {{ innerHeight }}px;">
         <div class="item {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}">
           <text class="f itemMeta">{{ $item.meta }}</text>
@@ -27,7 +48,8 @@
       </div>
     </scroll>
 
-    <text class="f foot">公共领域历史与科技事实</text>
+    <text class="f foot" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cFootTop }}px; width: {{ cCardW }}px;">公共领域历史与科技事实</text>
+    <text class="f foot" if="{{ !isCircle }}">公共领域历史与科技事实</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -55,8 +77,9 @@
 import g from '../../utils/g'
 import historyData from '../../utils/historyData'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 
-function estimateInnerHeight(items) {
+function estimateInnerHeight(items, textW) {
   if (!items || items.length === 0) return 300
   let total = 0
   for (let i = 0; i < items.length; i++) {
@@ -69,9 +92,10 @@ function estimateInnerHeight(items) {
     const tLen = (it.title || '').length
     const tLines = tLen > 10 ? 2 : 1
     h += tLines * 22 + 6
-    // body: 中文字符约 11-12 字一行
+    // body: 174 宽中文约 11-12 字一行；圆屏正文加宽后按宽度线性放宽
     const bLen = (it.body || '').length
-    const bLines = Math.max(1, Math.ceil(bLen / 11))
+    const perLine = 11 * ((textW || 174) / 174)
+    const bLines = Math.max(1, Math.ceil(bLen / perLine))
     h += bLines * 21
     total += h
   }
@@ -91,9 +115,20 @@ export default life({
     items: [],
     innerHeight: 300,
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
-    timer: null
+    timer: null,
+    // 圆屏运行期几何（非圆 profile 不渲染圆屏分支）
+    isCircle: SHAPE === 'circle',
+    cSide: 3,
+    cCardW: 206,
+    cTextW: 174,
+    cDateTop: 78,
+    cDateTextW: 110,
+    cListTop: 140,
+    cListH: 300,
+    cFootTop: 448
   },
   onShow() {
+    this.layoutCircle()
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const now = new Date()
@@ -110,6 +145,21 @@ export default life({
   },
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /**
+   * 圆屏几何（运行期）：日期条贴页头带下沿（contentTop − 14，与基线 78 同高），
+   * 列表从日期条下 8px 到 contentBottom − 22，脚注落在列表视口之外（§2.3 / §2.8）。
+   */
+  layoutCircle() {
+    if (SHAPE !== 'circle') return
+    this.cSide = Math.round((SCREEN.w - SAFE.cardW) / 2)
+    this.cCardW = SAFE.cardW
+    this.cTextW = SAFE.cardW - 32
+    this.cDateTop = SAFE.contentTop - 14
+    this.cDateTextW = SAFE.cardW - 96
+    this.cListTop = this.cDateTop + 52 + 8
+    this.cListH = SAFE.contentBottom - 22 - this.cListTop
+    this.cFootTop = SAFE.contentBottom - 18
   },
   refresh() {
     const dt = new Date(this.y, this.m - 1, this.d)
@@ -129,13 +179,13 @@ export default life({
           if (tips.length) items.push({ meta: '小知识', title: '随手一读', body: tips[0] })
           if (!this.$valid) return
           this.items = items
-          this.innerHeight = estimateInnerHeight(items)
+          this.innerHeight = estimateInnerHeight(items, this.isCircle ? SAFE.cardW - 32 : 174)
         })
         return
       }
       if (!this.$valid) return
       this.items = items
-      this.innerHeight = estimateInnerHeight(items)
+      this.innerHeight = estimateInnerHeight(items, this.isCircle ? SAFE.cardW - 32 : 174)
     })
   },
   shift(delta) {
@@ -145,9 +195,14 @@ export default life({
     this.m = dt.getMonth() + 1
     this.d = dt.getDate()
     this.refresh()
-    try {
-      this.$element('listScroll').scrollTo({ top: 0, left: 0, behavior: 'instant' })
-    } catch (e) {}
+    // 圆屏分支的列表 id 是 listScrollC（圆屏几何与基线不同，两个分支互斥渲染）
+    const ids = this.isCircle ? ['listScrollC', 'listScroll'] : ['listScroll']
+    for (let i = 0; i < ids.length; i++) {
+      try {
+        this.$element(ids[i]).scrollTo({ top: 0, left: 0, behavior: 'instant' })
+        break
+      } catch (e) {}
+    }
   },
   prevDay() {
     this.shift(-1)

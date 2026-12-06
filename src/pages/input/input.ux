@@ -6,9 +6,12 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ title || '输入' }}" clock="{{ clock }}"></pagehead>
 
-    <div class="editorCard obsidianCard {{ kbShow ? 'editorCardKb' : '' }}" @click="openKb">
+    <!-- 键盘态卡高按圆屏键盘根顶收：圆屏 ime.top 138/132/146 比 band10 的 155 更靠上，
+         基线 72 高会让卡底 152 压进「完成」栏（14/20/6px）。高度写成圆屏专属 style 串
+         （非圆屏为空串，class 与 profile 替换对照旧，像素不变）。 -->
+    <div class="editorCard obsidianCard {{ kbShow ? 'editorCardKb' : '' }}" style="{{ (kbShow ? cardKbStyle : '') + cardWStyle }}" @click="openKb">
       <text class="f eLabel {{ kbShow ? 'eLabelKb' : '' }}">{{ hintText }}</text>
-      <scroll class="pvScroll {{ kbShow ? 'pvScrollKb' : '' }} {{ multi ? 'pvMulti' : '' }}" scroll-y="true" bounces="true">
+      <scroll class="pvScroll {{ kbShow ? 'pvScrollKb' : '' }} {{ multi ? 'pvMulti' : '' }}" scroll-y="true" bounces="true" style="{{ kbShow ? pvKbStyle : '' }}">
         <!-- 预览内容必须显式给高：Vela 的 scroll 不给子容器高度就按视口高裁，
              长文本（最多 80 字）超出视口的部分既滚不到也看不见。高度按字数估算，见 syncPvHeight -->
         <div class="pvInner" style="height: {{ pvH }}px;">
@@ -17,7 +20,7 @@
         </div>
       </scroll>
       <text class="f pCount">{{ value.length }}/{{ limit }}</text>
-      <div class="nlBtn" if="{{ multi }}" @click="newline"><text class="f nlT">换行</text></div>
+      <div class="nlBtn" if="{{ multi }}" style="{{ nlStyle }}" @click="newline"><text class="f nlT">换行</text></div>
     </div>
 
     <div class="actRow" show="{{ !kbShow }}" @click="done"><text class="f actRowT">完成</text></div>
@@ -51,7 +54,7 @@ import g from '../../utils/g'
 import inputResult from '../../utils/inputResult'
 import textInput from '../../utils/textInput'
 import textMetrics from '../../utils/textMetrics'
-import { TEXT } from '../../common/layout.js'
+import { TEXT, SHAPE, IME, SCREEN, SAFE } from '../../common/layout.js'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
@@ -60,6 +63,21 @@ const PV_FONT = 16
 const PV_LINE = 21
 /** 占位文案「点击输入」的高度（与 CSS 的 .pvPlace 对齐） */
 const PLACE_H = 40
+const IS_CIRCLE = SHAPE === 'circle'
+/** 键盘态卡几何：band10 基线卡 72 高、scroll 44 高（= 键盘根顶 155 − 卡顶 80 − 3）。
+ *  圆屏 ime.top 更靠上（138/132/146），卡高按「根顶 − 卡顶 − 3」收，
+ *  避免卡底压进「完成」栏；卡内上下内边距同时收到 4px，把高度让给标签行（18）
+ *  与预览 scroll，41mm 也能保住一行预览。非圆屏两个 style 串为空串，
+ *  几何仍由 class 与各 profile 替换表给（像素不变）。 */
+const KB_TOP = IME.top != null ? IME.top : 155
+const CARD_KB_H = IS_CIRCLE ? Math.max(44, KB_TOP - 80 - 3) : 72
+const PV_KB_H = IS_CIRCLE ? Math.max(16, CARD_KB_H - 8 - 18) : 44
+const CARD_KB_STYLE = IS_CIRCLE ? 'height: ' + CARD_KB_H + 'px; padding-top: 4px; padding-bottom: 4px;' : ''
+const PV_KB_STYLE = IS_CIRCLE ? 'height: ' + PV_KB_H + 'px;' : ''
+/** 「换行」钮随标签行（4 + 18）下移；基线 42 会落到圆屏收短后的卡底之外 */
+const NL_STYLE = IS_CIRCLE ? 'top: 22px; height: 22px;' : ''
+/** 圆屏主卡宽度：466/480 上 206 两侧各留 85~130px（窄柱），改 SAFE.cardW 居中；非圆屏空串 */
+const CARD_W_STYLE = IS_CIRCLE ? 'width: ' + SAFE.cardW + 'px; left: ' + ((SCREEN.w - SAFE.cardW) / 2) + 'px;' : ''
 
 export default life({
   protected: { field: '', inputTitle: '', text: '', max: '80', multiline: '0', hint: '' },
@@ -76,7 +94,11 @@ export default life({
     timer: null,
     focusTimer: null,
     kbShow: false,
-    pvH: PLACE_H
+    pvH: PLACE_H,
+    cardKbStyle: CARD_KB_STYLE,
+    pvKbStyle: PV_KB_STYLE,
+    nlStyle: NL_STYLE,
+    cardWStyle: CARD_W_STYLE
   },
   onInit() {
     this.title = this.inputTitle || '输入'

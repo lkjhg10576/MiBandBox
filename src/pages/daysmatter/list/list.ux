@@ -8,9 +8,9 @@
     <pagehead title="目标日" clock="{{ clock }}"></pagehead>
     <list class="list" bounces="true">
       <list-item type="event" class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
-        <div class="cMain">
-          <text class="f cTitle">{{ $item.title }}</text>
-          <text class="f cSub">{{ $item.date }}</text>
+        <div class="cMain {{ isCircle ? 'cMainC' : '' }}">
+          <text class="f cTitle {{ isCircle ? 'cTitleC' : '' }}">{{ $item.title }}</text>
+          <text class="f cSub {{ isCircle ? 'cSubC' : '' }}">{{ $item.date }}</text>
         </div>
         <text class="f delta" style="color: {{ $item.color }};">{{ $item.delta }}</text>
       </list-item>
@@ -42,16 +42,23 @@
 .emptyS { font-size: 14px; color: rgba(255,255,255,0.4); }
 .pad { width: 206px; height: 110px; }
 .plus { position: absolute; left: 132px; top: 396px; width: 64px; height: 64px; }
+/* 圆屏（r1 复核第 1 条）：.cMain/.cTitle/.cSub 固定 90 宽，291 宽的卡里标题被截成「QA目标…」，
+   与右侧「还有 N 天」之间空出 ~85px。圆屏三机型卡宽 284/284/315，扣掉左右 padding(30) 与 .delta(86)
+   后最小可用 168 → 统一放宽到 160（band10 不加载 *C 类，零像素影响）。 */
+.cMainC { width: 160px; }
+.cTitleC { width: 160px; }
+.cSubC { width: 160px; }
 </style>
 
 <script>
 
 import g from '../../../utils/g'
+import { SHAPE } from '../../../common/layout.js'
 import life from '../../../utils/pageLife'
 const PATH = 'internal://files/bandbox/events.json'
 
 export default life({
-  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null },
+  data: { isCircle: SHAPE === 'circle', clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())

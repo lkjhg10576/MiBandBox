@@ -8,7 +8,7 @@
     <pagehead title="{{ headTitle }}" clock="{{ clock }}"></pagehead>
 
     <!-- 选择态：两个子功能 -->
-    <text class="f pickLabel" show="{{ stage === 'choose' }}">选一个功能</text>
+    <text class="f pickLabel" style="{{ pickLabelStyle }}" show="{{ stage === 'choose' }}">选一个功能</text>
 
     <div class="modeCard c1 glassCard" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'interval' ? '#0D6EFF' : 'rgba(20, 32, 58, 0.58)' }};" @click="pickMode('interval')">
       <text class="f mName">日期间隔</text>
@@ -19,36 +19,36 @@
       <text class="f mDesc" style="color: {{ mode === 'age' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};">生日 · 周岁与小数</text>
     </div>
 
-    <div class="go enter" show="{{ stage === 'choose' }}" @click="enterMode"><text class="f goT">进入</text></div>
-    <text class="f chooseHint" show="{{ stage === 'choose' }}">全部在本机计算 · 不联网</text>
+    <div class="go enter {{ isCircle ? 'goC' : '' }}" style="{{ goStyle }}" show="{{ stage === 'choose' }}" @click="enterMode"><text class="f goT">进入</text></div>
+    <text class="f chooseHint" style="{{ chooseHintStyle }}" show="{{ stage === 'choose' }}">全部在本机计算 · 不联网</text>
 
     <!-- 间隔态：两个日期 + 结果 -->
-    <div class="dateCard r1 glassCard" show="{{ stage === 'interval' }}" @click="pickStart">
+    <div class="dateCard r1 glassCard {{ isCircle ? 'dateCardC r1C' : '' }}" style="{{ cardStyle }}" show="{{ stage === 'interval' }}" @click="pickStart">
       <text class="f dLabel">开始日期</text>
       <text class="f dValue">{{ startDate }}</text>
     </div>
-    <div class="dateCard r2 glassCard" show="{{ stage === 'interval' }}" @click="pickEnd">
+    <div class="dateCard r2 glassCard {{ isCircle ? 'dateCardC r2C' : '' }}" style="{{ cardStyle }}" show="{{ stage === 'interval' }}" @click="pickEnd">
       <text class="f dLabel">结束日期</text>
       <text class="f dValue">{{ endDate }}</text>
     </div>
-    <div class="go calcGo" show="{{ stage === 'interval' }}" @click="doCalc"><text class="f goT">计算</text></div>
+    <div class="go calcGo {{ isCircle ? 'goC calcGoC' : '' }}" style="{{ goStyle }}" show="{{ stage === 'interval' }}" @click="doCalc"><text class="f goT">计算</text></div>
 
-    <text class="f rVal" show="{{ stage === 'interval' }}">{{ intervalVal }}</text>
-    <text class="f rUnit" show="{{ stage === 'interval' }}">天</text>
-    <text class="f rNote" show="{{ stage === 'interval' }}">{{ intervalNote }}</text>
+    <text class="f rVal {{ isCircle ? 'rValC' : '' }}" style="{{ rValStyle }}" show="{{ stage === 'interval' }}">{{ intervalVal }}</text>
+    <text class="f rUnit {{ isCircle ? 'rUnitC' : '' }}" style="{{ rUnitStyle }}" show="{{ stage === 'interval' }}">天</text>
+    <text class="f rNote {{ isCircle ? 'rNoteC' : '' }}" style="{{ rNoteStyle }}" show="{{ stage === 'interval' }}">{{ intervalNote }}</text>
 
     <!-- 年龄态：生日 + 两行结果 -->
-    <div class="dateCard r1 glassCard" show="{{ stage === 'age' }}" @click="pickBirth">
+    <div class="dateCard r1 glassCard {{ isCircle ? 'dateCardC r1C' : '' }}" style="{{ cardStyle }}" show="{{ stage === 'age' }}" @click="pickBirth">
       <text class="f dLabel">出生日期</text>
       <text class="f dValue">{{ birthDate }}</text>
     </div>
-    <div class="go calcGoAge" show="{{ stage === 'age' }}" @click="doCalc"><text class="f goT">计算</text></div>
+    <div class="go calcGoAge {{ isCircle ? 'goC calcGoAgeC' : '' }}" style="{{ goStyle }}" show="{{ stage === 'age' }}" @click="doCalc"><text class="f goT">计算</text></div>
 
-    <text class="f ageLine1" show="{{ stage === 'age' }}" style="font-size: {{ ageFont }}px;">{{ ageLine1 }}</text>
-    <text class="f ageLine2" show="{{ stage === 'age' }}">{{ ageLine2 }}</text>
-    <text class="f ageTotal" show="{{ stage === 'age' }}">{{ ageTotal }}</text>
+    <text class="f ageLine1 {{ isCircle ? 'ageLine1C' : '' }}" style="font-size: {{ ageFont }}px; {{ ageLine1Style }}" show="{{ stage === 'age' }}">{{ ageLine1 }}</text>
+    <text class="f ageLine2 {{ isCircle ? 'ageLine2C' : '' }}" style="{{ ageLine2Style }}" show="{{ stage === 'age' }}">{{ ageLine2 }}</text>
+    <text class="f ageTotal {{ isCircle ? 'ageTotalC' : '' }}" style="{{ ageTotalStyle }}" show="{{ stage === 'age' }}">{{ ageTotal }}</text>
 
-    <text class="f change" show="{{ stage !== 'choose' }}" @click="backToChoose">换功能</text>
+    <text class="f change {{ isCircle ? 'changeC' : '' }}" style="{{ changeStyle }}" show="{{ stage !== 'choose' }}" @click="backToChoose">换功能</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -84,17 +84,54 @@
 .ageLine2 { position: absolute; left: 0px; top: 312px; width: 212px; height: 30px; line-height: 30px; text-align: center; font-size: 20px; color: #9FC4FF; }
 .ageTotal { position: absolute; left: 0px; top: 350px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .change { position: absolute; left: 21px; top: 444px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+/* ===== 圆屏（SHAPE==circle；非圆 profile 的 isCircle 恒假，*C 类与内联几何都不生效） =====
+   r1 复核第 7/8 条：「进入」(left 26..186) 没随圆屏居中；结果态「天 / 说明 / 换功能」三行被
+   逐盒上移到同一段位置，480 上 rUnit(384..408) 与 change(388..408) 仍重叠 20px。
+   改法（§1.4 单行元素、§6「底部行与正文分层」）：按钮运行期居中；三行按 contentBottom
+   自上而下重排：结果数字 266..322、单位 324..344、说明 346..366、换功能 370..390。 */
+/* 纵向预算：圆屏正文带 92..406（41mm 96..398 = 302px），基线 382px 的间隔态必须压：
+   日期卡 64→56（padding 8→4，标题行+值行 48 ≤ 56）、卡间距 6、结果数字 64→48 号字 / 56 行高。
+   全部固定几何（三机型的 contentTop 92/96/92、contentBottom 398/406/414 都容得下），
+   最底「换功能」370..390 ≤ 41mm 的 contentBottom 398。 */
+.dateCardC { height: 56px; padding: 4px 18px; }
+.r1C { top: 96px; }
+.r2C { top: 158px; }
+.calcGoC { top: 220px; height: 44px; }
+.calcGoAgeC { top: 158px; height: 44px; }
+.rValC { top: 266px; height: 56px; line-height: 56px; font-size: 48px; }
+.rUnitC { top: 324px; height: 20px; line-height: 20px; }
+.rNoteC { top: 346px; height: 20px; line-height: 20px; }
+.ageLine1C { top: 208px; }
+.ageLine2C { top: 270px; }
+.ageTotalC { top: 306px; }
+.changeC { top: 370px; height: 20px; line-height: 20px; }
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SHAPE } from '../../common/layout.js'
 import prompt from '@system.prompt'
 import dateCalc from '../../utils/dateCalc'
 import pickState from '../daysmatter/pickState'
 import life from '../../utils/pageLife'
 
+// 圆屏内联几何的非圆缺省值：这些元素类里本是 position:absolute，重复声明不改变布局
+const NEUTRAL = 'position: absolute;'
+
 export default life({
   data: {
+    isCircle: SHAPE === 'circle',
+    goStyle: NEUTRAL,
+    // 圆屏日期卡的 left/width（卡片与 .actRow 同宽 cardW、水平居中）；非圆保持类值
+    cardStyle: NEUTRAL,
+    // 圆屏文本行横向锚点：各自保持基线宽（206/212/170），left = (屏宽 − 宽)/2
+    rValStyle: NEUTRAL,
+    rUnitStyle: NEUTRAL,
+    rNoteStyle: NEUTRAL,
+    ageLine1Style: NEUTRAL,
+    ageLine2Style: NEUTRAL,
+    ageTotalStyle: NEUTRAL,
+    changeStyle: NEUTRAL,
     _ck: null,
     clock: '--:--',
     stage: 'choose',
@@ -110,9 +147,28 @@ export default life({
     ageLine1: '—',
     ageLine2: '',
     ageTotal: '',
-    ageFont: 40
+    ageFont: 40,
+    pickLabelStyle: '',
+    chooseHintStyle: ''
   },
   onInit() {
+    if (this.isCircle) {
+      // 圆屏「进入/计算」钮居中（按钮 160 宽；band10 left 26 是 212 屏的手写值）
+      this.goStyle = 'left: ' + Math.round((SCREEN.w - 160) / 2) + 'px;'
+      // 日期卡保持基线 206 宽、在圆上居中（卡内 .dLabel/.dValue 170 宽随 padding 18 起排）。
+      const cx = (w) => 'left: ' + Math.round((SCREEN.w - w) / 2) + 'px;'
+      this.cardStyle = cx(206)
+      this.rValStyle = cx(206)
+      this.rUnitStyle = cx(212)
+      this.rNoteStyle = cx(212)
+      this.ageLine1Style = cx(212)
+      this.ageLine2Style = cx(212)
+      this.ageTotalStyle = cx(212)
+      this.changeStyle = cx(170)
+      // 顶部「选一个功能」与底部说明随屏宽居中（band10 的 12/180、212 宽在圆屏上贴左出圆）
+      this.pickLabelStyle = 'left: ' + Math.round((SCREEN.w - 206) / 2) + 'px;'
+      this.chooseHintStyle = 'left: 0px; width: ' + SCREEN.w + 'px;'
+    }
     const today = g.time.todayKey()
     this.startDate = today
     this.endDate = today

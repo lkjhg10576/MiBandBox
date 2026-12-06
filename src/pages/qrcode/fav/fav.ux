@@ -3,11 +3,11 @@
 <import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
 
-    <scroll class="body" scroll-y="true" bounces="true" if="{{ !detail }}">
+    <scroll class="body" scroll-y="true" bounces="true" if="{{ !detail && !isCircle }}">
       <div class="inner" style="height: {{ listInnerH }}px;">
         <div class="itemWrap" for="{{ items }}">
           <div class="favCard {{ lowPerf ? 'solidRow' : 'glassRow' }}" @click="tapItem($item)">
@@ -26,7 +26,28 @@
       </div>
     </scroll>
 
-    <div class="dWrap" if="{{ detail }}">
+    <!-- 圆屏主列表（circle-self-managed）：视口 = contentTop..底栏带上方，内容列宽 = SAFE.cardW，
+         .innerC 用显式 margin-left 居中（scroll 内容不按交叉轴对齐，只能靠左偏移）。 -->
+    <scroll class="bodyC" scroll-y="true" bounces="true" if="{{ !detail && isCircle }}" style="left: 0px; top: {{ cTop }}px; width: {{ pageW }}px; height: {{ viewH }}px;">
+      <div class="innerC" style="margin-left: {{ padR }}px; width: {{ cardW }}px; height: {{ listInnerH }}px;">
+        <div class="itemWrapC" for="{{ items }}" style="width: {{ cardW }}px;">
+          <div class="favCardC {{ lowPerf ? 'solidRow' : 'glassRow' }}" @click="tapItem($item)" style="width: {{ cardW }}px;">
+            <text class="f favText" style="width: {{ textW }}px;">{{ $item.short }}</text>
+            <text class="f favMeta" style="width: {{ textW }}px;">{{ $item.meta }}</text>
+          </div>
+          <div class="favOpsC {{ lowPerf ? 'solidRow' : 'glassRow' }}" @click="tapDetail($item)" style="width: {{ cardW }}px;">
+            <text class="f favOpsT">备注 / 详情 / 删除</text>
+          </div>
+        </div>
+        <div class="emptyC" if="{{ items.length === 0 }}" style="width: {{ cardW }}px;">
+          <text class="f emptyT">还没有收藏</text>
+          <text class="f emptyS">生成或从手机导入后点「收藏」</text>
+        </div>
+        <div class="padC" style="width: {{ cardW }}px; height: {{ padH }}px;"></div>
+      </div>
+    </scroll>
+
+    <div class="dWrap" if="{{ detail && !isCircle }}">
       <scroll class="dBody" scroll-y="true" bounces="true">
         <text class="f full" style="height: {{ detailTextH }}px;">{{ detailText }}</text>
         <div class="dPad"></div>
@@ -41,11 +62,29 @@
       <div class="listBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="backToList"><text class="f listT">返回列表</text></div>
     </div>
 
+    <!-- 圆屏详情态（circle-self-managed）：正文正文带内排文本 + 四个动作盒自上而下各自成行
+         （备注名 / 重新生成 / 取消收藏 / 返回列表），互不叠盖；几何全部由 data 绑定。 -->
+    <div class="dWrapC" if="{{ detail && isCircle }}" style="left: 0px; top: 0px; width: {{ pageW }}px; height: {{ pageH }}px;">
+      <scroll class="dBodyC" scroll-y="true" bounces="true" style="left: {{ padR }}px; top: {{ cTop }}px; width: {{ cardW }}px; height: {{ dBodyH }}px;">
+        <text class="f fullC" style="width: {{ textW }}px; height: {{ detailTextH }}px;">{{ detailText }}</text>
+        <div class="dPadC" style="width: {{ textW }}px; height: 16px;"></div>
+      </scroll>
+      <div class="stackC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="editAlias" style="left: {{ padR }}px; top: {{ aliasTop }}px; width: {{ cardW }}px;">
+        <text class="f aliasT" style="width: {{ textW }}px;">{{ detailLabel ? '备注：' + detailLabel : '设置备注名' }}</text>
+      </div>
+      <div class="genBtnC" @click="onRegen" style="left: {{ padR }}px; top: {{ genTop }}px; width: {{ cardW }}px;"><text class="f genT">{{ detailKind === 'barcode' ? '以条形码查看' : '重新生成二维码' }}</text></div>
+      <div class="stackC {{ lowPerf ? 'solidPill' : 'glassPill' }}" style="left: {{ padR }}px; top: {{ delTop }}px; width: {{ cardW }}px; background-color: {{ armed ? '#FF3B30' : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.54)') }};" @click="tapDelete">
+        <text class="f delT">{{ armed ? '再次点击以取消' : '取消收藏' }}</text>
+      </div>
+      <div class="stackC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="backToList" style="left: {{ padR }}px; top: {{ listTop }}px; width: {{ cardW }}px;"><text class="f listT">返回列表</text></div>
+    </div>
+
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; flex-direction: column; }
@@ -72,6 +111,22 @@
 .delT { font-size: 14px; color: #FFFFFF; }
 .listBtn { position: absolute; left: 3px; top: 390px; width: 206px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .listT { font-size: 14px; color: rgba(255,255,255,0.75); }
+/* 圆屏分支类：尺寸/坐标由 data 绑定（R15b 静态扫不到 mustache，不误报）。
+   列表：卡片 64 + 间距 6 + 操作条 30 + 间距 8 = 108/项（与 ITEM_ROW_H 一致），末尾 pad ≥24。
+   详情：文本视口到动作栈顶，四个动作盒 40/48 高，行距 6，整栈落在 contentBottom 之上。 */
+.bodyC { position: absolute; }
+.innerC { flex-direction: column; }
+.itemWrapC { flex-direction: column; flex-shrink: 0; }
+.favCardC { height: 64px; margin: 0px 0px 6px 0px; border-radius: 26px; padding: 10px 16px; flex-direction: column; flex-shrink: 0; }
+.favOpsC { height: 30px; margin: 0px 0px 8px 0px; border-radius: 15px; align-items: center; justify-content: center; flex-shrink: 0; }
+.emptyC { height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }
+.padC { flex-shrink: 0; }
+.dWrapC { position: absolute; }
+.dBodyC { position: absolute; }
+.fullC { margin: 0px 0px 0px 0px; font-size: 15px; line-height: 22px; color: rgba(255,255,255,0.85); }
+.dPadC { flex-shrink: 0; }
+.stackC { position: absolute; height: 40px; border-radius: 20px; padding: 0px 14px; align-items: center; justify-content: center; }
+.genBtnC { position: absolute; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 </style>
 
 <script>
@@ -81,11 +136,32 @@ import qrFavStore from '../../../utils/qrFavStore'
 import qrBridge from '../../../utils/qrBridge'
 import inputResult from '../../../utils/inputResult'
 import textMetrics from '../../../utils/textMetrics'
-import { TEXT } from '../../../common/layout'
+import { TEXT, SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 import life from '../../../utils/pageLife'
 
 const ITEM_ROW_H = 108
 const LIST_PAD_H = 48
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：主列表视口 = contentTop..底栏带，内容列宽 =
+ * SAFE.cardW 且 .innerC 用显式 margin-left 居中；详情态四个动作盒（备注名 / 重新生成 / 取消收藏 /
+ * 返回列表）自上而下各自成行，行距 6，整栈底边 ≤ contentBottom（不再互相叠盖）。
+ * 非圆屏整段不渲染（isCircle 恒假），原分支零像素改动。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const PAD_R = Math.round((SCREEN.w - CARD_W) / 2)
+const VIEW_H = Math.max(120, SAFE.contentBottom - SAFE.contentTop)
+const ALIAS_H = 40
+const GEN_H = 48
+const ACTION_H = 40
+const ACTION_GAP = 6
+// 详情态动作栈：最底一行贴 contentBottom 之上 6px（再往下四角会出圆），其余往上排
+const LIST_TOP = SAFE.contentBottom - 46
+const DEL_TOP = LIST_TOP - ACTION_GAP - ACTION_H
+const GEN_TOP = DEL_TOP - ACTION_GAP - GEN_H
+const ALIAS_TOP = GEN_TOP - ACTION_GAP - ALIAS_H
+const D_BODY_H = Math.max(60, ALIAS_TOP - 6 - SAFE.contentTop)
 
 function fmtTime(ms) {
   if (!ms) return ''
@@ -112,7 +188,22 @@ export default life({
     detailKind: 'qr',
     detailTextH: 48,
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
-    armed: false
+    armed: false,
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    cardW: CARD_W,
+    textW: CARD_W - 32,
+    padR: PAD_R,
+    cTop: SAFE.contentTop,
+    viewH: VIEW_H,
+    padH: 48,
+    dBodyH: D_BODY_H,
+    aliasTop: ALIAS_TOP,
+    genTop: GEN_TOP,
+    delTop: DEL_TOP,
+    listTop: LIST_TOP
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
@@ -174,7 +265,7 @@ export default life({
     })
   },
   updateDetailHeight() {
-    const h = textMetrics.textHeight(this.detailText, TEXT.inputW, 15, 22)
+    const h = textMetrics.textHeight(this.detailText, CIRCLE ? CARD_W - 32 : TEXT.inputW, 15, 22)
     this.detailTextH = Math.max(24, h || 24)
   },
   tapItem(item) {

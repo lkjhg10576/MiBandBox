@@ -1,24 +1,57 @@
 <import name="pagehead" src="../../../components/PageHead.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead if="{{ !isBar }}" title="扫码查看" clock="{{ clock }}"></pagehead>
 
     <!-- 每个可显示元素各自带 if + 完整几何类：不再用无几何的包装 div（Vela 不为其绝对定位
          子元素布局，会整页空白），也不让包装层盖住页头返回命中区。 -->
-    <div class="qrCard" if="{{ !isBar }}" @click="back">
+    <div class="qrCard" if="{{ !isBar && !isCircle }}" @click="back">
       <qrcode class="qr" value="{{ qr }}"></qrcode>
     </div>
-    <text class="f text" if="{{ !isBar }}" @click="back">{{ qr }}</text>
-    <div class="barBtn" if="{{ !isBar && canBar }}" @click="toggleBar">
+    <text class="f text" if="{{ !isBar && !isCircle }}" @click="back">{{ qr }}</text>
+    <div class="barBtn" if="{{ !isBar && !isCircle && canBar }}" @click="toggleBar">
       <text class="f barBtnT">切为横屏条形码</text>
     </div>
-    <text class="f hint" if="{{ !isBar && fav !== '1' }}" @click="back">轻触屏幕返回</text>
-    <div class="favBtn" if="{{ !isBar && fav === '1' }}" @click="onFavTap">
+    <text class="f hint" if="{{ !isBar && !isCircle && fav !== '1' }}" @click="back">轻触屏幕返回</text>
+    <div class="favBtn" if="{{ !isBar && !isCircle && fav === '1' }}" @click="onFavTap">
       <text class="f favT">{{ faved ? '已收藏' : '收藏' }}</text>
     </div>
 
-    <div class="landWrap" if="{{ isBar }}">
+    <!-- 圆屏分支（circle-self-managed）：二维码卡/网址文本/底部动作全部绕屏中轴；动作区落在
+         底栏带内自上而下分层（「切为横屏条形码」与「轻触返回 / 收藏」不再同 y 压盖）。 -->
+    <div class="qrCardC" if="{{ !isBar && isCircle }}" style="left: {{ qrL }}px; top: 90px; width: 160px; height: 160px;" @click="back">
+      <qrcode class="qr" value="{{ qr }}"></qrcode>
+    </div>
+    <text class="f textC" if="{{ !isBar && isCircle }}" style="left: {{ textL }}px; top: {{ textTop }}px; width: {{ textW }}px;" @click="back">{{ qr }}</text>
+    <div class="barBtnC" if="{{ !isBar && isCircle && canBar }}" style="left: {{ padR }}px; top: {{ barTop }}px; width: {{ cardW }}px;" @click="toggleBar">
+      <text class="f barBtnT">切为横屏条形码</text>
+    </div>
+    <text class="f hintC" if="{{ !isBar && isCircle && fav !== '1' }}" style="left: {{ padR }}px; top: {{ hintTop }}px; width: {{ cardW }}px;" @click="back">轻触屏幕返回</text>
+    <div class="favBtnC" if="{{ !isBar && isCircle && fav === '1' }}" style="left: {{ padR }}px; top: {{ favTop }}px; width: {{ cardW }}px;" @click="onFavTap">
+      <text class="f favT">{{ faved ? '已收藏' : '收藏' }}</text>
+    </div>
+
+    <div class="landWrap" if="{{ isBar && !isCircle }}">
+      <div class="barBox">
+        <div class="barCard" @click="toggleBar">
+          <barcode class="barcode" value="{{ qr }}" style="color: #000000; background-color: #FFFFFF;"></barcode>
+        </div>
+        <text class="f barText">{{ qr }}</text>
+        <div class="barActs">
+          <div class="barActBtn" @click="toggleBar">
+            <text class="f barActT">切回二维码</text>
+          </div>
+          <div class="barActBtn" style="background-color: #262626;" @click="back">
+            <text class="f barActT">返回</text>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 圆屏横屏旋转帧：几何按屏参数运行期给（left = 屏宽 / width = 画布高 / height = 屏宽），
+         旋转子树不做任何构建期替换（规范 §5 手段「运行期分支」）。 -->
+    <div class="landWrapC" if="{{ isBar && isCircle }}" style="left: {{ landL }}px; width: {{ landW }}px; height: {{ landH }}px;">
       <div class="barBox">
         <div class="barCard" @click="toggleBar">
           <barcode class="barcode" value="{{ qr }}" style="color: #000000; background-color: #FFFFFF;"></barcode>
@@ -38,6 +71,7 @@
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 .qrCard { position: absolute; left: 26px; top: 90px; width: 160px; height: 160px; border-radius: 26px; background-color: #FFFFFF; padding: 12px; align-items: center; justify-content: center; }
 .qr { width: 136px; height: 136px; background-color: #FFFFFF; }
@@ -47,6 +81,16 @@
 .hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .favBtn { position: absolute; left: 26px; top: 434px; width: 160px; height: 32px; border-radius: 16px; background-color: #262626; align-items: center; justify-content: center; }
 .favT { font-size: 14px; color: #4E87FF; }
+/* 圆屏分支类：坐标/宽度由 data 绑定（R15b 静态扫不到 mustache，不误报）。
+   「切为横屏条形码」在上、「轻触返回 / 收藏」在下，各自一层，y 区间不重叠。 */
+.qrCardC { position: absolute; border-radius: 26px; background-color: #FFFFFF; padding: 12px; align-items: center; justify-content: center; }
+.textC { position: absolute; height: 63px; font-size: 15px; line-height: 21px; color: rgba(255,255,255,0.75); text-align: center; lines: 3; text-overflow: ellipsis; }
+.barBtnC { position: absolute; height: 36px; border-radius: 18px; background-color: #14324F; align-items: center; justify-content: center; }
+.hintC { position: absolute; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.favBtnC { position: absolute; height: 32px; border-radius: 16px; background-color: #262626; align-items: center; justify-content: center; }
+/* 圆屏横屏旋转帧：几何由 data 运行期给（left = 屏宽、width = 画布高、height = 屏宽），
+   这里只留变换与内边距（对称 16，保证 420 宽的条码盒放得下）。 */
+.landWrapC { position: absolute; left: 0px; top: 0px; transform-origin: 0 0; transform: rotate(90deg); padding: 16px; align-items: center; justify-content: center; background-color: #000000; }
 
 .landWrap { position: absolute; left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); padding: 12px 54px 12px 24px; align-items: center; justify-content: center; background-color: #000000; }
 .barBox { width: 420px; height: 184px; flex-direction: column; align-items: center; justify-content: space-between; }
@@ -64,10 +108,61 @@ import brightness from '@system.brightness'
 import prompt from '@system.prompt'
 import qrFavStore from '../../../utils/qrFavStore'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：二维码卡/网址文本绕屏中轴；底部动作分层——
+ * 「切为横屏条形码」（36 高）在上、「轻触返回」（20 高）/「收藏」（32 高）在下，
+ * 三层 y 区间互不重叠（原 .barBtn 与 .hint 在圆屏替换对里只差 52px、hint 与 favBtn 也会撞）。
+ * 横屏条形码帧按「left = 屏宽 / width = 画布高 / height = 屏宽」运行期给。
+ * 非圆屏整段不渲染（isCircle 恒假），原分支零像素改动。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const PAD_R = Math.round((SCREEN.w - CARD_W) / 2)
+const QR_L = Math.round((SCREEN.w - 160) / 2)
+const TEXT_W = CARD_W
+const TEXT_L = PAD_R
+// 文本 3 行 ×21 = 63（262..325，末尾省略号），动作区在其下（330..366 / contentBottom−26 提示行），上下不叠
+// 「切为横屏条形码」贴文本下方；提示与收藏互斥分两个条件分支渲染，高度不同（20 / 32）。
+// 41mm 的底边（contentBottom 398）容不下「bar 下沿贴底」的排法，所以动作行整体上移到正文里：
+//   文本 258..321 → 转条码 323..359 → 收藏 363..395（≤ 三档 contentBottom：406 / 398 / 414），
+//   提示行仍贴 contentBottom−26（20 高，四角在圆内）。
+const TEXT_TOP = 258
+const TEXT_H = 63
+const BAR_TOP = 323
+const HINT_TOP = SAFE.contentBottom - 26
+const FAV_TOP = 363
+const LAND_L = SCREEN.w
+const LAND_W = SCREEN.h
+const LAND_H = SCREEN.w
 
 export default life({
   protected: { qr: '', fav: '', favId: '', kind: '' },
-  private: { clock: '--:--', timer: null, faved: false, canBar: false, isBar: false, activeFavId: '' },
+  private: {
+    clock: '--:--',
+    timer: null,
+    faved: false,
+    canBar: false,
+    isBar: false,
+    activeFavId: '',
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    padR: PAD_R,
+    cardW: CARD_W,
+    qrL: QR_L,
+    textL: TEXT_L,
+    textW: TEXT_W,
+    textTop: TEXT_TOP,
+    barTop: BAR_TOP,
+    hintTop: HINT_TOP,
+    favTop: FAV_TOP,
+    landL: LAND_L,
+    landW: LAND_W,
+    landH: LAND_H
+  },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this

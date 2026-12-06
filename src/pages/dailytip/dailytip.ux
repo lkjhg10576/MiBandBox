@@ -6,15 +6,27 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="每日新知" clock="{{ clock }}"></pagehead>
-    <div class="card glassHero">
+    <!-- 圆屏（运行期几何）：生成器只平移了 left，卡片仍是 206 窄柱（r1 复核 #12），
+         且提示行被顶到按钮下沿叠字（#11）。这里卡按 safe.cardW 加宽居中、高度铺到提示行之上，
+         按钮贴 contentBottom − 48（§2.4 主操作在圆中部易点区），提示行落在按钮与卡之间的缝里。 -->
+    <div class="card glassHero" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cTop }}px; width: {{ cCardW }}px; height: {{ cCardH }}px; padding: 16px 18px;">
+      <text class="f cLabel" style="width: {{ cTextW }}px;">{{ label }}</text>
+      <text class="f tip" style="width: {{ cTextW }}px; height: {{ cTipH }}px; line-height: 27px;">{{ tip }}</text>
+      <text class="f idx" style="left: 18px; bottom: 14px; width: {{ cTextW }}px;">第 {{ index + 1 }} / {{ total }} 条</text>
+    </div>
+    <div class="actions" if="{{ isCircle }}" style="left: {{ cActLeft }}px; top: {{ cActTop }}px; width: {{ cActW }}px;">
+      <div class="btn" style="width: {{ cActW }}px;" @click="next"><text class="f btnT">换一条</text></div>
+    </div>
+    <text class="f hint" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cHintTop }}px; width: {{ cCardW }}px;">每天一条 · 换一条仅本次生效</text>
+    <div class="card glassHero" if="{{ !isCircle }}">
       <text class="f cLabel">{{ label }}</text>
       <text class="f tip">{{ tip }}</text>
       <text class="f idx">第 {{ index + 1 }} / {{ total }} 条</text>
     </div>
-    <div class="actions">
+    <div class="actions" if="{{ !isCircle }}">
       <div class="btn" @click="next"><text class="f btnT">换一条</text></div>
     </div>
-    <text class="f hint">每天一条 · 换一条仅本次生效</text>
+    <text class="f hint" if="{{ !isCircle }}">每天一条 · 换一条仅本次生效</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -35,6 +47,7 @@
 import g from '../../utils/g'
 import historyData from '../../utils/historyData'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 
 export default life({
   data: {
@@ -46,9 +59,22 @@ export default life({
     tip: '',
     index: 0,
     total: 0,
-    pool: []
+    pool: [],
+    // 圆屏运行期几何（非圆 profile 不渲染圆屏分支）
+    isCircle: SHAPE === 'circle',
+    cSide: 3,
+    cCardW: 206,
+    cTextW: 170,
+    cTop: 100,
+    cCardH: 250,
+    cTipH: 150,
+    cActLeft: 26,
+    cActTop: 374,
+    cActW: 160,
+    cHintTop: 440
   },
   onShow() {
+    this.layoutCircle()
     this.clock = g.time.formatClock(new Date())
     const now = new Date()
     this.m = now.getMonth() + 1
@@ -73,6 +99,25 @@ export default life({
   },
   onHide() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /**
+   * 圆屏几何（运行期）：卡贴 contentTop、宽 = safe.cardW（§3.2 禁止 206 窄柱），
+   * 按钮贴 contentBottom − 52、宽 = actionW，提示行落在按钮上方 22px 的缝里（§2.4 / §2.8 不叠字）。
+   */
+  layoutCircle() {
+    if (SHAPE !== 'circle') return
+    this.cSide = Math.round((SCREEN.w - SAFE.cardW) / 2)
+    this.cCardW = SAFE.cardW
+    this.cTextW = SAFE.cardW - 36
+    this.cActW = SAFE.actionW
+    this.cActLeft = Math.round((SCREEN.w - SAFE.actionW) / 2)
+    // 48 高按钮贴 contentBottom − 52：四角离圆周留 ≥8px（R15b 容差 3px）
+    this.cActTop = SAFE.contentBottom - 52
+    // 提示行落在按钮上方 22px 的缝里（20px 行高 + 2px 间隙），不与按钮带相交
+    this.cHintTop = this.cActTop - 22
+    this.cTop = SAFE.contentTop
+    this.cCardH = this.cHintTop - 8 - this.cTop
+    this.cTipH = this.cCardH - 16 - 16 - 20 - 12 - 20
   },
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }

@@ -7,21 +7,21 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="桌面伴侣" clock="{{ clock }}"></pagehead>
 
-    <text class="f label">屏幕亮度</text>
-    <text class="f pct">{{ pct }}%</text>
+    <text class="f label" style="{{ labelStyle }}">屏幕亮度</text>
+    <text class="f pct" style="{{ pctStyle }}">{{ pct }}%</text>
     <!-- 原生 slider：change 只在拖动结束时触发（官方文档），所以百分比与亮度预览都在松手时更新。
          默认左右 padding 是 32px，200px 宽的轨道只剩 136px 行程 —— 必须覆盖成 10px。 -->
-    <slider class="level" min="1" max="10" step="1" value="{{ level }}" onchange="onLevel"></slider>
+    <slider class="level" style="{{ rangeStyle }}" min="1" max="10" step="1" value="{{ level }}" onchange="onLevel"></slider>
 
     <!-- −/+ 步进：提供逐档微调与每次点按的即时反馈，也是原生滑杆异常时的兜底调节路径。
          这三个都是 flex 子元素，绝不能声明 position（R15 会把它们算成 (0,0) 盒压住页头命中区）。 -->
-    <div class="stepRow">
+    <div class="stepRow" style="{{ rangeStyle }}">
       <div class="stepBtn glassPill" @click="step(-1)"><text class="f stepT">−</text></div>
       <text class="f stepVal">{{ level }} / 10</text>
       <div class="stepBtn glassPill" @click="step(1)"><text class="f stepT">+</text></div>
     </div>
 
-    <div class="card cardA glassCard" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
+    <div class="card cardA glassCard" style="{{ cardStyle }}background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
       <div class="cardTop">
         <text class="f cTitle">保持常亮</text>
         <text class="f swState" style="color: {{ keepOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ keepOn ? '开' : '关' }}</text>
@@ -30,7 +30,7 @@
     </div>
 
     <!-- 秒钟开关：关闭后时钟只显示时分（时分整组居中，会向右平移半格秒的位置）；精美样式固定无秒 -->
-    <div class="card cardB glassCard" style="background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
+    <div class="card cardB glassCard" style="{{ cardStyle }}background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
       <div class="cardTop">
         <text class="f cTitle">显示秒钟</text>
         <text class="f swState" style="color: {{ secShow ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ secShow ? '开' : '关' }}</text>
@@ -39,7 +39,7 @@
     </div>
 
     <!-- 精美样式开关：开启后时钟页用表盘风版式（自绘粗 condensed 数字 + 右栏信息列），固定显示时分 -->
-    <div class="card cardC glassCard" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
+    <div class="card cardC glassCard" style="{{ cardStyle }}background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
       <div class="cardTop">
         <text class="f cTitle">精美样式</text>
         <text class="f swState" style="color: {{ fancyOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ fancyOn ? '开' : '关' }}</text>
@@ -49,7 +49,7 @@
 
     <!-- 精美样式颜色入口：只在精美样式开时出现（关着时改颜色没有意义）。
          点进 pages/colorpick 取色 / 选预置色；副标题直接显示当前颜色的 HEX。 -->
-    <div class="card cardD glassCard" if="{{ fancyOn }}" @click="goColor">
+    <div class="card cardD glassCard" style="{{ cardStyleD }}" if="{{ fancyOn }}" @click="goColor">
       <div class="cardTop">
         <text class="f cTitle">精美样式颜色</text>
         <text class="f arrow">></text>
@@ -99,10 +99,15 @@
 /* 底部动作行：基线显式写 400（与 theme.css 同值，band10/band9 无变化）。
    这行字面量同时是 profiles/pro336.json 的替换对 find（Pro 上改到 408），改它会让 profile 漂移。 */
 .actRow { top: 400px; }
+/* ===== 圆屏（SHAPE==circle；内联几何只在圆屏写，非圆得到空串 → 类值 / 既有替换对照旧） =====
+   r1 复核第 12 条（§6 poor「S8 卡片/控件仍 206/200 宽、圆两侧大面积留白」）：四张卡、滑杆、
+   步进行仍是 206/200 宽，而底部「开始」已被拉成 291 —— 同页两套宽度。改法：卡/滑杆/步进行
+   与「开始」同宽同轴（宽 = SAFE.cardW，left = (屏宽−cardW)/2），亮度标签与百分比贴到新卡宽两端。 */
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import color from '../../utils/color'
 import life from '../../utils/pageLife'
 
@@ -133,8 +138,23 @@ function valueOf(level) {
   return LEVELS[clampLevel(level) - 1]
 }
 
+// 圆屏内联几何的非圆缺省值：这四个类本就声明了 position:absolute，重复声明不改变布局
+const NEUTRAL = 'position: absolute;'
+// 圆屏底部动作行顶 = contentBottom − 62（watch466 实测 344）；颜色入口卡（cardD，高 52）
+// 钉在动作行上方 8px，避免「开始」与取色入口同轴互相压住。
+const CIRCLE_ACT_TOP = SAFE.contentBottom - 62
+const CARD_D_H = 52
+
 export default life({
   data: {
+    isCircle: SHAPE === 'circle',
+    // 圆屏：卡/滑杆/步进与底部「开始」同宽同轴；非圆为空串，仍走类值 + profile 替换对
+    cardStyle: NEUTRAL,
+    // 颜色入口卡（仅精美样式开时渲染）单独一条：比其它三卡多一个 top，钉在动作行上方 8px。
+    cardStyleD: NEUTRAL,
+    rangeStyle: NEUTRAL,
+    labelStyle: NEUTRAL,
+    pctStyle: NEUTRAL,
     _ck: null,
     clock: '--:--',
     level: DEFAULT_LEVEL,
@@ -147,7 +167,20 @@ export default life({
     colorSynced: false,
     dirty: false
   },
+  /** 圆屏横向：四张卡与底部 actRow 同宽（SAFE.cardW）居中；滑杆/步进行占卡内宽（cardW − 2×6）。 */
+  layoutCircle() {
+    const cw = SAFE.cardW
+    const cl = Math.round((SCREEN.w - cw) / 2)
+    this.cardStyle = 'left: ' + cl + 'px; width: ' + cw + 'px; '
+    this.rangeStyle = 'left: ' + (cl + 6) + 'px; width: ' + (cw - 12) + 'px;'
+    // 卡内左右 padding 是 14：标签与百分比贴到卡内容区的两端
+    this.labelStyle = 'left: ' + (cl + 14) + 'px;'
+    this.pctStyle = 'left: ' + (cl + cw - 78 - 14) + 'px;'
+    // cardD（精美样式颜色入口）单独定位：顶 = 动作行顶 − 卡高 52 − 8，底不压「开始」。
+    this.cardStyleD = this.cardStyle + ' top: ' + (CIRCLE_ACT_TOP - CARD_D_H - 8) + 'px;'
+  },
   onShow() {
+    if (this.isCircle) this.layoutCircle()
     this.clock = g.time.formatClock(new Date())
     this.dirty = false
     // 进入设置页就按当前档位预览亮度（同步路径；hold 的归属令牌保证转页两种时序都正确）

@@ -5,44 +5,48 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="目标日" clock="{{ clock }}"></pagehead>
 
-    <scroll class="body" scroll-y="true" bounces="true">
-      <div class="inner" style="height: {{ innerH }}px;">
-        <div class="card obsidianCard" @click="openTitle">
+    <scroll class="body" style="{{ bodyStyle }}" scroll-y="true" bounces="true">
+      <div class="inner" style="height: {{ innerH }}px;{{ innerStyle }}">
+        <div class="card obsidianCard" style="{{ cardStyle }}" @click="openTitle">
           <text class="f label">事件名称</text>
           <text class="f value" if="{{ title }}">{{ title }}</text>
           <text class="f iPlace" if="{{ !title }}">例如：考试、生日、旅行</text>
         </div>
 
-        <div class="card obsidianCard" @click="pickDate">
+        <div class="card obsidianCard" style="{{ cardStyle }}" @click="pickDate">
           <text class="f label">日期</text>
           <text class="f value" style="color: #0D6EFF;">{{ date }}</text>
         </div>
 
-        <text class="f delta">{{ deltaText }}</text>
+        <text class="f delta" style="{{ deltaStyle }}">{{ deltaText }}</text>
 
         <!-- 两张开关卡照功能设置页（toolact）的范式：整卡可点、卡底内联三元、状态字用 .swState。
              开关只改草稿态，互斥收口在 homeEvents.saveEvent（保存时才落库）。 -->
-        <div class="card obsidianCard" style="background-color: {{ homeOn ? 'rgba(13,110,255,0.28)' : '#141C2E' }};" @click="toggleHome">
-          <div class="cardTop">
+        <div class="card obsidianCard" style="background-color: {{ homeOn ? 'rgba(13,110,255,0.28)' : '#141C2E' }};{{ cardStyle }}" @click="toggleHome">
+          <div class="cardTop" style="{{ textStyle }}">
             <text class="f cTitle">在主页显示</text>
             <text class="f swState" style="color: {{ homeOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ homeOn ? '开' : '关' }}</text>
           </div>
-          <text class="f cSub">{{ homeSubText }}</text>
+          <text class="f cSub" style="{{ textStyle }}">{{ homeSubText }}</text>
         </div>
 
-        <div class="card obsidianCard" style="background-color: {{ compOn ? 'rgba(13,110,255,0.28)' : '#141C2E' }};" @click="toggleComp">
-          <div class="cardTop">
+        <div class="card obsidianCard" style="background-color: {{ compOn ? 'rgba(13,110,255,0.28)' : '#141C2E' }};{{ cardStyle }}" @click="toggleComp">
+          <div class="cardTop" style="{{ textStyle }}">
             <text class="f cTitle">在桌面伴侣中显示</text>
             <text class="f swState" style="color: {{ compOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ compOn ? '开' : '关' }}</text>
           </div>
-          <text class="f cSub">{{ compSubText }}</text>
+          <text class="f cSub" style="{{ textStyle }}">{{ compSubText }}</text>
         </div>
 
-        <div class="save" @click="save"><text class="f actRowT">保存</text></div>
-        <div class="del" @click="del"><text class="f delT">{{ delStep === 0 ? '删除这个目标日' : '再次点击确认删除' }}</text></div>
+        <!-- 圆屏：保存 / 删除从滚动内容里搬出来，钉在正文带下方（底部动作键与正文分层）。
+               band10/Pro/band9/rw 的 isCircle 恒假，仍按基线留在 .inner 尾部。 -->
+        <div class="save saveFlow" if="{{ !isCircle }}" @click="save"><text class="f actRowT">保存</text></div>
+        <div class="del delFlow" if="{{ !isCircle }}" @click="del"><text class="f delT">{{ delStep === 0 ? '删除这个目标日' : '再次点击确认删除' }}</text></div>
         <div class="pad"></div>
       </div>
     </scroll>
+    <div class="save saveC" if="{{ isCircle }}" style="{{ saveStyle }}" @click="save"><text class="f actRowT">保存</text></div>
+    <div class="del delC" if="{{ isCircle }}" style="{{ delStyle }}" @click="del"><text class="f delT">{{ delStep === 0 ? '删除这个目标日' : '再次点击确认删除' }}</text></div>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -83,10 +87,27 @@
 .delT { font-size: 14px; color: #FF6B6B; }
 /* 宽度 212 是旧版全屏宽度令牌（band9 profile 的替换对仍引用它）；pad 只是末尾留白，宽度不参与布局 */
 .pad { width: 212px; height: 48px; flex-shrink: 0; }
+/* ===== 圆屏（SHAPE==circle；*C 类与内联几何只在圆屏启用，其余 profile 零像素影响） =====
+   r1 复核第 2 条：正文带只有 308px、内容高 526px，「保存」(480..528) 与「删除」整块落在折叠线以下，
+   主操作被滚动视口裁掉（§6 poor 判据）。改法：保存/删除移出 scroll，钉在正文带底部
+   （§2.4 底部动作键、公共约定②「底部动作键与正文分层」）；.body 高收到「保存顶 − 8」，
+   band10 的 384 高公式与 INNER_H 常量都不动（R17 只核 .card/.pad/`.inner` 的显式高）。
+   横向沿用圆屏既有的「.body 满宽 + .inner margin-left 居中」，这里只覆盖 top/height。
+   带 if 的包装层必须自带完整几何类（手环 11 固件规则）：.saveC/.delC 给 position/left/top/宽高，
+   运行期内联再覆盖为圆屏算出的值。 */
+.saveC { position: absolute; left: 87px; top: 310px; width: 291px; height: 48px; margin: 0px 0px 8px 0px; }
+.delC { position: absolute; left: 174px; top: 366px; width: 116px; height: 34px; margin-left: 0px; }
+/* 非圆分支的两个 if 节点同样要给「带完整几何」的类（手环 11 固件规则）。用 relative + left/top 0：
+   相对定位不改变流式位置，band10/Pro/band9/rw432 的排版与基线逐像素一致。 */
+/* 不写 width：.saveFlow 与 .save 同优先级时后者在源码更前，删掉这里的 206 才能让
+   .save 的 profile 物化宽（band10 206 / Pro 330 / band9 186）生效，保存钮随机型宽度。 */
+.saveFlow { position: relative; left: 0px; top: 0px; height: 48px; }
+.delFlow { position: relative; left: 0px; top: 0px; width: 116px; height: 34px; }
 </style>
 
 <script>
 import g from '../../../utils/g'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 import prompt from '@system.prompt'
 import textInput from '../../../utils/textInput'
 import inputResult from '../../../utils/inputResult'
@@ -118,6 +139,15 @@ const INNER_H = CARD_COUNT * (CARD_H + CARD_GAP) + DELTA_H + DELTA_GAP + SAVE_H 
 export default life({
   protected: { id: '' },
   private: {
+    isCircle: SHAPE === 'circle',
+    // 圆屏底部动作键几何（运行期算）：删除贴 contentBottom−6，保存紧贴其上，正文视口到保存顶−8
+    bodyStyle: 'position: absolute;',
+    saveStyle: 'position: absolute;',
+    delStyle: 'position: absolute;',
+    innerStyle: '',
+    cardStyle: '',
+    textStyle: '',
+    deltaStyle: '',
     _ck: null,
     clock: '--:--',
     title: '',
@@ -134,6 +164,7 @@ export default life({
     innerH: INNER_H
   },
   onShow() {
+    if (this.isCircle) this.layoutCircle()
     this.clock = g.time.formatClock(new Date())
     this.delStep = 0
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
@@ -157,6 +188,27 @@ export default life({
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
+  },
+  /** 圆屏底部动作键分层：删除 34 高贴 contentBottom−6，保存 48 高在其上 8px，正文视口到保存顶−8。
+   *  宽度用 SAFE.cardW（291/284/315），卡片本体由 profile 物化成同宽，动作键与卡同宽。 */
+  layoutCircle() {
+    const cw = SAFE.cardW
+    const cx = Math.round((SCREEN.w - cw) / 2)
+    const delTop = SAFE.contentBottom - 6 - 34
+    const saveTop = delTop - 8 - 48
+    const delX = cx + Math.round((cw - 116) / 2)
+    this.delStyle = 'position: absolute; left: ' + delX + 'px; top: ' + delTop + 'px; width: 116px; margin-left: 0px;'
+    this.saveStyle = 'position: absolute; left: ' + cx + 'px; top: ' + saveTop + 'px; width: ' + cw + 'px;'
+    // .body 类里已写 top:92（profile 物化），这里只覆盖高度与横向
+    this.bodyStyle = 'top: ' + SAFE.contentTop + 'px; height: ' + (saveTop - 8 - SAFE.contentTop) + 'px;'
+    // 保存/删除搬出滚动内容后，圆屏的 .inner 不再需要它们的高度（否则滚到底多出一整屏空白）
+    this.innerH = CARD_COUNT * (CARD_H + CARD_GAP) + DELTA_H + DELTA_GAP + PAD_H
+    // 卡片列拉满弦宽并居中；卡内标题行按卡宽减左右 padding（16×2）排
+    const tw = cw - 32
+    this.innerStyle = 'width: ' + cw + 'px; margin-left: ' + cx + 'px;'
+    this.cardStyle = 'width: ' + cw + 'px;'
+    this.textStyle = 'width: ' + tw + 'px;'
+    this.deltaStyle = 'width: ' + cw + 'px;'
   },
   onHide() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }

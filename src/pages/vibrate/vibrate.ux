@@ -4,28 +4,28 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="振动器" clock="{{ clock }}"></pagehead>
-    <div class="modes obsidianCard">
+    <div class="modes obsidianCard" style="{{ geo.modes }}">
       <div class="mode" style="background-color: {{ mode === 'short' ? '#0D6EFF' : 'transparent' }};" @click="setMode('short')"><text class="f modeT">短振</text></div>
       <div class="mode" style="background-color: {{ mode === 'long' ? '#0D6EFF' : 'transparent' }};" @click="setMode('long')"><text class="f modeT">长振</text></div>
       <div class="mode" style="background-color: {{ mode === 'rhythm' ? '#0D6EFF' : 'transparent' }};" @click="setMode('rhythm')"><text class="f modeT">节奏</text></div>
     </div>
 
-    <text class="f label">脉冲间隔</text>
-    <div class="gaps obsidianCard">
+    <text class="f label" style="{{ geo.label }}">脉冲间隔</text>
+    <div class="gaps obsidianCard" style="{{ geo.gaps }}">
       <div class="gap" style="background-color: {{ gap === 200 ? '#0D6EFF' : 'transparent' }};" @click="setGap(200)"><text class="f gapT">200ms</text></div>
       <div class="gap" style="background-color: {{ gap === 500 ? '#0D6EFF' : 'transparent' }};" @click="setGap(500)"><text class="f gapT">500ms</text></div>
       <div class="gap" style="background-color: {{ gap === 1000 ? '#0D6EFF' : 'transparent' }};" @click="setGap(1000)"><text class="f gapT">1s</text></div>
     </div>
-    <text class="f cur">当前间隔：{{ gap === 1000 ? '1 秒' : gap + ' 毫秒' }}</text>
+    <text class="f cur" style="{{ geo.cur }}">当前间隔：{{ gap === 1000 ? '1 秒' : gap + ' 毫秒' }}</text>
 
-    <div class="visual">
-      <div class="wave" for="{{ bars }}" style="height: {{ $item }}px; background-color: {{ playing ? '#0D6EFF' : '#1E2B44' }};"></div>
+    <div class="visual" style="{{ geo.visual }}">
+      <div class="wave" for="{{ barItems }}" style="{{ $item.style }}"></div>
     </div>
 
-    <div class="go" style="background-color: {{ playing ? '#FF3B30' : '#0D6EFF' }};" @click="toggle">
+    <div class="go" style="{{ goStyle }}" @click="toggle">
       <text class="f goT">{{ playing ? '停止' : '开始振动' }}</text>
     </div>
-    <text class="f hint">{{ hint }}</text>
+    <text class="f hint" style="{{ geo.hint }}">{{ hint }}</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -51,6 +51,8 @@
 
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox } from '../../utils/circleGeo'
 const BARS = [18, 34, 58, 80, 62, 40, 72, 92, 54, 30, 66, 44, 24]
 // 双缓冲：animate() 原地改写备用数组再交换引用，避免每次 tick 新建数组。
 // 注意：Vela 运行时不允许页面对象同时出现 data 与 private（非响应式字段请整页改用 private），
@@ -58,18 +60,81 @@ const BARS = [18, 34, 58, 80, 62, 40, 72, 92, 54, 30, 66, 44, 24]
 let BUF_A = BARS.slice()
 let BUF_B = BARS.slice()
 
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return { modes: '', label: '', gaps: '', cur: '', visual: '', go: '', hint: '', visH: 96 }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const compact = availH < 310
+  const modesBox = fitBox(SHAPE, SCREEN, { y: top0, h: 44, w: 320 }, { inset: 6 })
+  const labelY = top0 + 48
+  const labelBox = fitBox(SHAPE, SCREEN, { y: labelY, h: 20 }, { inset: 6 })
+  const gapsY = labelY + 24
+  const gapsBox = fitBox(SHAPE, SCREEN, { y: gapsY, h: 44, w: 340 }, { inset: 6 })
+  const curY = gapsY + 48
+  const curBox = fitBox(SHAPE, SCREEN, { y: curY, h: 20 }, { inset: 6 })
+  const visH = compact ? 70 : 82
+  const visY = curY + 24
+  const visBox = fitBox(SHAPE, SCREEN, { y: visY, h: visH, w: 340 }, { inset: 6 })
+  const goH = compact ? 44 : 46
+  const goY = visY + visH + 8
+  const goBox = fitBox(SHAPE, SCREEN, { y: goY, h: goH, w: 220 }, { inset: 6 })
+  const hintY = goY + goH + 6
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 22 }, { inset: 6 })
+  return {
+    modes: `left:${modesBox.x}px;top:${modesBox.y}px;width:${modesBox.w}px;height:44px;border-radius:22px;`,
+    label: `left:${labelBox.x}px;top:${labelBox.y}px;width:${labelBox.w}px;text-align:center;`,
+    gaps: `left:${gapsBox.x}px;top:${gapsBox.y}px;width:${gapsBox.w}px;height:44px;border-radius:22px;`,
+    cur: `left:${curBox.x}px;top:${curBox.y}px;width:${curBox.w}px;height:20px;line-height:20px;`,
+    visual: `left:${visBox.x}px;top:${visBox.y}px;width:${visBox.w}px;height:${visH}px;`,
+    go: `left:${goBox.x}px;top:${goBox.y}px;width:${goBox.w}px;height:${goH}px;border-radius:${Math.round(goH / 2)}px;`,
+    hint: `left:${hintBox.x}px;top:${hintBox.y}px;width:${hintBox.w}px;`,
+    visH
+  }
+}
+
+const GEO = buildGeo()
+
+function makeItemBuf() {
+  return BARS.map(() => ({ style: '' }))
+}
+
+let ITEM_A = makeItemBuf()
+let ITEM_B = makeItemBuf()
+
+function fillBarItems(dst, heights, playing) {
+  const bg = playing ? '#0D6EFF' : '#1E2B44'
+  const isCircle = SHAPE === 'circle'
+  for (let i = 0; i < heights.length; i++) {
+    const h = isCircle ? Math.max(8, Math.round(heights[i] * GEO.visH / 96)) : heights[i]
+    dst[i].style = isCircle
+      ? `height:${h}px;width:12px;border-radius:6px;background-color:${bg};`
+      : `height:${h}px;background-color:${bg};`
+  }
+  return dst
+}
+
 export default life({
   data: {
+    geo: GEO,
     _ck: null,
     clock: '--:--',
     mode: 'short',
     gap: 500,
     playing: false,
     bars: BARS.slice(),
+    barItems: fillBarItems(makeItemBuf(), BARS, false),
+    goStyle: GEO.go + 'background-color:#0D6EFF;',
     hint: '短振每隔一段时间触发一次',
     timer: null,
     clockTimer: null,
     step: 0
+  },
+  syncPlayUi() {
+    this.goStyle = GEO.go + 'background-color:' + (this.playing ? '#FF3B30' : '#0D6EFF') + ';'
+    const dst = this.barItems === ITEM_A ? ITEM_B : ITEM_A
+    this.barItems = fillBarItems(dst, this.bars, this.playing)
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -108,6 +173,7 @@ export default life({
   start() {
     this.playing = true
     this.step = 0
+    this.syncPlayUi()
     const tick = () => {
       if (!this.playing) return
       this.step++
@@ -129,6 +195,7 @@ export default life({
     this.timer = null
     g.haptic.stop()
     this.bars = BARS.slice()
+    this.syncPlayUi()
   },
   animate() {
     // 原地更新：写进备用数组再交换引用，既不新建数组也能触发模板刷新
@@ -138,6 +205,8 @@ export default life({
       dst[i] = BARS[(i + this.step) % BARS.length]
     }
     this.bars = dst
+    const itemDst = this.barItems === ITEM_A ? ITEM_B : ITEM_A
+    this.barItems = fillBarItems(itemDst, dst, this.playing)
   }
 })
 </script>

@@ -26,7 +26,8 @@
     <!-- 翻页条：工具列表上方与下方各一条（‹ 上一页 / x/y / › 下一页）。
          首页按页挂载：单栏/双栏每页 8 项，三栏（Pro 等大屏）每页 9 项；
          翻页时直接替换当前页数据源，上一页已建的节点整页丢弃，不做分批补挂。 -->
-    <div class="pager pagerTop {{ showToday ? '' : 'pagerTopUp' }}" if="{{ layoutReady && showPager }}">
+    <!-- 上翻页条：圆屏版式（brief）只保留底部一条 `‹ x/y ›`，上条在圆屏不渲染 -->
+    <div class="pager pagerTop {{ showToday ? '' : 'pagerTopUp' }}" if="{{ layoutReady && showPager && !isCircle }}">
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
         <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
       </div>
@@ -37,7 +38,7 @@
     </div>
 
     <!-- 网格（两列）：当前页最多 8 项，按两列拆完整行；末页余 1 项走 tail 行 -->
-    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true">
+    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol && !isCircle }}" bounces="true">
       <list-item type="gridRow2" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
           <img class="icon" static src="{{ $item.a.icon }}" />
@@ -91,6 +92,22 @@
       </list-item>
       <list-item type="pad" class="gridPad" static></list-item>
     </list>
+
+    <!-- 圆屏网格（3-4-3）：一页 10 个工具，行数据由 renderPage() 用 circleGeo.rowCells
+         按该行弦宽一次算好（列数是设计值 HOME.circleRows，格宽取设计宽并受弦宽上限约束）。
+         行容器铺满屏宽 + flex 居中，不靠子项 margin 居中；内层 for 与 InputMethod kbRows 同写法。
+         这里用 div 而非 <list>/<list-item>：同一 type 的 list-item 要求 DOM 结构完全一致，
+         而 3/4/3 三行的格数不同（末页还有 2/1 格），真机上无法排除结构不一致的渲染异常；
+         圆屏一页 10 个本就整屏、无需原生列表滚动，翻页由底部 pager 负责。
+         非圆屏 if 恒假（isCircle 来自 SHAPE），band10/Pro/band9/rw 零像素改动。 -->
+    <div class="apps appsC {{ showToday ? '' : 'appsCUp' }}" if="{{ layoutReady && layout === 'grid' && isCircle }}">
+      <div class="cRow" for="{{ row in circleRows }}" style="width: {{ gridW }}px; height: {{ row.rowH }}px;">
+        <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" for="{{ cell in row.cells }}" style="width: {{ cell.w }}px; height: {{ cell.h }}px; margin: 1px 2px; padding-top: {{ cell.pt }}px;" @click="open(cell.a)" @longpress="onLong(cell.a)">
+          <img class="icon" src="{{ cell.a.icon }}" />
+          <text class="f name" style="width: {{ cell.nw }}px;">{{ cell.a.name }}</text>
+        </div>
+      </div>
+    </div>
 
     <!-- 双栏网格（grid2）：Pro 专属的两列网格形态，与 grid 两列分支同构，
          仅卡片用 .cell2（更宽） -->
@@ -242,6 +259,27 @@
 .appsPgUp {
   top: 132px;
   height: 328px;
+}
+/* 圆屏专用行网格视口与行容器（模板 if 带 isCircle，非圆屏不渲染）。
+   基线值只保证 R17「滚动内容显式高」；圆屏数值由 gen-watch-profile 的
+   homeGridPairs 按 contentTop/contentBottom 钉死（watch466 = 162..366）。 */
+.appsC {
+  position: absolute;
+  left: 0px;
+  top: 182px;
+  width: 212px;
+  height: 238px;
+}
+.appsCUp {
+  top: 182px;
+  height: 238px;
+}
+.cRow {
+  width: 212px;
+  height: 68px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
 }
 /* 首页翻页条：按钮 64×40 加大触摸目标（旧 44×36 手环上不好点）；中间 x/y 数字
    放大到 21px 并下移 3px，略微沉在按钮中线之下。 */
@@ -434,7 +472,8 @@ import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
 import homePaging from '../../utils/homePaging'
 import pager from '../../utils/pager'
-import { HOME, SCREEN, SHAPE } from '../../common/layout.js'
+import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { rowCells } from '../../utils/circleGeo'
 import qaRoute from '../../utils/qaRoute'
 import life from '../../utils/pageLife'
 
@@ -443,6 +482,7 @@ let lastLongAt = 0
 
 export default life({
   data: {
+    qaBuildTag: 'r2-2a',
     clock: '--:--',
     dateText: '',
     eventTitle: '记录一个目标日',
@@ -462,6 +502,9 @@ export default life({
     gridRows: [],
     gridTail1: null,
     gridTail2: null,
+    // 圆屏 3-4-3 行网格：行数据由 renderPage() 用 rowCells 一次算好（非圆屏恒为空）
+    circleRows: [],
+    gridW: SCREEN.w,
     // 翻页状态：工具页每页 8 项（三栏 9 项），x/y 由 page/pageCount 绑定。
     // 分类模式不是工具列表，showPager=false 且一次挂载全部行。
     page: 1,
@@ -608,7 +651,10 @@ export default life({
     this._allItems = nextItems
     this._lastSig = sig
     this._builtLayout = targetLayout
-    this.pageSize = pager.homeSize(homePaging.getGridCols(targetLayout, HOME.cols))
+    // 列数按布局解析（list=1 / grid2=2 / grid=HOME.cols），不能把原始 HOME.cols 传给
+    // homeSizeFor：Pro/rw 的 HOME.cols=3 会把单栏/双栏也算成 9 项，破坏「单栏/双栏每页 8」。
+    const cols = homePaging.getGridCols(targetLayout, HOME.cols)
+    this.pageSize = pager.homeSizeFor(targetLayout, SHAPE, cols, HOME.circlePageSize)
     if (!keepPage) this.page = 1
     this.showPager = targetLayout !== 'cat'
     this.renderPage()
@@ -629,6 +675,7 @@ export default life({
       this.pageCount = 1
       if (this.gridRows.length > 0) this.gridRows = []
       if (this.cells.length > 0) this.cells = []
+      if (this.circleRows.length > 0) this.circleRows = []
       this.gridTail1 = null
       this.gridTail2 = null
       this.catCells = items
@@ -644,11 +691,20 @@ export default life({
     if (this.isGridMode(mode)) {
       if (this.cells.length > 0) this.cells = []
       if (this.catCells.length > 0) this.catCells = []
+      if (this.isCircle && mode === 'grid') {
+        // 圆屏 3-4-3：行数据一次算好；列数是设计值（HOME.circleRows），格宽按行弦宽收上限
+        this.gridRows = []
+        this.gridTail1 = null
+        this.gridTail2 = null
+        this.circleRows = this.buildCircleRows(slice)
+        return
+      }
       const cols = homePaging.getGridCols(mode, HOME.cols)
       const plan = homePaging.buildGridPlan(slice, cols)
       this.gridRows = []
       this.gridTail1 = null
       this.gridTail2 = null
+      if (this.circleRows.length > 0) this.circleRows = []
       this.gridRows = plan.rows
       this.gridTail1 = plan.tail1
       this.gridTail2 = plan.tail2
@@ -657,9 +713,49 @@ export default life({
 
     if (this.gridRows.length > 0) this.gridRows = []
     if (this.catCells.length > 0) this.catCells = []
+    if (this.circleRows.length > 0) this.circleRows = []
     this.gridTail1 = null
     this.gridTail2 = null
     this.cells = slice
+  },
+  /**
+   * 圆屏首页行网格（3-4-3）：每页 10 个工具，行竖向预算 = 行顶(见下)..pagerBot。
+   * 行顶：目标日卡显示时让开卡底 4px（contentTop+92 = 184），不显示时保持原 contentTop+70；
+   * 行宽按该 y 的弦宽算，行高由 pagerBot 反向自适应。
+   * 格宽取设计值 HOME.circleCellW 与「该行竖带弦宽上限」的较小值（circleGeo.rowCells），
+   * 行容器铺满屏宽 + 模板 flex 居中；格内容 = 图标 36 + 标签 24，垂直居中留 padding-top。
+   */
+  buildCircleRows(items) {
+    const spec = HOME.circleRows || [3, 4, 3]
+    // 目标日卡显示时首行顶 = 卡底(92+88) + 4 = 184，消除 3-4-3 首行与卡的纵向叠压；
+    // 卡不显示时保持原位 162。圆方程校验过：466 首行 184..244 可用宽 > 3×84+2×4，
+    // 41mm / 480 同构，不会出圆。
+    const rowsTop = this.showToday ? (SAFE.contentTop + 92) : (SAFE.contentTop + 70)
+    const pagerTop = SAFE.contentBottom - 40
+    const region = Math.max(120, pagerTop - rowsTop)
+    const pitch = Math.floor(region / spec.length)
+    // 卡片是 border-box（cellGlass 1px 边框）：内容高 = cellH − 2，纵向 margin 1px/边
+    const cellH = pitch - 2
+    const designW = HOME.circleCellW || 84
+    const out = []
+    let idx = 0
+    for (const want of spec) {
+      if (idx >= items.length) break
+      const n = Math.min(want, items.length - idx)
+      const y = rowsTop + out.length * pitch
+      const rc = rowCells(SHAPE, SCREEN, y, pitch, { w: designW, gap: 4, n: n })
+      if (!rc) break
+      const cells = []
+      const pt = Math.max(0, Math.floor((cellH - 62) / 2))
+      for (let k = 0; k < n; k++) {
+        const a = items[idx + k]
+        // nw 必须等于 border-box 的内容宽（cellW − 2）：41mm 标签 20px，4 个汉字要 80px
+        cells.push({ a: a, w: rc.cellW, h: cellH, nw: rc.cellW - 2, pt: pt })
+      }
+      out.push({ rowKey: 'r' + out.length, cells: cells, rowH: pitch, rowW: rc.rowW, x: rc.x })
+      idx += n
+    }
+    return out
   },
   prevPage() {
     this.goPage(this.page - 1)
@@ -678,7 +774,11 @@ export default life({
   /** 目标日卡是否显示：常驻模式恒显示；不常驻模式仅在有目标日时显示 */
   applyToday() {
     const show = !this.todayAuto || this.hasToday
-    if (this.showToday !== show) this.showToday = show
+    if (this.showToday === show) return
+    this.showToday = show
+    // 圆屏行网格的行顶/行高随目标日卡收起重算；syncToolList 常因签名未变提前返回，
+    // 这里必须主动重建当前页（其它布局由 CSS 类的 top/height 负责，不用重排）。
+    if (this.isCircle && this.layoutReady && this.layout === 'grid') this.renderPage()
   },
   refresh() {
     this.refreshClock()

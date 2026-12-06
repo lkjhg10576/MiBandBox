@@ -5,27 +5,27 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="木鱼" clock="{{ clock }}"></pagehead>
 
-    <div class="fishBox" @click="knock">
-      <img class="fishImg" src="/common/images/muyu.png" />
-      <div class="pressRing" if="{{ pressed }}"></div>
+    <div class="fishBox" style="{{ fishBoxStyle }}" @click="knock">
+      <img class="fishImg" style="{{ fishImgStyle }}" src="/common/images/muyu.png" />
+      <div class="pressRing" if="{{ pressed }}" style="{{ ringStyle }}"></div>
     </div>
-    <text class="f plusOne1" if="{{ plusStep === 1 }}">功德 +1</text>
-    <text class="f plusOne2" if="{{ plusStep === 2 }}">功德 +1</text>
-    <text class="f plusOne3" if="{{ plusStep === 3 }}">功德 +1</text>
+    <text class="f plusOne1" if="{{ plusStep === 1 }}" style="{{ plus1Style }}">功德 +1</text>
+    <text class="f plusOne2" if="{{ plusStep === 2 }}" style="{{ plus2Style }}">功德 +1</text>
+    <text class="f plusOne3" if="{{ plusStep === 3 }}" style="{{ plus3Style }}">功德 +1</text>
 
-    <div class="statCard obsidianCard"></div>
-    <text class="f statLabelL">今日</text>
-    <text class="f statNumL">{{ dayCount }}</text>
-    <text class="f statLabelR">累计</text>
-    <text class="f statNumR">{{ total }}</text>
+    <div class="statCard obsidianCard" style="{{ statCardStyle }}"></div>
+    <text class="f statLabelL" style="{{ statLblLStyle }}">今日</text>
+    <text class="f statNumL" style="{{ statNumLStyle }}">{{ dayCount }}</text>
+    <text class="f statLabelR" style="{{ statLblRStyle }}">累计</text>
+    <text class="f statNumR" style="{{ statNumRStyle }}">{{ total }}</text>
 
-    <text class="f autoLabel">自动敲击</text>
-    <div class="chip chipOff obsidianCard" style="background-color: {{ autoMode === 'off' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('off')"><text class="f chipT">关</text></div>
-    <div class="chip chipSlow obsidianCard" style="background-color: {{ autoMode === 'slow' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('slow')"><text class="f chipT">慢</text></div>
-    <div class="chip chipMid obsidianCard" style="background-color: {{ autoMode === 'mid' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('mid')"><text class="f chipT">中</text></div>
-    <div class="chip chipFast obsidianCard" style="background-color: {{ autoMode === 'fast' ? '#0D6EFF' : '#141C2E' }};" @click="setAuto('fast')"><text class="f chipT">快</text></div>
+    <text class="f autoLabel" style="{{ autoLblStyle }}">自动敲击</text>
+    <div class="chip chipOff obsidianCard" style="background-color: {{ autoMode === 'off' ? '#0D6EFF' : '#141C2E' }};{{ chipOffStyle }}" @click="setAuto('off')"><text class="f chipT">关</text></div>
+    <div class="chip chipSlow obsidianCard" style="background-color: {{ autoMode === 'slow' ? '#0D6EFF' : '#141C2E' }};{{ chipSlowStyle }}" @click="setAuto('slow')"><text class="f chipT">慢</text></div>
+    <div class="chip chipMid obsidianCard" style="background-color: {{ autoMode === 'mid' ? '#0D6EFF' : '#141C2E' }};{{ chipMidStyle }}" @click="setAuto('mid')"><text class="f chipT">中</text></div>
+    <div class="chip chipFast obsidianCard" style="background-color: {{ autoMode === 'fast' ? '#0D6EFF' : '#141C2E' }};{{ chipFastStyle }}" @click="setAuto('fast')"><text class="f chipT">快</text></div>
 
-    <div class="reset obsidianCard" @click="reset"><text class="f resetT">{{ delStep === 0 ? '功德归零' : '再次点击确认' }}</text></div>
+    <div class="reset obsidianCard" style="{{ resetStyle }}" @click="reset"><text class="f resetT">{{ delStep === 0 ? '功德归零' : '再次点击确认' }}</text></div>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -58,6 +58,84 @@
 
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { fitBox, bandWidth } from '../../utils/circleGeo'
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      fishBoxStyle: '',
+      fishImgStyle: '',
+      ringStyle: '',
+      plus1Style: '',
+      plus2Style: '',
+      plus3Style: '',
+      statCardStyle: '',
+      statLblLStyle: '',
+      statNumLStyle: '',
+      statLblRStyle: '',
+      statNumRStyle: '',
+      autoLblStyle: '',
+      chipOffStyle: '',
+      chipSlowStyle: '',
+      chipMidStyle: '',
+      chipFastStyle: '',
+      resetStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const resetH = 40
+  const resetY = cb - resetH - 6
+  const resetBox = fitBox('circle', SCREEN, { y: resetY, h: resetH, w: 150 }, { inset: 8 })
+  const rowH = 40
+  const rowY = resetY - 10 - rowH
+  const rowAvail = bandWidth('circle', SCREEN, rowY, rowH, { inset: 10 })
+  const lblW = 68
+  const lblGap = 8
+  const chipGap = 6
+  const chipW = Math.min(58, Math.floor((rowAvail - lblW - lblGap - chipGap * 3) / 4))
+  const rowW = lblW + lblGap + chipW * 4 + chipGap * 3
+  const rowX = Math.round((SCREEN.w - rowW) / 2)
+  const chipStartX = rowX + lblW + lblGap
+  const statH = 68
+  const statY = rowY - 10 - statH
+  const statBox = fitBox('circle', SCREEN, { y: statY, h: statH, w: 336 }, { inset: 10 })
+  const halfW = Math.floor((statBox.w - 32) / 2)
+  const leftColX = statBox.x + 12
+  const rightColX = statBox.x + statBox.w - 12 - halfW
+  const fishSize = Math.min(144, statY - 8 - ct)
+  const fishY = ct + Math.round((statY - 8 - ct - fishSize) / 2)
+  const fishX = Math.round((SCREEN.w - fishSize) / 2)
+  const ringSize = fishSize - 10
+  const plusX = Math.round((SCREEN.w - 220) / 2)
+  return {
+    fishBoxStyle: 'left: ' + fishX + 'px; top: ' + fishY + 'px; width: ' + fishSize + 'px; height: ' + fishSize + 'px;',
+    fishImgStyle: 'width: ' + fishSize + 'px; height: ' + fishSize + 'px;',
+    ringStyle: 'left: 5px; top: 5px; width: ' + ringSize + 'px; height: ' + ringSize + 'px; border-radius: ' + Math.round(ringSize / 2) + 'px;',
+    plus1Style: 'left: ' + plusX + 'px; top: ' + (fishY + 6) + 'px; width: 220px;',
+    plus2Style: 'left: ' + plusX + 'px; top: ' + (fishY - 8) + 'px; width: 220px;',
+    plus3Style: 'left: ' + plusX + 'px; top: ' + Math.max(76, fishY - 18) + 'px; width: 220px;',
+    statCardStyle: boxStyle(statBox),
+    statLblLStyle: 'left: ' + leftColX + 'px; top: ' + (statY + 10) + 'px; width: ' + halfW + 'px;',
+    statNumLStyle: 'left: ' + leftColX + 'px; top: ' + (statY + 28) + 'px; width: ' + halfW + 'px;',
+    statLblRStyle: 'left: ' + rightColX + 'px; top: ' + (statY + 10) + 'px; width: ' + halfW + 'px;',
+    statNumRStyle: 'left: ' + rightColX + 'px; top: ' + (statY + 28) + 'px; width: ' + halfW + 'px;',
+    autoLblStyle: 'left: ' + rowX + 'px; top: ' + rowY + 'px; width: ' + lblW + 'px; height: ' + rowH + 'px; line-height: ' + rowH + 'px;',
+    chipOffStyle: 'left: ' + chipStartX + 'px; top: ' + rowY + 'px; width: ' + chipW + 'px; height: ' + rowH + 'px;',
+    chipSlowStyle: 'left: ' + (chipStartX + chipW + chipGap) + 'px; top: ' + rowY + 'px; width: ' + chipW + 'px; height: ' + rowH + 'px;',
+    chipMidStyle: 'left: ' + (chipStartX + (chipW + chipGap) * 2) + 'px; top: ' + rowY + 'px; width: ' + chipW + 'px; height: ' + rowH + 'px;',
+    chipFastStyle: 'left: ' + (chipStartX + (chipW + chipGap) * 3) + 'px; top: ' + rowY + 'px; width: ' + chipW + 'px; height: ' + rowH + 'px;',
+    resetStyle: boxStyle(resetBox)
+  }
+}
+
+const CL = buildCircleLayout()
+
 export default life({
   data: {
     _ck: null,
@@ -73,7 +151,24 @@ export default life({
     timer: null,
     autoTimer: null,
     saveTimer: null,
-    pendingSave: false
+    pendingSave: false,
+    fishBoxStyle: CL.fishBoxStyle,
+    fishImgStyle: CL.fishImgStyle,
+    ringStyle: CL.ringStyle,
+    plus1Style: CL.plus1Style,
+    plus2Style: CL.plus2Style,
+    plus3Style: CL.plus3Style,
+    statCardStyle: CL.statCardStyle,
+    statLblLStyle: CL.statLblLStyle,
+    statNumLStyle: CL.statNumLStyle,
+    statLblRStyle: CL.statLblRStyle,
+    statNumRStyle: CL.statNumRStyle,
+    autoLblStyle: CL.autoLblStyle,
+    chipOffStyle: CL.chipOffStyle,
+    chipSlowStyle: CL.chipSlowStyle,
+    chipMidStyle: CL.chipMidStyle,
+    chipFastStyle: CL.chipFastStyle,
+    resetStyle: CL.resetStyle
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

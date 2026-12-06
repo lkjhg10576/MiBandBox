@@ -4,7 +4,9 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="记分牌" clock="{{ clock }}"></pagehead>
-    <div class="timer obsidianCard">
+
+    <!-- 非圆屏（band10/Pro/band9/rw）：原文照旧，替换表只改 CSS，零像素改动 -->
+    <div class="timer obsidianCard" if="{{ !isCircle }}">
       <text class="f tVal">{{ timerText }}</text>
       <div class="tBtns">
         <div class="tBtn" @click="toggleTimer"><text class="f tBtnT">{{ running ? '暂停' : '开始' }}</text></div>
@@ -12,21 +14,48 @@
       </div>
     </div>
 
-    <div class="team red">
+    <div class="team red" if="{{ !isCircle }}">
       <text class="f teamName" style="color: #FF6B6B;">红队</text>
       <text class="f score {{ red >= 1000 ? 'small' : '' }}" style="color: #FF6B6B;">{{ red }}</text>
       <div class="plus" @click="add('red')"><text class="f plusT">+</text></div>
       <div class="minus" @click="sub('red')"><text class="f minusT">-</text></div>
     </div>
 
-    <div class="team blue">
+    <div class="team blue" if="{{ !isCircle }}">
       <text class="f teamName" style="color: #5B9DFF;">蓝队</text>
       <text class="f score {{ blue >= 1000 ? 'small' : '' }}" style="color: #5B9DFF;">{{ blue }}</text>
       <div class="plus" @click="add('blue')"><text class="f plusT">+</text></div>
       <div class="minus" @click="sub('blue')"><text class="f minusT">-</text></div>
     </div>
 
-    <text class="f hint">点击 + / - 记分</text>
+    <text class="f hint" if="{{ !isCircle }}">点击 + / - 记分</text>
+
+    <!-- 圆屏：三块自上而下分层（计时卡 / 两块队板并排 / 底部提示），横向宽度取 safe.cardW
+         与「两板各半」，几何全部由 onInit 按 SAFE 算好放在 data 上，模板不写死 466。 -->
+    <div class="cTimer obsidianCard" if="{{ isCircle }}" style="left: {{ geo.cardL }}px; top: {{ geo.timerTop }}px; width: {{ geo.cardW }}px; height: {{ geo.timerH }}px;">
+      <text class="f tVal" style="width: {{ geo.cardW }}px; top: {{ geo.tValTop }}px;">{{ timerText }}</text>
+      <div class="tBtns" style="left: {{ geo.tBtnsL }}px; top: {{ geo.tBtnsTop }}px;">
+        <div class="tBtn" @click="toggleTimer"><text class="f tBtnT">{{ running ? '暂停' : '开始' }}</text></div>
+        <div class="tBtn" @click="resetTimer"><text class="f tBtnT">归零</text></div>
+      </div>
+    </div>
+
+    <div class="cTeam cRed" if="{{ isCircle }}" style="left: {{ geo.redL }}px; top: {{ geo.teamTop }}px; width: {{ geo.teamW }}px; height: {{ geo.teamH }}px;">
+      <text class="f cTeamName" style="color: #FF6B6B; width: {{ geo.teamW }}px;">红队</text>
+      <text class="f cScore" style="color: #FF6B6B; width: {{ geo.teamW }}px; height: {{ geo.scoreH }}px; line-height: {{ geo.scoreH }}px; font-size: {{ red >= 1000 ? geo.scoreFontSm : geo.scoreFont }}px;">{{ red }}</text>
+      <div class="plus" style="width: {{ geo.plusW }}px;" @click="add('red')"><text class="f plusT">+</text></div>
+      <div class="minus" style="width: {{ geo.minusW }}px;" @click="sub('red')"><text class="f minusT">-</text></div>
+    </div>
+
+    <div class="cTeam cBlue" if="{{ isCircle }}" style="left: {{ geo.blueL }}px; top: {{ geo.teamTop }}px; width: {{ geo.teamW }}px; height: {{ geo.teamH }}px;">
+      <text class="f cTeamName" style="color: #5B9DFF; width: {{ geo.teamW }}px;">蓝队</text>
+      <text class="f cScore" style="color: #5B9DFF; width: {{ geo.teamW }}px; height: {{ geo.scoreH }}px; line-height: {{ geo.scoreH }}px; font-size: {{ blue >= 1000 ? geo.scoreFontSm : geo.scoreFont }}px;">{{ blue }}</text>
+      <div class="plus" style="width: {{ geo.plusW }}px;" @click="add('blue')"><text class="f plusT">+</text></div>
+      <div class="minus" style="width: {{ geo.minusW }}px;" @click="sub('blue')"><text class="f minusT">-</text></div>
+    </div>
+
+    <text class="f hint" if="{{ isCircle }}" style="left: {{ geo.cardL }}px; top: {{ geo.hintTop }}px; width: {{ geo.cardW }}px;">点击 + / - 记分</text>
+
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -49,12 +78,68 @@
 .minus { width: 66px; height: 36px; border-radius: 18px; background-color: rgba(255,255,255,0.06); align-items: center; justify-content: center; margin-top: 8px; }
 .minusT { font-size: 20px; color: rgba(255,255,255,0.6); }
 .hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }
+
+/* ===== 圆屏（isCircle 分支专用）：left/top/宽高全部由 data 上 geo 绑定，
+   这里只留与形状无关的外观（底色、圆角、行内排布）。非圆屏模板不渲染这些类。 ===== */
+.cTimer { position: absolute; left: 3px; top: 92px; width: 206px; height: 82px; border-radius: 26px; flex-direction: column; }
+.cTeam { position: absolute; left: 3px; top: 182px; width: 92px; height: 220px; border-radius: 26px; align-items: center; padding-top: 12px; flex-direction: column; }
+.cTeamName { height: 24px; line-height: 24px; font-size: 18px; text-align: center; }
+.cScore { text-align: center; color: #FFFFFF; }
+.cRed { background-color: rgba(255,59,48,0.14); border: 1px solid rgba(255, 107, 107, 0.24); }
+.cBlue { background-color: rgba(13,110,255,0.14); border: 1px solid rgba(91, 157, 255, 0.24); }
 </style>
 
 <script>
 
 import g from '../../utils/g'
+import { SCREEN, SAFE, SHAPE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
+
+const IS_CIRCLE = SHAPE === 'circle'
+const TEAM_GAP = 8
+const HINT_H = 18
+
+/**
+ * 圆屏三层纵向预算（内容带上沿 contentTop → 下沿 contentBottom）：
+ *   计时卡 timerH 82 → 间距 8 → 两队板（吃到 hintH 之上）→ 提示行贴 contentBottom。
+ * 队板宽 = (cardW − 8) / 2，两块并排、整体居中：屏中轴落在两板之间的间隙上，
+ * 不再出现 band10 里 .blue 未平移直接压住 .red 的两板叠印。
+ */
+function circleGeo() {
+  const w = SCREEN.w
+  const cardW = SAFE.cardW
+  const cardL = Math.round((w - cardW) / 2)
+  const timerTop = SAFE.contentTop
+  const timerH = 82
+  const hintTop = SAFE.contentBottom - HINT_H
+  const teamTop = timerTop + timerH + 8
+  const teamH = hintTop - 6 - teamTop
+  const teamW = Math.floor((cardW - TEAM_GAP) / 2)
+  // 队板内竖向：padding 12 + 队名 24 + 分数 scoreH + 6 + + 键 42 + 8 + − 键 36
+  const scoreH = Math.max(48, teamH - 128)
+  const scoreFont = Math.min(56, scoreH - 10)
+  return {
+    cardW: cardW,
+    cardL: cardL,
+    timerTop: timerTop,
+    timerH: timerH,
+    tValTop: 10,
+    tBtnsL: Math.round((cardW - 124) / 2),
+    tBtnsTop: 44,
+    teamTop: teamTop,
+    teamH: teamH,
+    teamW: teamW,
+    redL: cardL,
+    blueL: cardL + teamW + TEAM_GAP,
+    scoreH: scoreH,
+    scoreFont: scoreFont,
+    scoreFontSm: Math.max(24, Math.round(scoreFont * 0.55)),
+    plusW: teamW - 24,
+    minusW: teamW - 24,
+    hintTop: hintTop
+  }
+}
+
 function hms(sec) {
   const h = Math.floor(sec / 3600)
   const m = Math.floor((sec % 3600) / 60)
@@ -73,7 +158,9 @@ export default life({
     running: false,
     timerText: '00:00:00',
     timer: null,
-    clockTimer: null
+    clockTimer: null,
+    isCircle: IS_CIRCLE,
+    geo: circleGeo()
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

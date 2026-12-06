@@ -7,10 +7,10 @@
     <!-- 单列预置色列表：第一条从 y92 起（新页面可点元素一律 y≥92）。
          条目是普通 flex 子元素（不定位），R15 的绝对盒扫描不会误判；
          整列 5 条 5×(58+6)=320，y92..412，落在可绘底 466 之内，无需滚动。 -->
-    <div class="plist">
-      <div class="pItem" for="{{ items }}" style="background-color: {{ $item.bg }};" @click="choose($item)">
+    <div class="plist" style="{{ listStyle }}">
+      <div class="pItem" for="{{ items }}" style="background-color: {{ $item.bg }}; {{ itemStyle }}" @click="choose($item)">
         <div class="pSw" style="background-color: {{ $item.hexCss }};"></div>
-        <div class="pMeta">
+        <div class="pMeta" style="{{ metaStyle }}">
           <text class="f pName">{{ $item.name }}</text>
           <text class="f pHex" style="color: {{ $item.hexT }};">{{ $item.hexCss }}</text>
         </div>
@@ -36,7 +36,23 @@
 <script>
 import g from '../../../utils/g'
 import color from '../../../utils/color'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 import life from '../../../utils/pageLife'
+
+/** 圆屏整列居中：基线 .plist / .pItem 都是 206 宽、无偏移，审计只把 .pItem 加宽到 cardW
+ *  并补 margin-left，（.plist 仍是 206 宽的夹子）→ 行被父容器夹成窄柱、HEX 被裁
+ *  （复核：`#B9E7DI` / `#5AC8F` / `#B39DD`，右半圆大片留白）。
+ *  这里把最外层 .plist 拉成 cardW 并居中，条目用同一 cardW 且清掉 profile 可能补上的
+ *  margin-left（避免「父已居中又给子加偏移」的双重位移）。非圆屏两个 style 串为空串。 */
+const IS_CIRCLE = SHAPE === 'circle'
+const LIST_STYLE = IS_CIRCLE
+  ? 'left: ' + Math.round((SCREEN.w - SAFE.cardW) / 2) + 'px; width: ' + SAFE.cardW + 'px;'
+  : ''
+/** 圆屏条目：宽 = cardW、清掉 profile 可能补的 margin-left（防双重位移）。
+ *  文字列吃满剩余宽度（cardW − 左内边距14 − 色块32 − 色块右间距12 − 「当前」28 − 右内边距14 = cardW−100），
+ *  这样 flex-start 下「当前」仍贴在卡片右缘，不会缩在中间。 */
+const ITEM_STYLE = IS_CIRCLE ? 'width: ' + SAFE.cardW + 'px; margin-left: 0px;' : ''
+const META_STYLE = IS_CIRCLE ? 'width: ' + (SAFE.cardW - 100) + 'px;' : ''
 
 /** 预置色常量（钉死，别随手改）：与 companion.ux 的缺省色 #B9E7DD 同一口径。
  *  hex 一律 6 位大写不带 '#'（与 color.parse 的 hex 同单位）。 */
@@ -71,7 +87,10 @@ export default life({
   private: {
     _ck: null,
     clock: '--:--',
-    items: []
+    items: [],
+    listStyle: LIST_STYLE,
+    itemStyle: ITEM_STYLE,
+    metaStyle: META_STYLE
   },
 
   onInit() {

@@ -6,28 +6,28 @@
     <pagehead title="日历" clock="{{ clock }}"></pagehead>
 
     <text class="f month">{{ monthText }}</text>
-    <div class="weekRow">
+    <div class="weekRow" style="{{ weekRowStyle }}">
       <text class="f wd" for="{{ weekNames }}">{{ $item }}</text>
     </div>
-    <div class="line"></div>
+    <div class="line" style="{{ lineStyle }}"></div>
 
-    <div class="days">
-      <text class="f dnum {{ $item.cls }}" for="{{ cells }}" @click="pick($item)">{{ $item.d || '' }}</text>
+    <div class="days {{ isCircle ? 'daysC' : '' }}" style="{{ daysStyle }}">
+      <text class="f dnum {{ $item.cls }} {{ isCircle ? 'dnumC' : '' }}" for="{{ cells }}" @click="pick($item)">{{ $item.d || '' }}</text>
     </div>
 
-    <div class="navRow">
-      <div class="navBtn" @click="shift(-1)">
+    <div class="navRow" style="{{ navRowStyle }}">
+      <div class="navBtn {{ isCircle ? 'navBtnC' : '' }}" @click="shift(-1)">
         <div class="navInner"><text class="f chev">‹</text></div>
       </div>
-      <div class="navBtn" @click="shift(1)">
+      <div class="navBtn {{ isCircle ? 'navBtnC' : '' }}" @click="shift(1)">
         <div class="navInner"><text class="f chev">›</text></div>
       </div>
     </div>
 
-    <div class="line2"></div>
-    <text class="f detailDate">{{ dateText }}</text>
-    <text class="f detailLunar">{{ lunarText }}</text>
-    <text class="f detailWeek">{{ weekText }}</text>
+    <div class="line2" style="{{ line2Style }}"></div>
+    <text class="f detailDate {{ isCircle ? 'detailDateC' : '' }}" style="{{ detailStyle }}">{{ dateText }}</text>
+    <text class="f detailLunar {{ isCircle ? 'detailLunarC' : '' }}" style="{{ detailStyle }}">{{ lunarText }}</text>
+    <text class="f detailWeek {{ isCircle ? 'detailWeekC' : '' }}" style="{{ detailStyle }}">{{ weekText }}</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -52,18 +52,47 @@
 .detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }
 .detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }
 .detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+/* ===== 圆屏（SHAPE==circle 时由模板追加 *C 类名启用；band10 / Pro / band9 / rw432 的
+   isCircle 恒假，*C 规则不参与任何盒，像素零变化） =====
+   问题（r1 复核第 4/5 条）：底部三行说明在圆屏上被逐盒上移到同一条 contentBottom 线，
+   372/376/380 三盒 28/24/20 高互相重叠 → 叠字；`.line2` 仍 left 44 贴左。
+   改法（规范 §1.4 第 2/3 条 + §6「底部行与正文分层」）：日期格纵向间距 3px→0、格高 26→24（6 行 = 144px，占 124..268）；导航行 272..312，
+   分割线 314（随导航行一起下移），三行说明 316..392（日期 316..344 / 农历 346..370 / 周次 372..392），
+   最底 392 ≤ 41mm 的 contentBottom 398。
+   横向一律绑定运行期 style（left = (屏宽 − 盒宽)/2，显式像素），不用百分比、也不写死 left ——
+   写死 left 需要三套机型各一个值，且会与审计的居中修正叠加（双重位移）。 */
+/* 横向：模板绑定运行期 style（left = (屏宽 − 自身宽)/2，显式数值，不用百分比）；
+   纵向：圆屏专用类改 top / 行距。 */
+.daysC { top: 124px; height: 144px; }
+.dnumC { margin: 0px 2px; height: 24px; line-height: 24px; border-radius: 12px; }
+.navBtnC { margin: 0px 4px; }
+.detailDateC { top: 316px; }
+.detailLunarC { top: 346px; }
+.detailWeekC { top: 372px; }
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SHAPE } from '../../common/layout.js'
 import lunarUtil from '../../utils/lunar'
 import calendar from '../../utils/calendar'
 import life from '../../utils/pageLife'
 
 const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六']
+// 圆屏内联几何的非圆缺省值：重复类里已声明的 position，不改变任何盒（避免空 style 字符串）
+const NEUTRAL = 'position: absolute;'
 
 export default life({
   data: {
+    isCircle: SHAPE === 'circle',
+    // 圆屏横向锚点（运行期算）：各盒保持自身宽度、left = (屏宽 − 宽)/2；
+    // 非圆 profile 只重复类里的 position:absolute（不写 left）→ 基线 left 与替换对照旧。
+    weekRowStyle: NEUTRAL,
+    daysStyle: NEUTRAL,
+    navRowStyle: NEUTRAL,
+    lineStyle: NEUTRAL,
+    line2Style: NEUTRAL,
+    detailStyle: NEUTRAL,
     _ck: null,
     clock: '--:--',
     year: 2026,
@@ -78,6 +107,7 @@ export default life({
     timer: null
   },
   onShow() {
+    if (this.isCircle) this.layoutCircle()
     const now = new Date()
     this.year = now.getFullYear()
     this.month = now.getMonth()
@@ -87,6 +117,20 @@ export default life({
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
+  },
+  /** 圆屏横向居中：日期格/周标题 210、导航行 176、两条分隔线 124、说明行 212 各自居中。 */
+  layoutCircle() {
+    const cx = (w) => 'left: ' + Math.round((SCREEN.w - w) / 2) + 'px;'
+    // 分隔线不光要居中，还要把 192 宽收到 124（两个圆缘附近 192 会出圆）
+    const cxLine = cx(124) + 'width: 124px;'
+    this.weekRowStyle = cx(210)
+    this.daysStyle = cx(210)
+    // 导航行按 176 居中：两个 72 宽钮 + 各自 4px 外边距（navBtnC）= 160，留 16 余量
+    this.navRowStyle = cx(176) + 'width: 176px; top: 272px;'
+    // 顶部星期分隔线同为 124 宽（基线 192 宽在圆屏上左缘出圆），与底部 line2 同轴
+    this.lineStyle = cxLine
+    this.line2Style = cxLine + ' top: 314px;'
+    this.detailStyle = cx(212)
   },
   onHide() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }

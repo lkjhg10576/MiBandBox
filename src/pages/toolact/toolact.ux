@@ -6,7 +6,8 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="功能设置" clock="{{ clock }}"></pagehead>
-    <scroll class="body" scroll-y="true" bounces="true">
+    <!-- 非圆屏：原样（band10 / Pro / band9 / rw 的 CSS 与 profile 替换对全权接管） -->
+    <scroll class="body" if="{{ !isCircle }}" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
         <div class="infoCard {{ lowPerf ? 'solidHero' : 'glassHero' }}">
           <img class="infoIcon" src="{{ tool.icon }}" />
@@ -43,6 +44,46 @@
         <div class="pad"></div>
       </div>
     </scroll>
+    <!-- 圆屏：正文带 = contentTop..contentBottom，卡宽 = safe.cardW 水平居中，
+         卡高按「视口高 − 信息卡 − 末尾留白」三等分（规范 §6.1 poor「底部行/末卡被
+         滚动视口裁」与 §5.1 运行期分支）。几何全在 data 上，非圆屏分支不受影响。 -->
+    <scroll class="body" if="{{ isCircle }}" scroll-y="true" bounces="true" style="top: {{ cTop }}px; width: {{ cW }}px; height: {{ cViewH }}px;">
+      <div class="inner" style="height: {{ cInnerH }}px; width: {{ cCardW }}px; margin-left: {{ cLeft }}px;">
+        <div class="infoCard {{ lowPerf ? 'solidHero' : 'glassHero' }}" style="width: {{ cCardW }}px; height: {{ cInfoH }}px; margin: 0px 0px {{ cInfoGap }}px 0px;">
+          <img class="infoIcon" src="{{ tool.icon }}" />
+          <div class="infoMeta" style="width: {{ cMetaW }}px; height: {{ cInfoH }}px;">
+            <text class="f infoName" style="width: {{ cMetaW }}px;">{{ tool.name }}</text>
+            <text class="f infoDesc" style="width: {{ cMetaW }}px;">{{ tool.desc }}</text>
+          </div>
+        </div>
+
+        <div class="cardC {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="width: {{ cCardW }}px; height: {{ cCardH }}px; margin: 0px 0px {{ cCardGap }}px 0px; padding: {{ cPadV }}px 16px; background-color: {{ isPin ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="togglePin">
+          <div class="cardTop" style="width: {{ cRowW }}px; height: {{ cTopH }}px;">
+            <text class="f cTitle">功能置顶</text>
+            <text class="f swState" style="color: {{ isPin ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ isPin ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub" style="width: {{ cRowW }}px; height: {{ cSubH }}px; line-height: {{ cSubH }}px;">{{ pinSubText }}</text>
+        </div>
+
+        <div class="cardC {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="width: {{ cCardW }}px; height: {{ cCardH }}px; margin: 0px 0px {{ cCardGap }}px 0px; padding: {{ cPadV }}px 16px; background-color: {{ isFav ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="toggleFav">
+          <div class="cardTop" style="width: {{ cRowW }}px; height: {{ cTopH }}px;">
+            <text class="f cTitle">功能收藏</text>
+            <text class="f swState" style="color: {{ isFav ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ isFav ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub" style="width: {{ cRowW }}px; height: {{ cSubH }}px; line-height: {{ cSubH }}px;">{{ favSubText }}</text>
+        </div>
+
+        <div class="cardC {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="width: {{ cCardW }}px; height: {{ cCardH }}px; margin: 0px 0px {{ cCardGap }}px 0px; padding: {{ cPadV }}px 16px;" @click="toggleHide">
+          <div class="cardTop" style="width: {{ cRowW }}px; height: {{ cTopH }}px;">
+            <text class="f cTitle" style="color: {{ isHide ? '#FF9500' : '#FF453A' }};">{{ isHide ? '恢复显示' : '隐藏功能' }}</text>
+            <text class="f cState" style="color: {{ isHide ? '#FF9500' : 'rgba(255,255,255,0.4)' }};">{{ isHide ? '已隐藏' : '未隐藏' }}</text>
+          </div>
+          <text class="f cSub" style="width: {{ cRowW }}px; height: {{ cSubH }}px; line-height: {{ cSubH }}px;">{{ isHide ? '点按恢复在首页与分类中显示' : '隐藏后可在 设置-隐藏功能 恢复' }}</text>
+        </div>
+
+        <div class="pad" style="width: {{ cCardW }}px; height: {{ cPAD }}px;"></div>
+      </div>
+    </scroll>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -70,6 +111,10 @@
 .cState { height: 30px; line-height: 30px; text-align: right; font-size: 15px; }
 .cSub { width: 174px; height: 22px; line-height: 22px; font-size: 15px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }
 .pad { width: 212px; height: 16px; flex-shrink: 0; }
+/* 圆屏分支专用设置卡（模板 if 带 isCircle）：几何数值由 data 内联给出，
+   这里补齐基线 .card 的圆角 / 列向排版 / flex-shrink:0 —— 圆屏分支不能复用 .card，
+   否则模板里 class="card" 出现 6 次，R17 的 CARD_COUNT（=3）自检直接 fail。 */
+.cardC { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
 </style>
 
 <script>
@@ -77,6 +122,7 @@ import g from '../../utils/g'
 import apps from '../../data/apps'
 import homeTools from '../../utils/homeTools'
 import prompt from '@system.prompt'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
 
 /**
@@ -95,6 +141,37 @@ const CARD_COUNT = 3    // 模板里的 .card 个数（功能置顶 / 功能收�
 const PAD_H = 16        // .pad 高
 const INNER_H = INFO_H + INFO_GAP + CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H
 
+/**
+ * 圆屏几何（运行期按 SAFE 算，非圆屏模板分支 if 恒假、不参与渲染）。
+ * 圆屏正中竖带只有 contentTop..contentBottom 高、safe.cardW 宽：按基线 76 高的卡
+ * 一屏放不下 3 张（末卡被视口裁掉 16~28px，r1 复核 toolact 条）。
+ * 这里把「信息卡 + 3 张卡 + 末尾留白」重新等分进正文带：卡高随视口收缩，
+ * 保证首屏三卡完整可见（规范 §6.1 poor「底部行与正文重叠 / 主操作被滚动视口裁掉」）。
+ */
+const CIRCLE = SHAPE === 'circle'
+const C_TOP = SAFE.contentTop
+const C_VIEW_H = SAFE.contentBottom - SAFE.contentTop
+const C_CARD_W = SAFE.cardW
+const C_LEFT = Math.round((SCREEN.w - C_CARD_W) / 2)
+const C_INFO_H = 62          // 信息卡高（图标 52 + 上下 5）
+const C_INFO_GAP = 8
+const C_CARD_GAP = 8
+const C_PAD = 12             // 末尾留白（滚到底时最后一张卡下方多出的呼吸区）
+const C_CARD_H = Math.floor(
+  (C_VIEW_H - C_INFO_H - C_INFO_GAP - C_PAD - C_CARD_GAP * CARD_COUNT) / CARD_COUNT
+)
+const C_INNER_H = C_INFO_H + C_INFO_GAP + CARD_COUNT * (C_CARD_H + C_CARD_GAP) + C_PAD
+// 卡内两行：标题行 30（与 .swState/.cState 的 height/line-height 30 对齐，避免状态字
+// 高出标题行 2px 压副题）、副题行 20（15px 字）；上下 padding 由卡高等分，
+// 至少 4px —— 卡高按视口收缩后仍保证两行完整、不被卡片高度裁字。
+const C_TITLE_H = 30
+const C_SUB_H = 20
+const C_PAD_V = Math.max(4, Math.floor((C_CARD_H - 2 - C_TITLE_H - C_SUB_H) / 2))
+// 卡内内容宽 = 卡宽 − 1px 边框 ×2 − 左右 padding 32
+const C_ROW_W = C_CARD_W - 2 - 32
+// 信息卡文字列宽 = 卡宽 − 边框 2 − 左右 padding 24 − 图标 52 − 图标右距 8
+const C_META_W = C_CARD_W - 2 - 24 - 52 - 8
+
 export default life({
   protected: { id: '' },
   private: {
@@ -109,6 +186,24 @@ export default life({
     favSubText: '点按加入收藏快捷入口',
     busy: false,
     innerH: INNER_H,
+    // 圆屏几何（只在 isCircle 模板分支被引用；非圆屏恒不参与渲染）
+    isCircle: CIRCLE,
+    cTop: C_TOP,
+    cViewH: C_VIEW_H,
+    cW: SCREEN.w,
+    cCardW: C_CARD_W,
+    cLeft: C_LEFT,
+    cInfoH: C_INFO_H,
+    cInfoGap: C_INFO_GAP,
+    cCardH: C_CARD_H,
+    cCardGap: C_CARD_GAP,
+    cInnerH: C_INNER_H,
+    cRowW: C_ROW_W,
+    cMetaW: C_META_W,
+    cPAD: C_PAD,
+    cPadV: C_PAD_V,
+    cTopH: C_TITLE_H,
+    cSubH: C_SUB_H,
     _ck: null
   },
   onShow() {

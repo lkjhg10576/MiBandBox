@@ -118,6 +118,33 @@ export function safeViewport(shape, screen, top, bottom, opts) {
 }
 
 /**
+ * 一行 n 格的网格几何（**圆屏专用**，非圆形状返回 null、不参与任何矩形屏排版）。
+ *
+ * 列数 n 是设计取值（首页 3-4-3，不由弦宽反推）；格宽 = min(设计宽 cfg.w,
+ * floor((该行竖带 bandWidth − gap×(n−1)) / n))。行宽取 y..y+h 两端较窄的弦宽（inset 缺省 6），
+ * 保证整行四角都在圆内。返回 {x, rowW, cellW}：
+ *   x    = 整行居中偏移（round((屏宽 − rowW)/2)；模板也可用 flex 居中，值供测试/对账）
+ *   rowW = n×cellW + gap×(n−1)
+ *   cellW= 格宽
+ * 首页与后续「一行 n 格、按该行弦宽收宽」的网格必须走同一公式，禁止逐页手算。
+ */
+export function rowCells(shape, screen, y, h, cfg) {
+  assertShape(shape)
+  if (shape !== CIRCLE) return null
+  const c = cfg || {}
+  const n = Math.floor(c.n || 0)
+  if (!n || n < 1) return null
+  const gap = c.gap != null ? c.gap : 6
+  const design = c.w != null ? c.w : screen.w
+  const inset = c.inset != null ? c.inset : 6
+  const bandW = bandWidth(shape, screen, y, h, { inset })
+  const cellW = Math.min(design, floor1((bandW - gap * (n - 1)) / n))
+  if (cellW < 1) return null
+  const rowW = cellW * n + gap * (n - 1)
+  return { x: Math.round((screen.w - rowW) / 2), rowW: rowW, cellW: cellW }
+}
+
+/**
  * 键盘逐行几何：每行 keys 个键 + 行距，键宽由该行可用宽反推（只缩不放，上限 maxKeyW）。
  * rows 自上而下；返回每行 {y, x, w, keyW, gap, h}，整块从 bottom 往上排。
  */

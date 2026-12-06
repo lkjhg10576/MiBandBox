@@ -6,12 +6,30 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ detail ? '收藏详情' : '我的收藏' }}" clock="{{ clock }}"></pagehead>
-    <div class="pager pagerTop" if="{{ !detail }}">
+    <!-- 圆屏翻页条（运行期几何）：基线把 .body 顶到 110 反而钻到 pagerTop 底下（r1 复核 #4/#5/#6），
+         这里翻页条贴 contentTop、正文从翻页条之下开始，两者不再叠放（§2.5 / §2.8 命中区不重叠）。 -->
+    <div class="pager pagerTop" if="{{ !detail && isCircle }}" style="left: {{ cSide }}px; top: {{ cPagerTop }}px; width: {{ cCardW }}px;">
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
-    <scroll id="favScroll" class="body" scroll-y="true" bounces="true" if="{{ !detail }}">
+    <div class="pager pagerTop" if="{{ !detail && !isCircle }}">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+    <scroll id="favScrollC" class="body" scroll-y="true" bounces="true" if="{{ !detail && isCircle }}" style="left: {{ cSide }}px; top: {{ cBodyTop }}px; width: {{ cCardW }}px; height: {{ cBodyH }}px;">
+      <div class="inner" style="width: {{ cCardW }}px; height: {{ cInnerH }}px; margin-left: 0px;">
+        <div class="favCard {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" style="width: {{ cCardW }}px; margin: 0px 0px 6px 0px;" @click="tapItem($item)">
+          <text class="f favText" style="width: {{ cTextW }}px;">{{ $item.text }}</text>
+        </div>
+        <div class="empty" if="{{ items.length === 0 }}" style="width: {{ cCardW }}px;">
+          <text class="f emptyT">还没有收藏</text>
+          <text class="f emptyS">在每日一言页点「收藏」句子</text>
+        </div>
+      </div>
+    </scroll>
+    <scroll id="favScroll" class="body" scroll-y="true" bounces="true" if="{{ !detail && !isCircle }}">
       <div class="inner" style="height: {{ innerHeight }}px;">
         <div class="favCard {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="tapItem($item)">
           <text class="f favText">{{ $item.text }}</text>
@@ -22,18 +40,33 @@
         </div>
       </div>
     </scroll>
-    <div class="pager pagerBot" if="{{ !detail }}">
+    <div class="pager pagerBot" if="{{ !detail && isCircle }}" style="left: {{ cSide }}px; top: {{ cPagerBot }}px; width: {{ cCardW }}px;">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+    <div class="pager pagerBot" if="{{ !detail && !isCircle }}">
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
 
     <!-- 收藏详情视图（原 pages/sentence/favdetail 并入，互斥 if 切视图；几何沿用原页） -->
-    <div class="dCard {{ lowPerf ? 'solidHero' : 'glassHero' }}" if="{{ detail }}">
+    <div class="dCard {{ lowPerf ? 'solidHero' : 'glassHero' }}" if="{{ detail && isCircle }}" style="left: {{ cSide }}px; top: {{ cDCardTop }}px; width: {{ cCardW }}px; height: {{ cDCardH }}px; padding: 14px 18px; flex-direction: column;">
+      <text class="f quoteMark" style="width: {{ cDTextW }}px;">“</text>
+      <text class="f quote" style="width: {{ cDTextW }}px; height: {{ cDQuoteH }}px; font-size: {{ long ? '19px' : '23px' }}; line-height: {{ long ? '28px' : '34px' }};">{{ text }}</text>
+    </div>
+    <div class="dCard {{ lowPerf ? 'solidHero' : 'glassHero' }}" if="{{ detail && !isCircle }}">
       <text class="f quoteMark">“</text>
       <text class="f quote" style="font-size: {{ long ? '19px' : '23px' }}; line-height: {{ long ? '28px' : '34px' }};">{{ text }}</text>
     </div>
-    <div class="dBtnRow" if="{{ detail }}">
+    <div class="dBtnRow" if="{{ detail && isCircle }}" style="left: {{ cSide }}px; top: {{ cDBtnTop }}px; width: {{ cCardW }}px;">
+      <div class="listBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" style="width: {{ cBtnW }}px;" @click="backToList"><text class="f dBtnT">返回列表</text></div>
+      <div class="delBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" style="width: {{ cBtnW }}px; background-color: {{ armed ? '#FF3B30' : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.54)') }};" @click="tapDelete">
+        <text class="f dBtnT">{{ armed ? '再点一次取消' : '取消收藏' }}</text>
+      </div>
+    </div>
+    <div class="dBtnRow" if="{{ detail && !isCircle }}">
       <div class="listBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="backToList"><text class="f dBtnT">返回列表</text></div>
       <div class="delBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" style="background-color: {{ armed ? '#FF3B30' : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.54)') }};" @click="tapDelete">
         <text class="f dBtnT">{{ armed ? '再点一次取消' : '取消收藏' }}</text>
@@ -78,8 +111,9 @@ import g from '../../../utils/g'
 import prompt from '@system.prompt'
 import pager from '../../../utils/pager'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 
-function estimateInnerHeight(texts) {
+function estimateInnerHeight(texts, width) {
   if (!texts || texts.length === 0) return 300
   let total = 0
   for (let i = 0; i < texts.length; i++) {
@@ -100,7 +134,7 @@ function estimateInnerHeight(texts) {
       for (let c = 0; c < para.length; c++) {
         units += para.charCodeAt(c) > 127 ? 1 : 0.55
       }
-      lines += Math.max(1, Math.ceil(units / 8.5))
+      lines += Math.max(1, Math.ceil(units / (8.5 * (width || 174) / 174)))
     }
     cardH += lines * 26
     total += cardH
@@ -122,9 +156,26 @@ export default life({
     text: '',
     long: false,
     armed: false,
-    timer: null
+    timer: null,
+    // 圆屏运行期几何（非圆 profile 不用：圆屏分支才渲染）
+    isCircle: SHAPE === 'circle',
+    cSide: 3,
+    cCardW: 206,
+    cPagerTop: 88,
+    cPagerBot: 422,
+    cBodyTop: 128,
+    cBodyH: 290,
+    cInnerH: 290,
+    cTextW: 174,
+    cDCardTop: 140,
+    cDCardH: 250,
+    cDTextW: 170,
+    cDQuoteH: 170,
+    cDBtnTop: 396,
+    cBtnW: 99
   },
   onShow() {
+    this.layoutCircle()
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const page = this
@@ -137,6 +188,30 @@ export default life({
   },
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /**
+   * 圆屏几何（运行期按屏参算）：翻页条贴 contentTop / contentBottom-40（§2.5），
+   * 正文夹在两条翻页条之间（§2.3），详情卡与按钮分层：卡到 contentBottom-56，
+   * 双钮贴 contentBottom-44（§2.4 主操作在圆中部易点区）。
+   */
+  layoutCircle() {
+    if (SHAPE !== 'circle') return
+    const side = Math.round((SCREEN.w - SAFE.cardW) / 2)
+    this.cSide = side
+    this.cCardW = SAFE.cardW
+    this.cTextW = SAFE.cardW - 32
+    this.cPagerTop = SAFE.contentTop
+    this.cPagerBot = SAFE.contentBottom - 40
+    this.cBodyTop = SAFE.contentTop + 40
+    this.cBodyH = this.cPagerBot - 8 - this.cBodyTop
+    this.cInnerH = this.innerHeight
+    this.cDCardTop = SAFE.contentTop + 4
+    // 44 高双钮贴 contentBottom − 54：下圆收窄快，再低四角就贴圆周
+    this.cDBtnTop = SAFE.contentBottom - 54
+    this.cDCardH = this.cDBtnTop - 12 - this.cDCardTop
+    this.cDTextW = SAFE.cardW - 36
+    this.cDQuoteH = this.cDCardH - 64
+    this.cBtnW = Math.floor((SAFE.cardW - 8) / 2)
   },
   loadItems() {
     g.kv.init(() => {
@@ -153,7 +228,8 @@ export default life({
     const start = pager.start(this.page)
     const texts = this.all.slice(start, start + pager.SIZE)
     this.items = texts.map((t) => ({ text: t }))
-    this.innerHeight = estimateInnerHeight(texts)
+    this.innerHeight = estimateInnerHeight(texts, this.isCircle ? SAFE.cardW - 32 : 174)
+    if (this.isCircle) this.cInnerH = this.innerHeight
   },
   prevPage() {
     this.turn(-1)

@@ -7,24 +7,46 @@
 
     <!-- 换算视图：卡片只做背景，前景文字/按钮必须是 .page 的直接子元素，
          否则 Vela 把 absolute 子元素按卡片定位并裁剪（页面绝对坐标会跑到卡片外）。 -->
-    <div class="card from obsidianCard" if="{{ !pickerView }}"></div>
-    <text class="f unitName" if="{{ !pickerView }}">{{ fromName }}</text>
-    <div class="chev" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
-    <div class="valueBox" if="{{ !pickerView }}" @click="openPad">
+    <!-- 非圆屏：原文照旧（band10/Pro/band9/rw 的替换对全部命中这些行），零像素改动 -->
+    <div class="card from obsidianCard" if="{{ !pickerView && !isCircle }}"></div>
+    <text class="f unitName" if="{{ !pickerView && !isCircle }}">{{ fromName }}</text>
+    <div class="chev" if="{{ !pickerView && !isCircle }}" @click="pick('from')"><text class="f chevT">›</text></div>
+    <div class="valueBox" if="{{ !pickerView && !isCircle }}" @click="openPad">
       <text class="f input" if="{{ hasInput }}">{{ input }}</text>
       <text class="f placeholder" if="{{ emptyInput }}">点击输入</text>
     </div>
 
-    <div class="sep" if="{{ !pickerView }}"></div>
+    <div class="sep" if="{{ !pickerView && !isCircle }}"></div>
 
-    <div class="card to obsidianCard" if="{{ !pickerView }}"></div>
-    <text class="f unitName unitNameTo" if="{{ !pickerView }}">{{ toName }}</text>
-    <div class="chev chevTo" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
-    <div class="valueBox valueTo" if="{{ !pickerView }}">
+    <div class="card to obsidianCard" if="{{ !pickerView && !isCircle }}"></div>
+    <text class="f unitName unitNameTo" if="{{ !pickerView && !isCircle }}">{{ toName }}</text>
+    <div class="chev chevTo" if="{{ !pickerView && !isCircle }}" @click="pick('to')"><text class="f chevT">›</text></div>
+    <div class="valueBox valueTo" if="{{ !pickerView && !isCircle }}">
       <text class="f result">{{ result }}</text>
     </div>
 
-    <text class="f hint" if="{{ !pickerView }}">点数值输入 · 点 › 换单位</text>
+    <text class="f hint" if="{{ !pickerView && !isCircle }}">点数值输入 · 点 › 换单位</text>
+
+    <!-- 圆屏：卡片拉到弦宽（safe.cardW 291/284/315），卡内文字/› 钮/数值都相对卡左缘排，
+         分隔线落在两卡之间并随卡收窄 —— 修掉「卡片 206 窄柱 + .sep/.chev 未随卡平移」 -->
+    <div class="cCard cFrom obsidianCard" if="{{ !pickerView && isCircle }}" style="left: {{ geo.cardL }}px; top: {{ geo.fromTop }}px; width: {{ geo.cardW }}px; height: {{ geo.cardH }}px;"></div>
+    <text class="f cUnitName" if="{{ !pickerView && isCircle }}" style="left: {{ geo.textL }}px; top: {{ geo.fromTextTop }}px; width: {{ geo.textW }}px;">{{ fromName }}</text>
+    <div class="cChev" if="{{ !pickerView && isCircle }}" style="left: {{ geo.chevL }}px; top: {{ geo.fromChevTop }}px; width: {{ geo.chevW }}px; height: {{ geo.chevW }}px;" @click="pick('from')"><text class="f chevT">›</text></div>
+    <div class="cValueBox" if="{{ !pickerView && isCircle }}" style="left: {{ geo.valueL }}px; top: {{ geo.fromValueTop }}px; width: {{ geo.valueW }}px;" @click="openPad">
+      <text class="f cInput" if="{{ hasInput }}" style="width: {{ geo.valueW }}px;">{{ input }}</text>
+      <text class="f cPlaceholder" if="{{ emptyInput }}" style="width: {{ geo.valueW }}px;">点击输入</text>
+    </div>
+
+    <div class="cSep" if="{{ !pickerView && isCircle }}" style="left: {{ geo.sepL }}px; top: {{ geo.sepTop }}px; width: {{ geo.sepW }}px;"></div>
+
+    <div class="cCard cTo obsidianCard" if="{{ !pickerView && isCircle }}" style="left: {{ geo.cardL }}px; top: {{ geo.toTop }}px; width: {{ geo.cardW }}px; height: {{ geo.cardH }}px;"></div>
+    <text class="f cUnitName" if="{{ !pickerView && isCircle }}" style="left: {{ geo.textL }}px; top: {{ geo.toTextTop }}px; width: {{ geo.textW }}px;">{{ toName }}</text>
+    <div class="cChev" if="{{ !pickerView && isCircle }}" style="left: {{ geo.chevL }}px; top: {{ geo.toChevTop }}px; width: {{ geo.chevW }}px; height: {{ geo.chevW }}px;" @click="pick('to')"><text class="f chevT">›</text></div>
+    <div class="cValueBox" if="{{ !pickerView && isCircle }}" style="left: {{ geo.valueL }}px; top: {{ geo.toValueTop }}px; width: {{ geo.valueW }}px;">
+      <text class="f cResult" style="width: {{ geo.valueW }}px;">{{ result }}</text>
+    </div>
+
+    <text class="f cHint" if="{{ !pickerView && isCircle }}" style="left: {{ geo.cardL }}px; top: {{ geo.hintTop }}px; width: {{ geo.cardW }}px;">点数值输入 · 点 › 换单位</text>
 
     <!-- 单位选择视图（原 pages/unitconvert/picker 并入，互斥 if 切视图） -->
     <scroll class="list" scroll-y="true" bounces="true" if="{{ pickerView }}">
@@ -90,16 +112,65 @@
 /* picker 视图原位返回钮：几何同 BackBtn.ux（四机型一致，无替换对） */
 .pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }
 .pvBackIcon { width: 18px; height: 18px; }
+
+/* ===== 圆屏（isCircle 分支专用）：left/top/宽高由 data 上 geo 绑定 ===== */
+.cCard { position: absolute; left: 3px; top: 92px; width: 206px; height: 104px; border-radius: 26px; }
+.cUnitName { position: absolute; left: 15px; top: 102px; width: 150px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.cChev { position: absolute; left: 165px; top: 100px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }
+.cValueBox { position: absolute; left: 91px; top: 138px; width: 284px; height: 46px; }
+.cInput { height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.cPlaceholder { height: 46px; line-height: 46px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }
+.cResult { height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
+.cSep { position: absolute; left: 3px; top: 208px; width: 206px; height: 1px; background-color: rgba(255,255,255,0.12); }
+.cHint { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
 import g from '../../../utils/g'
+import { SCREEN, SAFE, SHAPE } from '../../../common/layout.js'
 import units from '../../../utils/units'
 import numInputSession from '../../../utils/numInputSession'
 import inputResult from '../../../utils/inputResult'
 import life from '../../../utils/pageLife'
 
 const KV_KEY = 'unitConvert.last'
+const IS_CIRCLE = SHAPE === 'circle'
+
+/**
+ * 圆屏换算视图几何：两张卡拉到弦宽 safe.cardW（291/284/315）并水平居中；
+ * 卡内文字/› 钮/数值框相对卡左缘排，分隔线落在两卡之间随卡收窄（band10 的
+ * .sep left16/width180 与已平移的卡片脱节，是复核 C1/C4 的根因）。
+ */
+function circleGeo() {
+  const cardW = SAFE.cardW
+  const cardL = Math.round((SCREEN.w - cardW) / 2)
+  const fromTop = SAFE.contentTop
+  const cardH = 104
+  const gap = 24
+  return {
+    cardW: cardW,
+    cardL: cardL,
+    cardH: 104,
+    chevW: 28,
+    fromTop: fromTop,
+    toTop: fromTop + cardH + gap,
+    textL: cardL + 12,
+    textW: cardW - 52,
+    valueL: cardL + 12,
+    valueW: cardW - 24,
+    chevL: cardL + cardW - 38,
+    fromTextTop: fromTop + 10,
+    toTextTop: fromTop + cardH + gap + 10,
+    fromChevTop: fromTop + 8,
+    toChevTop: fromTop + cardH + gap + 8,
+    fromValueTop: fromTop + 46,
+    toValueTop: fromTop + cardH + gap + 46,
+    sepL: cardL,
+    sepTop: fromTop + cardH + Math.round(gap / 2),
+    sepW: cardW,
+    hintTop: fromTop + (cardH + gap) * 2 + 8
+  }
+}
 
 export default life({
   /** 入口参数：类别 id。 */
@@ -108,6 +179,8 @@ export default life({
   // 带 protected 的页面统一用 private（仓库 13 个既有页面的已验证组合）：
   // protected + data 在本机 Vela 渲染器上会整页黑屏；data 与 private 也不得共存。
   private: {
+    isCircle: IS_CIRCLE,
+    geo: circleGeo(),
     clock: '--:--',
     catId: '',
     titleText: '长度换算',

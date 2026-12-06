@@ -6,7 +6,7 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="每日一言" clock="{{ clock }}"></pagehead>
-    <scroll class="body" scroll-y="true" bounces="true">
+    <scroll class="body" scroll-y="true" bounces="true" if="{{ !isCircle }}">
       <div class="inner">
         <div class="card glassHero">
           <text class="f quoteMark">“</text>
@@ -20,6 +20,26 @@
         <text class="f favCount">已收藏 {{ favCount }} 条 · 保存在本机</text>
         <div class="favEntry glassPill" @click="openFavs"><text class="f favEntryT">我的收藏 ({{ favCount }})</text></div>
         <div class="pad"></div>
+      </div>
+    </scroll>
+    <!-- 圆屏正文（运行期几何，§4 策略 5「正文带 + 底栏分层」）：基线视口 438 + 卡 250 在圆屏
+         只有 314 高，两钮会被下缘切掉（r1 复核 #1/#2）。这里视口收进 contentTop..contentBottom，
+         卡高按「视口 − 按钮带(20+46) − 收藏计数(8+20)」算，首屏固定放下卡 + 两钮 + 计数，
+         收藏入口留在下方可滚达（§6.1「末卡被滚动视口裁但可滚可达」= ok）。 -->
+    <scroll class="body" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cTop }}px; width: {{ cCardW }}px; height: {{ cViewH }}px;">
+      <div class="inner" style="width: {{ cCardW }}px; height: {{ cInnerH }}px; margin-left: 0px;">
+        <div class="card glassHero" style="width: {{ cCardW }}px; margin: 0px; height: {{ cCardH }}px; padding: 14px 18px;">
+          <text class="f quoteMark" style="width: {{ cTextW }}px;">“</text>
+          <text class="f quote" style="width: {{ cTextW }}px; height: {{ cQuoteH }}px;">{{ quote }}</text>
+          <text class="f idx" style="width: {{ cTextW }}px;">第 {{ index + 1 }} / {{ total }} 条</text>
+        </div>
+        <div class="actions" style="margin: 20px 0px 0px 0px;">
+          <div class="btn" @click="next"><text class="f btnT">换一条</text></div>
+          <div class="btn fav glassPill" @click="favorite"><text class="f btnT">{{ faved ? '已收藏' : '收藏' }}</text></div>
+        </div>
+        <text class="f favCount" style="width: {{ cCardW }}px;">已收藏 {{ favCount }} 条 · 保存在本机</text>
+        <div class="favEntry glassPill" style="margin: 14px 0px 0px 0px; width: {{ cCardW }}px;" @click="openFavs"><text class="f favEntryT">我的收藏 ({{ favCount }})</text></div>
+        <div class="pad" style="width: {{ cCardW }}px;"></div>
       </div>
     </scroll>
     <backbtn></backbtn>
@@ -48,6 +68,7 @@
 import g from '../../utils/g'
 import quotesData from '../../utils/quotesData'
 import { shuffledDeck } from '../../utils/seedRandom'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import prompt from '@system.prompt'
 import crypto from '@system.crypto'
 import life from '../../utils/pageLife'
@@ -73,9 +94,20 @@ export default life({
     quotes: [],
     faved: false,
     favCount: 0,
-    timer: null
+    timer: null,
+    // 圆屏运行期几何（band10/Pro/band9/rw 不用这些值：非圆分支不绑定）
+    isCircle: SHAPE === 'circle',
+    cSide: 3,
+    cTop: 82,
+    cViewH: 438,
+    cCardW: 206,
+    cCardH: 250,
+    cQuoteH: 150,
+    cTextW: 170,
+    cInnerH: 414
   },
   onShow() {
+    this.layoutCircle()
     this.clock = g.time.formatClock(new Date())
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
@@ -95,6 +127,26 @@ export default life({
   },
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /**
+   * 圆屏正文几何（运行期按屏参算，非圆屏不改任何值）：
+   * 视口 = contentTop..contentBottom（§2.3），卡宽 = safe.cardW 居中（§2.1），
+   * 卡高 = 视口 − 两钮带(20+46) − 收藏计数(8+20)，保证首屏放得下主操作（§2.4）。
+   */
+  layoutCircle() {
+    if (SHAPE !== 'circle') return
+    const side = Math.round((SCREEN.w - SAFE.cardW) / 2)
+    const viewH = SAFE.contentBottom - SAFE.contentTop
+    // 卡高：视口 − 按钮带(20+46) − 收藏计数(8+20) − 4px 余量，保证 favCount 不被视口下缘切
+    const cardH = Math.max(160, viewH - 70 - 28)
+    this.cSide = side
+    this.cTop = SAFE.contentTop
+    this.cViewH = viewH
+    this.cCardW = SAFE.cardW
+    this.cCardH = cardH
+    this.cQuoteH = cardH - 14 - 14 - 36 - 20
+    this.cTextW = SAFE.cardW - 36
+    this.cInnerH = cardH + 66 + 28 + 14 + 48 + 8
   },
   /**
    * 洗牌队列：把全部索引随机排序后依次抽用，抽完再重洗。

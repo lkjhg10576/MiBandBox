@@ -6,12 +6,27 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="{{ titleText }}" clock="{{ clock }}"></pagehead>
-    <list class="tools" bounces="true">
+    <!-- 圆屏：列表视口占满正文带（contentTop..contentBottom），行卡 = safe.cardW 居中。
+         规范 §2.3（正文带）/§3.1（列表行）/§2.1（居中轴）；非圆屏走下面未改动的原分支，零像素回归。 -->
+    <list class="toolsC" bounces="true" if="{{ isCircle }}" style="top: {{ cTop }}px; width: {{ cW }}px; height: {{ cH }}px; padding: 0px {{ cPad }}px 0px {{ cPad }}px;">
+      <list-item type="toolC" class="rowCellC {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
+        <img class="rowIcon" src="{{ $item.icon }}" />
+        <div class="rowMeta" style="width: {{ metaW }}px;">
+          <text class="f rowName" style="width: {{ metaW }}px;">{{ $item.name }}</text>
+          <text class="f rowDesc" style="width: {{ metaW }}px;">{{ $item.desc }}</text>
+        </div>
+      </list-item>
+      <list-item type="emptyC" class="emptyC" if="{{ items.length === 0 }}">
+        <text class="f emptyT">该分类的工具已全部隐藏</text>
+      </list-item>
+      <list-item type="padC" class="listPadC"></list-item>
+    </list>
+    <list class="tools" bounces="true" if="{{ !isCircle }}">
       <list-item type="tool" class="rowCell {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" src="{{ $item.icon }}" />
-        <div class="rowMeta">
-          <text class="f rowName">{{ $item.name }}</text>
-          <text class="f rowDesc">{{ $item.desc }}</text>
+        <div class="rowMeta" style="width: {{ metaW }}px;">
+          <text class="f rowName" style="width: {{ metaW }}px;">{{ $item.name }}</text>
+          <text class="f rowDesc" style="width: {{ metaW }}px;">{{ $item.desc }}</text>
         </div>
       </list-item>
       <list-item type="empty" class="empty" if="{{ items.length === 0 }}">
@@ -36,20 +51,37 @@
 .empty { width: 200px; height: 300px; align-items: center; justify-content: center; }
 .emptyT { font-size: 15px; color: rgba(255,255,255,0.6); text-align: center; }
 .listPad { width: 200px; height: 40px; }
+/* 圆屏列表（模板 if 带 isCircle，非圆屏不渲染）：视口宽/位置/左右 padding 由 data 内联给出
+   （正文带 contentTop..contentBottom、铺满屏宽、对称 padding 把整列推到圆心轴）；行卡宽由
+   gen-watch-profile 的流式加宽对 200→safe.cardW 给出。本例只给 band10 基线占位几何。 */
+.toolsC { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: transparent; }
+.rowCellC { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }
+.emptyC { width: 200px; height: 300px; align-items: center; justify-content: center; flex-direction: column; }
+.listPadC { width: 200px; height: 40px; }
 </style>
 
 <script>
 import g from '../../utils/g'
 import cats from '../../data/cats'
 import homeTools from '../../utils/homeTools'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
+
+// 圆屏列表几何（非圆屏分支 if 恒假，这些值不参与渲染）：视口 = 正文带 contentTop..contentBottom、
+// 铺满屏宽；行卡宽 = safe.cardW，左右 padding = (屏宽 − 卡宽)/2 把整列推到圆心轴
+// （原生 list 不按交叉轴对齐；子项横向 margin 会被计入拖动区，不能用 margin 居中）。
+const CIRCLE = SHAPE === 'circle'
+const C_TOP = SAFE.contentTop
+const C_H = SAFE.contentBottom - SAFE.contentTop
+const C_PAD = Math.floor((SCREEN.w - SAFE.cardW) / 2)
+
 
 let lastLongAt = 0
 
 export default life({
   // 路由参数：首页分类行带 cat=<类别 id>
   protected: { cat: '' },
-  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, catId: '', titleText: '工具', items: [], _ck: null },
+  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, catId: '', titleText: '工具', items: [], _ck: null, isCircle: CIRCLE, metaW: SHAPE === 'circle' ? SAFE.cardW - 80 : 120, cTop: C_TOP, cW: SCREEN.w, cH: C_H, cPad: C_PAD },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())

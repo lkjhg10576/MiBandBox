@@ -8,21 +8,21 @@
     <pagehead title="关于" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true">
       <div class="inner" style="height: 660px;">
-      <img class="logo" src="/common/icon.png" />
+      <img class="logo" src="/common/icon.png" style="margin-left: {{ logoL }}px;" />
       <text class="f name">BandBox</text>
       <text class="f ver">v0.2.0</text>
-      <text class="f desc">为小米手环窄长屏设计的小工具箱，包含 44 个本地小工具：计算、记录、查询与趣味功能。</text>
+      <text class="f desc" style="width: {{ descW }}px;">为手腕小屏设备设计的小工具箱，包含 44 个本地小工具：计算、记录、查询与趣味功能。</text>
       <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
-        <text class="f cTitle">设计原则</text>
-        <text class="f cBody">不联网、不收费、不引流；数据全部保存在本机，删除应用即删除数据。</text>
+        <text class="f cTitle" style="width: {{ cardTextW }}px;">设计原则</text>
+        <text class="f cBody" style="width: {{ cardTextW }}px;">不联网、不收费、不引流；数据全部保存在本机，删除应用即删除数据。</text>
       </div>
       <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
-        <text class="f cTitle">字体</text>
-        <text class="f cBody">界面使用系统自带的 MiSans Demibold 字体，不内置额外字库。</text>
+        <text class="f cTitle" style="width: {{ cardTextW }}px;">字体</text>
+        <text class="f cBody" style="width: {{ cardTextW }}px;">界面使用系统自带的 MiSans Demibold 字体，不内置额外字库。</text>
       </div>
       <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
-        <text class="f cTitle">致谢</text>
-        <text class="f cBody">感谢小米 Vela 平台与开源社区提供的开发文档与示例，感谢各位内测用户对设备适配提供的支持。</text>
+        <text class="f cTitle" style="width: {{ cardTextW }}px;">致谢</text>
+        <text class="f cBody" style="width: {{ cardTextW }}px;">感谢小米 Vela 平台与开源社区提供的开发文档与示例，感谢各位内测用户对设备适配提供的支持。</text>
       </div>
       <div class="pad"></div>
       </div>
@@ -39,6 +39,9 @@
 .name { width: 212px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; }
 .ver { width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.5); }
 .desc { width: 180px; margin: 10px 16px 14px 16px; font-size: 15px; line-height: 22px; color: rgba(255,255,255,0.7); }
+/* 圆屏：logo 与正文段原来按 212 宽排（logo margin-left:78 / desc margin 16px），落到 466 画布上
+   logo 中心 x≈223、正文只有 x≈166..281 一条窄柱，都偏离屏中轴 233。几何改为 data 内联
+   （logo margin-left = (内容宽−56)/2、desc 宽 = 内容宽−32），非圆屏同式自然等于原值，零像素回归。 */
 .card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; padding: 12px 16px; flex-direction: column; flex-shrink: 0; }
 .cTitle { width: 174px; height: 24px; line-height: 24px; font-size: 17px; color: #FFFFFF; }
 .cBody { width: 174px; font-size: 14px; line-height: 19px; color: rgba(255,255,255,0.6); }
@@ -49,8 +52,17 @@
 
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+
+// logo / 正文段的横向几何：非圆屏沿用基线口径（content = 屏宽），算出来与基线 CSS 逐值相等
+// ——band10 180/78、Pro 304/140、band9 160/68、rw 400/188（与 profiles/*.json 的替换对同值）。
+// 圆屏改用 SAFE.cardW：正文不再横跨整条弦，与页面卡片同宽居中（logo 居中 = (卡宽−56)/2）。
+const CONTENT_W = SHAPE === 'circle' ? SAFE.cardW : SCREEN.w
+const LOGO_L = Math.round((CONTENT_W - 56) / 2)
+const DESC_W = CONTENT_W - 32
+
 export default life({
-  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, timer: null },
+  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, timer: null, logoL: LOGO_L, descW: DESC_W, cardTextW: SHAPE === 'circle' ? SAFE.cardW - 32 : 174 },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())

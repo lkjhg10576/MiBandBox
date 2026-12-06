@@ -5,32 +5,32 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="体感手枪" clock="{{ clock }}"></pagehead>
 
-    <text class="f status" style="color: {{ statusColor }};">{{ status }}</text>
+    <text class="f status" style="{{ statusStyle }}">{{ status }}</text>
 
-    <div class="xh" style="border-color: {{ aimColor }};"></div>
-    <div class="xhDot" style="background-color: {{ aimColor }};"></div>
-    <div class="xhV" style="background-color: {{ aimColor }};"></div>
-    <div class="xhH" style="background-color: {{ aimColor }};"></div>
+    <div class="xh" style="{{ xhStyle }}"></div>
+    <div class="xhDot" style="{{ xhDotStyle }}"></div>
+    <div class="xhV" style="{{ xhVStyle }}"></div>
+    <div class="xhH" style="{{ xhHStyle }}"></div>
 
-    <div class="pip pip1" if="{{ reloadOn }}" style="background-color: {{ ammo >= 1 ? '#FFD166' : '#222E46' }};"></div>
-    <div class="pip pip2" if="{{ reloadOn }}" style="background-color: {{ ammo >= 2 ? '#FFD166' : '#222E46' }};"></div>
-    <div class="pip pip3" if="{{ reloadOn }}" style="background-color: {{ ammo >= 3 ? '#FFD166' : '#222E46' }};"></div>
-    <div class="pip pip4" if="{{ reloadOn }}" style="background-color: {{ ammo >= 4 ? '#FFD166' : '#222E46' }};"></div>
-    <div class="pip pip5" if="{{ reloadOn }}" style="background-color: {{ ammo >= 5 ? '#FFD166' : '#222E46' }};"></div>
+    <div class="pip pip1" if="{{ reloadOn }}" style="{{ pip1Style }}"></div>
+    <div class="pip pip2" if="{{ reloadOn }}" style="{{ pip2Style }}"></div>
+    <div class="pip pip3" if="{{ reloadOn }}" style="{{ pip3Style }}"></div>
+    <div class="pip pip4" if="{{ reloadOn }}" style="{{ pip4Style }}"></div>
+    <div class="pip pip5" if="{{ reloadOn }}" style="{{ pip5Style }}"></div>
 
-    <text class="f ammoText">{{ ammoText }}</text>
-    <text class="f shotText">已射击 {{ shots }}</text>
+    <text class="f ammoText" style="{{ geo.ammoText }}">{{ ammoText }}</text>
+    <text class="f shotText" style="{{ geo.shotText }}">已射击 {{ shots }}</text>
 
-    <div class="reloadBtn obsidianCard" if="{{ reloadOn }}" style="background-color: {{ empty ? '#FF3B30' : '#141C2E' }};" @click="doReload">
+    <div class="reloadBtn obsidianCard" if="{{ reloadOn }}" style="{{ reloadBtnStyle }}" @click="doReload">
       <text class="f reloadT" style="color: {{ empty ? '#FFFFFF' : 'rgba(255,255,255,0.75)' }};">{{ empty ? '没弹了 · 换弹' : '换弹' }}</text>
     </div>
 
-    <text class="f togLabel">需要换弹</text>
-    <div class="chip chipOn obsidianCard" style="background-color: {{ reloadOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleReloadOn"><text class="f chipT">开</text></div>
-    <div class="chip chipOff obsidianCard" style="background-color: {{ reloadOn ? '#141C2E' : '#0D6EFF' }};" @click="toggleReloadOff"><text class="f chipT">关</text></div>
+    <text class="f togLabel" style="{{ geo.togLabel }}">需要换弹</text>
+    <div class="chip chipOn obsidianCard" style="{{ chipOnStyle }}" @click="toggleReloadOn"><text class="f chipT">开</text></div>
+    <div class="chip chipOff obsidianCard" style="{{ chipOffStyle }}" @click="toggleReloadOff"><text class="f chipT">关</text></div>
 
-    <text class="f hint">屏幕朝侧举枪稳住→就绪；抖腕开枪</text>
-    <div class="reset obsidianCard" @click="resetCount"><text class="f resetT">{{ armed ? '再次点击确认' : '清零射击数' }}</text></div>
+    <text class="f hint" style="{{ geo.hint }}">屏幕朝侧举枪稳住→就绪；抖腕开枪</text>
+    <div class="reset obsidianCard" style="{{ geo.reset }}" @click="resetCount"><text class="f resetT">{{ armed ? '再次点击确认' : '清零射击数' }}</text></div>
 
     <backbtn></backbtn>
   </div></div>
@@ -72,6 +72,64 @@ import motionGun from '../../../utils/motionGun'
 import motionSensitivity from '../../../utils/motionSensitivity'
 import motionStats from '../../../utils/motionStats'
 import life from '../../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../../common/layout'
+import { fitBox } from '../../../utils/circleGeo'
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      status: '', xh: '', xhDot: '', xhV: '', xhH: '',
+      pips: ['', '', '', '', ''],
+      ammoText: '', shotText: '', reloadBtn: '',
+      togLabel: '', chipOn: '', chipOff: '', hint: '', reset: ''
+    }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const compact = availH < 310
+  const cx = Math.round(SCREEN.w / 2)
+  const stBox = fitBox(SHAPE, SCREEN, { y: top0, h: 22 }, { inset: 6 })
+  const xhSize = compact ? 68 : 74
+  const xhY = top0 + 24
+  const xhX = Math.round((SCREEN.w - xhSize) / 2)
+  const pipY = xhY + xhSize + 8
+  const pipX0 = Math.round((SCREEN.w - 114) / 2)
+  const pips = []
+  for (let i = 0; i < 5; i++) {
+    pips.push(`left:${pipX0 + i * 24}px;top:${pipY}px;width:18px;`)
+  }
+  const ammoY = pipY + 12
+  const ammoBox = fitBox(SHAPE, SCREEN, { y: ammoY, h: 20 }, { inset: 6 })
+  const shotY = ammoY + 22
+  const shotBox = fitBox(SHAPE, SCREEN, { y: shotY, h: 20 }, { inset: 6 })
+  const reloadY = shotY + 24
+  const reloadH = compact ? 38 : 42
+  const reloadBox = fitBox(SHAPE, SCREEN, { y: reloadY, h: reloadH, w: 160 }, { inset: 6 })
+  const togY = reloadY + reloadH + (compact ? 6 : 8)
+  const togX = Math.round((SCREEN.w - 182) / 2)
+  const hintY = togY + 38
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 20 }, { inset: 6 })
+  const resetY = hintY + 24
+  const resetBox = fitBox(SHAPE, SCREEN, { y: resetY, h: 34, w: 140 }, { inset: 6 })
+  return {
+    status: `left:${stBox.x}px;top:${stBox.y}px;width:${stBox.w}px;height:22px;line-height:22px;`,
+    xh: `left:${xhX}px;top:${xhY}px;width:${xhSize}px;height:${xhSize}px;border-radius:${Math.round(xhSize / 2)}px;`,
+    xhDot: `left:${cx - 4}px;top:${xhY + Math.round(xhSize / 2) - 4}px;`,
+    xhV: `left:${cx - 1}px;top:${xhY + 8}px;height:${xhSize - 16}px;`,
+    xhH: `left:${xhX + 8}px;top:${xhY + Math.round(xhSize / 2) - 1}px;width:${xhSize - 16}px;`,
+    pips,
+    ammoText: `left:${ammoBox.x}px;top:${ammoBox.y}px;width:${ammoBox.w}px;height:20px;line-height:20px;`,
+    shotText: `left:${shotBox.x}px;top:${shotBox.y}px;width:${shotBox.w}px;height:20px;line-height:20px;`,
+    reloadBtn: `left:${reloadBox.x}px;top:${reloadBox.y}px;width:${reloadBox.w}px;height:${reloadBox.h}px;border-radius:${Math.round(reloadBox.h / 2)}px;`,
+    togLabel: `left:${togX}px;top:${togY + 2}px;width:78px;height:28px;`,
+    chipOn: `left:${togX + 86}px;top:${togY}px;width:44px;height:32px;border-radius:16px;`,
+    chipOff: `left:${togX + 138}px;top:${togY}px;width:44px;height:32px;border-radius:16px;`,
+    hint: `left:${hintBox.x}px;top:${hintBox.y}px;width:${hintBox.w}px;height:20px;line-height:20px;`,
+    reset: `left:${resetBox.x}px;top:${resetBox.y}px;width:${resetBox.w}px;height:${resetBox.h}px;border-radius:17px;`
+  }
+}
+
+const GEO = buildGeo()
 
 const RELOAD_KEY = 'motionGunReload'
 const COLOR_IDLE = '#0D6EFF'
@@ -101,18 +159,58 @@ function now() {
 
 export default life({
   data: {
+    geo: GEO,
     clock: '--:--',
     status: '举枪待命',
     statusColor: 'rgba(255,255,255,0.45)',
+    statusStyle: GEO.status + 'color:rgba(255,255,255,0.45);',
     aimColor: COLOR_IDLE,
+    xhStyle: GEO.xh + 'border-color:' + COLOR_IDLE + ';',
+    xhDotStyle: GEO.xhDot + 'background-color:' + COLOR_IDLE + ';',
+    xhVStyle: GEO.xhV + 'background-color:' + COLOR_IDLE + ';',
+    xhHStyle: GEO.xhH + 'background-color:' + COLOR_IDLE + ';',
     ammo: 5,
+    pip1Style: GEO.pips[0] + 'background-color:#FFD166;',
+    pip2Style: GEO.pips[1] + 'background-color:#FFD166;',
+    pip3Style: GEO.pips[2] + 'background-color:#FFD166;',
+    pip4Style: GEO.pips[3] + 'background-color:#FFD166;',
+    pip5Style: GEO.pips[4] + 'background-color:#FFD166;',
     ammoText: '5 / 5',
     shots: 0,
     reloadOn: true,
     empty: false,
+    reloadBtnStyle: GEO.reloadBtn + 'background-color:#141C2E;',
+    chipOnStyle: GEO.chipOn + 'background-color:#0D6EFF;',
+    chipOffStyle: GEO.chipOff + 'background-color:#141C2E;',
     armed: false,
     triedUi: false,
     _ck: null
+  },
+  syncStatusStyle() {
+    this.statusStyle = GEO.status + 'color:' + this.statusColor + ';'
+  },
+  syncAimStyles() {
+    const c = this.aimColor
+    this.xhStyle = GEO.xh + 'border-color:' + c + ';'
+    this.xhDotStyle = GEO.xhDot + 'background-color:' + c + ';'
+    this.xhVStyle = GEO.xhV + 'background-color:' + c + ';'
+    this.xhHStyle = GEO.xhH + 'background-color:' + c + ';'
+  },
+  syncPipStyles() {
+    const a = this.ammo
+    this.pip1Style = GEO.pips[0] + 'background-color:' + (a >= 1 ? '#FFD166' : '#222E46') + ';'
+    this.pip2Style = GEO.pips[1] + 'background-color:' + (a >= 2 ? '#FFD166' : '#222E46') + ';'
+    this.pip3Style = GEO.pips[2] + 'background-color:' + (a >= 3 ? '#FFD166' : '#222E46') + ';'
+    this.pip4Style = GEO.pips[3] + 'background-color:' + (a >= 4 ? '#FFD166' : '#222E46') + ';'
+    this.pip5Style = GEO.pips[4] + 'background-color:' + (a >= 5 ? '#FFD166' : '#222E46') + ';'
+  },
+  syncReloadStyle() {
+    this.reloadBtnStyle = GEO.reloadBtn + 'background-color:' + (this.empty ? '#FF3B30' : '#141C2E') + ';'
+  },
+  syncChipStyles() {
+    const on = this.reloadOn
+    this.chipOnStyle = GEO.chipOn + 'background-color:' + (on ? '#0D6EFF' : '#141C2E') + ';'
+    this.chipOffStyle = GEO.chipOff + 'background-color:' + (on ? '#141C2E' : '#0D6EFF') + ';'
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -209,6 +307,7 @@ export default life({
     sensorOk = false
     this.status = '传感器不可用'
     this.statusColor = '#FF9500'
+    this.syncStatusStyle()
     lastStatus = '传感器不可用'
   },
   handle(ev) {
@@ -219,6 +318,7 @@ export default life({
       const cueMs = g.haptic.ready()
       gun.muteFor(cueMs + 300)
       this.aimColor = COLOR_READY
+      this.syncAimStyles()
     } else if (ev.type === 'shot') {
       g.haptic.long()
       this.fireFlash()
@@ -234,6 +334,7 @@ export default life({
   },
   fireFlash() {
     this.aimColor = COLOR_FIRE
+    this.syncAimStyles()
     if (flashTimer) clearTimeout(flashTimer)
     const page = this
     flashTimer = setTimeout(() => {
@@ -241,6 +342,7 @@ export default life({
       if (!page.$valid) return
       const st = gun && gun.state()
       page.aimColor = st && st.ready ? COLOR_READY : COLOR_IDLE
+      page.syncAimStyles()
     }, 140)
   },
   apply() {
@@ -253,15 +355,20 @@ export default life({
     if (s.reloadOn !== lastReloadOn) {
       this.reloadOn = s.reloadOn
       lastReloadOn = s.reloadOn
+      this.syncChipStyles()
     }
     const ammo = s.reloadOn ? s.ammo : -1
     if (ammo !== lastAmmo) {
       this.ammo = ammo
       lastAmmo = ammo
+      this.syncPipStyles()
     }
     if (s.ready !== lastReady) {
       lastReady = s.ready
-      if (!s.ready) this.aimColor = COLOR_IDLE
+      if (!s.ready) {
+        this.aimColor = COLOR_IDLE
+        this.syncAimStyles()
+      }
     }
     const ammoText = s.reloadOn ? (s.ammo + ' / ' + motionGun.MAG_SIZE) : '∞ 连发'
     if (ammoText !== lastAmmoText) {
@@ -272,6 +379,7 @@ export default life({
     if (empty !== lastEmpty) {
       this.empty = empty
       lastEmpty = empty
+      this.syncReloadStyle()
     }
 
     // 待命时顺带报当前灵敏度，好让玩家知道这局用的是哪一档阈值
@@ -291,6 +399,7 @@ export default life({
     if (text !== lastStatus) {
       this.status = text
       this.statusColor = color
+      this.syncStatusStyle()
       lastStatus = text
     }
   },

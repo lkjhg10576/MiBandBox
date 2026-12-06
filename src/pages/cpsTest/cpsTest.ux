@@ -4,23 +4,23 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <!-- 计数区：只负责「运行中」的点击计数，启动由独立的开始按钮负责 -->
-    <div class="tapZone" @click="onTap">
+    <div class="tapZone" style="{{ geo.tapZone }}" @click="onTap">
     <!-- pagehead 在 tapZone 内：头部命中区必须退出返回（noback），否则连点会误退出 -->
     <pagehead title="手速测试" clock="{{ clock }}" noback="{{ true }}"></pagehead>
-    <text class="f big" style="color: {{ bigColor }};">{{ big }}</text>
-    <text class="f status">{{ status }}</text>
+    <text class="f big" style="{{ bigStyle }}">{{ big }}</text>
+    <text class="f status" style="{{ geo.status }}">{{ status }}</text>
 
-    <div class="bar">
-      <div class="fill" style="width: {{ progress }}%;"></div>
+    <div class="bar" style="{{ geo.bar }}">
+      <div class="fill" style="{{ fillStyle }}"></div>
     </div>
 
-    <text class="f result" if="{{ state === 'done' }}">{{ cps }} 次/秒</text>
-    <text class="f hint">{{ hint }}</text>
+    <text class="f result" if="{{ state === 'done' }}" style="{{ geo.result }}">{{ cps }} 次/秒</text>
+    <text class="f hint" style="{{ geo.hint }}">{{ hint }}</text>
     </div>
 
     <!-- 开始按钮与 .tapZone 是兄弟节点，互不为父节点：
          点按钮不会冒泡到计数区，不会顺带 count++ ；结算后再点屏幕也不会重开 -->
-    <div class="startBtn" if="{{ state === 'idle' || state === 'done' }}" @click="start">
+    <div class="startBtn" if="{{ state === 'idle' || state === 'done' }}" style="{{ geo.startBtn }}" @click="start">
       <text class="f startT" if="{{ state === 'idle' }}">开始测试</text>
       <text class="f startT" if="{{ state === 'done' }}">再测一次</text>
     </div>
@@ -47,23 +47,60 @@
 
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox } from '../../utils/circleGeo'
 const DURATION = 5000
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return { tapZone: '', big: '', status: '', bar: '', result: '', hint: '', startBtn: '' }
+  }
+  const hintY = SAFE.contentBottom - 24
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 20 }, { inset: 6 })
+  const btnY = hintY - 52
+  const btnBox = fitBox(SHAPE, SCREEN, { y: btnY, h: 44, w: 220 }, { inset: 6 })
+  const resY = btnY - 40
+  const resBox = fitBox(SHAPE, SCREEN, { y: resY, h: 32 }, { inset: 6 })
+  const barY = resY - 20
+  const barBox = fitBox(SHAPE, SCREEN, { y: barY, h: 8, w: 260 }, { inset: 6 })
+  const stY = barY - 34
+  const stBox = fitBox(SHAPE, SCREEN, { y: stY, h: 26 }, { inset: 6 })
+  const bigY = SAFE.contentTop + 14
+  const bigBox = fitBox(SHAPE, SCREEN, { y: bigY, h: 92 }, { inset: 6 })
+  return {
+    tapZone: `left:0px;top:0px;width:${SCREEN.w}px;height:${SCREEN.h}px;`,
+    big: `left:${bigBox.x}px;top:${bigBox.y}px;width:${bigBox.w}px;height:92px;line-height:92px;`,
+    status: `left:${stBox.x}px;top:${stBox.y}px;width:${stBox.w}px;height:26px;line-height:26px;`,
+    bar: `left:${barBox.x}px;top:${barBox.y}px;width:${barBox.w}px;`,
+    result: `left:${resBox.x}px;top:${resBox.y}px;width:${resBox.w}px;`,
+    hint: `left:${hintBox.x}px;top:${hintBox.y}px;width:${hintBox.w}px;height:20px;line-height:20px;`,
+    startBtn: `left:${btnBox.x}px;top:${btnBox.y}px;width:${btnBox.w}px;height:44px;border-radius:22px;`
+  }
+}
+
+const GEO = buildGeo()
 
 export default life({
   data: {
+    geo: GEO,
     _ck: null,
     clock: '--:--',
     state: 'idle',
     big: '5.0',
     bigColor: '#FFFFFF',
+    bigStyle: GEO.big + 'color:#FFFFFF;',
     status: '点下方按钮开始',
     progress: 0,
+    fillStyle: 'width: 0%;',
     cps: '0.00',
     hint: '5 秒内尽可能多地点击',
     count: 0,
     timer: null,
     clockTimer: null,
     startAt: 0
+  },
+  syncBigStyle() {
+    this.bigStyle = GEO.big + 'color:' + this.bigColor + ';'
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -87,11 +124,13 @@ export default life({
     this.state = 'idle'
     this.count = 0
     this.progress = 0
+    this.fillStyle = 'width: 0%;'
     this.cps = '0.00'
   },
   resetView() {
     this.big = '5.0'
     this.bigColor = '#FFFFFF'
+    this.syncBigStyle()
     this.status = '点下方按钮开始'
     this.hint = '5 秒内尽可能多地点击'
   },
@@ -110,8 +149,10 @@ export default life({
     this.count = 0
     this.big = '3'
     this.bigColor = '#FF9500'
+    this.syncBigStyle()
     this.status = '准备'
     this.progress = 0
+    this.fillStyle = 'width: 0%;'
     this.cps = '0.00'
     this.hint = '倒计时结束后开始点击'
     let n = 3
@@ -125,6 +166,7 @@ export default life({
         this.big = '开始'
         this.status = '快速点击！'
         this.bigColor = '#00C853'
+        this.syncBigStyle()
         this.beginRun()
       }
     }, 800)
@@ -141,6 +183,7 @@ export default life({
       const elapsed = Date.now() - this.startAt
       const left = Math.max(0, DURATION - elapsed)
       this.progress = Math.round((left / DURATION) * 100)
+      this.fillStyle = 'width: ' + this.progress + '%;'
       if (left <= 0) {
         this.finish()
       }
@@ -152,10 +195,12 @@ export default life({
     // state 停在 done 以保留结果，直到用户主动点「再测一次」或退出
     this.state = 'done'
     this.progress = 0
+    this.fillStyle = 'width: 0%;'
     const seconds = DURATION / 1000
     this.cps = (this.count / seconds).toFixed(2)
     this.big = String(this.count)
     this.bigColor = '#0D6EFF'
+    this.syncBigStyle()
     this.status = '点击次数'
     this.hint = '点按钮再测一次'
     g.haptic.pattern(2, 160)

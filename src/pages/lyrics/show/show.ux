@@ -8,8 +8,8 @@
     <!-- 竖屏正文：菜单打开时整段让位。
          Vela 4：同一父容器里动态插入/翻转显示的节点会沉到静态兄弟之下，
          菜单不能做成浮层压在正文上，只能用互斥 if 切视图。 -->
-    <scroll id="lyScroll" class="lyScroll" if="{{ !showMenu && mode !== 'h' }}" scroll-y="true">
-      <text class="f lyric">{{ body || '（空歌词）' }}</text>
+    <scroll id="lyScroll" class="lyScroll {{ isCircle ? 'lyScrollCircle' : '' }}" if="{{ !showMenu && mode !== 'h' }}" scroll-y="true">
+      <text class="f lyric" style="width: {{ lyricW }}px;">{{ body || '（空歌词）' }}</text>
       <div class="pad"></div>
     </scroll>
 
@@ -26,13 +26,15 @@
       <div class="btn dark" @click="toggleMenu"><text class="f btnT">更多</text></div>
     </div>
 
-    <!-- 菜单视图：原 lyrics/more 子页的 3 个动作（与正文互斥，不叠层） -->
+    <!-- 菜单视图：原 lyrics/more 子页的 3 个动作（与正文互斥，不叠层）。
+         圆屏行高被构建期改小（72→56）但第 2/3 行仍是 band10 的 top，
+         会把「取消」键压住（§6.1 同位压盖）；圆屏用 menuC 类族重排行距。 -->
     <div class="menuWrap" if="{{ showMenu }}">
       <div class="mRow" @click="editLyrics"><text class="f mT">编辑歌词</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow2" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow3" @click="del"><text class="f mT" style="color: #FF6B6B;">{{ delStep === 0 ? '删除歌词' : '再次点击确认删除' }}</text><text class="f mArrow" style="color: #FF6B6B;">></text></div>
-      <text class="f mTip">歌词全部保存在本机</text>
-      <div class="mCancel" @click="closeMenu"><text class="f mCancelT">取消</text></div>
+      <div class="mRow mRow2 {{ isCircle ? 'menuC2' : '' }}" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow3 {{ isCircle ? 'menuC3' : '' }}" @click="del"><text class="f mT" style="color: #FF6B6B;">{{ delStep === 0 ? '删除歌词' : '再次点击确认删除' }}</text><text class="f mArrow" style="color: #FF6B6B;">></text></div>
+      <text class="f mTip {{ isCircle ? 'menuCTip' : '' }}">歌词全部保存在本机</text>
+      <div class="mCancel {{ isCircle ? 'menuCCancel' : '' }}" @click="closeMenu"><text class="f mCancelT">取消</text></div>
     </div>
 
     <backbtn></backbtn>
@@ -43,6 +45,10 @@
 @import '../../../common/styles/theme.css';
 /* 竖屏：绝对定位 + 显式像素 + align-items: flex-start（与 notebook/show / history / morseCode 同款） */
 .lyScroll { position: absolute; left: 0px; top: 80px; width: 212px; height: 336px; padding: 0px 12px; align-items: flex-start; }
+/* 圆屏：.lyric/.pad 由构建期替换对给 margin-left 居中；.lyScroll 的 12px 横向内边距
+   会让歌词再右移 12px（双重水平位移）。用 padding 简写整条覆盖（Vela 里前置简写
+   之后的 padding-left 长写法不生效）。 */
+.lyScrollCircle { padding: 0px; }
 .lyric { width: 188px; font-size: 18px; line-height: 28px; color: rgba(255,255,255,0.9); }
 .pad { width: 188px; height: 40px; }
 /* 横屏：520x212 的内容条旋转 90°，铺满 212x520 屏幕。
@@ -73,6 +79,15 @@
    （band10 y420..464；band9 由 profiles/band9.json 里现成的 top: 420px 替换对改到 y390..434）。 */
 .mCancel { position: absolute; left: 3px; top: 420px; width: 206px; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
 .mCancelT { font-size: 14px; color: #FFFFFF; }
+/* 圆屏菜单行距（坐标相对 .menuWrap，圆屏包裹层 top 92/96）：三行 56 高 + 8 间距，
+   从 6 起排，取消键落在第三行下方，提示行插在行尾与取消键之间。
+   构建期只改了 .mRow 高度与首行 top，第 2/3 行仍是 band10 的 164/244 +
+   取消键 250，会把第三行压住（§6.1 同位压盖）。必须写在 .mTip/.mCancel
+   之后，同优先级下后者才生效。band10 不挂这些类，零像素影响。 */
+.menuC2 { top: 70px; }
+.menuC3 { top: 134px; }
+.menuCTip { top: 198px; }
+.menuCCancel { top: 222px; }
 </style>
 
 <script>
@@ -82,10 +97,11 @@ import { parseLyricsDoc } from '../../../utils/lyricsDoc'
 import brightness from '@system.brightness'
 import prompt from '@system.prompt'
 import life from '../../../utils/pageLife'
+import { SHAPE, SAFE } from '../../../common/layout.js'
 
 export default life({
   protected: { name: '' },
-  private: { clock: '--:--', title: '歌词', docTitle: '歌词', body: '', mode: 'v', auto: false, timer: null, scrollTimer: null, showMenu: false, delStep: 0 },
+  private: { clock: '--:--', title: '歌词', docTitle: '歌词', body: '', mode: 'v', auto: false, timer: null, scrollTimer: null, showMenu: false, delStep: 0, isCircle: SHAPE === 'circle', lyricW: SHAPE === 'circle' ? SAFE.cardW : 188 },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     this.showMenu = false

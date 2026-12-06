@@ -10,8 +10,8 @@
     <!-- 正文视图：菜单打开时整段让位。
          Vela 4：同一父容器里动态插入/翻转显示的节点会沉到静态兄弟之下，
          菜单不能做成浮层压在正文上，只能用互斥 if 切视图。 -->
-    <scroll class="body" scroll-y="true" if="{{ !showMenu }}">
-      <text class="f content">{{ content || '（空笔记）' }}</text>
+    <scroll class="body {{ isCircle ? 'bodyCircle' : '' }}" scroll-y="true" if="{{ !showMenu }}">
+      <text class="f content" style="width: {{ contentW }}px;">{{ content || '（空笔记）' }}</text>
       <div class="pad"></div>
     </scroll>
 
@@ -36,6 +36,11 @@
 <style>
 @import '../../../common/styles/theme.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 334px; padding: 0px 12px; align-items: flex-start; }
+/* 圆屏：正文块由构建期替换对给 margin-left（相对 466/480 栏宽居中），
+   .body 的 12px 横向内边距会把正文整体再右移 12px → 中心偏轴。
+   圆屏分支把内边距整条归零（必须用 padding 简写覆盖，Vela 里前置简写之后的
+   padding-left 长写法不生效），其他机型零影响。 */
+.bodyCircle { padding: 0px; }
 .content { width: 188px; font-size: 16px; line-height: 25px; color: rgba(255,255,255,0.88); }
 .pad { width: 188px; height: 20px; }
 .bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }
@@ -62,10 +67,11 @@ import g from '../../../utils/g'
 import docs from '../../../utils/docs'
 import prompt from '@system.prompt'
 import life from '../../../utils/pageLife'
+import { SHAPE, SAFE } from '../../../common/layout.js'
 
 export default life({
   protected: { name: '' },
-  private: { clock: '--:--', title: '笔记', content: '', loaded: false, timer: null, showMenu: false, delStep: 0 },
+  private: { clock: '--:--', title: '笔记', content: '', loaded: false, timer: null, showMenu: false, delStep: 0, isCircle: SHAPE === 'circle', contentW: SHAPE === 'circle' ? SAFE.cardW : 188 },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     this.title = this.name || '笔记'

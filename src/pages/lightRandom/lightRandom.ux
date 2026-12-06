@@ -6,37 +6,37 @@
     <pagehead title="{{ headTitle }}" clock="{{ clock }}"></pagehead>
 
     <!-- 选择态：三模式 + 骰子单/双（仅骰子模式显示） -->
-    <text class="f pickLabel" show="{{ stage === 'choose' }}">选一个玩法</text>
+    <text class="f pickLabel" show="{{ stage === 'choose' }}" style="{{ pickLblStyle }}">选一个玩法</text>
 
-    <div class="modeCard c1" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'dice' ? '#0D6EFF' : '#262626' }};" @click="pickMode('dice')">
-      <text class="f mName">投骰子</text>
-      <text class="f mDesc" style="color: {{ mode === 'dice' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};">1 - 6 点 · 可单可双</text>
+    <div class="modeCard c1" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'dice' ? '#0D6EFF' : '#262626' }};{{ c1Style }}" @click="pickMode('dice')">
+      <text class="f mName" style="{{ mNameStyle }}">投骰子</text>
+      <text class="f mDesc" style="color: {{ mode === 'dice' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};{{ mDescStyle }}">1 - 6 点 · 可单可双</text>
     </div>
-    <div class="modeCard c2" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'coin' ? '#0D6EFF' : '#262626' }};" @click="pickMode('coin')">
-      <text class="f mName">抛硬币</text>
-      <text class="f mDesc" style="color: {{ mode === 'coin' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};">正面 或 反面</text>
+    <div class="modeCard c2" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'coin' ? '#0D6EFF' : '#262626' }};{{ c2Style }}" @click="pickMode('coin')">
+      <text class="f mName" style="{{ mNameStyle }}">抛硬币</text>
+      <text class="f mDesc" style="color: {{ mode === 'coin' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};{{ mDescStyle }}">正面 或 反面</text>
     </div>
-    <div class="modeCard c3" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'letter' ? '#0D6EFF' : '#262626' }};" @click="pickMode('letter')">
-      <text class="f mName">随机字母</text>
-      <text class="f mDesc" style="color: {{ mode === 'letter' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};">A - Z 大写</text>
-    </div>
-
-    <text class="f diceLabel" show="{{ showDice }}">骰子个数</text>
-    <div class="segs" show="{{ showDice }}">
-      <div class="seg" style="background-color: {{ diceCount === 1 ? '#0D6EFF' : 'transparent' }};" @click="pickDice(1)"><text class="f segT">一个</text></div>
-      <div class="seg" style="background-color: {{ diceCount === 2 ? '#0D6EFF' : 'transparent' }};" @click="pickDice(2)"><text class="f segT">两个</text></div>
+    <div class="modeCard c3" show="{{ stage === 'choose' }}" style="background-color: {{ mode === 'letter' ? '#0D6EFF' : '#262626' }};{{ c3Style }}" @click="pickMode('letter')">
+      <text class="f mName" style="{{ mNameStyle }}">随机字母</text>
+      <text class="f mDesc" style="color: {{ mode === 'letter' ? '#FFFFFF' : 'rgba(255,255,255,0.5)' }};{{ mDescStyle }}">A - Z 大写</text>
     </div>
 
-    <div class="go enter" show="{{ stage === 'choose' }}" @click="enterDraw"><text class="f goT">进入</text></div>
+    <text class="f diceLabel" show="{{ showDice }}" style="{{ diceLblStyle }}">骰子个数</text>
+    <div class="segs" show="{{ showDice }}" style="{{ segsStyle }}">
+      <div class="seg" style="background-color: {{ diceCount === 1 ? '#0D6EFF' : 'transparent' }};{{ segStyle }}" @click="pickDice(1)"><text class="f segT">一个</text></div>
+      <div class="seg" style="background-color: {{ diceCount === 2 ? '#0D6EFF' : 'transparent' }};{{ segStyle }}" @click="pickDice(2)"><text class="f segT">两个</text></div>
+    </div>
+
+    <div class="go enter" show="{{ stage === 'choose' }}" style="{{ enterStyle }}" @click="enterDraw"><text class="f goT">进入</text></div>
 
     <!-- 抽取态：大结果卡 + 开始抽取 + 换模式 -->
-    <div class="result" show="{{ stage === 'draw' }}">
-      <text class="f rLabel">{{ resultLabel }}</text>
-      <text class="f rVal" style="font-size: {{ fontSize }}px;">{{ display }}</text>
-      <text class="f rSub">{{ subText }}</text>
+    <div class="result" show="{{ stage === 'draw' }}" style="{{ resStyle }}">
+      <text class="f rLabel" style="{{ rSubStyle }}">{{ resultLabel }}</text>
+      <text class="f rVal" style="font-size: {{ fontSize }}px;{{ rValStyle }}">{{ display }}</text>
+      <text class="f rSub" style="{{ rSubStyle }}">{{ subText }}</text>
     </div>
-    <div class="go drawGo" show="{{ stage === 'draw' }}" style="background-color: {{ rolling ? '#333333' : '#0D6EFF' }};" @click="startDraw"><text class="f goT">{{ btnText }}</text></div>
-    <text class="f change" show="{{ stage === 'draw' }}" @click="backToChoose">换模式</text>
+    <div class="go drawGo" show="{{ stage === 'draw' }}" style="background-color: {{ rolling ? '#333333' : '#0D6EFF' }};{{ drawGoStyle }}" @click="startDraw"><text class="f goT">{{ btnText }}</text></div>
+    <text class="f change" show="{{ stage === 'draw' }}" style="{{ changeStyle }}" @click="backToChoose">换模式</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -70,9 +70,90 @@
 import g from '../../utils/g'
 import lightRandom from '../../utils/lightRandom'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { fitBox, bandWidth } from '../../utils/circleGeo'
 
 const ROLL_MS = 60
 const ROLL_TICKS = 50  // 60 × 50 = 3000ms
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      pickLblStyle: '',
+      c1Style: '',
+      c2Style: '',
+      c3Style: '',
+      mNameStyle: '',
+      mDescStyle: '',
+      diceLblStyle: '',
+      segsStyle: '',
+      segStyle: '',
+      enterStyle: '',
+      resStyle: '',
+      rValStyle: '',
+      rSubStyle: '',
+      drawGoStyle: '',
+      changeStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const enterH = 44
+  const enterY = cb - enterH - 8
+  const enterBox = fitBox('circle', SCREEN, { y: enterY, h: enterH, w: 200 }, { inset: 8 })
+  const avail = enterY - 8 - ct
+  const pickH = 18
+  const diceLblH = 18
+  const segsH = 38
+  const cardGap = 5
+  const cardH = Math.floor((avail - pickH - 4 - cardGap * 2 - 6 - diceLblH - 2 - segsH) / 3)
+  const c1Y = ct + pickH + 4
+  const c2Y = c1Y + cardH + cardGap
+  const c3Y = c2Y + cardH + cardGap
+  const diceLblY = c3Y + cardH + 6
+  const segsY = diceLblY + diceLblH + 2
+  const colW = Math.min(bandWidth('circle', SCREEN, c1Y, segsY + segsH - c1Y, { inset: 12 }), 350)
+  const c1Box = fitBox('circle', SCREEN, { y: c1Y, h: cardH, w: colW }, { inset: 12 })
+  const c2Box = fitBox('circle', SCREEN, { y: c2Y, h: cardH, w: colW }, { inset: 12 })
+  const c3Box = fitBox('circle', SCREEN, { y: c3Y, h: cardH, w: colW }, { inset: 12 })
+  const segsBox = fitBox('circle', SCREEN, { y: segsY, h: segsH, w: colW }, { inset: 12 })
+  const pickBox = fitBox('circle', SCREEN, { y: ct, h: pickH, w: colW - 20 }, { inset: 12 })
+  const innerW = colW - 36
+
+  const drawGoH = 44
+  const changeH = 40
+  const changeY = cb - changeH
+  const changeBox = fitBox('circle', SCREEN, { y: changeY, h: changeH, w: 140 }, { inset: 8 })
+  const drawGoY = changeY - 6 - drawGoH
+  const drawGoBox = fitBox('circle', SCREEN, { y: drawGoY, h: drawGoH, w: 200 }, { inset: 8 })
+  const resY = ct + 10
+  const resH = drawGoY - 12 - resY
+  const resBox = fitBox('circle', SCREEN, { y: resY, h: resH, w: 340 }, { inset: 10 })
+
+  return {
+    pickLblStyle: 'left: ' + (c1Box.x + 10) + 'px; top: ' + ct + 'px; width: ' + pickBox.w + 'px; height: ' + pickH + 'px; line-height: ' + pickH + 'px;',
+    c1Style: boxStyle(c1Box),
+    c2Style: boxStyle(c2Box),
+    c3Style: boxStyle(c3Box),
+    mNameStyle: 'width: ' + innerW + 'px; height: 22px; line-height: 22px;',
+    mDescStyle: 'width: ' + innerW + 'px; height: 20px; line-height: 20px;',
+    diceLblStyle: 'left: ' + (c1Box.x + 10) + 'px; top: ' + diceLblY + 'px; width: ' + (colW - 20) + 'px; height: ' + diceLblH + 'px; line-height: ' + diceLblH + 'px;',
+    segsStyle: boxStyle(segsBox),
+    segStyle: 'height: ' + (segsH - 6) + 'px;',
+    enterStyle: boxStyle(enterBox),
+    resStyle: boxStyle(resBox),
+    rValStyle: 'width: ' + (resBox.w - 24) + 'px;',
+    rSubStyle: 'width: ' + (resBox.w - 24) + 'px;',
+    drawGoStyle: boxStyle(drawGoBox),
+    changeStyle: 'left: ' + changeBox.x + 'px; top: ' + changeBox.y + 'px; width: ' + changeBox.w + 'px; height: ' + changeBox.h + 'px; line-height: ' + changeBox.h + 'px;'
+  }
+}
+
+const CL = buildCircleLayout()
 
 export default life({
   data: {
@@ -90,7 +171,22 @@ export default life({
     subText: '',
     resultLabel: '',
     fontSize: 76,
-    btnText: '开始抽取'
+    btnText: '开始抽取',
+    pickLblStyle: CL.pickLblStyle,
+    c1Style: CL.c1Style,
+    c2Style: CL.c2Style,
+    c3Style: CL.c3Style,
+    mNameStyle: CL.mNameStyle,
+    mDescStyle: CL.mDescStyle,
+    diceLblStyle: CL.diceLblStyle,
+    segsStyle: CL.segsStyle,
+    segStyle: CL.segStyle,
+    enterStyle: CL.enterStyle,
+    resStyle: CL.resStyle,
+    rValStyle: CL.rValStyle,
+    rSubStyle: CL.rSubStyle,
+    drawGoStyle: CL.drawGoStyle,
+    changeStyle: CL.changeStyle
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

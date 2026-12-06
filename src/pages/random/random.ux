@@ -7,22 +7,22 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="随机数" clock="{{ clock }}"></pagehead>
 
-    <div class="row glassCard">
-      <text class="f label">最小值</text>
-      <div class="valBox glassPill" @click="openPad('min')"><text class="f val">{{ min }}</text></div>
+    <div class="row glassCard" style="{{ row1Style }}">
+      <text class="f label" style="{{ lblStyle }}">最小值</text>
+      <div class="valBox glassPill" style="{{ valBoxStyle }}" @click="openPad('min')"><text class="f val" style="{{ valStyle }}">{{ min }}</text></div>
     </div>
-    <div class="row glassCard" style="top: 160px;">
-      <text class="f label">最大值</text>
-      <div class="valBox glassPill" @click="openPad('max')"><text class="f val">{{ max }}</text></div>
+    <div class="row glassCard" style="{{ row2Style }}">
+      <text class="f label" style="{{ lblStyle }}">最大值</text>
+      <div class="valBox glassPill" style="{{ valBoxStyle }}" @click="openPad('max')"><text class="f val" style="{{ valStyle }}">{{ max }}</text></div>
     </div>
 
-    <div class="result glassHero">
+    <div class="result glassHero" style="{{ resStyle }}">
       <text class="f rLabel">结果</text>
-      <text class="f rVal" style="font-size: {{ display.length >= 6 ? 40 : 52 }}px;">{{ display }}</text>
+      <text class="f rVal" style="font-size: {{ display.length >= 6 ? 40 : 52 }}px;{{ rValStyle }}">{{ display }}</text>
     </div>
 
-    <div class="go" @click="roll"><text class="f goT">抽一个</text></div>
-    <text class="f hint">点数值输入 · 包含两端</text>
+    <div class="go" style="{{ goStyle }}" @click="roll"><text class="f goT">抽一个</text></div>
+    <text class="f hint" style="{{ hintStyle }}">点数值输入 · 包含两端</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -48,6 +48,58 @@ import prompt from '@system.prompt'
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { fitBox, bandWidth } from '../../utils/circleGeo'
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      row1Style: '',
+      row2Style: 'top: 160px;',
+      lblStyle: '',
+      valBoxStyle: '',
+      valStyle: '',
+      resStyle: '',
+      rValStyle: '',
+      goStyle: '',
+      hintStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const goH = 44
+  const goY = cb - 62
+  const goBox = fitBox('circle', SCREEN, { y: goY, h: goH, w: 200 }, { inset: 8 })
+  const hintY = goY + goH + 6
+  const hintBox = fitBox('circle', SCREEN, { y: hintY, h: 20, w: 240 }, { inset: 8 })
+  const avail = goY - 8 - ct
+  const rowH = 60
+  const gap = 8
+  const resH = avail - rowH * 2 - gap * 2
+  const colW = bandWidth('circle', SCREEN, ct, avail, { inset: 12 })
+  const r1 = fitBox('circle', SCREEN, { y: ct, h: rowH, w: colW }, { inset: 12 })
+  const r2 = fitBox('circle', SCREEN, { y: ct + rowH + gap, h: rowH, w: colW }, { inset: 12 })
+  const res = fitBox('circle', SCREEN, { y: ct + (rowH + gap) * 2, h: resH, w: colW }, { inset: 12 })
+  const lblW = 76
+  const valBoxW = colW - 28 - lblW - 10
+  return {
+    row1Style: boxStyle(r1),
+    row2Style: boxStyle(r2),
+    lblStyle: 'width: ' + lblW + 'px;',
+    valBoxStyle: 'width: ' + valBoxW + 'px; height: 44px; margin-left: 10px;',
+    valStyle: 'width: ' + valBoxW + 'px;',
+    resStyle: boxStyle(res),
+    rValStyle: 'width: ' + (colW - 24) + 'px;',
+    goStyle: boxStyle(goBox),
+    hintStyle: 'left: ' + hintBox.x + 'px; top: ' + hintBox.y + 'px; width: ' + hintBox.w + 'px;'
+  }
+}
+
+const CL = buildCircleLayout()
 
 export default life({
   data: {
@@ -59,7 +111,16 @@ export default life({
     display: '—',
     rolling: false,
     timer: null,
-    clockTimer: null
+    clockTimer: null,
+    row1Style: CL.row1Style,
+    row2Style: CL.row2Style,
+    lblStyle: CL.lblStyle,
+    valBoxStyle: CL.valBoxStyle,
+    valStyle: CL.valStyle,
+    resStyle: CL.resStyle,
+    rValStyle: CL.rValStyle,
+    goStyle: CL.goStyle,
+    hintStyle: CL.hintStyle
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

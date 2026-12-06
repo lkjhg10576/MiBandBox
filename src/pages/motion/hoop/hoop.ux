@@ -5,25 +5,25 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="空气投篮" clock="{{ clock }}"></pagehead>
 
-    <text class="f status" style="color: {{ statusColor }};">{{ status }}</text>
+    <text class="f status" style="{{ statusStyle }}">{{ status }}</text>
 
-    <div class="board"></div>
-    <div class="rim" style="border-color: {{ rimColor }};"></div>
-    <div class="net1"></div>
-    <div class="net2"></div>
-    <div class="net3"></div>
+    <div class="board" style="{{ geo.board }}"></div>
+    <div class="rim" style="{{ rimStyle }}"></div>
+    <div class="net1" style="{{ geo.net1 }}"></div>
+    <div class="net2" style="{{ geo.net2 }}"></div>
+    <div class="net3" style="{{ geo.net3 }}"></div>
 
-    <div class="ball" if="{{ ballOn }}" style="left: {{ ballLeft }}px; top: {{ ballTop }}px;"></div>
+    <div class="ball" if="{{ ballOn }}" style="{{ ballStyle }}"></div>
 
-    <text class="f plus1" if="{{ plusStep === 1 }}">+1</text>
-    <text class="f plus2" if="{{ plusStep === 2 }}">+1</text>
-    <text class="f plus3" if="{{ plusStep === 3 }}">+1</text>
+    <text class="f plus1" if="{{ plusStep === 1 }}" style="{{ geo.plus1 }}">+1</text>
+    <text class="f plus2" if="{{ plusStep === 2 }}" style="{{ geo.plus2 }}">+1</text>
+    <text class="f plus3" if="{{ plusStep === 3 }}" style="{{ geo.plus3 }}">+1</text>
 
-    <text class="f score" style="font-size: {{ scoreFont }}px;">{{ score }}</text>
-    <text class="f best">最佳 {{ best }}</text>
+    <text class="f score" style="{{ scoreStyle }}">{{ score }}</text>
+    <text class="f best" style="{{ geo.best }}">最佳 {{ best }}</text>
 
-    <div class="reset obsidianCard" @click="resetScore"><text class="f resetT">{{ armed ? '再次点击确认' : '清零得分' }}</text></div>
-    <text class="f hint">翻腕手心朝上稳住→就绪；向上投出</text>
+    <div class="reset obsidianCard" style="{{ geo.reset }}" @click="resetScore"><text class="f resetT">{{ armed ? '再次点击确认' : '清零得分' }}</text></div>
+    <text class="f hint" style="{{ geo.hint }}">翻腕手心朝上稳住→就绪；向上投出</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -58,6 +58,8 @@ import motionSensitivity from '../../../utils/motionSensitivity'
 import motionStats from '../../../utils/motionStats'
 import counter from '../../../utils/counter'
 import life from '../../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../../common/layout'
+import { fitBox } from '../../../utils/circleGeo'
 
 const BEST_KEY = 'motionHoopBest'
 const COLOR_IDLE = '#8E8E93'
@@ -70,6 +72,78 @@ const BALL_FROM = { left: 86, top: 240 }
 const BALL_TO = { left: 86, top: 168 }
 const BALL_STEPS = 6
 const BALL_STEP_MS = 55
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      status: '', board: '', rim: '', net1: '', net2: '', net3: '',
+      plus1: '', plus2: '', plus3: '', score: '', best: '', hint: '', reset: '',
+      ballDx: 0, ballStartY: BALL_FROM.top, ballEndY: BALL_TO.top, maxScoreFont: 999
+    }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const compact = availH < 310
+  const cx = Math.round(SCREEN.w / 2)
+  const stBox = fitBox(SHAPE, SCREEN, { y: top0, h: 22 }, { inset: 6 })
+  const boardY = top0 + 24
+  const boardH = compact ? 48 : 54
+  const boardX = Math.round((SCREEN.w - 132) / 2)
+  const rimY = boardY + boardH - 2
+  const rimX = Math.round((SCREEN.w - 108) / 2)
+  const netY = rimY + 18
+  const ballStartY = netY + 24
+  const ballEndY = rimY - 6
+  const p1 = fitBox(SHAPE, SCREEN, { y: rimY + 16, h: 24 }, { inset: 6 })
+  const p2 = fitBox(SHAPE, SCREEN, { y: rimY, h: 24 }, { inset: 6 })
+  const p3 = fitBox(SHAPE, SCREEN, { y: rimY - 12, h: 24 }, { inset: 6 })
+  const scoreY = ballStartY + 42
+  const scoreH = compact ? 64 : 68
+  const scoreBox = fitBox(SHAPE, SCREEN, { y: scoreY, h: scoreH }, { inset: 6 })
+  const bestY = scoreY + scoreH + 2
+  const bestBox = fitBox(SHAPE, SCREEN, { y: bestY, h: 20 }, { inset: 6 })
+  const hintY = bestY + 22
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 20 }, { inset: 6 })
+  const resetH = compact ? 32 : 34
+  const resetY = hintY + 24
+  const resetBox = fitBox(SHAPE, SCREEN, { y: resetY, h: resetH, w: 140 }, { inset: 6 })
+  return {
+    status: `left:${stBox.x}px;top:${stBox.y}px;width:${stBox.w}px;height:22px;line-height:22px;`,
+    board: `left:${boardX}px;top:${boardY}px;width:132px;height:${boardH}px;`,
+    rim: `left:${rimX}px;top:${rimY}px;width:108px;height:18px;`,
+    net1: `left:${cx - 32}px;top:${netY}px;height:18px;`,
+    net2: `left:${cx - 1}px;top:${netY}px;height:18px;`,
+    net3: `left:${cx + 30}px;top:${netY}px;height:18px;`,
+    plus1: `left:${p1.x}px;top:${p1.y}px;width:${p1.w}px;`,
+    plus2: `left:${p2.x}px;top:${p2.y}px;width:${p2.w}px;`,
+    plus3: `left:${p3.x}px;top:${p3.y}px;width:${p3.w}px;`,
+    score: `left:${scoreBox.x}px;top:${scoreBox.y}px;width:${scoreBox.w}px;height:${scoreH}px;line-height:${scoreH}px;`,
+    best: `left:${bestBox.x}px;top:${bestBox.y}px;width:${bestBox.w}px;height:20px;line-height:20px;`,
+    hint: `left:${hintBox.x}px;top:${hintBox.y}px;width:${hintBox.w}px;height:20px;line-height:20px;`,
+    reset: `left:${resetBox.x}px;top:${resetBox.y}px;width:${resetBox.w}px;height:${resetBox.h}px;border-radius:${Math.round(resetBox.h / 2)}px;`,
+    ballDx: Math.round((SCREEN.w - 212) / 2),
+    ballStartY,
+    ballEndY,
+    maxScoreFont: compact ? 54 : 58
+  }
+}
+
+const GEO = buildGeo()
+
+function formatBallStyle(left, top) {
+  if (SHAPE !== 'circle') {
+    return `left:${left}px;top:${top}px;`
+  }
+  const span = BALL_FROM.top - BALL_TO.top
+  const ratio = span ? (top - BALL_TO.top) / span : 1
+  const mappedTop = Math.round(GEO.ballEndY + ratio * (GEO.ballStartY - GEO.ballEndY))
+  return `left:${left + GEO.ballDx}px;top:${mappedTop}px;`
+}
+
+function formatScoreStyle(font) {
+  const f = SHAPE === 'circle' ? Math.min(font, GEO.maxScoreFont) : font
+  return GEO.score + `font-size:${f}px;`
+}
 
 let core = null
 let hoop = null
@@ -87,20 +161,37 @@ function now() {
 
 export default life({
   data: {
+    geo: GEO,
     clock: '--:--',
     status: '投篮待命',
     statusColor: COLOR_IDLE,
+    statusStyle: GEO.status + 'color:' + COLOR_IDLE + ';',
     score: 0,
     scoreFont: 64,
+    scoreStyle: formatScoreStyle(64),
     best: 0,
     ballLeft: BALL_FROM.left,
     ballTop: BALL_FROM.top,
+    ballStyle: formatBallStyle(BALL_FROM.left, BALL_FROM.top),
     ballOn: true,
     rimColor: RIM_IDLE,
+    rimStyle: GEO.rim + 'border-color:' + RIM_IDLE + ';',
     plusStep: 0,
     armed: false,
     triedUi: false,
     _ck: null
+  },
+  syncStatusStyle() {
+    this.statusStyle = GEO.status + 'color:' + this.statusColor + ';'
+  },
+  syncRimStyle() {
+    this.rimStyle = GEO.rim + 'border-color:' + this.rimColor + ';'
+  },
+  syncBallStyle() {
+    this.ballStyle = formatBallStyle(this.ballLeft, this.ballTop)
+  },
+  syncScoreStyle() {
+    this.scoreStyle = formatScoreStyle(this.scoreFont)
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -193,6 +284,7 @@ export default life({
     sensorOk = false
     this.status = '传感器不可用'
     this.statusColor = '#FF9500'
+    this.syncStatusStyle()
     lastStatus = '传感器不可用'
   },
   handle(ev) {
@@ -219,6 +311,7 @@ export default life({
     this.ballOn = true
     this.ballLeft = BALL_FROM.left
     this.ballTop = BALL_FROM.top
+    this.syncBallStyle()
     for (let i = 1; i <= BALL_STEPS; i++) {
       const k = i / BALL_STEPS
       const bulge = Math.sin(Math.PI * k) * 10
@@ -226,16 +319,19 @@ export default life({
         if (!page.$valid) return
         page.ballLeft = Math.round(BALL_FROM.left + (BALL_TO.left - BALL_FROM.left) * k + bulge)
         page.ballTop = Math.round(BALL_FROM.top + (BALL_TO.top - BALL_FROM.top) * k)
+        page.syncBallStyle()
       }, i * BALL_STEP_MS)
     }
     this.later(() => {
       if (!page.$valid) return
       page.rimColor = RIM_HIT
+      page.syncRimStyle()
       page.ballOn = false
     }, BALL_STEPS * BALL_STEP_MS + 40)
     this.later(() => {
       if (!page.$valid) return
       page.rimColor = RIM_IDLE
+      page.syncRimStyle()
     }, BALL_STEPS * BALL_STEP_MS + 520)
     // +1 浮字：三级递进
     this.later(() => {
@@ -256,6 +352,7 @@ export default life({
       page.ballOn = true
       page.ballLeft = BALL_FROM.left
       page.ballTop = BALL_FROM.top
+      page.syncBallStyle()
     }, BALL_STEPS * BALL_STEP_MS + 760)
   },
   apply() {
@@ -264,6 +361,7 @@ export default life({
     if (s.score !== lastScore) {
       this.score = s.score
       this.scoreFont = counter.fontSizeOf(s.score)
+      this.syncScoreStyle()
       lastScore = s.score
       if (s.score > this.best) {
         this.best = s.score
@@ -283,6 +381,7 @@ export default life({
     if (text !== lastStatus) {
       this.status = text
       this.statusColor = color
+      this.syncStatusStyle()
       lastStatus = text
     }
   },

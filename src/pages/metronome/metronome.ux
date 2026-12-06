@@ -5,49 +5,49 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="节拍器" clock="{{ clock }}"></pagehead>
 
-    <div class="bpmBox" @click="openBpmPad">
-      <text class="f bpmLabel">BPM（40–240）</text>
-      <text class="f val">{{ bpm }}</text>
+    <div class="bpmBox" style="{{ geo.bpmBox }}" @click="openBpmPad">
+      <text class="f bpmLabel" style="{{ geo.bpmLabel }}">BPM（40–240）</text>
+      <text class="f val" style="{{ geo.val }}">{{ bpm }}</text>
     </div>
 
-    <text class="f status">{{ statusText }}</text>
-    <text class="f gapTxt">每拍 {{ gap }} 毫秒</text>
+    <text class="f status" style="{{ geo.status }}">{{ statusText }}</text>
+    <text class="f gapTxt" style="{{ geo.gapTxt }}">每拍 {{ gap }} 毫秒</text>
 
-    <div class="beatRow">
+    <div class="beatRow" style="{{ geo.beatRow }}">
       <div class="pulse" if="{{ meter === 'none' }}" style="background-color: {{ pulseColor }};"></div>
       <div class="beatDots" if="{{ meter !== 'none' }}">
         <div class="bDot" for="{{ dots }}" style="background-color: {{ $item }};"></div>
       </div>
     </div>
 
-    <div class="meters obsidianCard">
+    <div class="meters obsidianCard" style="{{ geo.meters }}">
       <div
         class="mt"
-        for="{{ meters }}"
-        style="background-color: {{ meter === $item.id ? '#0D6EFF' : '#1D2B44' }};"
+        for="{{ metersView }}"
+        style="{{ $item.style }}"
         @click="setMeter($item.id)"
       >
         <text class="f mtT" style="color: {{ meter === $item.id ? '#FFFFFF' : 'rgba(255,255,255,0.65)' }};">{{ $item.label }}</text>
       </div>
     </div>
 
-    <div class="levels obsidianCard">
-      <div class="lv" style="background-color: {{ level === 'weak' ? '#0D6EFF' : 'transparent' }};" @click="setLevel('weak')">
+    <div class="levels obsidianCard" style="{{ geo.levels }}">
+      <div class="lv" style="{{ lvWeakStyle }}" @click="setLevel('weak')">
         <text class="f lvT" style="color: {{ level === 'weak' ? '#FFFFFF' : 'rgba(255,255,255,0.6)' }};">弱</text>
       </div>
-      <div class="lv" style="background-color: {{ level === 'strong' ? '#0D6EFF' : 'transparent' }};" @click="setLevel('strong')">
+      <div class="lv" style="{{ lvStrongStyle }}" @click="setLevel('strong')">
         <text class="f lvT" style="color: {{ level === 'strong' ? '#FFFFFF' : 'rgba(255,255,255,0.6)' }};">强</text>
       </div>
     </div>
 
-    <div class="go" if="{{ !playing }}" @click="toggle">
+    <div class="go" if="{{ !playing }}" style="{{ geo.go }}" @click="toggle">
       <text class="f goT">开始节拍</text>
     </div>
-    <div class="go goStop" if="{{ playing }}" @click="toggle">
+    <div class="go goStop" if="{{ playing }}" style="{{ geo.go }}" @click="toggle">
       <text class="f goT">停止</text>
     </div>
 
-    <text class="f hint">点数字改 BPM</text>
+    <text class="f hint" style="{{ geo.hint }}">点数字改 BPM</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -82,9 +82,68 @@ import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
 import metronomeMeter from '../../utils/metronomeMeter'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox } from '../../utils/circleGeo'
 
 const BPM_MIN = 40
 const BPM_MAX = 240
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      bpmBox: '', bpmLabel: '', val: '', status: '', gapTxt: '',
+      beatRow: '', meters: '', mt: '', levels: '', lv: '', go: '', hint: ''
+    }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const compact = availH < 310
+  const bpmH = compact ? 74 : 84
+  const bpmBox = fitBox(SHAPE, SCREEN, { y: top0, h: bpmH, w: SAFE.cardW }, { inset: 6 })
+  const valH = compact ? 42 : 48
+  const valFs = compact ? 38 : 42
+  const stY = top0 + bpmH + 4
+  const stBox = fitBox(SHAPE, SCREEN, { y: stY, h: 20 }, { inset: 6 })
+  const gapY = stY + 21
+  const gapBox = fitBox(SHAPE, SCREEN, { y: gapY, h: 20 }, { inset: 6 })
+  const beatY = gapY + 23
+  const beatBox = fitBox(SHAPE, SCREEN, { y: beatY, h: 26 }, { inset: 6 })
+  const metersY = beatY + 29
+  const metersBox = fitBox(SHAPE, SCREEN, { y: metersY, h: 34, w: 320 }, { inset: 6 })
+  const mtW = Math.floor((metersBox.w - 6 - 16) / 5)
+  const levelsY = metersY + 40
+  const levelsBox = fitBox(SHAPE, SCREEN, { y: levelsY, h: 36, w: 280 }, { inset: 6 })
+  const lvW = Math.floor((levelsBox.w - 6) / 2)
+  const goH = compact ? 42 : 44
+  const goY = levelsY + 42
+  const goBox = fitBox(SHAPE, SCREEN, { y: goY, h: goH, w: 220 }, { inset: 6 })
+  const hintY = goY + goH + 5
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 20 }, { inset: 6 })
+  return {
+    bpmBox: `left:${bpmBox.x}px;top:${bpmBox.y}px;width:${bpmBox.w}px;height:${bpmH}px;`,
+    bpmLabel: `width:${bpmBox.w - 16}px;`,
+    val: `width:${bpmBox.w - 16}px;height:${valH}px;line-height:${valH}px;font-size:${valFs}px;`,
+    status: `left:${stBox.x}px;top:${stBox.y}px;width:${stBox.w}px;height:20px;line-height:20px;`,
+    gapTxt: `left:${gapBox.x}px;top:${gapBox.y}px;width:${gapBox.w}px;height:20px;line-height:20px;`,
+    beatRow: `left:${beatBox.x}px;top:${beatBox.y}px;width:${beatBox.w}px;`,
+    meters: `left:${metersBox.x}px;top:${metersBox.y}px;width:${metersBox.w}px;`,
+    mt: `width:${mtW}px;`,
+    levels: `left:${levelsBox.x}px;top:${levelsBox.y}px;width:${levelsBox.w}px;`,
+    lv: `width:${lvW}px;`,
+    go: `left:${goBox.x}px;top:${goBox.y}px;width:${goBox.w}px;height:${goH}px;border-radius:${Math.round(goH / 2)}px;`,
+    hint: `left:${hintBox.x}px;top:${hintBox.y}px;width:${hintBox.w}px;`
+  }
+}
+
+const GEO = buildGeo()
+
+function buildMetersView(activeId) {
+  return metronomeMeter.METERS.map((m) => ({
+    id: m.id,
+    label: m.label,
+    style: GEO.mt + 'background-color:' + (activeId === m.id ? '#0D6EFF' : '#1D2B44') + ';'
+  }))
+}
 
 function buildDots(meterId, activeIndex, activeColor) {
   const m = metronomeMeter.getMeter(meterId)
@@ -103,6 +162,7 @@ function buildStatus(playing, bpm, meterId, lvLabel) {
 
 export default life({
   data: {
+    geo: GEO,
     _ck: null,
     clock: '--:--',
     bpm: 120,
@@ -114,11 +174,19 @@ export default life({
     pulseColor: '#222E46',
     meter: 'none',
     meters: metronomeMeter.METERS,
+    metersView: buildMetersView('none'),
     dots: [],
     level: 'strong',
+    lvWeakStyle: GEO.lv + 'background-color:transparent;',
+    lvStrongStyle: GEO.lv + 'background-color:#0D6EFF;',
     lvLabel: '强',
     statusText: '已就绪 · 120 BPM · 强',
     resumeAfterPad: false
+  },
+  syncControlsView() {
+    this.metersView = buildMetersView(this.meter)
+    this.lvWeakStyle = GEO.lv + 'background-color:' + (this.level === 'weak' ? '#0D6EFF' : 'transparent') + ';'
+    this.lvStrongStyle = GEO.lv + 'background-color:' + (this.level === 'strong' ? '#0D6EFF' : 'transparent') + ';'
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -173,6 +241,7 @@ export default life({
     this.beatCount = 0
     this.dots = buildDots(m.id, -1, '')
     this.pulseColor = '#222E46'
+    this.syncControlsView()
     this.updateStatus()
     g.haptic.short()
     if (this.playing) {
@@ -187,6 +256,7 @@ export default life({
     }
     this.level = l
     this.lvLabel = g.haptic.label(l)
+    this.syncControlsView()
     this.updateStatus()
     g.haptic.beat(l)
   },

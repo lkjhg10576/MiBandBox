@@ -9,7 +9,7 @@
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
         <!-- 表达式框随内容一起滚：横向 scroll 嵌在纵向 scroll 里；回车后显示大括号并自动拓宽 -->
-        <div class="exprArea" style="height: {{ exprBoxH }}px;">
+        <div class="exprArea" style="width: {{ exprBaseW }}px; height: {{ exprBoxH }}px; margin: 0px {{ exprMg }}px;">
           <text class="f exprBrace" if="{{ isMultiLine }}" style="height: {{ exprBoxH }}px; line-height: {{ exprBoxH }}px; font-size: {{ braceFontSize }}px;">{</text>
           <scroll id="exprScroll" class="exprBox" style="width: {{ scrollW }}px; height: {{ exprBoxH }}px;" scroll-x="true" bounces="false">
             <div class="exprCol" if="{{ isMultiLine }}" style="width: {{ exprW }}px; height: {{ exprBoxH }}px;">
@@ -18,27 +18,40 @@
             <text class="f expr" if="{{ !isMultiLine }}" style="width: {{ exprW }}px;">{{ expr || '0' }}</text>
           </scroll>
         </div>
-        <text class="f preview" style="font-size: {{ eqDone ? 38 : 34 }}px; color: {{ eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ preview }}</text>
+        <text class="f preview" style="width: {{ exprBaseW }}px; margin: 2px {{ exprMg }}px; font-size: {{ eqDone ? 38 : 34 }}px; color: {{ eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ preview }}</text>
 
-        <div class="pad">
+        <!-- 圆屏键区沿弦宽铺开（一层 4 键按 safe.cardW 均分）：非圆屏 isCircle 恒假，原 .pad 分支零像素改动 -->
+        <div class="pad" if="{{ !isCircle }}">
           <text class="f key {{ $item.cls }}" for="{{ keys }}" @click="onKey($item)">{{ $item.t }}</text>
+        </div>
+        <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH1 }}px;">
+          <text class="f key {{ $item.cls }}" for="{{ keys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
         </div>
 
         <!-- 高级计算关掉时整块不渲染，inner 同步收缩 -->
         <div class="advWrap" if="{{ advOn }}">
           <text class="f secLabel">科学函数 · {{ degOn ? 'DEG' : 'RAD' }}</text>
-          <div class="pad">
+          <div class="pad" if="{{ !isCircle }}">
             <text class="f key {{ $item.cls }}" for="{{ sciKeys }}" @click="onKey($item)">{{ $item.t }}</text>
+          </div>
+          <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH2 }}px;">
+            <text class="f key {{ $item.cls }}" for="{{ sciKeys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
           </div>
 
           <text class="f secLabel">高级函数</text>
-          <div class="pad">
+          <div class="pad" if="{{ !isCircle }}">
             <text class="f key {{ $item.cls }}" for="{{ advKeys }}" @click="onKey($item)">{{ $item.t }}</text>
+          </div>
+          <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH3 }}px;">
+            <text class="f key {{ $item.cls }}" for="{{ advKeys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
           </div>
 
           <text class="f secLabel">方程 / 不等式</text>
-          <div class="pad">
+          <div class="pad" if="{{ !isCircle }}">
             <text class="f key {{ $item.cls }}" for="{{ eqKeys }}" @click="onKey($item)">{{ $item.t }}</text>
+          </div>
+          <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH4 }}px;">
+            <text class="f key {{ $item.cls }}" for="{{ eqKeys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
           </div>
 
           <text class="f solveHint">拼好式子后点「求解」</text>
@@ -93,7 +106,10 @@
 .exprCol { flex-direction: column; }
 .exprLine { width: 100%; color: #FFFFFF; }
 .preview { width: 188px; height: 46px; margin: 2px 12px; line-height: 46px; text-align: right; font-size: 34px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; flex-shrink: 0; }
-.pad { width: 192px; margin: 0px 10px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.pad { width: 192px; margin: 0px 10px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; position: relative; left: 0px; top: 0px; }
+/* 圆屏键区：宽度由 data 上 padW 绑定（= safe.cardW，落在 .inner 左缘即已居中，不另加偏移）；
+   键宽 = (padW − 4 键 × 上下左右 margin 2×2)/4，键高 46（行距 50）。非圆屏整块不渲染。 */
+.padC { position: relative; left: 0px; top: 0px; width: 291px; height: 200px; margin: 0px; flex-direction: row; flex-wrap: wrap; justify-content: center; flex-shrink: 0; }
 
 .key { width: 44px; height: 42px; line-height: 42px; margin: 2px; text-align: center; border-radius: 14px; font-size: 22px; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); }
 .num { background-color: #141C2E; }
@@ -127,6 +143,7 @@
 <script>
 /** 功能与按键语义借鉴 Open_Modular_Boardgame_Companion（MIT, Copyright (c) 2025 MinimumBubble11）；求值引擎为本项目自研，未复制其源码。 */
 import g from '../../utils/g'
+import { SHAPE, SAFE } from '../../common/layout.js'
 import calc from '../../utils/calc'
 import solver from '../../utils/solver'
 import prompt from '@system.prompt'
@@ -206,9 +223,24 @@ const SW_COUNT = 3       // .swRow 个数（高级计算 / 精确形式 / 按键
  *  band10 192÷48=4，Pro 316÷79=4 —— 行数相同，两机型共用一套高度常量 */
 const KEYS_PER_ROW = 4
 
+/** 圆屏键区列数：弦宽 291/284/315 放得下 6 列（键宽 44~48），24 键 4 行装进 308 视口，
+ *  不再出现末行被滚动视口拦腰裁掉（band10 4 列 6 行插不进 308）。 */
+const CIRCLE_KEYS_PER_ROW = 6
+const IS_CIRCLE = SHAPE === 'circle'
+/** 圆屏键宽 = (safe.cardW − 6 列 × 左右 margin 2×2) ÷ 6：291→44、284→43、315→48 */
+const CIRCLE_KEY_W = Math.floor((SAFE.cardW - 4 * CIRCLE_KEYS_PER_ROW) / CIRCLE_KEYS_PER_ROW)
+/** 圆屏键高 46（比 band10 的 42 高 4px，仍在 14px 触控目标之上）：行距 = 46 + 上下 margin 2×2 */
+const CIRCLE_KEY_H = 46
+const CIRCLE_KEY_ROW_H = CIRCLE_KEY_H + 4
+
 /** n 个键排进 .pad 占多高 */
 function padH(n) {
   return Math.ceil(n / KEYS_PER_ROW) * KEY_ROW_H
+}
+
+/** n 个键按 cols 列排占多高（圆屏 6 列：行距 CIRCLE_KEY_ROW_H） */
+function padHCols(n, cols) {
+  return Math.ceil(n / cols) * CIRCLE_KEY_ROW_H
 }
 
 const BASE_H = EXPR_H + PREVIEW_H + padH(LAYOUT.length) + SW_COUNT * SW_H + TAIL_H + SLACK_H
@@ -232,6 +264,17 @@ export default life({
     advOn: false,
     degOn: true,
     innerH: BASE_H,
+    // 圆屏几何（恒为 data 绑定值；非圆屏保持 band10 原文，零像素改动）
+    isCircle: IS_CIRCLE,
+    keyCols: IS_CIRCLE ? CIRCLE_KEYS_PER_ROW : KEYS_PER_ROW,
+    padW: IS_CIRCLE ? SAFE.cardW : 192,
+    keyW: IS_CIRCLE ? CIRCLE_KEY_W : 44,
+    keyH: IS_CIRCLE ? CIRCLE_KEY_H : 42,
+    padH1: IS_CIRCLE ? padHCols(LAYOUT.length, CIRCLE_KEYS_PER_ROW) : 0,
+    padH2: IS_CIRCLE ? padHCols(makeSciLayout(true).length, CIRCLE_KEYS_PER_ROW) : 0,
+    padH3: IS_CIRCLE ? padHCols(ADV_LAYOUT.length, CIRCLE_KEYS_PER_ROW) : 0,
+    padH4: IS_CIRCLE ? padHCols(EQ_LAYOUT.length, CIRCLE_KEYS_PER_ROW) : 0,
+    exprMg: IS_CIRCLE ? 0 : 12,
     exprW: 188,
     exprBaseW: 188,
     scrollW: 188,
@@ -245,6 +288,16 @@ export default life({
     showResultCard: false,
     solveNoSolution: false,
     kvDirty: false
+  },
+  onInit() {
+    // 圆屏表达式框按弦宽铺开：宽度常量在 data 里保持 band10 原文（pro336/band9/rw432
+    // 的替换对按字面量命中），圆屏在运行期覆盖，非圆屏一行不动。
+    if (IS_CIRCLE) {
+      this.exprBaseW = SAFE.cardW
+      this.scrollW = SAFE.cardW
+      this.exprW = SAFE.cardW
+      this.recalcInner()
+    }
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -291,7 +344,15 @@ export default life({
   recalcInner() {
     const card = this.showResultCard ? this.resultLines.length * R_LINE_H + CARD_H : this.solveNoSolution ? NO_SOL_H : 0
     const extraH = this.exprBoxH - EXPR_H
-    this.innerH = BASE_H + (this.advOn ? ADV_H + card : 0) + extraH
+    // 圆屏 6 列：行数比 band10（4 列）少，内容高按实际行数累加，避免留一大截空白
+    const cols = this.keyCols
+    const baseH = IS_CIRCLE
+      ? EXPR_H + PREVIEW_H + padHCols(LAYOUT.length, cols) + SW_COUNT * SW_H + TAIL_H + SLACK_H
+      : BASE_H
+    const advH = IS_CIRCLE
+      ? SEC_COUNT * SEC_H + padHCols(makeSciLayout(true).length, cols) + padHCols(ADV_LAYOUT.length, cols) + padHCols(EQ_LAYOUT.length, cols) + HINT_H
+      : ADV_H
+    this.innerH = baseH + (this.advOn ? advH + card : 0) + extraH
   },
   clearResult() {
     this.resultLines = []
@@ -393,6 +454,7 @@ export default life({
     const charW = this.isMultiLine ? 12 : 14
     const w = maxLen * charW + 20
     this.exprW = w < 188 ? 188 : w
+    if (this.exprW < this.exprBaseW) this.exprW = this.exprBaseW
     try {
       const el = this.$element('exprScroll')
       if (el) el.scrollTo({ left: this.exprW, behavior: 'instant' })

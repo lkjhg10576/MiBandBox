@@ -10,9 +10,9 @@
       <text class="f iPlace" if="{{ !text }}">仅支持英文/数字/符号</text>
     </div>
 
-    <div class="morseCard obsidianCard">
+    <div class="morseCard obsidianCard" style="{{ cardStyle }}">
       <text class="f mLabel">电码</text>
-      <scroll class="morseScroll" scroll-y="true" bounces="true">
+      <scroll class="morseScroll" scroll-y="true" bounces="true" style="{{ scrollStyle }}">
         <!-- 电码内容必须显式给高：Vela 的 scroll 不给子容器高度就按视口高裁，
              一长串电码（30 字原文能编出上百个符号）超出视口的部分既滚不到也看不见 -->
         <div class="morseInner" style="height: {{ morseH }}px;">
@@ -21,18 +21,18 @@
       </scroll>
     </div>
 
-    <div class="playRow">
+    <div class="playRow" style="{{ playStyle }}">
       <div class="pBtn" @click="play"><text class="f pBtnT">{{ playing ? '播放中' : '播放' }}</text></div>
       <div class="pBtn" style="background-color: #3A2020; border: 1px solid rgba(255, 138, 128, 0.22);" @click="stop"><text class="f pBtnT">停止</text></div>
       <div class="pBtn obsidianCard" style="background-color: #141C2E;" @click="clearManual"><text class="f pBtnT">清空</text></div>
     </div>
 
-    <div class="tapArea obsidianCard" @touchstart="touchStart" @touchend="touchEnd">
+    <div class="tapArea obsidianCard" style="{{ tapStyle }}" @touchstart="touchStart" @touchend="touchEnd">
       <text class="f tapSym">{{ flash || '·' }}</text>
       <text class="f tapHint">{{ playing ? status : '按住为划，轻点为点' }}</text>
     </div>
 
-    <div class="manualRow">
+    <div class="manualRow" style="{{ manualStyle }}">
       <div class="mBtn obsidianCard" @click="addDot"><text class="f mBtnT">点 ·</text></div>
       <div class="mBtn obsidianCard" @click="addDash"><text class="f mBtnT">划 -</text></div>
       <text class="f manual">{{ manual || '—' }}</text>
@@ -44,6 +44,9 @@
 
 <style>
 @import '../../common/styles/theme.css';
+/* 纵向节奏：band10 基线（.page 顶 = 0）；
+   圆屏四个块的 top/高由 data 上的 *Style 串覆写（见 CIRCLE_STYLE），
+   全部内容落在 contentBottom 之上、互不压盖。 */
 .inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 64px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
 .iLabel { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.6); }
 .iText { width: 174px; height: 32px; line-height: 32px; font-size: 18px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
@@ -72,7 +75,7 @@ import morse from '../../data/morse'
 import textInput from '../../utils/textInput'
 import textMetrics from '../../utils/textMetrics'
 import inputResult from '../../utils/inputResult'
-import { TEXT } from '../../common/layout.js'
+import { TEXT, SHAPE, SAFE, SCREEN } from '../../common/layout.js'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
@@ -86,6 +89,35 @@ const WORD_GAP = 1260
 const MORSE_FONT = 18
 const MORSE_LINE = 26
 const MORSE_SPACING = 1
+
+/** 圆屏纵向节奏（band10 基线：输入卡 80..144 / 电码卡 152..268 / 播放行 276..316 /
+ *  触摸板 322..412 / 手动行 420..452）。
+ *  圆屏 contentBottom 收到 406/398/414，基线 420 的手动行会压到触摸板上 32px
+ *  （复核：tapArea 310..400 与 manualRow 368..400 重叠）。
+ *  这里按 contentBottom 重排：手动行贴 bottom，触摸板吃掉剩余高度，电码卡同步升高，
+ *  依次递进且留 4~8px 间距；非圆屏四个 style 串为空串（像素不变）。 */
+const IS_CIRCLE = SHAPE === 'circle'
+/** 圆屏主卡/播放行宽度：466/480 上 206 两侧各留 85~130px（窄柱），改 SAFE.cardW 居中 */
+const CARD_W = SAFE.cardW
+const CARD_LEFT = (SCREEN.w - CARD_W) / 2
+const MOS_MORSE_TOP = 152
+const MOS_PLAY_TOP = 254
+const MOS_TAP_TOP = 300
+const MOS_MANUAL_H = 32
+const MOS_MANUAL_TOP = SAFE.contentBottom - MOS_MANUAL_H
+const MOS_TAP_H = Math.max(56, MOS_MANUAL_TOP - 4 - MOS_TAP_TOP)
+const MOS_MORSE_H = MOS_PLAY_TOP - 8 - MOS_MORSE_TOP
+/** 电码卡上下内边距 8+8 + 标签行 20 = 36，剩余才是 scroll 视口（多给会溢出被裁） */
+const MOS_SCROLL_H = MOS_MORSE_H - 36
+const CIRCLE_STYLE = IS_CIRCLE
+  ? {
+    card: 'top: ' + MOS_MORSE_TOP + 'px; height: ' + MOS_MORSE_H + 'px; width: ' + CARD_W + 'px; left: ' + CARD_LEFT + 'px;',
+    scroll: 'height: ' + MOS_SCROLL_H + 'px;',
+    play: 'top: ' + MOS_PLAY_TOP + 'px; width: ' + CARD_W + 'px; left: ' + CARD_LEFT + 'px;',
+    tap: 'top: ' + MOS_TAP_TOP + 'px; height: ' + MOS_TAP_H + 'px;',
+    manual: 'top: ' + MOS_MANUAL_TOP + 'px;'
+  }
+  : { card: '', scroll: '', play: '', tap: '', manual: '' }
 
 export default life({
   data: {
@@ -101,7 +133,12 @@ export default life({
     startAt: 0,
     morseWarned: false,
     morseH: MORSE_LINE * 2,
-    timer: null
+    timer: null,
+    cardStyle: CIRCLE_STYLE.card,
+    scrollStyle: CIRCLE_STYLE.scroll,
+    playStyle: CIRCLE_STYLE.play,
+    tapStyle: CIRCLE_STYLE.tap,
+    manualStyle: CIRCLE_STYLE.manual
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

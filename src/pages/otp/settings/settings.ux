@@ -2,10 +2,10 @@
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="口令设置" clock="{{ clock }}"></pagehead>
 
-    <scroll class="body" scroll-y="true" bounces="true">
+    <scroll class="body" scroll-y="true" bounces="true" if="{{ !isCircle }}">
       <div class="inner">
         <div class="card obsidianCard">
           <text class="f cTitle">时间偏移（秒）</text>
@@ -33,11 +33,42 @@
       </div>
     </scroll>
 
+    <!-- 圆屏分支（circle-self-managed）：正文视口 = contentTop..contentBottom，内容列宽 =
+         SAFE.cardW 且 left 由 data 居中；卡片/说明/末尾 pad 高度都在运行期绑定，非圆屏不渲染。 -->
+    <scroll class="bodyC" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: 0px; top: {{ cTop }}px; width: {{ pageW }}px; height: {{ viewH }}px;">
+      <div class="innerC" style="width: {{ cardW }}px; height: {{ innerH }}px; margin-left: {{ padR }}px;">
+        <div class="cardC obsidianCard" style="width: {{ cardW }}px;">
+          <text class="f cTitle" style="width: {{ textW }}px;">时间偏移（秒）</text>
+          <div class="stepper" style="width: {{ textW }}px;">
+            <div class="stepBtn" @click="offsetDown"><text class="f stepT">−</text></div>
+            <text class="f offsetText">{{ offsetText }}</text>
+            <div class="stepBtn" @click="offsetUp"><text class="f stepT">＋</text></div>
+          </div>
+          <text class="f cHint" style="width: {{ textW }}px;">验证码不对？手表钟快了用负值，慢了用正值</text>
+        </div>
+
+        <div class="cardC cardClearC obsidianCard" @click="clearAll" style="width: {{ cardW }}px;">
+          <text class="f cTitle" style="width: {{ textW }}px;">清空全部账户（{{ accountCount }}）</text>
+          <text class="f cHint" if="{{ !clearArm }}" style="width: {{ textW }}px;">明文存储，仅存本机。点击两次确认清空</text>
+          <text class="f cWarn" if="{{ clearArm }}" style="width: {{ textW }}px;">再点一次「清空」确认，不可恢复</text>
+        </div>
+
+        <div class="notesC" style="width: {{ cardW }}px;">
+          <text class="f note" style="width: {{ noteW }}px;">· 账户密钥明文保存在手环本地，请勿当作唯一 2FA 设备</text>
+          <text class="f note" style="width: {{ noteW }}px;">· 建议在手机插件中导出 otpauth 文本离线备份</text>
+          <text class="f note" style="width: {{ noteW }}px;">· 手机插件「动态口令」页可批量导入与同步</text>
+        </div>
+
+        <div class="padC" style="width: {{ cardW }}px; height: {{ padH }}px;"></div>
+      </div>
+    </scroll>
+
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
@@ -53,6 +84,15 @@
 .notes { width: 206px; flex-direction: column; padding: 4px 6px; }
 .note { width: 194px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); margin-bottom: 6px; }
 .pad { width: 206px; height: 40px; }
+/* 圆屏分支类：尺寸/坐标由 data 绑定（R15b 静态扫不到 mustache，不误报）。
+   卡片高 = cTitle 26 + stepper 44 + 上下边距 8 + 提示两行 36 + 内 padding 24 + 下外边距 8 = 140；
+   「清空」卡 = 26 + 提示两行 36 + 内 padding 24 + 下外边距 8 = 102；notes 三块各两行 18+6 加 pad 8。
+   合计 140 + 8 + 102 + 8 + 134 + 24 = 416 > 314 视口，靠滚动；末尾 pad ≥24 保末块可滚到顶。 */
+.bodyC { position: absolute; }
+.innerC { flex-direction: column; align-items: center; }
+.cardC { height: 140px; border-radius: 26px; padding: 12px 16px; flex-direction: column; margin-bottom: 8px; flex-shrink: 0; }
+.cardClearC { height: 102px; }
+.notesC { height: 134px; flex-direction: column; padding: 4px 6px; flex-shrink: 0; }
 </style>
 
 <script>
@@ -60,6 +100,23 @@ import g from '../../../utils/g'
 import prompt from '@system.prompt'
 import otpStore from '../../../utils/otpStore'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：正文视口高 = contentBottom − contentTop，
+ * 内容列宽 = SAFE.cardW（对称 padding 推到圆心轴）；卡片与说明的高度在这里算好绑到
+ * 圆屏分支的 class 上。非圆屏整段不渲染（isCircle 恒假）。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const PAD_R = Math.round((SCREEN.w - CARD_W) / 2)
+const VIEW_H = Math.max(120, SAFE.contentBottom - SAFE.contentTop)
+const CARD1_H = 140
+const CARD2_H = 102
+// 三条 14px 说明在 249 宽下各折两行（2×18 + 下间距 6）×3 + 上下 padding 8
+const NOTES_H = 134
+const PAD_H = 24
+const INNER_H = CARD1_H + 8 + CARD2_H + 8 + NOTES_H + PAD_H
 
 const state = {
   timer: null,
@@ -73,7 +130,19 @@ export default life({
     clock: '--:--',
     offsetText: '0',
     accountCount: 0,
-    clearArm: false
+    clearArm: false,
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    padR: PAD_R,
+    cardW: CARD_W,
+    textW: CARD_W - 32,
+    noteW: CARD_W - 42,
+    cTop: SAFE.contentTop,
+    viewH: VIEW_H,
+    innerH: INNER_H,
+    padH: PAD_H
   },
 
   onShow() {

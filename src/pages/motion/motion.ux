@@ -5,28 +5,28 @@
   <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ pageTitle }}" clock="{{ clock }}"></pagehead>
 
-    <div class="card cardGun obsidianCard" if="{{ !showStats }}" @click="openGun">
-      <div class="xh"></div>
-      <div class="xhDot"></div>
-      <text class="f cTitle1">体感手枪</text>
-      <text class="f cDesc1">举枪稳住→抖腕开枪</text>
-      <text class="f cDesc2">5发弹匣·可关换弹</text>
+    <div class="card cardGun obsidianCard" if="{{ !showStats }}" style="{{ geo.cardGun }}" @click="openGun">
+      <div class="xh" style="{{ geo.xh }}"></div>
+      <div class="xhDot" style="{{ geo.xhDot }}"></div>
+      <text class="f cTitle1" style="{{ geo.cTitle1 }}">体感手枪</text>
+      <text class="f cDesc1" style="{{ geo.cDesc1 }}">举枪稳住→抖腕开枪</text>
+      <text class="f cDesc2" style="{{ geo.cDesc2 }}">5发弹匣·可关换弹</text>
     </div>
 
-    <div class="card cardHoop obsidianCard" if="{{ !showStats }}" @click="openHoop">
-      <div class="board"></div>
-      <div class="rim"></div>
-      <div class="ball"></div>
-      <text class="f cTitle2">空气投篮</text>
-      <text class="f cDesc3">翻腕准备→向上投出</text>
-      <text class="f cDesc4">投进一球+1分</text>
+    <div class="card cardHoop obsidianCard" if="{{ !showStats }}" style="{{ geo.cardHoop }}" @click="openHoop">
+      <div class="board" style="{{ geo.board }}"></div>
+      <div class="rim" style="{{ geo.rim }}"></div>
+      <div class="ball" style="{{ geo.ball }}"></div>
+      <text class="f cTitle2" style="{{ geo.cTitle2 }}">空气投篮</text>
+      <text class="f cDesc3" style="{{ geo.cDesc3 }}">翻腕准备→向上投出</text>
+      <text class="f cDesc4" style="{{ geo.cDesc4 }}">投进一球+1分</text>
     </div>
 
-    <text class="f hint" if="{{ !showStats }}">进游戏后摆好姿势稳住，长振提示就绪。两个游戏全程屏幕常亮。</text>
+    <text class="f hint" if="{{ !showStats }}" style="{{ geo.hint }}">进游戏后摆好姿势稳住，长振提示就绪。两个游戏全程屏幕常亮。</text>
 
     <!-- 灵敏度：决定准备姿势的标准程度与触发所需的动作幅度，选完即存盘 -->
-    <div class="sensRow obsidianCard" if="{{ !showStats }}">
-      <text class="f sensLabel">灵敏度</text>
+    <div class="sensRow obsidianCard" if="{{ !showStats }}" style="{{ geo.sensRow }}">
+      <text class="f sensLabel" style="{{ geo.sensLabel }}">灵敏度</text>
       <div class="sn" style="background-color: {{ sensLevel === 'low' ? '#0D6EFF' : 'transparent' }};" @click="setSens('low')">
         <text class="f snT">低</text>
       </div>
@@ -39,23 +39,23 @@
     </div>
 
     <!-- 统计页：与游戏卡片同位，翻页时卡片不跳动；今日数跨天自动清零 -->
-    <div class="card statCard1 obsidianCard" if="{{ showStats }}">
-      <text class="f stTitle">体感手枪</text>
-      <text class="f stLabel stL1">今日已射击</text>
-      <text class="f stVal stV1">{{ gunToday }}</text>
-      <text class="f stLabel stL2">总计已射击</text>
-      <text class="f stVal stV2">{{ gunTotal }}</text>
+    <div class="card statCard1 obsidianCard" if="{{ showStats }}" style="{{ geo.statCard1 }}">
+      <text class="f stTitle" style="{{ geo.stTitle }}">体感手枪</text>
+      <text class="f stLabel stL1" style="{{ geo.stL1 }}">今日已射击</text>
+      <text class="f stVal stV1" style="{{ geo.stV1 }}">{{ gunToday }}</text>
+      <text class="f stLabel stL2" style="{{ geo.stL2 }}">总计已射击</text>
+      <text class="f stVal stV2" style="{{ geo.stV2 }}">{{ gunTotal }}</text>
     </div>
-    <div class="card statCard2 obsidianCard" if="{{ showStats }}">
-      <text class="f stTitle">空气投篮</text>
-      <text class="f stLabel stL1">今日已投进</text>
-      <text class="f stVal stV1">{{ hoopToday }}</text>
-      <text class="f stLabel stL2">总计已投进</text>
-      <text class="f stVal stV2">{{ hoopTotal }}</text>
+    <div class="card statCard2 obsidianCard" if="{{ showStats }}" style="{{ geo.statCard2 }}">
+      <text class="f stTitle" style="{{ geo.stTitle }}">空气投篮</text>
+      <text class="f stLabel stL1" style="{{ geo.stL1 }}">今日已投进</text>
+      <text class="f stVal stV1" style="{{ geo.stV1 }}">{{ hoopToday }}</text>
+      <text class="f stLabel stL2" style="{{ geo.stL2 }}">总计已投进</text>
+      <text class="f stVal stV2" style="{{ geo.stV2 }}">{{ hoopTotal }}</text>
     </div>
 
     <!-- 翻页指示点：上点=游戏列表，下点=统计数据，页面上下滑动切换（横向留给系统返回手势） -->
-    <div class="dots">
+    <div class="dots" style="{{ geo.dots }}">
       <div class="dot" style="background-color: {{ showStats ? '#243048' : '#0D6EFF' }};"></div>
       <div class="dot" style="background-color: {{ showStats ? '#0D6EFF' : '#243048' }};"></div>
     </div>
@@ -107,9 +107,78 @@ import g from '../../utils/g'
 import motionSensitivity from '../../utils/motionSensitivity'
 import motionStats from '../../utils/motionStats'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox, circleOf } from '../../utils/circleGeo'
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      cardGun: '', cardHoop: '', statCard1: '', statCard2: '',
+      xh: '', xhDot: '', cTitle1: '', cDesc1: '', cDesc2: '',
+      board: '', rim: '', ball: '', cTitle2: '', cDesc3: '', cDesc4: '',
+      stTitle: '', stL1: '', stL2: '', stV1: '', stV2: '',
+      hint: '', sensRow: '', sensLabel: '', dots: ''
+    }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const cardH = availH < 310 ? 96 : 104
+  const cardW = SAFE.cardW
+  const cardX = Math.round((SCREEN.w - cardW) / 2)
+  const cardY2 = top0 + cardH + 8
+  const txtW = cardW - 94
+  const iconTop = Math.round((cardH - 48) / 2)
+  const compact = cardH === 96
+  const tTop = compact ? 10 : 14
+  const d1Top = compact ? 40 : 44
+  const d2Top = compact ? 62 : 66
+  const bTop = compact ? 14 : 18
+  const rTop = compact ? 54 : 58
+  const ballTop = compact ? 75 : 80
+  const stL1Top = compact ? 42 : 46
+  const stL2Top = compact ? 64 : 68
+  const hintY = cardY2 + cardH + 6
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 42, w: Math.min(340, cardW + 48) }, { inset: 6 })
+  const sensY = hintY + 46
+  const sensBox = fitBox(SHAPE, SCREEN, { y: sensY, h: 32, w: cardW }, { inset: 6 })
+  const c = circleOf(SCREEN)
+  const dotX = Math.min(cardX + cardW + 10, Math.round(SCREEN.w / 2 + c.r - 18))
+  const dotY = top0 + cardH - 8
+  const cardBase1 = `left:${cardX}px;top:${top0}px;width:${cardW}px;height:${cardH}px;`
+  const cardBase2 = `left:${cardX}px;top:${cardY2}px;width:${cardW}px;height:${cardH}px;`
+  return {
+    cardGun: cardBase1,
+    cardHoop: cardBase2,
+    statCard1: cardBase1,
+    statCard2: cardBase2,
+    xh: `left:18px;top:${iconTop}px;`,
+    xhDot: `left:39px;top:${iconTop + 21}px;`,
+    cTitle1: `left:80px;top:${tTop}px;width:${txtW}px;`,
+    cDesc1: `left:80px;top:${d1Top}px;width:${txtW}px;`,
+    cDesc2: `left:80px;top:${d2Top}px;width:${txtW}px;`,
+    board: `left:18px;top:${bTop}px;`,
+    rim: `left:20px;top:${rTop}px;`,
+    ball: `left:39px;top:${ballTop}px;`,
+    cTitle2: `left:80px;top:${tTop}px;width:${txtW}px;`,
+    cDesc3: `left:80px;top:${d1Top}px;width:${txtW}px;`,
+    cDesc4: `left:80px;top:${d2Top}px;width:${txtW}px;`,
+    stTitle: `left:20px;top:${tTop + 2}px;width:${cardW - 40}px;`,
+    stL1: `left:20px;top:${stL1Top}px;width:${cardW - 126}px;`,
+    stL2: `left:20px;top:${stL2Top}px;width:${cardW - 126}px;`,
+    stV1: `left:${cardW - 106}px;top:${stL1Top}px;width:86px;`,
+    stV2: `left:${cardW - 106}px;top:${stL2Top}px;width:86px;`,
+    hint: `left:${hintBox.x}px;top:${hintBox.y}px;width:${hintBox.w}px;height:42px;text-align:center;`,
+    sensRow: `left:${sensBox.x}px;top:${sensBox.y}px;width:${sensBox.w}px;height:32px;`,
+    sensLabel: 'width:56px;',
+    dots: `left:${dotX}px;top:${dotY}px;`
+  }
+}
+
+const GEO = buildGeo()
 
 export default life({
   data: {
+    geo: GEO,
     clock: '--:--',
     pageTitle: '体感游戏',
     showStats: false,

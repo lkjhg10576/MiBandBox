@@ -31,19 +31,19 @@
 
     <!-- 预览卡：合法 → 实际颜色 + 双格式（主行当前模式、副行另一模式）；
          非法/空 → 中性灰提示。文字颜色随底色自适应。 -->
-    <div class="pvCard" show="{{ !kbShow }}" style="background-color: {{ pvBg }};">
+    <div class="pvCard" show="{{ !kbShow }}" style="background-color: {{ pvBg }}; {{ cardStyle }} {{ pvTopStyle }}">
       <text class="f pvMain" style="color: {{ pvFg }};">{{ pvLine1 }}</text>
       <text class="f pvSub" style="color: {{ pvFg }};">{{ pvLine2 }}</text>
     </div>
 
-    <div class="viewBtn" show="{{ !kbShow }}" @click="view"><text class="f viewT">查看</text></div>
+    <div class="viewBtn" show="{{ !kbShow }}" style="{{ cardStyle }} {{ viewTopStyle }}" @click="view"><text class="f viewT">查看</text></div>
 
     <!-- 开关沿用 calculator.ux 的 swRow 语言（内联 style 三元 + 文字「开/关」，不用 <switch>） -->
-    <div class="swRow sw1" show="{{ !kbShow }}" style="background-color: {{ bright ? '#0D6EFF' : '#333333' }};" @click="toggleBright">
+    <div class="swRow sw1" show="{{ !kbShow }}" style="background-color: {{ bright ? '#0D6EFF' : '#333333' }}; {{ cardStyle }} {{ sw1Style }}" @click="toggleBright">
       <text class="f swLabel">高亮屏幕</text>
       <text class="f swState">{{ bright ? '开' : '关' }}</text>
     </div>
-    <div class="swRow sw2" show="{{ !kbShow }}" style="background-color: {{ keepOn ? '#0D6EFF' : '#333333' }};" @click="toggleKeepOn">
+    <div class="swRow sw2" show="{{ !kbShow }}" style="background-color: {{ keepOn ? '#0D6EFF' : '#333333' }}; {{ cardStyle }} {{ sw2Style }}" @click="toggleKeepOn">
       <text class="f swLabel">保持亮屏</text>
       <text class="f swState">{{ keepOn ? '开' : '关' }}</text>
     </div>
@@ -88,10 +88,32 @@
 import g from '../../utils/g'
 import prompt from '@system.prompt'
 import color from '../../utils/color'
-import { SCREEN } from '../../common/layout.js'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
 
 const KV_KEY = 'colorcardCfg'
+
+const IS_CIRCLE = SHAPE === 'circle'
+/** 圆屏通栏卡（预览卡 / 查看键 / 开关行）：band10 基线 206 宽 / left 3；
+ *  圆屏拉宽到 cardW 并按屏水平居中（只改宽/左，纵向不动）。非圆屏为空串。 */
+const CARD_W = SAFE.cardW
+const CARD_LEFT = Math.round((SCREEN.w - CARD_W) / 2)
+const CARD_STYLE = IS_CIRCLE ? 'left: ' + CARD_LEFT + 'px; width: ' + CARD_W + 'px;' : ''
+/** 圆屏查看键/预览卡整体上移 14px：门槛是 sw1 顶 ≥ 查看键底 + 6，watch466_41 差 14。
+ *  查看键 274→260（底 322→308），预览卡 178→164（底 266→252，与查看键留 8px）。
+ *  非圆屏为空串（band10 像素不变）。 */
+const PV_TOP_C = IS_CIRCLE ? 164 : 178
+const VIEW_TOP_C = IS_CIRCLE ? 260 : 274
+const PV_TOP_STYLE = IS_CIRCLE ? 'top: ' + PV_TOP_C + 'px;' : ''
+const VIEW_TOP_STYLE = IS_CIRCLE ? 'top: ' + VIEW_TOP_C + 'px;' : ''
+/** 圆屏开关行整体上移到 contentBottom 之内：sw2 底贴 contentBottom，sw1 在其上保持 8px 间距。
+ *  band10 基线 sw2 384..430 越出 contentBottom（超 24/32/16px）；圆屏行高由 46 收到 38（内联 height 覆盖），
+ *  sw2 top=contentBottom−38、sw1=sw2−46（38 高 + 8 间距）。非圆屏为空串（像素不变）。 */
+const SW_H = IS_CIRCLE ? 38 : 46
+const SW2_TOP = SAFE.contentBottom - SW_H
+const SW1_TOP = SW2_TOP - (SW_H + 8)
+const SW2_STYLE = IS_CIRCLE ? 'top: ' + SW2_TOP + 'px; height: ' + SW_H + 'px;' : ''
+const SW1_STYLE = IS_CIRCLE ? 'top: ' + SW1_TOP + 'px; height: ' + SW_H + 'px;' : ''
 
 /** 草稿权威副本（模块闭包，不进 data）：
  *  草稿若只存在 data 里，页面重渲染/重建时 data 会回到初值，下一次按键就会从空草稿起算 ——
@@ -125,6 +147,11 @@ export default life({
     limitWarned: false,
     commaWarned: false,
     showELabel: SCREEN.w < 336,
+    sw1Style: SW1_STYLE,
+    sw2Style: SW2_STYLE,
+    cardStyle: CARD_STYLE,
+    pvTopStyle: PV_TOP_STYLE,
+    viewTopStyle: VIEW_TOP_STYLE,
     pvBg: '#262626',
     pvFg: 'rgba(255,255,255,0.35)',
     pvLine1: '如 FF8800',

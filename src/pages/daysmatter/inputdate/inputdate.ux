@@ -6,7 +6,7 @@
     <pagehead title="{{ headTitle }}" clock="{{ clock }}"></pagehead>
 
     <!-- 第一步：选年（单列滚轮，复刻系统定时器“设置 小时”样式） -->
-    <picker class="pkYear" if="{{ step === 1 }}" type="text" range="{{ years }}" selected="{{ yi }}" onchange="onYear"></picker>
+    <picker class="pkYear" style="{{ pkYearStyle }}" if="{{ step === 1 }}" type="text" range="{{ years }}" selected="{{ yi }}" onchange="onYear"></picker>
 
     <!-- 第二步：选月 / 选日（双列滚轮，复刻“设置 分秒”样式） -->
     <div class="mdRow" if="{{ step === 2 }}">
@@ -30,10 +30,14 @@
 .sep { width: 24px; text-align: center; font-size: 22px; color: rgba(255,255,255,0.55); }
 .go { position: absolute; left: 58px; top: 404px; width: 96px; height: 52px; border-radius: 26px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .goImg { width: 28px; height: 28px; }
+/* 圆屏（r1 复核第 3 条）：`.pkYear`(left 46..166) 未随圆屏居中，右半圆空着、与居中后的「→」钮脱节。
+   运行期把 left 钉到 (屏宽−120)/2（466 → 173）；非圆 profile 的 pkYearStyle 只重复 picker
+   已声明的 position: absolute（不写 left），pro336/band9/rw432 的既有替换对照常生效。 */
 </style>
 
 <script>
 import g from '../../../utils/g'
+import { SCREEN, SHAPE } from '../../../common/layout.js'
 import pickState from '../pickState'
 import life from '../../../utils/pageLife'
 
@@ -62,6 +66,9 @@ function pickIndex(e, range) {
 export default life({
   protected: { date: '' },
   private: {
+    isCircle: SHAPE === 'circle',
+    // 非圆缺省重复 picker 自己已声明的位置，不改布局（避免空 style 字符串）
+    pkYearStyle: 'position: absolute;',
     _ck: null,
     clock: '--:--',
     headTitle: '设置 年份',
@@ -78,6 +85,7 @@ export default life({
     timer: null
   },
   onInit() {
+    if (this.isCircle) this.pkYearStyle = 'left: ' + Math.round((SCREEN.w - 120) / 2) + 'px;'
     this.clock = g.time.formatClock(new Date())
     const years = []
     for (let y = 1970; y <= 2100; y++) years.push(String(y))

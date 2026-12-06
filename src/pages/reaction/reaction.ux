@@ -5,24 +5,24 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="反应测验" clock="{{ clock }}"></pagehead>
 
-    <div class="modes obsidianCard">
-      <div class="modeBtn" style="background-color: {{ mode === 'visual' ? '#0D6EFF' : 'transparent' }};" @click="selectMode('visual')">
+    <div class="modes obsidianCard" style="{{ geo.modes }}">
+      <div class="modeBtn" style="{{ modeVisStyle }}" @click="selectMode('visual')">
         <text class="f modeT" style="color: {{ mode === 'visual' ? '#FFFFFF' : 'rgba(255,255,255,0.65)' }};">视觉变色</text>
       </div>
-      <div class="modeBtn" style="background-color: {{ mode === 'haptic' ? '#0D6EFF' : 'transparent' }};" @click="selectMode('haptic')">
+      <div class="modeBtn" style="{{ modeHapStyle }}" @click="selectMode('haptic')">
         <text class="f modeT" style="color: {{ mode === 'haptic' ? '#FFFFFF' : 'rgba(255,255,255,0.65)' }};">触觉盲测</text>
       </div>
     </div>
 
-    <div class="tapZone obsidianCard" style="background-color: {{ zoneBg }};" @click="onZoneTap">
-      <div class="dots">
+    <div class="tapZone obsidianCard" style="{{ zoneStyle }}" @click="onZoneTap">
+      <div class="dots" style="{{ geo.dots }}">
         <div class="dot" for="{{ dotColors }}" style="background-color: {{ $item }};"></div>
       </div>
 
-      <text class="f roundTxt">{{ roundText }}</text>
-      <text class="f mainTxt" style="font-size: {{ mainSize }}px; color: {{ mainColor }};">{{ mainText }}</text>
-      <text class="f subTxt">{{ subText }}</text>
-      <text class="f bestTxt">{{ bestText }}</text>
+      <text class="f roundTxt" style="{{ geo.roundTxt }}">{{ roundText }}</text>
+      <text class="f mainTxt" style="{{ mainStyle }}">{{ mainText }}</text>
+      <text class="f subTxt" style="{{ geo.subTxt }}">{{ subText }}</text>
+      <text class="f bestTxt" style="{{ geo.bestTxt }}">{{ bestText }}</text>
     </div>
 
     <backbtn></backbtn>
@@ -47,6 +47,36 @@
 import g from '../../utils/g'
 import reaction from '../../utils/reaction'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox } from '../../utils/circleGeo'
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      modes: '', modeBtn: '', tapZone: '', dots: '',
+      roundTxt: '', mainTxt: '', subTxt: '', bestTxt: ''
+    }
+  }
+  const modesY = Math.max(82, SAFE.contentTop - 10)
+  const modesBox = fitBox(SHAPE, SCREEN, { y: modesY, h: 34, w: 280 }, { inset: 6 })
+  const modeBtnW = Math.floor((modesBox.w - 10) / 2)
+  const tapY = modesY + 38
+  const tapH = SAFE.contentBottom - tapY
+  const tapBox = fitBox(SHAPE, SCREEN, { y: tapY, h: tapH, w: SAFE.cardW }, { inset: 6 })
+  const innerW = tapBox.w - 28
+  return {
+    modes: `left:${modesBox.x}px;top:${modesBox.y}px;width:${modesBox.w}px;height:34px;`,
+    modeBtn: `width:${modeBtnW}px;`,
+    tapZone: `left:${tapBox.x}px;top:${tapBox.y}px;width:${tapBox.w}px;height:${tapBox.h}px;padding:12px 14px;`,
+    dots: 'width:160px;',
+    roundTxt: `width:${innerW}px;`,
+    mainTxt: `width:${tapBox.w - 24}px;height:56px;line-height:56px;`,
+    subTxt: `width:${innerW}px;`,
+    bestTxt: `width:${innerW}px;`
+  }
+}
+
+const GEO = buildGeo()
 
 const runState = {
   timer: null,
@@ -55,17 +85,28 @@ const runState = {
 
 export default life({
   data: {
+    geo: GEO,
     _ck: null,
     clock: '--:--',
     mode: 'visual',
+    modeVisStyle: GEO.modeBtn + 'background-color:#0D6EFF;',
+    modeHapStyle: GEO.modeBtn + 'background-color:transparent;',
     zoneBg: '#141C2E',
+    zoneStyle: GEO.tapZone + 'background-color:#141C2E;',
     dotColors: ['#253147', '#253147', '#253147', '#253147', '#253147'],
     roundText: '共 5 轮测验',
     mainText: '点击开始',
     mainSize: 32,
     mainColor: '#FFFFFF',
+    mainStyle: GEO.mainTxt + 'font-size:32px;color:#FFFFFF;',
     subText: '变绿后立刻点击屏幕',
     bestText: '最佳纪录：暂无'
+  },
+  syncDynamicStyles() {
+    this.modeVisStyle = GEO.modeBtn + 'background-color:' + (this.mode === 'visual' ? '#0D6EFF' : 'transparent') + ';'
+    this.modeHapStyle = GEO.modeBtn + 'background-color:' + (this.mode === 'haptic' ? '#0D6EFF' : 'transparent') + ';'
+    this.zoneStyle = GEO.tapZone + 'background-color:' + this.zoneBg + ';'
+    this.mainStyle = GEO.mainTxt + 'font-size:' + this.mainSize + 'px;color:' + this.mainColor + ';'
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -161,6 +202,10 @@ export default life({
     this.scheduleWait(runState.model.waitMs)
   },
   syncView() {
+    this.applyViewState()
+    this.syncDynamicStyles()
+  },
+  applyViewState() {
     const m = runState.model
     this.mode = m.mode
 

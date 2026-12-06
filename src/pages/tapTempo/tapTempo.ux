@@ -4,27 +4,27 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <!-- 打拍区：全屏，运行中点任意处都算一拍。所有显示元素都是它的子节点 -->
-    <div class="tapZone" @click="onTap">
+    <div class="tapZone" style="{{ geo.tapZone }}" @click="onTap">
       <!-- pagehead 在 tapZone 内：头部命中区必须退出返回（noback），否则打拍会误退出 -->
       <pagehead title="节拍测定" clock="{{ clock }}" noback="{{ true }}"></pagehead>
-      <text class="f big" style="color: {{ bigColor }};">{{ big }}</text>
-      <text class="f unit">BPM</text>
-      <text class="f status">{{ status }}</text>
-      <div class="pulse" style="background-color: {{ pulseOn ? '#0D6EFF' : '#1E293D' }};"></div>
-      <text class="f meta" style="color: {{ metaColor }};">{{ meta }}</text>
-      <text class="f hint">{{ hint }}</text>
+      <text class="f big" style="{{ bigStyle }}">{{ big }}</text>
+      <text class="f unit" style="{{ geo.unit }}">BPM</text>
+      <text class="f status" style="{{ geo.status }}">{{ status }}</text>
+      <div class="pulse" style="{{ pulseStyle }}"></div>
+      <text class="f meta" style="{{ metaStyle }}">{{ meta }}</text>
+      <text class="f hint" style="{{ geo.hint }}">{{ hint }}</text>
     </div>
 
     <!-- 三个按钮与 .tapZone 是兄弟节点，互不为父节点：
          点「结束」不会冒泡到打拍区顺带算一拍；idle/done 点屏幕也不会重开。
          z-index 20 < 返回按钮的 99，不挡返回。 -->
-    <div class="go" if="{{ state === 'idle' }}" @click="start">
+    <div class="go" if="{{ state === 'idle' }}" style="{{ geo.go }}" @click="start">
       <text class="f goT">开始</text>
     </div>
-    <div class="go goStop" if="{{ state === 'running' }}" @click="finish">
+    <div class="go goStop" if="{{ state === 'running' }}" style="{{ geo.go }}" @click="finish">
       <text class="f goT">结束</text>
     </div>
-    <div class="go" if="{{ state === 'done' }}" @click="start">
+    <div class="go" if="{{ state === 'done' }}" style="{{ geo.go }}" @click="start">
       <text class="f goT">再测一次</text>
     </div>
 
@@ -50,24 +50,73 @@
 import g from '../../utils/g'
 import tapTempo from '../../utils/tapTempo'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox } from '../../utils/circleGeo'
 
 /* 连拍快于此值时圆点保持常亮，正是想要的效果 */
 const PULSE_MS = 120
 
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return { tapZone: '', big: '', unit: '', status: '', pulse: '', meta: '', go: '', hint: '' }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const compact = availH < 310
+  const bigH = compact ? 76 : 84
+  const bigY = top0 + 4
+  const bigBox = fitBox(SHAPE, SCREEN, { y: bigY, h: bigH }, { inset: 6 })
+  const bigFs = compact ? 64 : 70
+  const unitY = bigY + bigH + 2
+  const unitBox = fitBox(SHAPE, SCREEN, { y: unitY, h: 20 }, { inset: 6 })
+  const stY = unitY + 24
+  const stBox = fitBox(SHAPE, SCREEN, { y: stY, h: 24 }, { inset: 6 })
+  const pulseY = stY + 30
+  const pulseX = Math.round((SCREEN.w - 30) / 2)
+  const metaY = pulseY + 38
+  const metaBox = fitBox(SHAPE, SCREEN, { y: metaY, h: 24 }, { inset: 6 })
+  const goH = compact ? 44 : 46
+  const goY = metaY + 32
+  const goBox = fitBox(SHAPE, SCREEN, { y: goY, h: goH, w: 220 }, { inset: 6 })
+  const hintY = goY + goH + 8
+  const hintBox = fitBox(SHAPE, SCREEN, { y: hintY, h: 38 }, { inset: 6 })
+  return {
+    tapZone: `left:0px;top:0px;width:${SCREEN.w}px;height:${SCREEN.h}px;`,
+    big: `left:${bigBox.x}px;top:${bigBox.y}px;width:${bigBox.w}px;height:${bigH}px;line-height:${bigH}px;font-size:${bigFs}px;`,
+    unit: `left:${unitBox.x}px;top:${unitY}px;width:${unitBox.w}px;`,
+    status: `left:${stBox.x}px;top:${stY}px;width:${stBox.w}px;`,
+    pulse: `left:${pulseX}px;top:${pulseY}px;`,
+    meta: `left:${metaBox.x}px;top:${metaY}px;width:${metaBox.w}px;`,
+    go: `left:${goBox.x}px;top:${goBox.y}px;width:${goBox.w}px;height:${goH}px;border-radius:${Math.round(goH / 2)}px;`,
+    hint: `left:${hintBox.x}px;top:${hintY}px;width:${hintBox.w}px;height:38px;`
+  }
+}
+
+const GEO = buildGeo()
+
 export default life({
   data: {
+    geo: GEO,
     _ck: null,
     clock: '--:--',
     state: 'idle',
     big: '--',
     bigColor: '#FFFFFF',
+    bigStyle: GEO.big + 'color:#FFFFFF;',
     status: '点下方按钮开始',
     meta: '0 次 · 0.0 秒',
     metaColor: 'rgba(255,255,255,0.6)',
+    metaStyle: GEO.meta + 'color:rgba(255,255,255,0.6);',
     hint: '点开始后跟着节拍敲屏幕',
     pulseOn: false,
+    pulseStyle: GEO.pulse + 'background-color:#1E293D;',
     taps: tapTempo.createState(),
     timer: null
+  },
+  syncDynStyles() {
+    this.bigStyle = GEO.big + 'color:' + this.bigColor + ';'
+    this.metaStyle = GEO.meta + 'color:' + this.metaColor + ';'
+    this.pulseStyle = GEO.pulse + 'background-color:' + (this.pulseOn ? '#0D6EFF' : '#1E293D') + ';'
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -100,6 +149,7 @@ export default life({
     this.metaColor = 'rgba(255,255,255,0.6)'
     this.hint = '点开始后跟着节拍敲屏幕'
     this.pulseOn = false
+    this.syncDynStyles()
   },
   start() {
     // 防重入：连点按钮不会重复 enter 常亮
@@ -123,11 +173,15 @@ export default life({
     this.meta = r.meta
     this.status = r.count < 2 ? '再敲一下出 BPM' : '点击屏幕打拍子'
     this.pulseOn = true
+    this.syncDynStyles()
     // 只有一个可复用定时器：每拍先清再设，绝不堆积
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => {
       this.timer = null
-      if (this.$valid) this.pulseOn = false
+      if (this.$valid) {
+        this.pulseOn = false
+        this.syncDynStyles()
+      }
     }, PULSE_MS)
     // 固定弱档（短振）：打点反馈要轻，不打断打点节奏
     g.haptic.beat('weak')
@@ -140,6 +194,7 @@ export default life({
     // 刻意不再调 read()：大数字与副行定格在最后一拍
     this.bigColor = '#0D6EFF'
     this.metaColor = '#00C853'
+    this.syncDynStyles()
     this.status = this.taps.count < 2 ? '没有测到节拍' : '测定完成'
     this.hint = '点按钮再测一次'
     g.screen.leave()

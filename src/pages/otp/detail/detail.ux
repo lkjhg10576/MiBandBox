@@ -4,23 +4,50 @@
 <import name="glowbg" src="../../../components/GlowBg.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="验证码" clock="{{ clock }}"></pagehead>
 
-    <text class="f aName">{{ name }}</text>
+    <text class="f aName" if="{{ !isCircle }}">{{ name }}</text>
 
-    <text class="f aCode" if="{{ codeOk }}">{{ code }}</text>
-    <text class="f aBad" if="{{ !codeOk }}">{{ badText }}</text>
+    <text class="f aCode" if="{{ !isCircle && codeOk }}">{{ code }}</text>
+    <text class="f aBad" if="{{ !isCircle && !codeOk }}">{{ badText }}</text>
 
-    <div class="aRing">
+    <div class="aRing" if="{{ !isCircle }}">
       <ring percent="{{ percent }}" color="{{ ringColor }}" size="110" label="{{ remaining }}"></ring>
     </div>
 
-    <text class="f aHint" if="{{ !delArm }}">轻触下方按钮操作</text>
-    <text class="f aHintDel" if="{{ delArm }}">再点一次「删除」确认删除</text>
+    <text class="f aHint" if="{{ !isCircle && !delArm }}">轻触下方按钮操作</text>
+    <text class="f aHintDel" if="{{ !isCircle && delArm }}">再点一次「删除」确认删除</text>
 
-    <div class="bar">
+    <div class="bar" if="{{ !isCircle }}">
+      <div class="barBtn2 glassPill" @click="edit">
+        <text class="f barT2">编辑</text>
+      </div>
+      <div class="barBtn2 glassPill" @click="exportQr">
+        <text class="f barT2">导出</text>
+      </div>
+      <div class="delBtn" @click="del">
+        <text class="f delT" if="{{ !delArm }}">删除</text>
+        <text class="f delT" if="{{ delArm }}">确认删</text>
+      </div>
+    </div>
+
+    <!-- 圆屏分支（circle-self-managed）：账号名/验证码/倒计时环/提示全部绕屏中轴 x=屏宽/2 排，
+         动作行落在底栏带（contentBottom−62），几何由 data 绑定，非圆屏不渲染。 -->
+    <text class="f aNameC" if="{{ isCircle }}" style="left: {{ sideL }}px; top: 84px; width: {{ sideW }}px;">{{ name }}</text>
+
+    <text class="f aCodeC" if="{{ isCircle && codeOk }}" style="left: {{ codeL }}px; top: 112px; width: {{ codeW }}px;">{{ code }}</text>
+    <text class="f aBadC" if="{{ isCircle && !codeOk }}" style="left: {{ codeL }}px; top: 116px; width: {{ codeW }}px;">{{ badText }}</text>
+
+    <div class="aRingC" if="{{ isCircle }}" style="left: {{ ringL }}px; top: {{ ringTop }}px; width: 110px; height: 110px;">
+      <ring percent="{{ percent }}" color="{{ ringColor }}" size="110" label="{{ remaining }}"></ring>
+    </div>
+
+    <text class="f aHintC" if="{{ isCircle && !delArm }}" style="left: {{ sideL }}px; top: {{ hintTop }}px; width: {{ sideW }}px;">轻触下方按钮操作</text>
+    <text class="f aHintDelC" if="{{ isCircle && delArm }}" style="left: {{ sideL }}px; top: {{ hintTop }}px; width: {{ sideW }}px;">再点一次「删除」确认删除</text>
+
+    <div class="barC" if="{{ isCircle }}" style="left: {{ barL }}px; top: {{ barTop }}px; width: {{ barW }}px;">
       <div class="barBtn2 glassPill" @click="edit">
         <text class="f barT2">编辑</text>
       </div>
@@ -38,6 +65,7 @@
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 .aName { position: absolute; left: 21px; top: 84px; width: 170px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
@@ -51,6 +79,14 @@
 .delBtn { width: 62px; height: 40px; border-radius: 20px; background-color: #B3261E; align-items: center; justify-content: center; margin-left: 6px; }
 .barT2 { font-size: 15px; color: rgba(255,255,255,0.85); }
 .delT { font-size: 15px; color: #FFFFFF; }
+/* 圆屏分支类：坐标/宽度由 data 绑定（R15b 静态扫不到 mustache，不误报） */
+.aNameC { position: absolute; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
+.aCodeC { position: absolute; height: 44px; line-height: 44px; text-align: center; font-size: 34px; color: #FFFFFF; }
+.aBadC { position: absolute; height: 30px; line-height: 30px; text-align: center; font-size: 17px; color: #FF9F0A; }
+.aRingC { position: absolute; }
+.aHintC { position: absolute; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.aHintDelC { position: absolute; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: #FF9F0A; }
+.barC { position: absolute; height: 40px; flex-direction: row; justify-content: center; }
 </style>
 
 <script>
@@ -62,6 +98,27 @@ import otpState from '../../../utils/otpState'
 import otpAccounts from '../../../utils/otpAccounts'
 import otpSession from '../otpSession'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：账号名/验证码/倒计时环/提示全部绕屏中轴排
+ * （原 .aRing/.aHint 仍是 band10 的 (212−w)/2，圆屏上与居中的验证码不同轴）。
+ * 动作行（编辑/导出/删除）与正文同宽落在底栏带 contentBottom−62，整行四角在圆内。
+ * 非圆屏整段不渲染（isCircle 恒假），原分支零像素改动。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const SIDE_W = 170
+const SIDE_L = Math.round((SCREEN.w - SIDE_W) / 2)
+const CODE_W = 212
+const CODE_L = Math.round((SCREEN.w - CODE_W) / 2)
+const RING_L = Math.round((SCREEN.w - 110) / 2)
+// 三键 62 + 间距 6 共 204（原 200 装不下三键，flex 会反压按钮宽度）
+const BAR_W = 204
+const BAR_L = Math.round((SCREEN.w - BAR_W) / 2)
+const BAR_TOP = SAFE.contentBottom - 62
+// 提示行贴动作行上沿 4px（20 高，四角在圆内）
+const HINT_TOP = BAR_TOP - 24
 
 const state = {
   timer: null,
@@ -81,7 +138,21 @@ export default life({
     percent: 100,
     ringColor: '#0D6EFF',
     remaining: '',
-    delArm: false
+    delArm: false,
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    sideL: SIDE_L,
+    sideW: SIDE_W,
+    codeL: CODE_L,
+    codeW: CODE_W,
+    ringL: RING_L,
+    ringTop: 178,
+    hintTop: HINT_TOP,
+    barL: BAR_L,
+    barW: BAR_W,
+    barTop: BAR_TOP
   },
 
   onShow() {

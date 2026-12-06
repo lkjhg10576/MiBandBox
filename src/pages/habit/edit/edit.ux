@@ -5,7 +5,44 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ id ? '编辑打卡' : '新建打卡' }}" clock="{{ clock }}"></pagehead>
 
-    <scroll class="body" scroll-y="true" bounces="true">
+    <!-- 圆屏（运行期几何，§4 策略 5「正文带 + 底栏分层」）：保存/删除是主操作，必须首屏可见。
+         基线把它们塞在滚动内容末尾，41mm 上 48 高只露 12px（r1 复核 #14/#15/#16）。
+         这里正文滚动区只放两张表单卡（+ 统计卡），高 = contentTop..保存钮之上；
+         保存钮与删除钮移到滚动区之外、贴 contentBottom 分层摆放。 -->
+    <scroll class="body" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cTop }}px; width: {{ cCardW }}px; height: {{ cBodyH }}px;">
+      <div class="inner" style="width: {{ cCardW }}px; height: {{ cInnerH }}px; margin-left: 0px;">
+        <div class="card obsidianCard" style="width: {{ cCardW }}px; margin: 0px 0px 8px 0px;" @click="openName">
+          <text class="f label" style="width: {{ cTextW }}px;">项目名称</text>
+          <text class="f value" style="width: {{ cTextW }}px;" if="{{ name }}">{{ name }}</text>
+          <text class="f iPlace" style="width: {{ cTextW }}px;" if="{{ !name }}">例如：喝水、背单词、早睡</text>
+        </div>
+
+        <div class="card obsidianCard" style="width: {{ cCardW }}px; margin: 0px 0px 8px 0px;" @click="openTarget">
+          <text class="f label" style="width: {{ cTextW }}px;">每日目标次数</text>
+          <text class="f value" style="width: {{ cTextW }}px; color: #0D6EFF;">{{ target }} 次/天</text>
+        </div>
+
+        <div class="statCard obsidianCard" if="{{ !!id }}" style="width: {{ cCardW }}px; margin: 0px 0px 8px 0px;">
+          <div class="statTop" style="width: {{ cTextW }}px;">
+            <text class="f label">今日与统计</text>
+            <text class="f statNum">{{ todayCount }}/{{ target }} 次</text>
+          </div>
+          <text class="f statSub" style="width: {{ cTextW }}px;">连续 {{ streak }} 天 · 累计达标 {{ totalDays }} 天</text>
+          <div class="decBtn" style="width: {{ cTextW }}px;" @click="decToday">
+            <text class="f decT">今日误触减一 (-1)</text>
+          </div>
+        </div>
+
+        <div class="del" if="{{ !!id }}" style="width: {{ cDelW }}px; margin-left: {{ cDelLeft }}px;" @click="del">
+          <text class="f delT">{{ delStep === 0 ? '删除这个打卡' : '再次点击确认删除' }}</text>
+        </div>
+
+        <div class="pad" style="width: {{ cCardW }}px;"></div>
+      </div>
+    </scroll>
+    <div class="actRow" if="{{ isCircle }}" @click="save"><text class="f actRowT">保存</text></div>
+
+    <scroll class="body" scroll-y="true" bounces="true" if="{{ !isCircle }}">
       <div class="inner" style="height: {{ innerH }}px;">
         <div class="card obsidianCard" @click="openName">
           <text class="f label">项目名称</text>
@@ -71,6 +108,7 @@ import inputResult from '../../../utils/inputResult'
 import numInputSession from '../../../utils/numInputSession'
 import prompt from '@system.prompt'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 
 const CARD_H = 76
 const CARD_GAP = 8
@@ -96,11 +134,22 @@ export default life({
     totalDays: 0,
     delStep: 0,
     loaded: false,
-    innerH: 384
+    innerH: 384,
+    // 圆屏运行期几何（非圆 profile 不渲染圆屏分支）
+    isCircle: SHAPE === 'circle',
+    cSide: 3,
+    cCardW: 206,
+    cTextW: 174,
+    cTop: 82,
+    cBodyH: 384,
+    cInnerH: 384,
+    cDelW: 146,
+    cDelLeft: 30
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     this.innerH = calcInnerH(!!this.id)
+    this.layoutCircle()
     const numVal = numInputSession.take('habitTarget')
     if (numVal) {
       const raw = typeof numVal === 'object' ? numVal.value : numVal
@@ -132,6 +181,26 @@ export default life({
   },
   onHide() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /**
+   * 圆屏几何（运行期）：保存钮走 .actRow（生成器钉在 contentBottom − 62、宽 = cardW，§2.4），
+   * 正文滚动区到保存钮之上 8px 为止（§2.3 滚动内容不压底栏）；删除钮排在正文末尾
+   * （主操作在上、危险在下，`AGENTS.md:230`），随正文滚动、不占首屏主操作带。
+   */
+  layoutCircle() {
+    if (SHAPE !== 'circle') return
+    const side = Math.round((SCREEN.w - SAFE.cardW) / 2)
+    this.cSide = side
+    this.cCardW = SAFE.cardW
+    this.cTextW = SAFE.cardW - 32
+    this.cTop = SAFE.contentTop
+    // .actRow 在圆屏由生成器钉到 contentBottom − 62（§2.4）；正文到它上面 8px
+    this.cBodyH = SAFE.contentBottom - 62 - 8 - this.cTop
+    this.cDelW = SAFE.cardW - 60
+    this.cDelLeft = 30
+    const base = calcInnerH(!!this.id)
+    // 圆屏正文少了 save 行（48+8）与底部大 pad(48)，改留 8
+    this.cInnerH = base - SAVE_H - CARD_GAP - PAD_H + 8
   },
   onDestroy() {
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }

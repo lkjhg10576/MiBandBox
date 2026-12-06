@@ -4,21 +4,21 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="数字滚动" clock="{{ clock }}"></pagehead>
-    <div class="display" @click="toggle">
-      <text class="f num {{ display.length >= 6 ? 'small' : '' }}">{{ display }}</text>
+    <div class="display" style="{{ dispStyle }}" @click="toggle">
+      <text class="f num {{ display.length >= 6 ? 'small' : '' }}" style="{{ numStyle }}">{{ display }}</text>
       <text class="f dLabel">轻触{{ running ? '暂停' : '开始' }}</text>
     </div>
 
-    <text class="f label">滚动间隔</text>
-    <div class="chips">
-      <div class="chip" style="background-color: {{ interval === 100 ? '#0D6EFF' : '#262626' }};" @click="pickInterval(100)"><text class="f chipT">100ms</text></div>
-      <div class="chip" style="background-color: {{ interval === 250 ? '#0D6EFF' : '#262626' }};" @click="pickInterval(250)"><text class="f chipT">250ms</text></div>
-      <div class="chip" style="background-color: {{ interval === 500 ? '#0D6EFF' : '#262626' }};" @click="pickInterval(500)"><text class="f chipT">500ms</text></div>
-      <div class="chip" style="background-color: {{ interval === 1000 ? '#0D6EFF' : '#262626' }};" @click="pickInterval(1000)"><text class="f chipT">1s</text></div>
+    <text class="f label" style="{{ lblStyle }}">滚动间隔</text>
+    <div class="chips" style="{{ chipsStyle }}">
+      <div class="chip" style="background-color: {{ interval === 100 ? '#0D6EFF' : '#262626' }};{{ chipStyle }}" @click="pickInterval(100)"><text class="f chipT">100ms</text></div>
+      <div class="chip" style="background-color: {{ interval === 250 ? '#0D6EFF' : '#262626' }};{{ chipStyle }}" @click="pickInterval(250)"><text class="f chipT">250ms</text></div>
+      <div class="chip" style="background-color: {{ interval === 500 ? '#0D6EFF' : '#262626' }};{{ chipStyle }}" @click="pickInterval(500)"><text class="f chipT">500ms</text></div>
+      <div class="chip" style="background-color: {{ interval === 1000 ? '#0D6EFF' : '#262626' }};{{ chipStyle }}" @click="pickInterval(1000)"><text class="f chipT">1s</text></div>
     </div>
 
-    <div class="go" @click="toggle"><text class="f goT">{{ running ? '暂停' : '开始滚动' }}</text></div>
-    <div class="reset" @click="reset"><text class="f resetT">归零</text></div>
+    <div class="go" style="{{ goStyle }}" @click="toggle"><text class="f goT">{{ running ? '暂停' : '开始滚动' }}</text></div>
+    <div class="reset" style="{{ resetStyle }}" @click="reset"><text class="f resetT">归零</text></div>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -44,6 +44,54 @@
 
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { fitBox } from '../../utils/circleGeo'
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      dispStyle: '',
+      numStyle: '',
+      lblStyle: '',
+      chipsStyle: '',
+      chipStyle: '',
+      goStyle: '',
+      resetStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const resetH = 40
+  const resetY = cb - resetH - 6
+  const resetBox = fitBox('circle', SCREEN, { y: resetY, h: resetH, w: 120 }, { inset: 8 })
+  const goH = 44
+  const goY = resetY - 8 - goH
+  const goBox = fitBox('circle', SCREEN, { y: goY, h: goH, w: 200 }, { inset: 8 })
+  const chipsH = 38
+  const chipsY = goY - 14 - chipsH
+  const chipsBox = fitBox('circle', SCREEN, { y: chipsY, h: chipsH, w: 380 }, { inset: 12 })
+  const chipW = Math.floor((chipsBox.w - 3 * 8) / 4)
+  const lblH = 20
+  const lblY = chipsY - 4 - lblH
+  const dispH = lblY - 10 - ct
+  const dispBox = fitBox('circle', SCREEN, { y: ct, h: dispH, w: 344 }, { inset: 10 })
+  return {
+    dispStyle: boxStyle(dispBox),
+    numStyle: 'width: ' + (dispBox.w - 16) + 'px; margin-left: 0px;',
+    lblStyle: 'left: ' + (chipsBox.x + 4) + 'px; top: ' + lblY + 'px; width: ' + (chipsBox.w - 8) + 'px; height: ' + lblH + 'px; line-height: ' + lblH + 'px;',
+    chipsStyle: boxStyle(chipsBox),
+    chipStyle: 'width: ' + chipW + 'px; height: ' + chipsH + 'px; margin-bottom: 0px;',
+    goStyle: boxStyle(goBox),
+    resetStyle: boxStyle(resetBox)
+  }
+}
+
+const CL = buildCircleLayout()
+
 function pad(n) {
   let s = String(n)
   while (s.length < 5) s = '0' + s
@@ -60,7 +108,14 @@ export default life({
     dirty: false,
     running: false,
     timer: null,
-    clockTimer: null
+    clockTimer: null,
+    dispStyle: CL.dispStyle,
+    numStyle: CL.numStyle,
+    lblStyle: CL.lblStyle,
+    chipsStyle: CL.chipsStyle,
+    chipStyle: CL.chipStyle,
+    goStyle: CL.goStyle,
+    resetStyle: CL.resetStyle
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

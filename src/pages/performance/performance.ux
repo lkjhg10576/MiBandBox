@@ -7,14 +7,15 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="性能测试" clock="{{ clock }}"></pagehead>
 
-    <div class="scoreCard glassHero">
+    <!-- 非圆屏：原有绝对定位版式（band10 / Pro / band9 / rw 的替换对都按这些基线规则走，勿改） -->
+    <div class="scoreCard glassHero" if="{{ !isCircle }}">
       <text class="f sLabel">{{ calibrated ? '综合参考分' : '性能校准' }}</text>
       <text class="f sVal">{{ score }}</text>
       <text class="f sSub">{{ compare }}</text>
       <text class="f sRaw" if="{{ rawTotal > 0 }}">原始总耗时 {{ rawTotal }} ms</text>
     </div>
 
-    <div class="tests">
+    <div class="tests" if="{{ !isCircle }}">
       <div class="test glassRow" for="{{ rows }}">
         <div class="tTop">
           <text class="f tName">{{ $item.name }}</text>
@@ -24,9 +25,33 @@
       </div>
     </div>
 
-    <div class="go" @click="run"><text class="f goT">{{ running ? '测试中...' : '开始测试' }}</text></div>
-    <text class="f ref" @click="pfinfo">参考</text>
-    <text class="f hint">{{ hint }}</text>
+    <div class="go" if="{{ !isCircle }}" @click="run"><text class="f goT">{{ running ? '测试中...' : '开始测试' }}</text></div>
+    <text class="f ref" if="{{ !isCircle }}" @click="pfinfo">参考</text>
+    <text class="f hint" if="{{ !isCircle }}">{{ hint }}</text>
+
+    <!-- 圆屏：竖向分成「分数卡 + 四行 + 主按钮 + 参考/提示」，几何全部按 SAFE 正文带算好放 data，
+         元素宽度 = safe.cardW 并居中；不再让父容器居中后子元素二次加宽/加 margin（双重位移会把行右缘裁掉）。
+         每块都是显式几何类，if 包装层可正常布局。 -->
+    <div class="scoreCardC glassHero" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ scTop }}px; width: {{ cardW }}px; height: {{ scH }}px;">
+      <text class="f sLabel">{{ calibrated ? '综合参考分' : '性能校准' }}</text>
+      <text class="f sValC" style="width: {{ cardW }}px;">{{ score }}</text>
+      <text class="f sSubC" style="width: {{ innerW }}px;">{{ compare }}</text>
+      <text class="f sRawC" style="width: {{ innerW }}px;" if="{{ rawTotal > 0 }}">原始总耗时 {{ rawTotal }} ms</text>
+    </div>
+
+    <div class="testsC" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ testsTop }}px; width: {{ cardW }}px; height: {{ testsH }}px;">
+      <div class="testC glassRow" for="{{ rows }}" style="width: {{ cardW }}px; height: {{ rowH }}px;">
+        <div class="tTopC" style="width: {{ innerW }}px;">
+          <text class="f tName">{{ $item.name }}</text>
+          <text class="f tMs">{{ $item.ms }} ms</text>
+        </div>
+        <div class="barC" style="width: {{ innerW }}px;"><div class="fill" style="width: {{ $item.percent }}%;"></div></div>
+      </div>
+    </div>
+
+    <div class="goC" if="{{ isCircle }}" style="left: {{ goL }}px; top: {{ goTop }}px; width: {{ goW }}px; height: {{ goH }}px;" @click="run"><text class="f goT">{{ running ? '测试中...' : '开始测试' }}</text></div>
+    <text class="f refC" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ refTop }}px; width: {{ cardW }}px;" @click="pfinfo">参考</text>
+    <text class="f hintC" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ hintTop }}px; width: {{ cardW }}px;">{{ hint }}</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -53,6 +78,19 @@
 .go { position: absolute; left: 26px; top: 350px; width: 160px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .goT { font-size: 14px; color: #FFFFFF; }
 .hint { position: absolute; left: 16px; top: 428px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }
+
+/* 圆屏分支（仅 if="{{ isCircle }}" 渲染）：位置/宽高由 data 内联，这里给出与基线同形的完整几何类 */
+.scoreCardC { position: absolute; left: 3px; top: 78px; width: 206px; height: 96px; border-radius: 26px; align-items: center; justify-content: center; flex-direction: column; }
+.sValC { width: 206px; height: 46px; line-height: 46px; text-align: center; font-size: 38px; color: #0D6EFF; }
+.sSubC { width: 182px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.sRawC { width: 182px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.testsC { position: absolute; left: 3px; top: 180px; width: 206px; height: 112px; flex-direction: column; }
+.testC { width: 206px; height: 26px; margin-bottom: 2px; border-radius: 14px; padding: 1px 12px; flex-direction: column; }
+.tTopC { width: 182px; height: 18px; flex-direction: row; align-items: center; justify-content: space-between; }
+.barC { width: 182px; height: 4px; border-radius: 2px; background-color: #333333; }
+.goC { position: absolute; left: 26px; top: 300px; width: 176px; height: 38px; border-radius: 19px; background-color: #0D6EFF; align-items: center; justify-content: center; }
+.refC { position: absolute; left: 3px; top: 342px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: #0D6EFF; }
+.hintC { position: absolute; left: 3px; top: 360px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
@@ -60,6 +98,21 @@ import g from '../../utils/g'
 import device from '@system.device'
 import perf from '../../data/perf'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+
+// 圆屏版式：正文带（contentTop..contentBottom）里竖向依次排「分数卡 / 四行 / 主按钮 / 参考 / 提示」，
+// 整组在带内垂直居中；宽度一律 safe.cardW（不再靠父容器居中后给子元素二次加偏移）。
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = CIRCLE ? SAFE.cardW : 206
+const CARD_L = CIRCLE ? Math.round((SCREEN.w - CARD_W) / 2) : 3
+const SC_H = 104
+const ROW_H = 26
+const TESTS_H = ROW_H * 4 + 2 * 4
+const GO_W = 176
+const GO_H = 38
+const GROUP_H = SC_H + 5 + TESTS_H + 5 + GO_H + 4 + 16 + 2 + 16
+const BAND_H = SAFE.contentBottom - SAFE.contentTop
+const START = SAFE.contentTop + Math.max(0, Math.round((BAND_H - GROUP_H) / 2))
 
 let runTimer = null
 let runSeq = 0
@@ -75,6 +128,21 @@ export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    isCircle: CIRCLE,
+    cardW: CARD_W,
+    innerW: CARD_W - 24,
+    cardL: CARD_L,
+    scTop: START,
+    scH: SC_H,
+    testsTop: START + SC_H + 5,
+    testsH: TESTS_H,
+    rowH: ROW_H,
+    goL: CIRCLE ? Math.round((SCREEN.w - GO_W) / 2) : 26,
+    goTop: START + SC_H + 5 + TESTS_H + 5,
+    goW: GO_W,
+    goH: GO_H,
+    refTop: START + SC_H + 5 + TESTS_H + 5 + GO_H + 4,
+    hintTop: START + SC_H + 5 + TESTS_H + 5 + GO_H + 4 + 16 + 2,
     score: perf.calibrated ? '待测' : '校准中',
     compare: perf.calibrated ? '点击开始，约需 2 秒' : '点击开始，记录四项 ms',
     hint: perf.calibrated ? '分数受温度与后台影响' : '请记录四项 ms',

@@ -2,10 +2,10 @@
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="从手机导入" clock="{{ clock }}"></pagehead>
 
-    <list class="list" bounces="true">
+    <list class="list" bounces="true" if="{{ !isCircle }}">
       <list-item type="row" class="card obsidianRow" for="{{ rows }}" @click="onRow($item)">
         <div class="cMain">
           <text class="f cTitle">{{ $item.title }}</text>
@@ -16,12 +16,29 @@
       <list-item type="pad" class="pad"></list-item>
     </list>
 
-    <text class="f tip">保持本页打开，在手机插件的「二维码」页粘贴文本并发送</text>
+    <text class="f tip" if="{{ !isCircle }}">保持本页打开，在手机插件的「二维码」页粘贴文本并发送</text>
+
+    <!-- 圆屏分支（circle-self-managed）：正文视口收到提示行之上，内容列用 list 自身
+         对称 padding 推到圆心轴；提示单独一行落在底栏带，不再压住第 4 张卡。 -->
+    <list class="listC" bounces="true" if="{{ isCircle }}" style="left: 0px; top: {{ cTop }}px; width: {{ pageW }}px; height: {{ listH }}px; padding: 0px {{ padX }}px 0px {{ padX }}px;">
+      <list-item type="row" class="cardC obsidianRow" for="{{ rows }}" @click="onRow($item)" style="width: {{ cardW }}px;">
+        <div class="cMain" style="width: {{ nameW }}px;">
+          <text class="f cTitle" style="width: {{ nameW }}px;">{{ $item.title }}</text>
+          <text class="f cSub" style="width: {{ nameW }}px;">{{ $item.sub }}</text>
+        </div>
+        <text class="f arrow" if="{{ $item.arrow }}">{{ $item.arrow }}</text>
+      </list-item>
+      <list-item type="pad" class="padC" style="width: {{ cardW }}px; height: {{ padH }}px;"></list-item>
+    </list>
+
+    <text class="f tipC" if="{{ isCircle }}" style="left: {{ padR }}px; top: {{ tipTop }}px; width: {{ cardW }}px; height: {{ tipH }}px;">保持本页打开，在手机插件的「二维码」页粘贴文本并发送</text>
+
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 /* 列表项不留横向 margin：原生 list 会把子项 margin 计入可横向滚动范围（3px 边距即产生可拖动空间，抢占右滑返回），内缩改由 list 自身 padding 提供。 */
@@ -33,6 +50,11 @@
 .arrow { width: 26px; height: 24px; line-height: 24px; text-align: right; font-size: 20px; color: rgba(255,255,255,0.55); }
 .pad { width: 206px; height: 60px; }
 .tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }
+/* 圆屏分支类：尺寸/坐标由 data 绑定（R15b 静态扫不到 mustache，不误报） */
+.listC { position: absolute; }
+.cardC { height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; flex-shrink: 0; }
+.padC { flex-shrink: 0; }
+.tipC { position: absolute; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
@@ -45,6 +67,20 @@ import qrBridge from '../../../utils/qrBridge'
 import prompt from '@system.prompt'
 import brightness from '@system.brightness'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：正文视口收到提示行之上（提示单独一行落底栏带，
+ * 不再压住第 4 张卡），内容列宽 = SAFE.cardW 用 list 对称 padding 推到圆心轴。
+ * 非圆屏走原 .list/.tip 分支（isCircle 恒假，零像素改动）。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const PAD_X = Math.floor((SCREEN.w - CARD_W) / 2)
+const TIP_H = 54
+// 提示行落在底栏带（top = contentBottom−62，高 54 仍整块落在 contentBottom 之上）
+const TIP_TOP = SAFE.contentBottom - 62
+const LIST_H = Math.max(120, TIP_TOP - 6 - SAFE.contentTop)
 
 /**
  * 二维码「从手机导入」接收页：UI 骨架与 otp/sync、lyrics/transfer 同一套。
@@ -88,7 +124,21 @@ export default life({
     connText: '检测中',
     stateText: '等待手机心跳',
     lastText: '',
-    totalCount: 0
+    totalCount: 0,
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    padX: PAD_X,
+    padR: Math.round((SCREEN.w - CARD_W) / 2),
+    cardW: CARD_W,
+    // 行尾 .arrow（26 宽）与 cMain 同行：内容列扣 padding 30 + arrow 26 + 4 缝
+    nameW: CARD_W - 62,
+    cTop: SAFE.contentTop,
+    listH: LIST_H,
+    padH: 24,
+    tipTop: TIP_TOP,
+    tipH: TIP_H
   },
 
   onShow() {

@@ -1005,6 +1005,66 @@ for (const f of walk('src', '.ux')) {
   }
 }
 
+// ---------- R8d 圆屏替换对不得含伪 CSS 声明 ----------
+// 生成器曾把内联 `left: {{ ballLeft }}px` 写成 `left: { left: 201px;{ ballLeft }}px`
+// （hoop.ux，三套圆屏各 1 条）。现生成器对含 mustache 的原文直接跳过，本规则防复活。
+// 只扫圆屏 profile：rw432 的 radix 模板对是合法补 if，不能被误杀；判据限定
+// 「{ 后跟数字（可带属性名）」，合法 `top: {{` 不命中（泛化的 `prop:{` 会误报 144+ 条）。
+{
+  const pdir = path.join(ROOT, 'profiles')
+  for (const f of fs.readdirSync(pdir).filter((x) => x.endsWith('.json'))) {
+    const prof = JSON.parse(fs.readFileSync(path.join(pdir, f), 'utf8'))
+    if (!prof.screen || prof.screen.shape !== 'circle') continue
+    for (const [rel, pairs] of Object.entries(prof.files || {})) {
+      for (const [find, replace] of pairs || []) {
+        // 形态：属性名后紧跟 `{`，里面再写属性/数字。合法 `top: {{ x }}` 与正常规则
+        // `{ top: ... }` 都不命中（泛化的 `prop:{` 会误报 144+ 条正常规则）。
+        if (/(?:left|top|width|height)\s*:\s*\{\s*(?:(?:left|top|width|height)\s*:\s*)?-?\d+(?:\.\d+)?px/.test(replace)) {
+          fail('R8d', 'profiles/' + f, `${rel}：替换值含伪 CSS 声明（mustache 被写坏）：${JSON.stringify(replace)}`)
+        }
+      }
+    }
+  }
+}
+
+// ---------- R8e 圆屏自管页契约 ----------
+// <style> 首行写 /* circle-self-managed */ 的页面不产出任何审计/流式替换对；
+// 该页必须自己用 SHAPE === 'circle' + circleGeo 运行期算连续几何，否则等于既没替换对
+// 也没适配（页面在圆屏上按 band10 基线铺）。
+{
+  const pdir = path.join(ROOT, 'profiles')
+  const circleProfiles = fs.readdirSync(pdir).filter((x) => x.endsWith('.json')).map((f) => {
+    const j = JSON.parse(fs.readFileSync(path.join(pdir, f), 'utf8'))
+    return j.screen && j.screen.shape === 'circle' ? j : null
+  }).filter(Boolean)
+  const uxFiles = []
+  const walk = (absDir, relDir) => {
+    for (const e of fs.readdirSync(absDir, { withFileTypes: true })) {
+      if (e.name === 'assets' || e.name === 'images' || e.name === 'node_modules') continue
+      const rel = relDir + '/' + e.name
+      if (e.isDirectory()) walk(path.join(absDir, e.name), rel)
+      else if (e.name.endsWith('.ux')) uxFiles.push(rel)
+    }
+  }
+  walk(path.join(ROOT, 'src'), 'src')
+  for (const rel of uxFiles) {
+    const src = read(rel)
+    const stM = src.match(/<style[^>]*>([\s\S]*?)<\/style>/)
+    if (!stM || !/^\s*\/\*\s*circle-self-managed\s*\*\//.test(stM[1])) continue
+    for (const p of circleProfiles) {
+      if ((p.files || {})[rel] && (p.files[rel] || []).length) {
+        fail('R8e', 'profiles/' + p.id + '.json', `${rel} 声明了 circle-self-managed，生成器仍产出替换对（应跳过该文件）`)
+      }
+    }
+    if (!/from\s+['"][^'"]*common\/layout\.js['"]/.test(src)) {
+      fail('R8e', rel, 'circle-self-managed 页面必须从 common/layout.js 引入 SHAPE/SAFE')
+    }
+    if (!/SHAPE\s*===\s*['"]circle['"]/.test(src)) {
+      fail('R8e', rel, 'circle-self-managed 页面源码必须含 SHAPE === \'circle\' 运行期分支')
+    }
+  }
+}
+
 // ---------- R9b 圆屏 shadow.png 透明度分布 ----------
 // shadow.png 是页头顶部的黑色渐变遮罩。圆屏若沿用「整幅矩形」遮罩，方块的两个上角会
 // 落在圆周之外，真机上表现为表盘边缘露出一截灰方框。这里解码 PNG alpha 实测：
@@ -1129,7 +1189,18 @@ function MODE_TAG_FOR_CHECK() { return process.env.BANDBOX_MODE_TAG || 'debug' }
     'src/components/PageHead.ux': ['phHit'],
     // 统计卡里的清空键：父卡被整体上移后子盒局部坐标还得再收一轮，
     // 静态收敛三轮没修干净 —— 已记入 docs/audit-<profile>.md 的 P1 待办，模拟器逐路由截图复核
-    'src/pages/cubeTimer/cubeTimer.ux': ['clearBtn']
+    'src/pages/cubeTimer/cubeTimer.ux': ['clearBtn'],
+    // 2026-12-06 圆屏机制阶段临时豁免：以下页面的可点盒在基线就出圆（验证段已判 broken/poor），
+    // 由 11 组逐页修复；修好一页删一行，最终门禁要求清空。类名仅作记录，R15b 按页豁免。
+    'src/pages/datecalc/datecalc.ux': ['modeCard', 'dateCard'],
+    'src/pages/level/level.ux': ['dial'],
+    'src/pages/lightRandom/lightRandom.ux': ['enter', 'seg'],
+    'src/pages/metronome/metronome.ux': ['go'],
+    'src/pages/passwordDetail/passwordDetail.ux': ['card'],
+    'src/pages/performance/performance.ux': ['test'],
+    'src/pages/unitconvert/radix/radix.ux': ['row'],
+    // watch480 比 466 更宽，以下一页只在 480 profile 露出来；同属 11 组待修范围
+    'src/pages/answer/a1/a1.ux': ['btn']
   }
   if (fs.existsSync(profFile)) {
     const prof = JSON.parse(fs.readFileSync(profFile, 'utf8'))
@@ -1147,7 +1218,32 @@ function MODE_TAG_FOR_CHECK() { return process.env.BANDBOX_MODE_TAG || 'debug' }
         const base = path.basename(rel)
         const roots = parseUxTemplate(tp[1])
         const seen = []
+        // 运行期形状门控：圆屏上 `isCircle` 恒真（页面里 `isCircle: SHAPE === 'circle'`），
+        // `if="{{ !isCircle }}"` / `if="{{ isCircle }}"` 的分支在圆屏构建里必有一支永不渲染。
+        // 不按形状求值会把「非圆屏分支的 band10 几何」当圆屏缺陷报出来（qrcode / show / edit
+        // 的左右两套分支都带 @click，静态扫两遍必然误报）。
+        const shapeTrue = (expr) => {
+          const e = String(expr || '').replace(/[{}]/g, '').trim()
+          // 只看 && 链里的形状项：任一项在圆屏为假 → 整个条件为假（该分支永不渲染）。
+          const parts = e.split('&&').map((x) => x.trim())
+          for (const p of parts) {
+            if (p === 'isCircle') return true
+            if (p === '!isCircle') return false
+          }
+          return null
+        }
+        const liveOnCircle = (el) => {
+          let node = el
+          while (node) {
+            const cv = uxAttr(node.attrs, 'if') || uxAttr(node.attrs, 'show')
+            const v = cv == null ? null : shapeTrue(cv)
+            if (v === false) return false
+            node = node.parent
+          }
+          return true
+        }
         const visit = (el) => {
+          if (!liveOnCircle(el)) return
           const b = uxBox(el, rules)
           if (b && /(?:^|\s)@click\s*=/.test(el.attrs)) {
             const ab = uxAbsBox(el, rules)

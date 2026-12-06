@@ -6,14 +6,14 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="答案" clock="{{ clock }}"></pagehead>
-    <div class="card glassHero {{ shown ? 'show' : '' }}">
-      <text class="f mark">“</text>
-      <text class="f answer">{{ answer }}</text>
-      <text class="f mark2">”</text>
+    <div class="card glassHero {{ shown ? 'show' : '' }}" style="{{ cardStyle }}">
+      <text class="f mark" style="{{ markStyle }}">“</text>
+      <text class="f answer" style="{{ ansStyle }}">{{ answer }}</text>
+      <text class="f mark2" style="{{ markStyle }}">”</text>
     </div>
 
-    <div class="again" @click="again"><text class="f againT">再问一次</text></div>
-    <text class="f close" @click="close">合上书 · 仅供参考</text>
+    <div class="again" style="{{ againStyle }}" @click="again"><text class="f againT">再问一次</text></div>
+    <text class="f close" style="{{ closeStyle }}" @click="close">合上书 · 仅供参考</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -37,6 +37,46 @@ import motionCore from '../../../utils/motionCore'
 import motionShake from '../../../utils/motionShake'
 import answers from '../../../data/answers'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+import { fitBox } from '../../../utils/circleGeo'
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      cardStyle: '',
+      markStyle: '',
+      ansStyle: '',
+      againStyle: '',
+      closeStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const againH = 44
+  const closeH = 40
+  const closeY = cb - closeH
+  const closeBox = fitBox('circle', SCREEN, { y: closeY, h: closeH, w: 200 }, { inset: 8 })
+  const againY = closeY - 4 - againH
+  const againBox = fitBox('circle', SCREEN, { y: againY, h: againH, w: 200 }, { inset: 8 })
+  const cardY = ct + 2
+  const cardH = againY - 12 - cardY
+  const cardBox = fitBox('circle', SCREEN, { y: cardY, h: cardH, w: 340 }, { inset: 10 })
+  const innerW = cardBox.w - 44
+  const ansH = cardH - 32 - 34 - 28
+  return {
+    cardStyle: boxStyle(cardBox) + ' padding: 16px 22px;',
+    markStyle: 'width: ' + innerW + 'px;',
+    ansStyle: 'width: ' + innerW + 'px; height: ' + ansH + 'px;',
+    againStyle: boxStyle(againBox),
+    closeStyle: 'left: ' + closeBox.x + 'px; top: ' + closeBox.y + 'px; width: ' + closeBox.w + 'px; height: ' + closeBox.h + 'px; line-height: ' + closeBox.h + 'px;'
+  }
+}
+
+const CL = buildCircleLayout()
 
 // 答案页摇一摇 = 再问一次（与「再问一次」按键同义）。
 // 上膛 800ms：从封面摇进来时，用户的摇动尾巴 + 进页提示振都打在新内核上 ——
@@ -50,7 +90,17 @@ let shake = null
 let myHandler = null   // 挂进 accelHub 的帧消费者（帧来自封面持有的订阅，本页不订阅）
 
 export default life({
-  data: { clock: '--:--', answer: '…', shown: false, timer: null },
+  data: {
+    clock: '--:--',
+    answer: '…',
+    shown: false,
+    timer: null,
+    cardStyle: CL.cardStyle,
+    markStyle: CL.markStyle,
+    ansStyle: CL.ansStyle,
+    againStyle: CL.againStyle,
+    closeStyle: CL.closeStyle
+  },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this

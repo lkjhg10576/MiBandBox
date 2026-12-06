@@ -6,50 +6,50 @@
     <pagehead title="{{ pageTitle }}" clock="{{ clock }}"></pagehead>
 
     <!-- 计时视图 -->
-    <div class="timerView" if="{{ !showStats }}">
+    <div class="timerView" if="{{ !showStats }}" style="{{ geo.timerView }}">
       <!-- 模式切换钮：两模式共用，常驻正文最顶（点按开始区从 y126 起避开这一行） -->
-      <div class="modeBtn obsidianCard" if="{{ showModeBtn }}" @click="onToggleMode">
+      <div class="modeBtn obsidianCard" if="{{ showModeBtn }}" style="{{ geo.modeBtn }}" @click="onToggleMode">
         <text class="f modeBtnT">{{ modeBtnText }}</text>
       </div>
 
-      <text class="f status" style="color: {{ statusColor }};">{{ status }}</text>
-      <text class="f bigTime">{{ bigTime }}</text>
-      <text class="f subInfo">{{ subInfo }}</text>
+      <text class="f status" style="{{ statusStyle }}">{{ status }}</text>
+      <text class="f bigTime" style="{{ geo.bigTime }}">{{ bigTime }}</text>
+      <text class="f subInfo" style="{{ geo.subInfo }}">{{ subInfo }}</text>
 
-      <div class="mainBtn" if="{{ phase !== 'running' && !isCd }}" @click="onMainBtn">
+      <div class="mainBtn" if="{{ phase !== 'running' && !isCd }}" style="{{ geo.mainBtn }}" @click="onMainBtn">
         <text class="f mainBtnT">{{ mainBtnText }}</text>
       </div>
-      <div class="stopBtn obsidianCard" if="{{ phase === 'running' }}" @click="onManualStop">
+      <div class="stopBtn obsidianCard" if="{{ phase === 'running' }}" style="{{ geo.stopBtn }}" @click="onManualStop">
         <text class="f stopBtnT">手动结束</text>
       </div>
 
-      <text class="f hint1">{{ hint1Text }}</text>
-      <text class="f hint2">上滑查看成绩</text>
+      <text class="f hint1" style="{{ geo.hint1 }}">{{ hint1Text }}</text>
+      <text class="f hint2" style="{{ geo.hint2 }}">上滑查看成绩</text>
     </div>
 
     <!-- 统计视图：与计时视图同位，翻页时不跳动 -->
-    <div class="statsView" if="{{ showStats }}">
-      <text class="f secLabel">最近 5 次</text>
-      <div class="rowWrap">
-        <div class="row obsidianRow" for="{{ recentRows }}">
+    <div class="statsView" if="{{ showStats }}" style="{{ geo.statsView }}">
+      <text class="f secLabel" style="{{ geo.secLabel }}">最近 5 次</text>
+      <div class="rowWrap" style="{{ geo.rowWrap }}">
+        <div class="row obsidianRow" for="{{ recentRows }}" style="{{ geo.row }}">
           <text class="f rowIdx">{{ $item.idx }}</text>
-          <text class="f rowTime">{{ $item.text }}</text>
+          <text class="f rowTime" style="{{ geo.rowTime }}">{{ $item.text }}</text>
         </div>
       </div>
 
-      <div class="avgCard obsidianCard">
-        <text class="f avgLabel">最近 30 次平均</text>
-        <text class="f avgVal">{{ avgText }}</text>
-        <text class="f avgCount">{{ avgCount }}</text>
+      <div class="avgCard obsidianCard" style="{{ geo.avgCard }}">
+        <text class="f avgLabel" style="{{ geo.avgLabel }}">最近 30 次平均</text>
+        <text class="f avgVal" style="{{ geo.avgVal }}">{{ avgText }}</text>
+        <text class="f avgCount" style="{{ geo.avgCount }}">{{ avgCount }}</text>
       </div>
 
-      <div class="clearBtn obsidianCard" @click="onClearStats">
+      <div class="clearBtn obsidianCard" style="{{ geo.clearBtn }}" @click="onClearStats">
         <text class="f clearT">{{ clearText }}</text>
       </div>
     </div>
 
     <!-- 翻页指示点：竖排在屏幕右侧（横向留给系统返回手势） -->
-    <div class="dots">
+    <div class="dots" style="{{ geo.dots }}">
       <div class="dot" style="background-color: {{ showStats ? '#243048' : '#0D6EFF' }};"></div>
       <div class="dot" style="background-color: {{ showStats ? '#0D6EFF' : '#243048' }};"></div>
     </div>
@@ -107,6 +107,70 @@ import brightness from '@system.brightness'
 import cubeMotion from '../../utils/cubeMotion'
 import cubeStats from '../../utils/cubeStats'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox, circleOf } from '../../utils/circleGeo'
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      timerView: '', statsView: '', modeBtn: '', status: '', bigTime: '',
+      subInfo: '', mainBtn: '', stopBtn: '', hint1: '', hint2: '',
+      secLabel: '', rowWrap: '', row: '', rowTime: '',
+      avgCard: '', avgLabel: '', avgVal: '', avgCount: '', clearBtn: '', dots: ''
+    }
+  }
+  const top0 = SAFE.contentTop
+  const viewH = SAFE.contentBottom - top0
+  const compact = viewH < 310
+  const cardW = SAFE.cardW
+  const cardX = Math.round((SCREEN.w - cardW) / 2)
+  const viewStyle = `left:0px;top:${top0}px;width:${SCREEN.w}px;height:${viewH}px;`
+  const modeBox = fitBox(SHAPE, SCREEN, { y: top0, h: 30, w: 200 }, { inset: 6 })
+  const stBox = fitBox(SHAPE, SCREEN, { y: top0 + 36, h: 22 }, { inset: 6 })
+  const bigBox = fitBox(SHAPE, SCREEN, { y: top0 + 64, h: 56, w: 320 }, { inset: 6 })
+  const subBox = fitBox(SHAPE, SCREEN, { y: top0 + 124, h: 22 }, { inset: 6 })
+  const mainBox = fitBox(SHAPE, SCREEN, { y: top0 + 154, h: 46, w: 210 }, { inset: 6 })
+  const stopBox = fitBox(SHAPE, SCREEN, { y: top0 + 158, h: 38, w: 140 }, { inset: 6 })
+  const h1Box = fitBox(SHAPE, SCREEN, { y: top0 + 214, h: 20 }, { inset: 6 })
+  const h2Box = fitBox(SHAPE, SCREEN, { y: top0 + 240, h: 20 }, { inset: 6 })
+  const rowH = compact ? 29 : 31
+  const rowGap = 3
+  const wrapH = 5 * (rowH + rowGap)
+  const avgY = 22 + wrapH + 4
+  const avgH = compact ? 70 : 74
+  const clearY = avgY + avgH + 6
+  const clearBox = fitBox(SHAPE, SCREEN, { y: top0 + clearY, h: 34, w: 136 }, { inset: 6 })
+  const c = circleOf(SCREEN)
+  const dotX = Math.min(
+    Math.max(cardX + cardW + 16, Math.round(SCREEN.w / 2 + 170)),
+    Math.round(SCREEN.w / 2 + c.r - 18)
+  )
+  const dotY = Math.round((top0 + SAFE.contentBottom) / 2) - 12
+  return {
+    timerView: viewStyle,
+    statsView: viewStyle,
+    modeBtn: `left:${modeBox.x}px;top:0px;width:${modeBox.w}px;`,
+    status: `left:${stBox.x}px;top:36px;width:${stBox.w}px;height:22px;line-height:22px;`,
+    bigTime: `left:${bigBox.x}px;top:64px;width:${bigBox.w}px;height:56px;line-height:56px;`,
+    subInfo: `left:${subBox.x}px;top:124px;width:${subBox.w}px;`,
+    mainBtn: `left:${mainBox.x}px;top:154px;width:${mainBox.w}px;height:46px;border-radius:23px;`,
+    stopBtn: `left:${stopBox.x}px;top:158px;width:${stopBox.w}px;height:38px;border-radius:19px;`,
+    hint1: `left:${h1Box.x}px;top:214px;width:${h1Box.w}px;`,
+    hint2: `left:${h2Box.x}px;top:240px;width:${h2Box.w}px;`,
+    secLabel: `left:${cardX}px;top:0px;width:${cardW}px;height:20px;line-height:20px;`,
+    rowWrap: `left:${cardX}px;top:22px;width:${cardW}px;height:${wrapH}px;`,
+    row: `width:${cardW}px;height:${rowH}px;margin-bottom:${rowGap}px;border-radius:${Math.round(rowH / 2)}px;`,
+    rowTime: `width:${Math.min(120, Math.round(cardW * 0.45))}px;height:${rowH - 4}px;line-height:${rowH - 4}px;font-size:${compact ? 17 : 18}px;`,
+    avgCard: `left:${cardX}px;top:${avgY}px;width:${cardW}px;height:${avgH}px;`,
+    avgLabel: `left:18px;top:6px;width:${cardW - 36}px;`,
+    avgVal: `left:18px;top:26px;width:${cardW - 130}px;`,
+    avgCount: `left:${cardW - 102}px;top:36px;width:84px;`,
+    clearBtn: `left:${clearBox.x}px;top:${clearY}px;width:${clearBox.w}px;height:34px;border-radius:17px;`,
+    dots: `left:${dotX}px;top:${dotY}px;`
+  }
+}
+
+const GEO = buildGeo()
 
 const COLOR_IDLE = 'rgba(255,255,255,0.45)'
 const COLOR_ARM = '#0D6EFF'
@@ -134,6 +198,7 @@ let tapGuardUntil = 0 // 刚点开始后的连点保护窗：这段里的点不�
 
 export default life({
   data: {
+    geo: GEO,
     clock: '--:--',
     pageTitle: '魔方计时',
     showStats: false,
@@ -142,6 +207,7 @@ export default life({
     showModeBtn: true,
     status: '点下方按钮准备',
     statusColor: COLOR_IDLE,
+    statusStyle: GEO.status + 'color:' + COLOR_IDLE + ';',
     bigTime: '00.000',
     subInfo: '点「准备」后把手平放',
     mainBtnText: '准备开始',
@@ -266,6 +332,7 @@ export default life({
     if (text === lastStatus) return
     this.status = text
     this.statusColor = color
+    this.statusStyle = GEO.status + 'color:' + color + ';'
     lastStatus = text
   },
   // 副标题 / 按钮文案：同样只在真变了才写（传感器每 tick 都会走到这里）
@@ -500,7 +567,8 @@ export default life({
     // 倒计时模式：点空白处 = 开始 / 取消。y126 以下才判（页头 0..74 与模式钮带 92..122 排除）
     if (Math.abs(dx) < 15 && Math.abs(dy) < 15 && t) {
       const y = typeof t.pageY === 'number' ? t.pageY : t.clientY
-      if (y >= TAP_TOP) this.onPageTap()
+      const tapTop = SHAPE === 'circle' ? SAFE.contentTop + 32 : TAP_TOP
+      if (y >= tapTop) this.onPageTap()
     }
   },
   toggleView() {

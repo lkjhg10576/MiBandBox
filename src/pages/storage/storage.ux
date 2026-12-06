@@ -8,12 +8,12 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="存储空间" clock="{{ clock }}"></pagehead>
-    <div class="ringWrap">
+    <div class="ringWrap" if="{{ !isCircle }}">
       <ring percent="{{ percent }}" color="{{ color }}" size="{{ 168 }}" label="{{ percentText }}"></ring>
     </div>
-    <text class="f sub">已使用 {{ usedText }}</text>
+    <text class="f sub" if="{{ !isCircle }}">已使用 {{ usedText }}</text>
 
-    <div class="card glassCard">
+    <div class="card glassCard" if="{{ !isCircle }}">
       <div class="line">
         <text class="f lLabel">总容量</text>
         <text class="f lVal">{{ totalText }}</text>
@@ -28,7 +28,31 @@
       </div>
     </div>
 
-    <text class="f hint">{{ hint }}</text>
+    <text class="f hint" if="{{ !isCircle }}">{{ hint }}</text>
+
+    <!-- 圆屏：正文带只有 contentBottom−contentTop（314/302/322），原来 ring 168 + sub 20 + card 146 + hint 18
+         加间距要 356，塞不下 —— 生成器把 card 上移到 254 后，sub 正好压在卡片第一行「总容量」上
+         （三机截图实测文字重叠）。改成 ring + 卡片两段严格顺序排：环径按带高收缩（168 上限），
+         「已使用」说明行删掉（卡片里已有「已使用」一行，信息不丢），末尾提示并入卡片底部一行。
+         几何全部按带高算好放 data；三机均无重叠、无裁切，环与卡片都居中（圆心 = 屏中轴）。 -->
+    <div class="ringWrapC" if="{{ isCircle }}" style="left: {{ ringL }}px; top: {{ ringTop }}px; width: {{ ringSize }}px; height: {{ ringSize }}px;">
+      <ring percent="{{ percent }}" color="{{ color }}" size="{{ ringSize }}" label="{{ percentText }}"></ring>
+    </div>
+    <div class="cardC glassCard" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ cardTop }}px; width: {{ cardW }}px; height: {{ cardH }}px;">
+      <div class="lineC" style="width: {{ lineW }}px; height: {{ lineH }}px;">
+        <text class="f lLabel">总容量</text>
+        <text class="f lVal">{{ totalText }}</text>
+      </div>
+      <div class="lineC" style="width: {{ lineW }}px; height: {{ lineH }}px;">
+        <text class="f lLabel">已使用</text>
+        <text class="f lVal">{{ usedText }}</text>
+      </div>
+      <div class="lineC" style="width: {{ lineW }}px; height: {{ lineH }}px;">
+        <text class="f lLabel">可用</text>
+        <text class="f lVal" style="color: #00C853;">{{ freeText }}</text>
+      </div>
+      <text class="f cNote" style="width: {{ lineW }}px;">{{ hint }}</text>
+    </div>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -42,12 +66,34 @@
 .lLabel { font-size: 16px; color: rgba(255,255,255,0.55); }
 .lVal { font-size: 18px; color: #FFFFFF; }
 .hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+/* 圆屏分支（仅 if="{{ isCircle }}" 渲染）：完整几何类 + data 内联覆盖，照 performance.ux 的 *C 写法。
+   只新增类，不动 .card / .line 等基线规则（profile 替换对按原文命中）。 */
+.ringWrapC { position: absolute; left: 149px; top: 86px; width: 168px; height: 168px; }
+.cardC { position: absolute; left: 3px; top: 292px; width: 206px; height: 144px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
+.lineC { width: 174px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+.cNote { height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
 import g from '../../utils/g'
 import device from '@system.device'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+
+// 圆屏两段式几何：正文带 contentTop..contentBottom 内 ring + 8 + 卡片，整组带内垂直居中。
+//   卡片 = 3 行信息 36×3 + 底部提示 20 + 上下 padding 8×2 = 144；
+//   环径 = min(168, 带高 − 8 − 卡片高)，再取偶（Ring.ux 的圆弧半径按 size/2 算，奇数会半像素）。
+// watch466: 314−8−144 = 162；watch466_41: 302−8−144 = 150；watch480: 322−8−144 = 170 → 取 168。
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = CIRCLE ? SAFE.cardW : 206
+const CARD_L = CIRCLE ? Math.round((SCREEN.w - CARD_W) / 2) : 3
+const CARD_H = 144
+const GAP = 8
+const BAND_H = SAFE.contentBottom - SAFE.contentTop
+const RING_SIZE = Math.min(168, BAND_H - GAP - CARD_H) & ~1
+const RING_L = Math.round((SCREEN.w - RING_SIZE) / 2)
+const GROUP_H = RING_SIZE + GAP + CARD_H
+const START = SAFE.contentTop + Math.max(0, Math.round((BAND_H - GROUP_H) / 2))
 
 function gb(n) {
   if (!n && n !== 0) return '—'
@@ -65,6 +111,16 @@ export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    isCircle: CIRCLE,
+    cardW: CARD_W,
+    cardL: CARD_L,
+    lineW: CARD_W - 32,
+    lineH: 36,
+    ringSize: RING_SIZE,
+    ringL: RING_L,
+    ringTop: START,
+    cardTop: START + RING_SIZE + GAP,
+    cardH: CARD_H,
     percent: 0,
     percentText: '—',
     color: '#0D6EFF',

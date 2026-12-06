@@ -2,11 +2,11 @@
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="WiFi 二维码" clock="{{ clock }}"></pagehead>
 
-    <scroll class="formScroll" scroll-y="true" bounces="true">
-      <div class="inner">
+    <scroll class="formScroll" scroll-y="true" bounces="true" if="{{ !isCircle }}">
+      <div class="inner" style="height: {{ innerH }}px;">
         <!-- SSID 与密码都跳通用输入页（/pages/input），本页不再挂输入法组件 -->
         <div class="field obsidianCard" @click="pickSsid">
           <text class="f fLabel">WiFi 名称（SSID）</text>
@@ -35,11 +35,43 @@
       </div>
     </scroll>
 
+    <!-- 圆屏分支（circle-self-managed）：字段/芯片/隐藏网络/生成钮同一列，宽 = SAFE.cardW，
+         整列用 .innerC 的显式 margin-left 居中（原 .go 的 margin 26 会把它推离中轴）。 -->
+    <scroll class="formScrollC" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: 0px; top: {{ cTop }}px; width: {{ pageW }}px; height: {{ viewH }}px;">
+      <div class="innerC" style="margin-left: {{ padR }}px; width: {{ cardW }}px; height: {{ innerH }}px;">
+        <div class="fieldC obsidianCard" @click="pickSsid" style="width: {{ cardW }}px;">
+          <text class="f fLabel" style="width: {{ textW }}px;">WiFi 名称（SSID）</text>
+          <text class="f fValue" if="{{ ssid }}" style="width: {{ textW }}px;">{{ ssid }}</text>
+          <text class="f fPlace" if="{{ !ssid }}" style="width: {{ textW }}px;">点击输入 WiFi 名称</text>
+        </div>
+
+        <div class="fieldC obsidianCard" style="width: {{ cardW }}px; background-color: {{ auth === 'nopass' ? '#0D121D' : '#141C2E' }};" @click="pickPass">
+          <text class="f fLabel" style="width: {{ textW }}px;">密码</text>
+          <text class="f fValue" if="{{ pass }}" style="width: {{ textW }}px;">{{ pass }}</text>
+          <text class="f fPlace" if="{{ !pass }}" style="width: {{ textW }}px;">{{ auth === 'nopass' ? '开放网络无需密码' : '点击输入密码' }}</text>
+        </div>
+
+        <div class="chipsC" style="width: {{ cardW }}px;">
+          <div class="chipC obsidianCard" style="width: {{ chipW }}px; background-color: {{ auth === 'WPA' ? '#0D6EFF' : '#141C2E' }};" @click="pickAuth('WPA')"><text class="f chipT">WPA</text></div>
+          <div class="chipC obsidianCard" style="width: {{ chipW }}px; background-color: {{ auth === 'WEP' ? '#0D6EFF' : '#141C2E' }};" @click="pickAuth('WEP')"><text class="f chipT">WEP</text></div>
+          <div class="chipC obsidianCard" style="width: {{ chipW }}px; background-color: {{ auth === 'nopass' ? '#0D6EFF' : '#141C2E' }};" @click="pickAuth('nopass')"><text class="f chipT">开放</text></div>
+        </div>
+
+        <div class="hidCardC obsidianCard" @click="toggleHidden" style="width: {{ cardW }}px;">
+          <text class="f hidLabel">隐藏网络</text>
+          <text class="f hidVal" style="color: {{ hidden ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ hidden ? '已开启' : '未开启' }}</text>
+        </div>
+
+        <div class="goC" @click="onGen" style="width: {{ cardW }}px;"><text class="f goT">生成二维码</text></div>
+      </div>
+    </scroll>
+
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 /* 表单整体放 scroll 里：一屏放不下往下翻（参照 notebook/edit 的滚动习惯） */
 .formScroll { position: absolute; left: 0px; top: 78px; width: 212px; height: 442px; }
@@ -56,6 +88,16 @@
 .hidVal { font-size: 14px; }
 .go { width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; margin: 12px 26px 0px 26px; flex-shrink: 0; }
 .goT { font-size: 14px; color: #FFFFFF; }
+/* 圆屏分支类：宽度/坐标由 data 绑定（R15b 静态扫不到 mustache，不误报）。
+   竖直预算 = 字段 40+8 ×2 + 芯片区 32+8 + 隐藏网络 44 + 生成钮 12+48 + 末尾 24 ≈ 264 < 302。
+   原 .chips 的 4px 上外边距在圆屏由固定 8px 间距取代（.chipsC 不再用外边距）。 */
+.formScrollC { position: absolute; }
+.innerC { flex-direction: column; }
+.fieldC { height: 40px; margin: 0px 0px 8px 0px; border-radius: 20px; padding: 4px 16px; flex-direction: column; flex-shrink: 0; }
+.chipsC { margin: 4px 0px 0px 0px; height: 32px; flex-direction: row; justify-content: space-between; flex-shrink: 0; }
+.chipC { height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.hidCardC { margin: 8px 0px 0px 0px; height: 44px; border-radius: 20px; padding: 0px 16px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.goC { height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; margin: 12px 0px 0px 0px; flex-shrink: 0; }
 </style>
 
 <script>
@@ -64,6 +106,20 @@ import prompt from '@system.prompt'
 import wifi from '../../../utils/wifi'
 import inputResult from '../../../utils/inputResult'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：整列宽 = SAFE.cardW、.innerC 用显式 margin-left 居中；
+ * 生成钮与字段同宽同轴（原 .go 的 margin 26 在圆屏把它推离中轴，这里不再用外边距居中）。
+ * 非圆屏走原 .formScroll/.inner 分支（isCircle 恒假，零像素改动）。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const PAD_R = Math.round((SCREEN.w - CARD_W) / 2)
+const VIEW_H = Math.max(120, SAFE.contentBottom - SAFE.contentTop)
+const CHIP_W = Math.floor((CARD_W - 24) / 3)
+// 芯片行 .chipsC 带 4px 上外边距，内容高要把这 4px 算进去
+const INNER_H = 40 + 8 + 40 + 8 + 4 + 32 + 8 + 44 + 12 + 48 + 24
 
 export default life({
   data: {
@@ -73,7 +129,18 @@ export default life({
     pass: '',
     auth: 'WPA',
     hidden: false,
-    timer: null
+    timer: null,
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    padR: PAD_R,
+    cardW: CARD_W,
+    textW: CARD_W - 32,
+    chipW: CHIP_W,
+    cTop: SAFE.contentTop,
+    viewH: VIEW_H,
+    innerH: INNER_H
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

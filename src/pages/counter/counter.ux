@@ -5,11 +5,19 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="计数器" clock="{{ clock }}"></pagehead>
 
-    <div class="key keyUp" @click="inc"><text class="f keyT">+</text></div>
-    <text class="f num" style="font-size: {{ fontSize }}px;">{{ count }}</text>
-    <div class="key keyDown obsidianCard" @click="dec"><text class="f keyT">−</text></div>
+    <!-- 非圆屏：band10 原文，替换表只改 CSS，零像素改动 -->
+    <div class="key keyUp" if="{{ !isCircle }}" @click="inc"><text class="f keyT">+</text></div>
+    <text class="f num" if="{{ !isCircle }}" style="font-size: {{ fontSize }}px;">{{ count }}</text>
+    <div class="key keyDown obsidianCard" if="{{ !isCircle }}" @click="dec"><text class="f keyT">−</text></div>
 
-    <div class="reset obsidianCard" style="background-color: {{ armed ? '#FF3B30' : '#141C2E' }};" @click="reset"><text class="f resetT">{{ armed ? '再次点击' : '重置' }}</text></div>
+    <div class="reset obsidianCard" if="{{ !isCircle }}" style="background-color: {{ armed ? '#FF3B30' : '#141C2E' }};" @click="reset"><text class="f resetT">{{ armed ? '再次点击' : '重置' }}</text></div>
+
+    <!-- 圆屏：+/− 键拉到弦宽（safe.cardW），数字居中，重置钮单独一行不再压在 − 键上 -->
+    <div class="cKey cKeyUp" if="{{ isCircle }}" style="left: {{ geo.l }}px; top: {{ geo.upTop }}px; width: {{ geo.w }}px; height: {{ geo.keyH }}px;" @click="inc"><text class="f keyT">+</text></div>
+    <text class="f cNum" if="{{ isCircle }}" style="left: {{ geo.l }}px; top: {{ geo.numTop }}px; width: {{ geo.w }}px; height: {{ geo.numH }}px; line-height: {{ geo.numH }}px; font-size: {{ fontSize }}px;">{{ count }}</text>
+    <div class="cKey cKeyDown" if="{{ isCircle }}" style="left: {{ geo.l }}px; top: {{ geo.downTop }}px; width: {{ geo.w }}px; height: {{ geo.keyH }}px;" @click="dec"><text class="f keyT">−</text></div>
+
+    <div class="cReset" if="{{ isCircle }}" style="left: {{ geo.resetL }}px; top: {{ geo.resetTop }}px; width: {{ geo.resetW }}px; height: {{ geo.resetH }}px; background-color: {{ armed ? '#FF3B30' : '#141C2E' }};" @click="reset"><text class="f resetT">{{ armed ? '再次点击' : '重置' }}</text></div>
 
     <backbtn></backbtn>
   </div></div>
@@ -24,12 +32,53 @@
 .num { position: absolute; left: 0px; top: 212px; width: 212px; height: 96px; line-height: 96px; text-align: center; font-size: 76px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 .reset { position: absolute; left: 66px; top: 432px; width: 80px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
 .resetT { font-size: 14px; color: #FFFFFF; }
+
+/* ===== 圆屏（isCircle 分支专用）：left/top/宽高由 data 上 geo 绑定 ===== */
+.cKey { position: absolute; left: 91px; top: 92px; width: 284px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }
+.cKeyUp { background-color: #0D6EFF; }
+.cKeyDown { background-color: #141C2E; }
+.cNum { position: absolute; left: 3px; top: 182px; width: 206px; height: 48px; text-align: center; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.cReset { position: absolute; left: 66px; top: 360px; width: 80px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SAFE, SHAPE } from '../../common/layout.js'
 import counter from '../../utils/counter'
 import life from '../../utils/pageLife'
+
+const IS_CIRCLE = SHAPE === 'circle'
+
+/**
+ * 圆屏纵向分层（contentTop → contentBottom）：+ 键 / 数字 / − 键 / 重置 四层不重叠，
+ * 宽度一律取 safe.cardW 并水平居中（band10 的 160 窄柱在圆屏两侧各留 150px 空白）。
+ */
+function circleGeo() {
+  const w = SAFE.cardW
+  const l = Math.round((SCREEN.w - w) / 2)
+  const gap = 6
+  const keyH = 84
+  const resetH = 32
+  const upTop = SAFE.contentTop
+  // 数字区高度吃掉剩余竖向空间（41mm 内容带只有 302px，写死 80 会把重置钮顶出 contentBottom）
+  const numH = Math.max(48, SAFE.contentBottom - SAFE.contentTop - (2 * keyH + 3 * gap + resetH))
+  const numTop = upTop + keyH + gap
+  const downTop = numTop + numH + gap
+  const resetTop = downTop + keyH + gap
+  return {
+    l: l,
+    w: w,
+    keyH: keyH,
+    numH: numH,
+    upTop: upTop,
+    numTop: numTop,
+    downTop: downTop,
+    resetH: resetH,
+    resetW: 120,
+    resetL: Math.round((SCREEN.w - 120) / 2),
+    resetTop: resetTop
+  }
+}
 
 export default life({
   data: {
@@ -38,7 +87,9 @@ export default life({
     count: 0,
     fontSize: 76,
     armed: false,
-    _timer: null
+    _timer: null,
+    isCircle: IS_CIRCLE,
+    geo: circleGeo()
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

@@ -5,17 +5,17 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="水平仪" clock="{{ clock }}"></pagehead>
 
-    <div class="dial"></div>
-    <div class="crossH"></div>
-    <div class="crossV"></div>
-    <div class="target" style="border-color: {{ stateColor }};"></div>
-    <div class="dot" style="left: {{ dotLeft }}px; top: {{ dotTop }}px; background-color: {{ stateColor }};"></div>
+    <div class="dial" style="{{ geo.dial }}"></div>
+    <div class="crossH" style="{{ geo.crossH }}"></div>
+    <div class="crossV" style="{{ geo.crossV }}"></div>
+    <div class="target" style="{{ targetStyle }}"></div>
+    <div class="dot" style="{{ dotStyle }}"></div>
 
-    <text class="f angles">Roll {{ rollText }} · Pitch {{ pitchText }}</text>
-    <text class="f state" style="color: {{ stateColor }};">{{ state }}</text>
+    <text class="f angles" style="{{ geo.angles }}">Roll {{ rollText }} · Pitch {{ pitchText }}</text>
+    <text class="f state" style="{{ stateStyle }}">{{ state }}</text>
 
-    <div class="btn obsidianCard" @click="calibrate"><text class="f btnT">校准为零</text></div>
-    <text class="f foot">放平设备，圆点回到中心</text>
+    <div class="btn obsidianCard" style="{{ geo.btn }}" @click="calibrate"><text class="f btnT">校准为零</text></div>
+    <text class="f foot" style="{{ geo.foot }}">放平设备，圆点回到中心</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -40,12 +40,54 @@ import levelUtil from '../../utils/level'
 import sensor from '@system.sensor'
 import brightness from '@system.brightness'
 import life from '../../utils/pageLife'
+import { SHAPE, SCREEN, SAFE } from '../../common/layout'
+import { fitBox } from '../../utils/circleGeo'
 
 const RAD2DEG = 180 / Math.PI
 const MAX_ANGLE = 45
 const MAX_OFFSET = 70
 const DOT_BASE_LEFT = 97
 const DOT_BASE_TOP = 173
+
+function buildGeo() {
+  if (SHAPE !== 'circle') {
+    return {
+      dial: '', crossH: '', crossV: '', target: '',
+      angles: '', state: '', btn: '', foot: '',
+      dotBaseLeft: DOT_BASE_LEFT, dotBaseTop: DOT_BASE_TOP, dotMaxOffset: MAX_OFFSET
+    }
+  }
+  const top0 = SAFE.contentTop
+  const availH = SAFE.contentBottom - top0
+  const compact = availH < 310
+  const dialSize = compact ? 174 : (SCREEN.w >= 480 ? 192 : 182)
+  const dialLeft = Math.round((SCREEN.w - dialSize) / 2)
+  const dialTop = top0
+  const half = Math.round(dialSize / 2)
+  const anglesY = dialTop + dialSize + 6
+  const anglesBox = fitBox(SHAPE, SCREEN, { y: anglesY, h: 22 }, { inset: 6 })
+  const stateY = anglesY + 24
+  const stateBox = fitBox(SHAPE, SCREEN, { y: stateY, h: 26 }, { inset: 6 })
+  const btnY = stateY + 30
+  const btnBox = fitBox(SHAPE, SCREEN, { y: btnY, h: 40, w: 160 }, { inset: 6 })
+  const footY = btnY + 44
+  const footBox = fitBox(SHAPE, SCREEN, { y: footY, h: 20 }, { inset: 6 })
+  return {
+    dial: `left:${dialLeft}px;top:${dialTop}px;width:${dialSize}px;height:${dialSize}px;border-radius:${half}px;`,
+    crossH: `left:${dialLeft + 10}px;top:${dialTop + half - 1}px;width:${dialSize - 20}px;height:2px;`,
+    crossV: `left:${dialLeft + half - 1}px;top:${dialTop + 10}px;width:2px;height:${dialSize - 20}px;`,
+    target: `left:${dialLeft + Math.round((dialSize - 56) / 2)}px;top:${dialTop + Math.round((dialSize - 56) / 2)}px;`,
+    angles: `left:${anglesBox.x}px;top:${anglesBox.y}px;width:${anglesBox.w}px;height:22px;line-height:22px;`,
+    state: `left:${stateBox.x}px;top:${stateBox.y}px;width:${stateBox.w}px;height:26px;line-height:26px;`,
+    btn: `left:${btnBox.x}px;top:${btnBox.y}px;width:${btnBox.w}px;height:40px;border-radius:20px;`,
+    foot: `left:${footBox.x}px;top:${footBox.y}px;width:${footBox.w}px;height:20px;line-height:20px;`,
+    dotBaseLeft: dialLeft + Math.round((dialSize - 18) / 2),
+    dotBaseTop: dialTop + Math.round((dialSize - 18) / 2),
+    dotMaxOffset: half - 20
+  }
+}
+
+const GEO = buildGeo()
 
 // 上一次写入 viewModel 的值：只有真变了才写，避免每个传感器 tick 都刷 8 个字段。
 // 放在模块作用域（本页同时只有一个实例），不用 private —— Vela 页面对象不允许
@@ -71,6 +113,7 @@ function formatAngle(v) {
 
 export default life({
   data: {
+    geo: GEO,
     _ck: null,
     clock: '--:--',
     roll: null,
@@ -79,11 +122,23 @@ export default life({
     pitchText: '0.0°',
     state: '等待传感器',
     stateColor: '#0D6EFF',
-    dotLeft: DOT_BASE_LEFT,
-    dotTop: DOT_BASE_TOP,
+    targetStyle: GEO.target + 'border-color:#0D6EFF;',
+    stateStyle: GEO.state + 'color:#0D6EFF;',
+    dotLeft: GEO.dotBaseLeft,
+    dotTop: GEO.dotBaseTop,
+    dotStyle: `left:${GEO.dotBaseLeft}px;top:${GEO.dotBaseTop}px;background-color:#0D6EFF;`,
     offsetRoll: 0,
     offsetPitch: 0,
     timer: null
+  },
+  syncStateStyles() {
+    const c = this.stateColor
+    this.targetStyle = GEO.target + 'border-color:' + c + ';'
+    this.stateStyle = GEO.state + 'color:' + c + ';'
+    this.syncDotStyle()
+  },
+  syncDotStyle() {
+    this.dotStyle = `left:${this.dotLeft}px;top:${this.dotTop}px;background-color:${this.stateColor};`
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -130,11 +185,13 @@ export default life({
         fail: () => {
           this.state = '传感器不可用'
           this.stateColor = '#FF9500'
+          this.syncStateStyles()
         }
       })
     } catch (e) {
       this.state = '传感器不可用'
       this.stateColor = '#FF9500'
+      this.syncStateStyles()
     }
   },
   unsubscribe() {
@@ -164,13 +221,18 @@ export default life({
     // 圆点位置：整像素取整后只在变化时写 viewModel。
     // 注：动态 style 里的 transform 在本运行时被原生层忽略（圆点不动），
     // 因此仍用 left/top 定位；真正省下来的是「值没变就不写」。
-    const dx = Math.round(DOT_BASE_LEFT + (cr / MAX_ANGLE) * MAX_OFFSET)
-    const dy = Math.round(DOT_BASE_TOP - (cp / MAX_ANGLE) * MAX_OFFSET)
+    const baseL = SHAPE === 'circle' ? GEO.dotBaseLeft : DOT_BASE_LEFT
+    const baseT = SHAPE === 'circle' ? GEO.dotBaseTop : DOT_BASE_TOP
+    const maxOff = SHAPE === 'circle' ? GEO.dotMaxOffset : MAX_OFFSET
+    const dx = Math.round(baseL + (cr / MAX_ANGLE) * maxOff)
+    const dy = Math.round(baseT - (cp / MAX_ANGLE) * maxOff)
+    let dotMoved = false
     if (dx !== lastDotX || dy !== lastDotY) {
       this.dotLeft = dx
       this.dotTop = dy
       lastDotX = dx
       lastDotY = dy
+      dotMoved = true
     }
 
     // 四档分级（绿 / 蓝 / 橙 / 红）：取两轴里更陡的那一根。
@@ -181,7 +243,10 @@ export default life({
     if (lv.index !== lastLevelIndex) {
       this.state = lv.state
       this.stateColor = lv.color
+      this.syncStateStyles()
       lastLevelIndex = lv.index
+    } else if (dotMoved) {
+      this.syncDotStyle()
     }
   },
   calibrate() {

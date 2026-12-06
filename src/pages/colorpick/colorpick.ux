@@ -31,16 +31,16 @@
     <!-- 颜色预览卡：不可点、不进全屏预览（相对快捷色卡裁剪掉的功能）。
          合法 → 实际颜色 + 双格式（主行当前模式、副行另一模式）；非法/空 → 中性灰提示。
          文字颜色随底色自适应（color.fgFor，与色卡页一致）。 -->
-    <div class="pvCard" if="{{ !kbShow }}" style="background-color: {{ pvBg }};">
+    <div class="pvCard" if="{{ !kbShow }}" style="{{ cardWStyle }}background-color: {{ pvBg }};">
       <text class="f pvMain" style="color: {{ pvFg }};">{{ pvLine1 }}</text>
       <text class="f pvSub" style="color: {{ pvFg }};">{{ pvLine2 }}</text>
     </div>
 
     <!-- 底部动作键：色卡页的「查看」换成本页的「应用」（写 companionCfg.color 后返回） -->
-    <div class="applyBtn" if="{{ !kbShow }}" @click="applyColor"><text class="f applyT">应用</text></div>
+    <div class="applyBtn" if="{{ !kbShow }}" style="{{ cardWStyle }}" @click="applyColor"><text class="f applyT">应用</text></div>
 
     <!-- 预置颜色入口：点进 pages/colorpick/preset 选一个预置色，回来只回填草稿，写盘统一走「应用」 -->
-    <div class="presetRow" if="{{ !kbShow }}" @click="goPreset">
+    <div class="presetRow" if="{{ !kbShow }}" style="{{ cardWStyle }}" @click="goPreset">
       <text class="f presetT">预置颜色</text>
       <text class="f presetArrow">></text>
     </div>
@@ -87,7 +87,16 @@
 import g from '../../utils/g'
 import prompt from '@system.prompt'
 import color from '../../utils/color'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
+
+/** 圆屏预览卡/底部动作键宽度：466/480 上 206 两侧各留 85~130px（窄柱），统一改 SAFE.cardW 居中。
+ *  watch466_41 的 profile 替换表漏了 `.pvCard`（只覆盖 segs/inCard/applyBtn/presetRow/hintLine），
+ *  这里用内联 style 一并补齐，与其它 profile 的替换对值等价；非圆屏为空串，像素不变。 */
+const IS_CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const CARD_LEFT = (SCREEN.w - CARD_W) / 2
+const CARD_W_STYLE = IS_CIRCLE ? 'width: ' + CARD_W + 'px; left: ' + CARD_LEFT + 'px;' : ''
 
 /** companion 配置键：与 companion.ux 同一个 KV 键。
  *  注意 companion.ux 的 saveCfg 是**整份覆写**，所以本页写 color 时必须先读旧 cfg
@@ -154,7 +163,8 @@ export default life({
     pvBg: '#262626',
     pvFg: 'rgba(255,255,255,0.35)',
     pvLine1: '如 FF8800',
-    pvLine2: '实时预览'
+    pvLine2: '实时预览',
+    cardWStyle: CARD_W_STYLE
   },
 
   onInit() {

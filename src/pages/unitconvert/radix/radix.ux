@@ -22,11 +22,26 @@
       <text class="f inVal" if="{{ !empty }}">{{ inL2 }}</text>
     </div>
 
-    <div class="resCard obsidianCard" show="{{ !kbShow }}">
-      <div class="rRow" for="{{ rows }}">
-        <text class="f rLabel">{{ $item.name }}</text>
-        <text class="f rVal">{{ $item.l1 }}</text>
-        <text class="f rVal">{{ $item.l2 }}</text>
+    <!-- 结果卡：band10 200..392（三行 × 60，内高 180 恰好装满，无需滚动）。
+         圆屏底部动作键 .actRow 在 contentBottom−62（344/336/352），会把第三行数值盖死；
+         圆屏把卡高收到 actRow 之上，三行（仍 180 高）改由内部 scroll 承载（可滚可达）。
+         非圆屏仍走原结构（无 scroll 壳），band10/Pro/band9/rw432 逐像素不变。 -->
+    <div class="resCard obsidianCard" show="{{ !kbShow }}" style="{{ resStyle }}">
+      <scroll class="resScroll" if="{{ isCircle }}" scroll-y="true" bounces="true" style="{{ resScrollStyle }}">
+        <div class="rRows" style="height: {{ rowsH }}px;">
+          <div class="rRow" for="{{ rows }}">
+            <text class="f rLabel">{{ $item.name }}</text>
+            <text class="f rVal">{{ $item.l1 }}</text>
+            <text class="f rVal">{{ $item.l2 }}</text>
+          </div>
+        </div>
+      </scroll>
+      <div class="rRowsFlat" if="{{ !isCircle }}">
+        <div class="rRow" for="{{ rows }}">
+          <text class="f rLabel">{{ $item.name }}</text>
+          <text class="f rVal">{{ $item.l1 }}</text>
+          <text class="f rVal">{{ $item.l2 }}</text>
+        </div>
       </div>
     </div>
 
@@ -61,6 +76,12 @@
 .inVal { width: 182px; height: 22px; line-height: 22px; font-size: 18px; color: #FFFFFF; }
 .inPh { color: rgba(255,255,255,0.45); }
 .resCard { position: absolute; left: 3px; top: 200px; width: 206px; height: 192px; border-radius: 26px; padding: 6px 12px; flex-direction: column; }
+/* 结果卡滚动壳（仅圆屏渲染）：class 给完整几何（带 if 的包装层必须有几何类），
+   圆屏高度由 resScrollStyle 覆写成「卡内高 − 上下内边距」，三行靠滚动可达。 */
+.resScroll { position: relative; left: 0px; top: 0px; width: 182px; height: 180px; }
+.rRows { position: relative; left: 0px; top: 0px; width: 182px; flex-direction: column; flex-shrink: 0; }
+/* 非圆屏（带 !isCircle 的包装层必须有完整几何类）：band10 原结构，高 180 = 三行。 */
+.rRowsFlat { position: relative; left: 0px; top: 0px; width: 182px; height: 180px; flex-direction: column; }
 .rRow { width: 182px; height: 60px; flex-direction: column; }
 .rLabel { width: 182px; height: 16px; line-height: 16px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .rVal { width: 182px; height: 22px; line-height: 22px; font-size: 18px; color: #9FC4FF; }
@@ -75,13 +96,28 @@
 import g from '../../../utils/g'
 import prompt from '@system.prompt'
 import radix from '../../../utils/radix'
-import { SCREEN } from '../../../common/layout.js'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 import life from '../../../utils/pageLife'
 
 const KV_KEY = 'unitRadix.lastBase'
 
 // Pro 卡内宽 306px：32 字符草稿一行放得下；band10 内宽 182px 必须两行
 const DRAFT_CHUNK = SCREEN.w >= 336 ? 32 : 16
+
+/** 圆屏结果卡：底栏 .actRow 顶 = contentBottom−62（344/336/352，generator 全局口径），
+ *  基线结果卡 200..392 会被它盖住第三行。卡底收到 actRow 上沿 − 6px，
+ *  卡内三行照常 180 高，靠 .resScroll 滚动可达。非圆屏两个 style 串为空串。 */
+const IS_CIRCLE = SHAPE === 'circle'
+const ACT_TOP = SAFE.contentBottom - 62
+const RES_TOP = 200
+const RES_H = Math.max(120, ACT_TOP - 6 - RES_TOP)
+/** 三行 60 高（与 .rRow 一致） */
+const ROWS_H = 180
+/** 圆屏同时把宽从 206 改为 SAFE.cardW 居中（466/480 窄柱） */
+const CARD_W = SAFE.cardW
+const CARD_LEFT = (SCREEN.w - CARD_W) / 2
+const RES_STYLE = IS_CIRCLE ? 'height: ' + RES_H + 'px; width: ' + CARD_W + 'px; left: ' + CARD_LEFT + 'px;' : ''
+const RES_SCROLL_STYLE = IS_CIRCLE ? 'height: ' + (RES_H - 12) + 'px;' : ''
 
 /** 草稿权威副本（模块闭包，不进 data）：
  *  草稿若只存在 data 里，页面重渲染/重建时 data 会回到初值，下一次按键就会从空草稿起算 ——
@@ -137,7 +173,11 @@ export default life({
     kbShow: false,
     charWarned: false,
     limitWarned: false,
-    showELabel: SCREEN.w < 336
+    showELabel: SCREEN.w < 336,
+    isCircle: IS_CIRCLE,
+    resStyle: RES_STYLE,
+    resScrollStyle: RES_SCROLL_STYLE,
+    rowsH: ROWS_H
   },
 
   onInit() {

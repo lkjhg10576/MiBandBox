@@ -6,18 +6,18 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="答案之书" clock="{{ clock }}"></pagehead>
-    <div class="stack" @click="open">
-      <div class="sheet s1"></div>
-      <div class="sheet s2"></div>
-      <div class="sheet s3"></div>
-      <div class="cover">
+    <div class="stack" style="{{ stackStyle }}" @click="open">
+      <div class="sheet s1" style="{{ s1Style }}"></div>
+      <div class="sheet s2" style="{{ s2Style }}"></div>
+      <div class="sheet s3" style="{{ s3Style }}"></div>
+      <div class="cover" style="{{ coverStyle }}">
         <img class="book" src="/common/icons/answerBig.png" />
         <text class="f coverT">答案之书</text>
         <text class="f coverS">想一个问题</text>
       </div>
     </div>
 
-    <text class="f hint">摇一摇翻开</text>
+    <text class="f hint" style="{{ hintStyle }}">摇一摇翻开</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -43,6 +43,48 @@ import accelHub from '../../utils/accelHub'
 import motionCore from '../../utils/motionCore'
 import motionShake from '../../utils/motionShake'
 import life from '../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import { fitBox } from '../../utils/circleGeo'
+
+function boxStyle(b) {
+  return 'left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + b.w + 'px; height: ' + b.h + 'px;'
+}
+
+function buildCircleLayout() {
+  if (SHAPE !== 'circle') {
+    return {
+      stackStyle: '',
+      s1Style: '',
+      s2Style: '',
+      s3Style: '',
+      coverStyle: '',
+      hintStyle: ''
+    }
+  }
+  const ct = SAFE.contentTop
+  const cb = SAFE.contentBottom
+  const hintH = 22
+  const hintY = cb - 14
+  const hintBox = fitBox('circle', SCREEN, { y: hintY, h: hintH, w: 200 }, { inset: 8 })
+  const stackH = hintY - 12 - ct
+  const stackBox = fitBox('circle', SCREEN, { y: ct, h: stackH }, { inset: 8 })
+  const coverW = Math.round(stackBox.w * 0.48)
+  const coverH = Math.min(220, stackBox.h - 36)
+  const coverX = Math.round((stackBox.w - coverW) / 2)
+  const coverY = Math.round((stackBox.h - coverH) / 2)
+  const sheetW = coverW - 18
+  const sheetH = coverH - 22
+  return {
+    stackStyle: boxStyle(stackBox),
+    s1Style: 'left: ' + (coverX - 6) + 'px; top: ' + (coverY + 14) + 'px; width: ' + sheetW + 'px; height: ' + sheetH + 'px;',
+    s2Style: 'left: ' + (coverX + 22) + 'px; top: ' + (coverY + 6) + 'px; width: ' + sheetW + 'px; height: ' + sheetH + 'px;',
+    s3Style: 'left: ' + (coverX + 8) + 'px; top: ' + (coverY + 10) + 'px; width: ' + sheetW + 'px; height: ' + sheetH + 'px;',
+    coverStyle: 'left: ' + coverX + 'px; top: ' + coverY + 'px; width: ' + coverW + 'px; height: ' + coverH + 'px;',
+    hintStyle: 'left: ' + hintBox.x + 'px; top: ' + hintBox.y + 'px; width: ' + hintBox.w + 'px;'
+  }
+}
+
+const CL = buildCircleLayout()
 
 // 本页同时只有一个实例：内核与处理器放模块作用域（体感页的既有做法）。
 // 页面对象不能同时有 data 与 private（Vela 运行时会抛错），所以不用 private。
@@ -52,7 +94,16 @@ let myHandler = null   // 挂进 accelHub 的帧消费者（引用存模块级�
 let opening = false    // 摇一摇触发 push 的防重入标志
 
 export default life({
-  data: { clock: '--:--', timer: null },
+  data: {
+    clock: '--:--',
+    timer: null,
+    stackStyle: CL.stackStyle,
+    s1Style: CL.s1Style,
+    s2Style: CL.s2Style,
+    s3Style: CL.s3Style,
+    coverStyle: CL.coverStyle,
+    hintStyle: CL.hintStyle
+  },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this

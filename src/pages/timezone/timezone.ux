@@ -8,41 +8,41 @@
     <pagehead title="{{ pickerView ? pickerTitle : '时区换算' }}" clock="{{ clock }}" noback="{{ pickerView }}"></pagehead>
 
     <!-- 换算视图：卡片只做背景，前景文字/按钮必须是 .page 的直接子元素 -->
-    <div class="card glassCard from" if="{{ !pickerView }}"></div>
-    <text class="f cityName" if="{{ !pickerView }}" @click="pick('from')">{{ fromTitle }}</text>
-    <div class="chev" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
-    <div class="metaBox" if="{{ !pickerView }}">
+    <div class="card glassCard from {{ isCircle ? 'fromC' : '' }}" if="{{ !pickerView }}"></div>
+    <text class="f cityName" style="{{ cityStyle }}" if="{{ !pickerView }}" @click="pick('from')">{{ fromTitle }}</text>
+    <div class="chev" style="{{ chevStyle }}" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
+    <div class="metaBox" style="{{ cityStyle }}" if="{{ !pickerView }}">
       <text class="f utcText">{{ fromUtc }}</text>
       <text class="f dstText" if="{{ fromDst }}">夏令时</text>
     </div>
-    <div class="timeBox" if="{{ !pickerView }}" @click="openTimePad">
+    <div class="timeBox" style="{{ timeStyle }}" if="{{ !pickerView }}" @click="openTimePad">
       <text class="f timeVal">{{ inputTime }}</text>
     </div>
 
-    <div class="sep" if="{{ !pickerView }}"></div>
+    <div class="sep {{ isCircle ? 'sepC' : '' }}" style="{{ sepStyle }}" if="{{ !pickerView }}"></div>
 
-    <div class="card glassCard to" if="{{ !pickerView }}"></div>
-    <text class="f cityName cityNameTo" if="{{ !pickerView }}" @click="pick('to')">{{ toTitle }}</text>
-    <div class="chev chevTo" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
-    <div class="metaBox metaBoxTo" if="{{ !pickerView }}">
+    <div class="card glassCard to {{ isCircle ? 'toC' : '' }}" if="{{ !pickerView }}"></div>
+    <text class="f cityName cityNameTo {{ isCircle ? 'cityNameToC' : '' }}" style="{{ cityStyle }}" if="{{ !pickerView }}" @click="pick('to')">{{ toTitle }}</text>
+    <div class="chev chevTo {{ isCircle ? 'chevToC' : '' }}" style="{{ chevStyle }}" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
+    <div class="metaBox metaBoxTo {{ isCircle ? 'metaBoxToC' : '' }}" style="{{ cityStyle }}" if="{{ !pickerView }}">
       <text class="f utcText">{{ toUtc }}</text>
       <div class="tagRow">
         <text class="f dayTag" style="color: {{ dayColor }};">{{ dayLabel }}</text>
         <text class="f dstTag" if="{{ toDst }}">夏令时</text>
       </div>
     </div>
-    <div class="timeBox timeBoxTo" if="{{ !pickerView }}">
+    <div class="timeBox timeBoxTo {{ isCircle ? 'timeBoxToC' : '' }}" style="{{ timeStyle }}" if="{{ !pickerView }}">
       <text class="f timeResult">{{ toTime }}</text>
     </div>
 
-    <text class="f diffLine" if="{{ !pickerView }}">{{ diffText }}</text>
+    <text class="f diffLine {{ isCircle ? 'diffLineC' : '' }}" style="{{ wideStyle }}" if="{{ !pickerView }}">{{ diffText }}</text>
 
-    <div class="btnRow" if="{{ !pickerView }}">
+    <div class="btnRow {{ isCircle ? 'btnRowC' : '' }}" style="{{ wideStyle }}" if="{{ !pickerView }}">
       <div class="actBtn swapBtn glassPill" @click="swapCities"><text class="f actT">交换</text></div>
       <div class="actBtn nowBtn" @click="resetNow"><text class="f actT">现在</text></div>
     </div>
 
-    <text class="f hint" if="{{ !pickerView }}">点时间修改 · 点 › 换城市</text>
+    <text class="f hint {{ isCircle ? 'hintC' : '' }}" style="{{ wideStyle }}" if="{{ !pickerView }}">点时间修改 · 点 › 换城市</text>
 
     <!-- 城市选择视图（原 pages/timezone/picker 并入，互斥 if 切视图）。
          分页：每页固定 5 个城市，只给当前页建 list-item（整库 246 条一次物化要 8~25s） -->
@@ -52,8 +52,8 @@
       <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
 
-    <div class="searchRow" if="{{ pickerView }}">
-      <div class="searchBox glassPill {{ query ? 'searchBoxNarrow' : '' }}" @click="openSearch">
+    <div class="searchRow" style="{{ searchRowStyle }}" if="{{ pickerView }}">
+      <div class="searchBox glassPill {{ query ? 'searchBoxNarrow' : '' }}" style="{{ searchBoxStyle }}" @click="openSearch">
         <text class="f searchText" if="{{ query }}">{{ query }}</text>
         <text class="f searchPlace" if="{{ !query }}">搜索城市 / 国家 / UTC</text>
       </div>
@@ -62,7 +62,7 @@
       </div>
     </div>
 
-    <list class="cityList" bounces="true" if="{{ pickerView }}">
+    <list class="cityList" style="{{ cityListStyle }}" bounces="true" if="{{ pickerView }}">
       <list-item type="city" class="row glassRow" for="{{ rows }}" @click="choose($item)">
         <div class="rMain">
           <text class="f rName">{{ $item.title }}</text>
@@ -150,10 +150,39 @@
 /* picker 视图原位返回钮：几何同 BackBtn.ux（四机型一致，无替换对） */
 .pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }
 .pvBackIcon { width: 18px; height: 18px; }
+
+/* ===== 圆屏（SHAPE==circle；非圆 profile 的 isCircle 恒假，*C 类与内联值都等于基线，零像素影响） =====
+   r1 复核第 9/10/11 条：
+   ① `.timeBox`(x100..194) / `.chev`(x165..193) / `.sep`(x16..196) 没进替换对，卡被平移到 130 后
+      它们仍按 212 屏排版 → 大时间压在 UTC 文本上、chev 压城市名、sep 孤悬卡外。改法：给这三类元素
+      的运行期 left 按「卡左缘 + 卡内偏移」算（`.card` 宽 206，圆屏居中 = (屏宽−206)/2），
+      三机型各自正确、不与审计的居中修正叠加（内联优先）。
+   ② `.btnRow`(356..400) 与 `.hint`(380..400) 重叠 20px。改法：卡高 104→96（两卡 90..186 / 196..292），
+      分隔线落两卡之间的 10px 缝（190），差值行 298..320、两钮行 326..370、提示行 374..394，
+      最底 394 ≤ 41mm 的 contentBottom 398。
+   ③ 选城视图列表视口被 +127、行又被 +88 —— 两处平移叠加成双重位移，行被容器右缘裁掉、选中勾不可见。
+      改法（运行期 style）：列表视口给满屏宽 + 左右对称内边距 `(屏宽 − cardW)/2`，行不再额外平移；
+      搜索行整宽（搜索框只清掉审计加的 margin-left）；翻页条同样按满宽 + 对称内边距。 */
+.fromC { top: 90px; height: 96px; }
+.toC { top: 196px; height: 96px; }
+/* 第二张卡整体上移 22px（218→196）：卡内元素（城市名 / chev / UTC / 时间）按同一偏移跟下来，
+   偏移量保持基线（卡顶 +8 / +44 / +42），只改 top。 */
+.cityNameToC { top: 204px; }
+.chevToC { top: 204px; }
+.metaBoxToC { top: 240px; }
+.timeBoxToC { top: 238px; }
+.sepC { top: 190px; }
+/* 横向一律模板绑定运行期 style（显式像素，不用百分比）：整宽盒与卡同宽同轴（left=卡左缘），
+   列表视口给满屏宽 + 对称内边距（行宽 cardW 由 profile 物化），行只清掉审计加的 margin-left
+   （「list 已居中、行又 +88」= 双重位移，行被容器右缘裁掉、选中勾不可见）。 */
+.diffLineC { top: 298px; }
+.btnRowC { top: 326px; }
+.hintC { top: 374px; }
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import timezone from '../../utils/timezone'
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
@@ -166,6 +195,19 @@ export default life({
   protected: {},
 
   private: {
+    isCircle: SHAPE === 'circle',
+    // 圆屏水平锚点（内联串，运行期算）：非圆 profile 只是重复类里的 position:absolute，
+    // 不写 left，pro336/band9/rw432 的替换对照常生效。卡宽 206 居中 => 卡左缘 (屏宽−206)/2。
+    // 非圆缺省：只重复类里已声明的 position（不写 left/width），基线布局不变
+    wideStyle: 'position: absolute;',
+    searchRowStyle: 'position: absolute;',
+    // 搜索框是 searchRow 的 flex 子元素（类里无 position）：非圆给与基线等价的值
+    searchBoxStyle: 'margin-left: 0px;',
+    cityListStyle: 'position: absolute;',
+    cityStyle: 'position: absolute;',
+    chevStyle: 'position: absolute;',
+    timeStyle: 'position: absolute;',
+    sepStyle: 'position: absolute;',
     _ck: null,
     clock: '--:--',
     fromId: 'beijing',
@@ -195,6 +237,27 @@ export default life({
   },
 
   onInit() {
+    if (this.isCircle) {
+      // 圆屏：`.card` 宽 206、水平居中（left = (屏宽−206)/2），卡内元素一律「卡左缘 + 卡内偏移」，
+      // 不再按 band10 的 212 屏排版（否则大时段压在 UTC 文本上、chev 压城市名、分隔线孤悬卡外）。
+      const cl = Math.round((SCREEN.w - 206) / 2)
+      // 卡内偏移 = 基线 left − 卡左缘 3：城市名/UTC/分隔线 13、chev 162、大时间 97
+      this.cityStyle = 'position: absolute; left: ' + (cl + 13) + 'px;'
+      this.chevStyle = 'position: absolute; left: ' + (cl + 162) + 'px;'
+      this.timeStyle = 'position: absolute; left: ' + (cl + 97) + 'px;'
+      this.sepStyle = 'position: absolute; left: ' + (cl + 13) + 'px;'
+      // 换算视图正文盒（差值行 / 两钮行 / 提示行）与两张卡同宽同轴（卡宽 206）；
+      // 选城视图的行宽是 profile 物化的 cardW，列表视口给满屏宽 + 左右对称内边距（行去掉 margin-left）。
+      this.wideStyle = 'left: ' + cl + 'px; width: 206px;'
+      // 选城视图同一条中轴：搜索行与列表行都取 safe.cardW（搜索框由 profile 物化成同宽，
+      // 206 的行宽会装不下 291 的搜索框）。行宽 cardW 由 profile 物化，水平定位只保留
+      // 行自身的 margin-left（约 (屏宽−cardW)/2），列表视口不再加对称内边距 ——
+      // 否则「list +87、row 又 +88」双重位移会把行偏轴推到圆右缘外被裁。
+      this.searchRowStyle = 'left: ' + Math.round((SCREEN.w - SAFE.cardW) / 2) + 'px; width: ' + SAFE.cardW + 'px;'
+      this.cityListStyle = 'left: 0px; width: ' + SCREEN.w + 'px;'
+      // 搜索框只清掉审计加的 margin-left（宽度由类 / .searchBoxNarrow 决定，不内联覆盖）
+      this.searchBoxStyle = 'margin-left: 0px;'
+    }
     const now = new Date()
     const pair = timezone.defaultPair(now)
     this.fromId = pair.fromId

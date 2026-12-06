@@ -6,7 +6,37 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="首页样式" clock="{{ clock }}"></pagehead>
-    <div class="opt optA {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="background-color: {{ current === 'grid' ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="pick('grid')">
+    <!-- 圆屏版式（规范 §4 策略 10 / §6.1 poor「卡片仍 206 宽」）：卡片放大到 safe.cardW
+         并水平居中、两行纵向拉开。独立一份 if 分支而不是改 .opt 的 CSS —— .opt 是绝对定位
+         盒，generator 的审计不扫它（不会自动放宽），而 CSS 里写死卡宽没法一份源码服务三套
+         圆屏；用运行期 SAFE 计算的内联几何隔离。非圆屏走下面未改动的原分支，零像素回归。
+         几何类仍挂 .opt/.optA/.optB（完整 position/left/top/width/height），内联只覆盖数值。 -->
+    <div class="opt optA {{ lowPerf ? 'solidCard' : 'glassCard' }}" if="{{ isCircle }}" style="left: {{ cLeft }}px; top: {{ cTop1 }}px; width: {{ cW }}px; height: {{ cH }}px; background-color: {{ current === 'grid' ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="pick('grid')">
+      <div class="optIcon">
+        <div class="miniGrid">
+          <div class="miniCell" for="{{ gridCells }}"></div>
+        </div>
+      </div>
+      <div class="optText" style="width: {{ cTxtW }}px;">
+        <text class="f oTitle" style="width: {{ cTxtW }}px;">{{ tGrid }}</text>
+        <text class="f oSub" style="width: {{ cTxtW }}px;">一屏看到更多</text>
+      </div>
+      <text class="f check" if="{{ current === 'grid' }}">✓</text>
+    </div>
+    <div class="opt optB {{ lowPerf ? 'solidCard' : 'glassCard' }}" if="{{ isCircle }}" style="left: {{ cLeft }}px; top: {{ cTop2 }}px; width: {{ cW }}px; height: {{ cH }}px; background-color: {{ current === 'list' ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="pick('list')">
+      <div class="optIcon">
+        <div class="miniList">
+          <div class="miniRow" for="{{ three }}"></div>
+        </div>
+      </div>
+      <div class="optText" style="width: {{ cTxtW }}px;">
+        <text class="f oTitle" style="width: {{ cTxtW }}px;">{{ tList }}</text>
+        <text class="f oSub" style="width: {{ cTxtW }}px;">大图标更干净</text>
+      </div>
+      <text class="f check" if="{{ current === 'list' }}">✓</text>
+    </div>
+
+    <div class="opt optA {{ lowPerf ? 'solidCard' : 'glassCard' }}" if="{{ !isCircle }}" style="background-color: {{ current === 'grid' ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="pick('grid')">
       <div class="optIcon">
         <div class="miniGrid">
           <div class="miniCell" for="{{ gridCells }}"></div>
@@ -18,7 +48,7 @@
       </div>
       <text class="f check" if="{{ current === 'grid' }}">✓</text>
     </div>
-    <div class="opt optB {{ lowPerf ? 'solidCard' : 'glassCard' }}" style="background-color: {{ current === 'list' ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="pick('list')">
+    <div class="opt optB {{ lowPerf ? 'solidCard' : 'glassCard' }}" if="{{ !isCircle }}" style="background-color: {{ current === 'list' ? (lowPerf ? '#163770' : 'rgba(13,110,255,0.32)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.58)') }};" @click="pick('list')">
       <div class="optIcon">
         <div class="miniList">
           <div class="miniRow" for="{{ three }}"></div>
@@ -79,8 +109,23 @@
 import g from '../../utils/g'
 import layoutApi from '../../utils/homeLayout'
 import layoutFlag from '../../utils/layoutFlag'
-import { HOME } from '../../common/layout.js'
+import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
+
+// 圆屏卡片几何：卡宽吃满 safe.cardW 并水平居中（规范 §6.1 poor 条的正面），
+// 两行在 contentTop..contentBottom 之间纵向铺开（给底部提示行留 28px），吃掉圆中部最宽的一段。
+// 非圆屏这些值不参与渲染（模板里圆屏分支 if 恒假），CSS + profile 替换对照旧。
+const CIRCLE = SHAPE === 'circle'
+const OPT_GAP = 12
+const OPT_HINT_BAND = 28
+const CARD_W = SAFE.cardW
+const CARD_LEFT = Math.round((SCREEN.w - CARD_W) / 2)
+const OPT_TOP1 = SAFE.contentTop + 4
+const OPT_REGION = SAFE.contentBottom - OPT_HINT_BAND - OPT_TOP1
+const OPT_H = Math.floor((OPT_REGION - OPT_GAP) / 2)
+const OPT_TOP2 = OPT_TOP1 + OPT_H + OPT_GAP
+// 文字列宽 = 卡宽 − 1px 边框 ×2 − 左右 padding 32 − 图标 44 − 图标右距 8 − 勾选 20
+const OPT_TXT_W = CARD_W - 2 - 32 - 44 - 8 - 20
 
 export default life({
   // hasDual：网格不是两列的机型（Pro 三栏）才出「双栏」选项；g2Name 拆开拼接是因为
@@ -95,7 +140,19 @@ export default life({
     dualCells: [1, 2, 3, 4],
     hasDual: HOME.cols !== 2,
     g2Name: '双栏' + '网格',
-    three: [1, 2, 3]
+    // 圆屏分支标题用拼接值：pro336/rw432 对本文件的双栏标题字面量有全量替换对
+    // （换成三栏叫法），圆屏分支不再出现该字面量，避免替换对命中多份
+    tGrid: '双栏' + '网格',
+    tList: '单栏' + '列表',
+    three: [1, 2, 3],
+    // 圆屏套装：isCircle 控模板分支；cW/cH/cLeft/cTop1/cTop2/cTxtW 只在圆屏分支被引用
+    isCircle: CIRCLE,
+    cW: CARD_W,
+    cH: OPT_H,
+    cLeft: CARD_LEFT,
+    cTop1: OPT_TOP1,
+    cTop2: OPT_TOP2,
+    cTxtW: OPT_TXT_W
   },
   onShow() {
     this.picking = false

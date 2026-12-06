@@ -4,48 +4,94 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="跑马灯设置" clock="{{ clock }}"></pagehead>
-    <div class="inputCard obsidianCard" @click="openInput">
-      <text class="f iLabel">滚动文字</text>
-      <text class="f iText" if="{{ text }}">{{ text }}</text>
-      <text class="f iPlace" if="{{ !text }}">点击输入文字</text>
-      <text class="f counter">{{ text.length }}/40</text>
+
+    <!-- 非圆屏（band10 基线 / Pro / band9 / REDMI）：保持基线几何，其它 profile 的替换对照旧命中。 -->
+    <div class="flat" if="{{ !isCircle }}">
+      <div class="inputCard obsidianCard" @click="openInput">
+        <text class="f iLabel">滚动文字</text>
+        <text class="f iText" if="{{ text }}">{{ text }}</text>
+        <text class="f iPlace" if="{{ !text }}">点击输入文字</text>
+        <text class="f counter">{{ text.length }}/40</text>
+      </div>
+
+      <text class="f label" style="top: 164px;">字号</text>
+      <div class="chips" style="top: 184px;">
+        <div class="chip obsidianCard" style="background-color: {{ size === 24 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(24)"><text class="f chipT">小</text></div>
+        <div class="chip obsidianCard" style="background-color: {{ size === 30 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(30)"><text class="f chipT">中</text></div>
+        <div class="chip obsidianCard" style="background-color: {{ size === 38 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(38)"><text class="f chipT">大</text></div>
+      </div>
+
+      <text class="f label" style="top: 218px;">速度</text>
+      <div class="chips" style="top: 238px;">
+        <div class="chip obsidianCard" style="background-color: {{ speed === 3 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(3)"><text class="f chipT">慢</text></div>
+        <div class="chip obsidianCard" style="background-color: {{ speed === 6 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(6)"><text class="f chipT">中</text></div>
+        <div class="chip obsidianCard" style="background-color: {{ speed === 12 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(12)"><text class="f chipT">快</text></div>
+      </div>
+
+      <text class="f label" style="top: 272px;">文字颜色</text>
+      <div class="dots" style="top: 292px;">
+        <div class="dot" for="{{ textColors }}" style="background-color: {{ $item }}; border-color: {{ color === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setColor($item)"></div>
+      </div>
+
+      <text class="f label" style="top: 318px;">背景颜色</text>
+      <div class="dots" style="top: 338px;">
+        <div class="dot" for="{{ bgColors }}" style="background-color: {{ $item }}; border-color: {{ bg === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setBg($item)"></div>
+      </div>
+
+      <div class="preview" style="background-color: {{ bg }};">
+        <text class="f pv" style="color: {{ color }}; font-size: {{ size }}px;">{{ text || '预览' }}</text>
+      </div>
+
+      <div class="go" @click="save"><text class="f goT">保存并播放</text></div>
     </div>
 
-    <text class="f label" style="top: 164px;">字号</text>
-    <div class="chips" style="top: 184px;">
-      <div class="chip obsidianCard" style="background-color: {{ size === 24 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(24)"><text class="f chipT">小</text></div>
-      <div class="chip obsidianCard" style="background-color: {{ size === 30 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(30)"><text class="f chipT">中</text></div>
-      <div class="chip obsidianCard" style="background-color: {{ size === 38 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(38)"><text class="f chipT">大</text></div>
+    <!-- 圆屏（规范 §2.3/§2.4 + §6.1 同位压盖）：
+         控件行统一取 safe.cardW 居中（原先 .chips/.dots 停在 band10 的 left:6 贴左）；
+         预览与「保存并播放」上下分层（原先 go 整块压在 preview 里，预览完全不可见）。
+         几何全部由 data 计算后绑定，构建期不再产出替换对（样式块首行 circle-self-managed 标记，R8e）。 -->
+    <div class="circ" if="{{ isCircle }}" style="width: {{ screenW }}px; height: {{ screenH }}px;">
+      <div class="cInput obsidianCard" style="left: {{ cxL }}px; top: {{ cardTop }}px; width: {{ cw }}px;" @click="openInput">
+        <text class="f cILabel" style="width: {{ cwIn }}px;">滚动文字</text>
+        <text class="f cIText" if="{{ text }}" style="width: {{ cwIn }}px;">{{ text }}</text>
+        <text class="f cIPlace" if="{{ !text }}" style="width: {{ cwIn }}px;">点击输入文字</text>
+        <text class="f cCounter">{{ text.length }}/40</text>
+      </div>
+
+      <text class="f cRowLabel" style="left: {{ cxL }}px; top: {{ r1 + 6 }}px; width: {{ labelW }}px;">字号</text>
+      <div class="cChips" style="left: {{ colL }}px; top: {{ r1 }}px; width: {{ colW }}px;">
+        <div class="cChip" style="width: {{ chipW }}px; background-color: {{ size === 24 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(24)"><text class="f cChipT">小</text></div>
+        <div class="cChip" style="width: {{ chipW }}px; background-color: {{ size === 30 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(30)"><text class="f cChipT">中</text></div>
+        <div class="cChip" style="width: {{ chipW }}px; background-color: {{ size === 38 ? '#0D6EFF' : '#141C2E' }};" @click="setSize(38)"><text class="f cChipT">大</text></div>
+      </div>
+      <text class="f cRowLabel" style="left: {{ cxL }}px; top: {{ r2 + 6 }}px; width: {{ labelW }}px;">速度</text>
+      <div class="cChips" style="left: {{ colL }}px; top: {{ r2 }}px; width: {{ colW }}px;">
+        <div class="cChip" style="width: {{ chipW }}px; background-color: {{ speed === 3 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(3)"><text class="f cChipT">慢</text></div>
+        <div class="cChip" style="width: {{ chipW }}px; background-color: {{ speed === 6 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(6)"><text class="f cChipT">中</text></div>
+        <div class="cChip" style="width: {{ chipW }}px; background-color: {{ speed === 12 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(12)"><text class="f cChipT">快</text></div>
+      </div>
+
+      <text class="f cRowLabel" style="left: {{ cxL }}px; top: {{ r3 + 6 }}px; width: {{ labelW }}px;">文字颜色</text>
+      <div class="cDots" style="left: {{ dotL }}px; top: {{ r3 }}px; width: {{ dotW }}px;">
+        <div class="cDot" for="{{ textColors }}" style="background-color: {{ $item }}; border-color: {{ color === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setColor($item)"></div>
+      </div>
+
+      <text class="f cRowLabel" style="left: {{ cxL }}px; top: {{ r4 + 6 }}px; width: {{ labelW }}px;">背景颜色</text>
+      <div class="cDots" style="left: {{ dotL }}px; top: {{ r4 }}px; width: {{ dotW }}px;">
+        <div class="cDot" for="{{ bgColors }}" style="background-color: {{ $item }}; border-color: {{ bg === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setBg($item)"></div>
+      </div>
+
+      <div class="cPreview" style="left: {{ cxL }}px; top: {{ previewT }}px; width: {{ cw }}px; background-color: {{ bg }};">
+        <text class="f cPv" style="width: {{ cwIn }}px; color: {{ color }}; font-size: {{ size }}px;">{{ text || '预览' }}</text>
+      </div>
+
+      <div class="cGo" style="left: {{ cxL }}px; top: {{ goT }}px; width: {{ cw }}px;" @click="save"><text class="f cGoT">保存并播放</text></div>
     </div>
-
-    <text class="f label" style="top: 218px;">速度</text>
-    <div class="chips" style="top: 238px;">
-      <div class="chip obsidianCard" style="background-color: {{ speed === 3 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(3)"><text class="f chipT">慢</text></div>
-      <div class="chip obsidianCard" style="background-color: {{ speed === 6 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(6)"><text class="f chipT">中</text></div>
-      <div class="chip obsidianCard" style="background-color: {{ speed === 12 ? '#0D6EFF' : '#141C2E' }};" @click="setSpeed(12)"><text class="f chipT">快</text></div>
-    </div>
-
-    <text class="f label" style="top: 272px;">文字颜色</text>
-    <div class="dots" style="top: 292px;">
-      <div class="dot" for="{{ textColors }}" style="background-color: {{ $item }}; border-color: {{ color === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setColor($item)"></div>
-    </div>
-
-    <text class="f label" style="top: 318px;">背景颜色</text>
-    <div class="dots" style="top: 338px;">
-      <div class="dot" for="{{ bgColors }}" style="background-color: {{ $item }}; border-color: {{ bg === $item ? '#FFFFFF' : 'rgba(255,255,255,0.22)' }};" @click="setBg($item)"></div>
-    </div>
-
-    <div class="preview" style="background-color: {{ bg }};">
-      <text class="f pv" style="color: {{ color }}; font-size: {{ size }}px;">{{ text || '预览' }}</text>
-    </div>
-
-    <div class="go" @click="save"><text class="f goT">保存并播放</text></div>
-
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../common/styles/theme.css';
 .inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 78px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
 .iLabel { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); }
@@ -62,15 +108,48 @@
 .pv { width: 190px; text-align: center; text-overflow: ellipsis; lines: 1; }
 .go { position: absolute; left: 26px; top: 414px; width: 160px; height: 36px; border-radius: 18px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .goT { font-size: 14px; color: #FFFFFF; }
+
+/* 圆屏分支（新类名，全部几何由 data 绑定；不含其它 profile 的替换对锚点字面量） */
+.flat { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.circ { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cInput { position: absolute; height: 66px; border-radius: 26px; padding: 6px 14px; flex-direction: column; }
+.cILabel { height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.65); }
+.cIText { height: 34px; line-height: 34px; font-size: 18px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.cIPlace { height: 34px; line-height: 34px; font-size: 15px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.cCounter { position: absolute; right: 14px; top: 6px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.cRowLabel { position: absolute; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.7); }
+.cChips { position: absolute; height: 32px; flex-direction: row; justify-content: space-between; }
+.cChip { height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
+.cChipT { font-size: 14px; color: #FFFFFF; }
+.cDots { position: absolute; height: 28px; flex-direction: row; }
+.cDot { width: 24px; height: 24px; border-radius: 12px; margin-right: 8px; border-width: 2px; border-style: solid; border-color: rgba(255,255,255,0.22); }
+.cPreview { position: absolute; height: 42px; border-radius: 21px; border: 1px solid rgba(255, 255, 255, 0.12); align-items: center; justify-content: center; }
+.cPv { text-align: center; text-overflow: ellipsis; lines: 1; }
+.cGo { position: absolute; height: 40px; border-radius: 20px; background-color: #0D6EFF; align-items: center; justify-content: center; }
+.cGoT { font-size: 15px; color: #FFFFFF; }
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import textInput from '../../utils/textInput'
 import marqueeState from '../../utils/marqueeState'
 import prompt from '@system.prompt'
 import inputResult from '../../utils/inputResult'
 import life from '../../utils/pageLife'
+
+// 圆屏控件列：标签 64 + 间隔 4 + 控件列 = safe.cardW（§2.3 居中列）
+const CW = SAFE.cardW
+const CXL = Math.round((SCREEN.w - CW) / 2)
+const LABEL_W = 64
+const COL_L = CXL + LABEL_W + 4
+const COL_W = CW - LABEL_W - 4
+const ROW1 = SAFE.contentTop + 70
+const ROW2 = SAFE.contentTop + 108
+const ROW3 = SAFE.contentTop + 146
+const ROW4 = SAFE.contentTop + 184
+const DOT_W = 5 * 24 + 4 * 8
+const GO_T = SAFE.contentBottom - 40
 
 export default life({
   data: {
@@ -85,7 +164,26 @@ export default life({
     bgColors: ['#000000', '#0D6EFF', '#5B1A1A', '#1A3A20', '#FFFFFF'],
     loaded: false,
     gotInput: false,
-    timer: null
+    timer: null,
+    isCircle: SHAPE === 'circle',
+    screenW: SCREEN.w,
+    screenH: SCREEN.h,
+    cxL: CXL,
+    cw: CW,
+    cwIn: CW - 28,
+    labelW: LABEL_W,
+    colL: COL_L,
+    colW: COL_W,
+    chipW: Math.floor((COL_W - 16) / 3),
+    dotL: COL_L + Math.max(0, Math.floor((COL_W - DOT_W) / 2)),
+    dotW: DOT_W,
+    cardTop: SAFE.contentTop,
+    r1: ROW1,
+    r2: ROW2,
+    r3: ROW3,
+    r4: ROW4,
+    goT: GO_T,
+    previewT: GO_T - 46
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

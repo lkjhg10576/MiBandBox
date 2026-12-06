@@ -6,8 +6,40 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="日常打卡" clock="{{ clock }}"></pagehead>
+    <!-- 圆屏（运行期几何）：卡片按 safe.cardW 居中；「+」原本浮在列表右下角，横向压住列表末尾
+         的提示行（r1 复核 #13）。这里列表视口收到「+ 之上 8px」，+ 贴 contentBottom − 62 落在
+         圆下部正中带（§2.4 关键操作在易点区 / §2.8 命中区与提示文字不重叠）。 -->
+    <list class="list" bounces="true" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cListTop }}px; width: {{ cCardW }}px; height: {{ cListH }}px; padding: 0px;">
+      <list-item
+        type="habit"
+        class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}"
+        style="width: {{ cCardW }}px; margin: 0px 0px 8px 0px; background-color: {{ $item.done ? (lowPerf ? '#143824' : 'rgba(20, 56, 36, 0.62)') : (lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.56)') }};"
+        for="{{ items }}"
+        @click="onTap($item)"
+        @longpress="onLong($item)"
+      >
+        <div class="bar" style="background-color: {{ $item.barColor }};"></div>
+        <div class="cMain" style="width: {{ cMainW }}px;">
+          <text class="f cTitle" style="width: {{ cMainW }}px;">{{ $item.name }}</text>
+          <text class="f cSub" style="width: {{ cMainW }}px;">{{ $item.sub }}</text>
+        </div>
+        <div class="cStat">
+          <text class="f cCount" style="color: {{ $item.countColor }};">{{ $item.countText }}</text>
+          <text class="f cTag" style="color: {{ $item.done ? '#00C853' : 'rgba(255,255,255,0.55)' }};">{{ $item.done ? '已达标' : '点 +1' }}</text>
+        </div>
+      </list-item>
 
-    <list class="list" bounces="true">
+      <list-item type="empty" class="empty" if="{{ items.length === 0 }}" style="width: {{ cCardW }}px; height: {{ cListH }}px; margin: 0px;">
+        <img class="emptyImg" src="/common/empty.png" />
+        <text class="f emptyT">还没有打卡项</text>
+        <text class="f emptyS">点下方新建习惯</text>
+      </list-item>
+
+      <list-item type="pad" class="pad" style="width: {{ cCardW }}px; margin: 0px;">
+        <text class="f padTip" if="{{ items.length > 0 }}" style="width: {{ cCardW }}px;">轻触卡片 +1 · 长按编辑（最多 12 项）</text>
+      </list-item>
+    </list>
+    <list class="list" bounces="true" if="{{ !isCircle }}">
       <list-item
         type="habit"
         class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}"
@@ -38,7 +70,8 @@
       </list-item>
     </list>
 
-    <img class="plus" src="/common/plus.png" @click="create" />
+    <img class="plus" if="{{ isCircle }}" src="/common/plus.png" style="left: {{ cPlusLeft }}px; top: {{ cPlusTop }}px;" @click="create" />
+    <img class="plus" if="{{ !isCircle }}" src="/common/plus.png" @click="create" />
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -70,6 +103,7 @@ import g from '../../../utils/g'
 import habitStore from '../../../utils/habitStore'
 import prompt from '@system.prompt'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
 
 const uiState = {
   unsub: null,
@@ -101,9 +135,19 @@ export default life({
     _ck: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
-    items: []
+    items: [],
+    // 圆屏运行期几何（非圆 profile 不渲染圆屏分支）
+    isCircle: SHAPE === 'circle',
+    cMainW: 108,
+    cSide: 3,
+    cCardW: 206,
+    cListTop: 82,
+    cListH: 408,
+    cPlusLeft: 132,
+    cPlusTop: 396
   },
   onShow() {
+    this.layoutCircle()
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     uiState.ignoreId = ''
@@ -121,6 +165,24 @@ export default life({
   },
   onHide() {
     this.cleanup()
+  },
+  /**
+   * 圆屏几何（运行期）：列表从 contentTop 到「+」之上 8px，卡宽 safe.cardW 居中；
+   * 「+」64×64 贴 contentBottom − 62、横向居中，与列表视口完全不重叠（§2.4 / §2.8）。
+   */
+  layoutCircle() {
+    if (SHAPE !== 'circle') return
+    const side = Math.round((SCREEN.w - SAFE.cardW) / 2)
+    this.cSide = side
+    this.cCardW = SAFE.cardW
+    // 卡片宽 = safe.cardW，内边距 12×2 + 竖条 4+10 + 统计列 60，其余给主文字列
+    this.cMainW = SAFE.cardW - 24 - 14 - 60
+    this.cListTop = SAFE.contentTop
+    // + 钮贴 contentBottom − 62：列表视口刚好放下 3 张卡（76×3 + 8×2 = 244）
+    this.cPlusTop = SAFE.contentBottom - 62
+    this.cListH = this.cPlusTop - 8 - this.cListTop
+    // 「+」横向居中：贴卡片列右缘时右下角离圆周只剩 ~3px（R15b 容差），居中后四角都留 ≥50px 余量
+    this.cPlusLeft = Math.round((SCREEN.w - 64) / 2)
   },
   onDestroy() {
     this.cleanup()

@@ -2,34 +2,65 @@
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="width: {{ pageW }}px; height: {{ pageH }}px;"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="{{ isNew ? '添加账户' : '编辑账户' }}" clock="{{ clock }}"></pagehead>
 
-    <div class="field obsidianCard" @click="openName">
+    <div class="field obsidianCard" if="{{ !isCircle }}" @click="openName">
       <text class="f fLabel">名称</text>
       <text class="f fValue" if="{{ name }}">{{ name }}</text>
       <text class="f fPlace" if="{{ !name }}">例如：alice</text>
     </div>
 
-    <div class="field field2 obsidianCard" @click="openIssuer">
+    <div class="field field2 obsidianCard" if="{{ !isCircle }}" @click="openIssuer">
       <text class="f fLabel">颁发者</text>
       <text class="f fValue" if="{{ issuer }}">{{ issuer }}</text>
       <text class="f fPlace" if="{{ !issuer }}">例如：GitHub</text>
     </div>
 
-    <div class="fieldBig obsidianCard" @click="openSecret">
+    <div class="fieldBig obsidianCard" if="{{ !isCircle }}" @click="openSecret">
       <text class="f fLabel">密钥（Base32）</text>
       <text class="f fSecret" if="{{ secret }}">{{ secret }}</text>
       <text class="f fPlace" if="{{ !secret }}">粘贴或手输 Base32 密钥</text>
     </div>
 
-    <text class="f tip" if="{{ !isEdit }}">名称/颁发者选填，密钥必填</text>
+    <text class="f tip" if="{{ !isCircle && !isEdit }}">名称/颁发者选填，密钥必填</text>
 
-    <div class="save" @click="save"><text class="f actRowT">保存</text></div>
+    <div class="save" if="{{ !isCircle }}" @click="save"><text class="f actRowT">保存</text></div>
 
-    <div class="delBtn" if="{{ isEdit }}" @click="del">
+    <div class="delBtn" if="{{ !isCircle && isEdit }}" @click="del">
       <text class="f delT" if="{{ !delArm }}">删除账户</text>
       <text class="f delT" if="{{ delArm }}">再点一次确认删除</text>
+    </div>
+
+    <!-- 圆屏分支（circle-self-managed）：输入卡与动作键同宽（SAFE.cardW）同轴居中，「保存」与
+         「删除账户」在底栏带内上下分层（原 .save 在 .body 内、.delBtn 贴 contentBottom−62，
+         圆屏上两者只差 12px，提示与动作会互相压）。几何全部由 data 绑定。 -->
+    <div class="fieldC obsidianCard" if="{{ isCircle }}" @click="openName" style="left: {{ padR }}px; top: 92px; width: {{ cardW }}px;">
+      <text class="f fLabel" style="width: {{ textW }}px;">名称</text>
+      <text class="f fValue" if="{{ name }}" style="width: {{ textW }}px;">{{ name }}</text>
+      <text class="f fPlace" if="{{ !name }}" style="width: {{ textW }}px;">例如：alice</text>
+    </div>
+
+    <div class="fieldC obsidianCard" if="{{ isCircle }}" @click="openIssuer" style="left: {{ padR }}px; top: 160px; width: {{ cardW }}px;">
+      <text class="f fLabel" style="width: {{ textW }}px;">颁发者</text>
+      <text class="f fValue" if="{{ issuer }}" style="width: {{ textW }}px;">{{ issuer }}</text>
+      <text class="f fPlace" if="{{ !issuer }}" style="width: {{ textW }}px;">例如：GitHub</text>
+    </div>
+
+    <div class="fieldBigC obsidianCard" if="{{ isCircle }}" @click="openSecret" style="left: {{ padR }}px; top: 228px; width: {{ cardW }}px; height: 76px;">
+      <text class="f fLabel" style="width: {{ textW }}px;">密钥（Base32）</text>
+      <text class="f fSecretC" if="{{ secret }}" style="width: {{ textW }}px;">{{ secret }}</text>
+      <text class="f fPlace" if="{{ !secret }}" style="width: {{ textW }}px;">粘贴或手输 Base32 密钥</text>
+    </div>
+
+    <text class="f tipC" if="{{ isCircle && !isEdit }}" style="left: {{ padR }}px; top: {{ tipTop }}px; width: {{ cardW }}px;">名称/颁发者选填，密钥必填</text>
+
+    <div class="barC" if="{{ isCircle }}" style="left: {{ padR }}px; top: {{ barTop }}px; width: {{ cardW }}px;">
+      <div class="saveC" @click="save" style="width: {{ isEdit ? saveW : cardW }}px; height: {{ barH }}px;"><text class="f actRowT">保存</text></div>
+      <div class="delBtnC" if="{{ isEdit }}" @click="del" style="width: {{ delW }}px; height: {{ barH }}px;">
+        <text class="f delT" if="{{ !delArm }}">删除账户</text>
+        <text class="f delT" if="{{ delArm }}">再点一次</text>
+      </div>
     </div>
 
     <backbtn></backbtn>
@@ -37,6 +68,7 @@
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../../common/styles/theme.css';
 @import '../../../common/styles/actrow.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
@@ -52,6 +84,18 @@
 .tip { position: absolute; left: 21px; top: 314px; width: 170px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .delBtn { position: absolute; left: 21px; top: 416px; width: 170px; height: 40px; border-radius: 20px; background-color: #B3261E; align-items: center; justify-content: center; }
 .delT { font-size: 15px; color: #FFFFFF; }
+/* 圆屏分支类：坐标/宽度由 data 绑定（R15b 静态扫不到 mustache，不误报）。
+   .field 的 align-items:center 不再保留：卡宽拉满后文本列靠 .fLabel 等自身宽左对齐，
+   与基线卡内排版一致（原先 profile 给它补 cross 轴居中会把标签推到卡心）。 */
+.fieldC { position: absolute; height: 62px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
+.fieldBigC { position: absolute; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
+/* 卡内密钥：2 行 ×21 = 42（卡 76 − 上下 padding 12 − 标签 20 − 底 2），超出走省略号 */
+.fSecretC { height: 42px; line-height: 21px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 2; }
+.tipC { position: absolute; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+/* 底栏单行：新建时保存占满，编辑时保存+删除并排（8px 缝） */
+.barC { position: absolute; height: 48px; flex-direction: row; justify-content: space-between; }
+.saveC { height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
+.delBtnC { height: 48px; border-radius: 24px; background-color: #B3261E; align-items: center; justify-content: center; }
 </style>
 
 <script>
@@ -62,6 +106,28 @@ import otpAccounts from '../../../utils/otpAccounts'
 import inputResult from '../../../utils/inputResult'
 import otpSession from '../otpSession'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+/**
+ * 圆屏运行期几何（circle-self-managed）：输入卡与动作键同宽（SAFE.cardW）同轴居中；
+ * 「保存」与「删除账户」在底栏带内上下分层（保存 top = contentBottom−62−6−48，
+ * 删除 top = contentBottom−62），提示行夹在密钥卡与保存之间。
+ * 非圆屏整段不渲染（isCircle 恒假），原分支零像素改动。
+ */
+const CIRCLE = SHAPE === 'circle'
+const CARD_W = SAFE.cardW
+const PAD_R = Math.round((SCREEN.w - CARD_W) / 2)
+// 圆屏正文带 92..contentBottom：三张输入卡 92..154 / 160..222 / 228..304，密钥卡固定 76 高
+// （内容 = padding 6×2 + 标签 20 + 密钥 42；文本 42 由 .fSecretC 的 2 行 ×21 给出，永不溢出卡底）。
+// 底部动作行只有一行，贴 contentBottom−62（=344/336/352）：
+//   新建：保存占满 cardW；编辑：保存 + 删除并排（space-between 留 8px 缝），主操作在上/左。
+// 提示行只在新建态出现，放在密钥卡与动作行之间（308..328，41mm 的动作行 336 起，不叠）。
+const TIP_TOP = 308
+const BAR_TOP = SAFE.contentBottom - 62
+const BAR_H = 48
+// 编辑态两键：保存略宽、删除略窄；8px 缝由 space-between 给出
+const SAVE_W = Math.round((CARD_W - 8) * 0.58)
+const DEL_W = CARD_W - 8 - SAVE_W
 
 const state = {
   delArmAt: 0,
@@ -77,7 +143,19 @@ export default life({
     name: '',
     issuer: '',
     secret: '',
-    delArm: false
+    delArm: false,
+    // 圆屏几何（非圆屏 isCircle 恒假，这些值不进任何在用样式）
+    isCircle: CIRCLE,
+    pageW: SCREEN.w,
+    pageH: SCREEN.h,
+    padR: PAD_R,
+    cardW: CARD_W,
+    textW: CARD_W - 32,
+    tipTop: TIP_TOP,
+    barTop: BAR_TOP,
+    barH: BAR_H,
+    saveW: SAVE_W,
+    delW: DEL_W
   },
 
   onInit() {
@@ -95,6 +173,7 @@ export default life({
         this.isEdit = false
       }
     }
+    // 圆屏底栏是单行（保存独占，或编辑态保存+删除并排），几何不随模式变，无需再算
   },
 
   onShow() {

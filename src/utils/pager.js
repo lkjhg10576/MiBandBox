@@ -17,6 +17,16 @@ function homeSize(cols) {
   return cols === 3 ? HOME_3COL_SIZE : HOME_SIZE
 }
 
+/**
+ * 首页每页项数（按布局与形状分流）：圆屏 grid 用 profile 的圆形每页数（10，3-4-3），
+ * 其余（含圆屏 list）维持原口径 —— list 仍 8，不能因为形状是圆就变成 10。
+ * circlePageSize 在非圆 profile 上缺省，代码必须守卫（HOME.circlePageSize == null）。
+ */
+function homeSizeFor(layout, shape, cols, circlePageSize) {
+  if (layout === 'grid' && shape === 'circle' && circlePageSize > 0) return circlePageSize
+  return homeSize(cols)
+}
+
 function count(total, size) {
   const s = size > 0 ? size : SIZE
   const n = Math.ceil((total > 0 ? total : 0) / s)
@@ -37,4 +47,4 @@ function start(page, size) {
   return (p > 1 ? p - 1 : 0) * s
 }
 
-export default { SIZE, HOME_SIZE, HOME_3COL_SIZE, homeSize, count, clamp, start }
+export default { SIZE, HOME_SIZE, HOME_3COL_SIZE, homeSize, homeSizeFor, count, clamp, start }

@@ -7,11 +7,23 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="单位换算" clock="{{ clock }}"></pagehead>
 
-    <scroll class="cats" scroll-y="true" bounces="true">
+    <!-- 非圆屏：band10 原文（替换表只动 .cats 几何），圆屏另走下面的 3 列分支 -->
+    <scroll class="cats" scroll-y="true" bounces="true" if="{{ !isCircle }}">
       <div class="grid">
         <div class="cell glassCard" for="{{ cats }}" @click="open($item)">
           <text class="f cName">{{ $item.name }}</text>
           <text class="f cSub">{{ $item.sub }}</text>
+        </div>
+      </div>
+    </scroll>
+
+    <!-- 圆屏：3 列 × 5 行按弦宽铺开（格宽 (cardW − 3×margin2)/3，行高收到 contentBottom 内），
+         行容器整屏宽 + flex 居中，不再靠 .grid 的 margin-left 二次位移 -->
+    <scroll class="catsC" scroll-y="true" bounces="true" if="{{ isCircle }}" style="left: {{ leftX }}px; top: {{ topY }}px; width: {{ screenW }}px; height: {{ viewH }}px;">
+      <div class="gridC" style="width: {{ gridW }}px; height: {{ gridH }}px; margin-left: {{ gridL }}px;">
+        <div class="cellC glassCard" for="{{ cats }}" style="width: {{ cellW }}px; height: {{ cellH }}px;" @click="open($item)">
+          <text class="f cNameC" style="width: {{ nameW }}px;">{{ $item.name }}</text>
+          <text class="f cSubC" style="width: {{ nameW }}px;">{{ $item.sub }}</text>
         </div>
       </div>
     </scroll>
@@ -37,12 +49,49 @@
 }
 .cName { width: 91px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FFFFFF; }
 .cSub { width: 91px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+/* ===== 圆屏（isCircle 分支专用）：宽高由 data 绑定，这里只留外观与居中方式 ===== */
+.catsC { position: absolute; left: 3px; top: 92px; width: 206px; height: 308px; flex-direction: column; }
+.gridC { width: 206px; height: 300px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.cellC { width: 91px; height: 58px; margin: 3px; border-radius: 26px; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.cNameC { width: 85px; height: 24px; line-height: 24px; text-align: center; font-size: 18px; color: #FFFFFF; }
+.cSubC { width: 85px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
 </style>
 
 <script>
 import g from '../../utils/g'
+import { SCREEN, SAFE, SHAPE } from '../../common/layout.js'
 import units from '../../utils/units'
 import life from '../../utils/pageLife'
+
+const IS_CIRCLE = SHAPE === 'circle'
+const CELL_GAP = 6 // 上下左右 margin 3×2
+
+/**
+ * 圆屏网格几何：3 列（band10 两列在 291 宽弦带上放得下 3 列）、13 张卡 5 行。
+ * 格宽 = (cardW − 3×margin2) / 3；行高收到 contentBottom 内，末行不再被视口裁。
+ * 全部是整数像素（R8b 要求），并写进 data 供模板绑定。
+ */
+function circleGrid(count) {
+  const cols = 3
+  const cardW = SAFE.cardW
+  const cellW = Math.floor(cardW / cols) - CELL_GAP
+  const rows = Math.ceil(count / cols)
+  const viewH = SAFE.contentBottom - SAFE.contentTop
+  const cellH = Math.min(58, Math.floor(viewH / rows) - CELL_GAP)
+  // 行容器整屏宽 + flex 居中不可靠（.catsC 是默认行向 flex），这里显式给左偏移：
+  // gridL = round((屏宽 − 3×(格宽+间距)) / 2)，居中只此一处，父层不再重复加偏移。
+  const rowW = cellW * cols + CELL_GAP * cols
+  return {
+    cols: cols,
+    cellW: cellW,
+    cellH: cellH,
+    nameW: cellW - CELL_GAP,
+    gridW: rowW,
+    gridH: rows * (cellH + CELL_GAP),
+    gridL: Math.round((SCREEN.w - rowW) / 2)
+  }
+}
 
 /** 12 类卡片：中文名 + 该类基准单位，进入换算页时把类别 id 作为路由参数。
  * 进制不在 units.js 里（独立子页），concat 手工追加第 13 卡，不污染内核。 */
@@ -54,7 +103,30 @@ const CATS = units.CATEGORIES.map((cat) => {
 export default life({
   data: {
     clock: '--:--',
-    cats: CATS
+    cats: CATS,
+    isCircle: IS_CIRCLE,
+    leftX: 0,
+    screenW: SCREEN.w,
+    topY: SAFE.contentTop,
+    viewH: SAFE.contentBottom - SAFE.contentTop,
+    gridW: 0,
+    gridH: 0,
+    gridL: 0,
+    cellW: 0,
+    cellH: 0,
+    nameW: 0
+  },
+
+  onInit() {
+    // 几何一次算好（常量，不随状态变化）；非圆屏分支在模板里被 if 关掉，但绑定值仍给出，
+    // 避免渲染器先求值再判 if 时读到 0/undefined。
+    const gd = circleGrid(CATS.length)
+    this.gridW = gd.gridW
+    this.gridH = gd.gridH
+    this.cellW = gd.cellW
+    this.cellH = gd.cellH
+    this.gridL = gd.gridL
+    this.nameW = gd.nameW
   },
 
   onShow() {
