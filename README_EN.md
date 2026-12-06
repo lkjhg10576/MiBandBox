@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.0</code> (versionCode 342) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.0</code> (versionCode 343) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 44 local tools for Xiaomi Band" />
@@ -103,7 +103,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | Morse code | Text to dots-and-dashes, auto playback, manual tapping |
 | Quick QR code | Text / URL / Wi-Fi QR codes, favourite aliases, landscape Code128 barcode (≤20B ASCII), phone push |
 | Waste sorting | 200+ item lookup, five categories |
-| Kinship calculator | Chinese kinship chain calculator (up to 6 hops), forward & reverse titles, gender toggle and conflict guard |
+| Kinship calculator | Chinese kinship chain calculator (within 6 hops), forward & reverse titles, gender toggle; same-sex and overlong chains show easter eggs |
 | Date calculator | Days between two dates; age from a birthday as years + days and a 4-decimal approximation |
 | Timezone converter | 230+ global cities (capitals & multi-timezone regions), 24h input, Chinese/pinyin/UTC search, automatic DST |
 | Counter | Big number in the center, "+" above and "−" below; each tap fires one long vibration and steps ±1, negatives allowed |
@@ -244,13 +244,16 @@ The project has two packaging channels. They differ in versioning strategy, outp
 - The release channel uses production mode: JS is minified/mangled, `.map` files are dropped, and the package is signed with the release certificate. Beta builds are not minified.
 - **The `.debug.` / `.release.` segment in the rpk file name only marks the packaging mode — it is not the package name.** The package name is always `com.lkjhg.bandbox`.
 - **No zip archive is produced anymore** — install the `.rpk` from the directory directly.
-- **`versionCode` must strictly increase**: a release takes "highest code used by any built artifact + 1"; `--code <n>` overrides it. Distribution platforms order versions by (package name, versionCode) and reject a reused code as an older build; overwriting an installed app on the band has the same constraint.
+- **Branch × device group**: the `main` branch only builds non-round packages (band10 / pro336 / band9 / rw432), while `circle` only builds round-display packages (watch466 / watch466_41 / watch480). `--all-profiles` is filtered by the current branch, `circle` defaults to all three round packages when no profile is given, and selecting a profile from the other group fails immediately.
+- **`versionCode` must strictly increase**: a release takes "highest code used by any built artifact + 1" (the script scans every git worktree); `--code <n>` overrides it. When assembling one release from both branches, pass `--code` to align the number. Distribution platforms order versions by (package name, versionCode) and reject a reused code as an older build; overwriting an installed app on the band has the same constraint.
 - **Publishing to a distribution platform**: the platform only reads the version inside `manifest.json` and refuses to edit a signed package (any changed byte breaks the on-device signature check). Check the in-package version and the signature with `node tools/verify-rpk.mjs <rpk>` before uploading; the packaging script verifies every rpk it produces and aborts on mismatch.
 - Commands:
 
   ```bash
-  # Beta (default)
+  # Beta (default: main builds band10; circle builds all three round packages)
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta
+  # Beta for every profile owned by the current branch (--all-profiles filters by main / circle)
+  NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta --all-profiles
   # Beta with an explicit version bump (--ver bumps the version; versionCode still +1)
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta --ver 0.1.3
   # Release (release notes go in notes/<version>.md and are injected into 说明.md)

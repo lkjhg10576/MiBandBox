@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>包名 <code>com.lkjhg.bandbox</code> · 版本 <code>0.2.0</code>（versionCode 342）· 平台 Vela JS 快应用</p>
+  <p>包名 <code>com.lkjhg.bandbox</code> · 版本 <code>0.2.0</code>（versionCode 343）· 平台 Vela JS 快应用</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox：小米手环上的 44 个本地工具" />
@@ -103,7 +103,7 @@ BandBox 是给**小米手环 10 / 10 NFC / 11 / 11 NFC**（212 × 520 窄长跑�
 | 摩斯密码 | 文本转电码、自动播放、手动点划 |
 | 快捷生码 | 文本 / 网址 / WiFi 二维码，支持收藏备注、≤20B ASCII 横屏条形码（Code128）与手机导入 |
 | 垃圾分类 | 200+ 物品词表，五分类 |
-| 亲戚称呼 | 三姑六婆关系链计算（最多 6 层），支持正查 / 反查、男女视角切换与性别冲突提示 |
+| 亲戚称呼 | 三姑六婆关系链计算（6 层内），支持正查 / 反查、男女视角切换；同性关系与超长链出彩蛋 |
 | 日期计算 | 两日期间隔天数；生日算年龄：周岁 + 剩余天数、四位小数近似 |
 | 时区换算 | 全球 230+ 城市（覆盖各国首都与跨多时区国家），支持 24 小时时间输入、中文/拼音/UTC 搜索与自动夏令时 |
 | 计数器 | 中心大数字，上「+」下「−」，每点一次长振一下并 ±1，可计负数 |
@@ -265,13 +265,16 @@ npm run build:jsc      # 生成 jsc 字节码，更接近发布包
 - 发行版走 production 模式：JS 压缩混淆、剔除 `.map`、用发行证书签名；Beta 不压缩不混淆。
 - **rpk 文件名里的 `.debug.` / `.release.` 段只表示打包模式，不是包名** —— 包名始终是 `com.lkjhg.bandbox`。
 - **不再产出 zip 压缩包**，直接用目录里的 `.rpk` 覆盖安装。
-- **`versionCode` 必须严格递增**：发行版取「所有已构建产物用过的最大号 + 1」，`--code <n>` 可显式指定。分发平台按「包名 + versionCode」判新旧，撞号会被当成旧包拒收；手环覆盖安装同理。
+- **分支 × 机型组**：`main` 分支只出非圆屏包（band10 / pro336 / band9 / rw432），`circle` 分支只出圆屏包（watch466 / watch466_41 / watch480）。`--all-profiles` 按当前分支过滤，`circle` 不带参数默认出全套圆屏包；跨组选 profile 会直接报错。
+- **`versionCode` 必须严格递增**：发行版取「所有已构建产物用过的最大号 + 1」（脚本扫全部 git worktree），`--code <n>` 可显式指定；跨分支组装同一次发布时用 `--code` 对齐同号。分发平台按「包名 + versionCode」判新旧，撞号会被当成旧包拒收；手环覆盖安装同理。
 - **上架分发平台**：平台只认包内 `manifest.json` 的版本号，控制台不改已签名包的版本。上架前用 `node tools/verify-rpk.mjs <rpk>` 确认包内版本与验签结果；打包脚本出包后会自动逐个校验，不过即中断。
 - 打包命令：
 
   ```bash
-  # Beta（默认）
+  # Beta（默认：main 出 band10；circle 出全套圆屏三包）
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta
+  # Beta（当前分支机型组一次出齐：--all-profiles 按 main / circle 过滤）
+  NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta --all-profiles
   # Beta（明确要求升版本号时：--ver 升版本号，versionCode 照旧 +1）
   NODE_OPTIONS="--require $PWD/tools/copyfile-shim.cjs" bash tools/make-release.sh --beta --ver 0.1.3
   # 发行版（版本提要写 notes/<版本>.md，会自动插进说明.md）
