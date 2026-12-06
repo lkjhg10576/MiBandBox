@@ -20,6 +20,48 @@
          只剩流内的完成栏 —— 手环 11 的键盘不弹就是这个原因。 -->
     <div if="{{!hide || keyboardCreated}}" class="kbOuter">
       <div show="{{!hide}}" class="kbInner">
+      <!-- 圆屏（circle）键面：几何不写死字面量，全部由 profile 的 IME 令牌经
+           circleGeo 逐行算出的安全盒绑定（syncKb）。不复用胶囊屏弧形横滚键面：圆屏 y>380
+           一带可用宽已窄到 250px 以下，硬套会把键帽推到圆外（真机表现为右侧键不可点）。
+           坐标一律是 root 相对值（screen 绝对值减 rootTop）。
+           **文档顺序必须排在下面的「完成」栏之前**：.kbC 是 position:absolute 且高 = rootH
+           的通栏块，Vela 丢弃 z-index、层序只按文档顺序 —— 排在完成栏之后就把它整条盖住，
+           圆屏上完成栏任何位置都点不到（实测在「完成」字形上密集扫描零命中），键盘就此
+           失去收起入口。键面自身子节点都在 y≥38（ctl.y = 完成栏 32 + 6），不会反向压住它。 -->
+      <div if="{{shape === 'circle'}}" class="kbC" style="height:{{rootH}}px;">
+        <div class="kbCCtl" style="left:{{ctl.x}}px;top:{{ctl.y}}px;width:{{ctl.w}}px;height:{{ctl.h}}px;">
+          <img src="./assets/arc/cn.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'cn'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
+          <img src="./assets/arc/en.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'en'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
+          <img src="./assets/arc/back2.png" show="{{keyboardtype === 'QWERTY' && (numFlag && lang === 'cn' || numFlag_jp && lang === 'jp')}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchCn')" />
+          <img src="./assets/arc/123.png" show="{{downFlag === '' && !numFlag && (lang === 'cn' || lang === 'jp')}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick(numFlag_jp ? 'switchNum_jp' : 'switchNum')" />
+          <img src="./assets/arc/bigA.png" show="{{downFlag === '' && upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchLow')" />
+          <img src="./assets/arc/a.png" show="{{downFlag === '' && !upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchUpper')" />
+          <img src="./assets/arc/del.png" style="position:absolute;left:{{ctl.b3}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('D')" />
+          <scroll id="kbCCand" scroll-x="{{true}}" style="position:absolute;left:{{cand.x}}px;top:0px;width:{{cand.w}}px;height:{{ctl.h}}px;">
+            <div style="position:absolute;left:0px;top:0px;height:{{ctl.h}}px;padding-right:14px">
+              <text for="{{resultRow0}}" class="calbtn02 kbCCandT" style="padding-right:10px" @click="onRsSelect(resultRow0[$idx])">{{resultRow0[$idx]}}</text>
+            </div>
+          </scroll>
+          <img src="./assets/arc/down2.png" show="{{resultRow0.length > 0}}" style="position:absolute;left:{{cand.d}}px;top:2px;width:38px;height:38px;" @click="onBtnClick('down')" />
+        </div>
+        <div for="{{row in kbRows}}" class="kbCRow" style="left:{{row.x}}px;top:{{row.y}}px;width:{{row.w}}px;height:{{row.h}}px;">
+          <text for="{{k in row.keys}}" class="kbKeyC" style="width:{{k.w}}px;height:{{k.h}}px;margin-right:{{k.mr}}px;font-size:{{k.fs}}px;" @click="onCircleKey(k)">{{k.t}}</text>
+        </div>
+        <!-- 底部独立空格键：圆屏下半部收窄到只剩 ~150px 宽，放不下一整排字母，
+             但这块空间正好能放一条宽空格。原来空格挤在第三行末尾，整块键面
+             离屏幕底边还有 82px 空档；独立空格键把键面延伸到 y≈448。 -->
+        <div if="{{ space.t }}" class="kbCSpaceRow" style="left:{{space.x}}px;top:{{space.y}}px;width:{{space.w}}px;height:{{space.h}}px;">
+          <text class="kbKeyC" style="width:{{space.w}}px;height:{{space.h}}px;font-size:{{space.fs}}px;" @click="onBtnClick('space')">{{space.t}}</text>
+        </div>
+        <div if="{{downFlag === 'down'}}" class="kbCDown" style="left:{{down.x}}px;top:{{down.y}}px;width:{{down.w}}px;height:{{down.h}}px;">
+          <scroll scroll-y="{{true}}" class="kbCDownScroll" style="left:0px;top:0px;width:{{down.w}}px;height:{{down.listH}}px;">
+            <div class="kbCDownGrid" style="width:{{down.w}}px;height:{{down.gridH}}px;">
+              <text class="kbCDownT" for="{{item in resultList2}}" @click="onRsSelect(item)">{{item}}</text>
+            </div>
+          </scroll>
+          <img src="./assets/arc/up2.png" style="left:{{down.upX}}px;top:{{down.upY}}px;width:64px;height:44px;" @click="onBtnClick('down')" />
+        </div>
+      </div>
       <!-- 「完成」栏：键盘态收起键盘的唯一入口。放在组件内部而不是页面模板里，是 Vela 4 的
            渲染层顺序坑：同一父容器里动态插入/show 翻转的节点会沉到静态兄弟之下（V5 无此问题），
            页面侧的 kbBar 在 band9 键盘态会被输入卡等静态内容盖住（2026-11-20 band9 验收实测，
@@ -29,7 +71,8 @@
            155 / 125 / 115 / 149；圆屏由 profile 的 top/rootH 给出同等贴底值。
            模拟器里 y≥466 不绘制也不投递触摸，band 系键盘底部会被模拟器裁掉，
            这是模拟器限制，不是真机回归；真机已确认显示正常。
-           点击经 close 事件交给页面收键盘。 -->
+           点击经 close 事件交给页面收键盘。
+           **必须排在上面圆屏键面块声明之后**（层序 = 文档顺序，见上一条注释）。 -->
       <div class="kbdone" @click="onDoneBar"><text class="kbdoneT">完成</text></div>
       <!-- 拼音小字行：键盘框外上方单独一行，黑底覆盖，仅中/日模式且有 cval 时显示，只展示不可点。
            if 而非 show：show 隐藏时节点仍在 VDOM，键盘顶部会残留一条黑条 -->
@@ -137,40 +180,6 @@
            circleGeo 逐行算出的安全盒绑定（syncKb）。不复用胶囊屏弧形横滚键面：圆屏 y>380
            一带可用宽已窄到 250px 以下，硬套会把键帽推到圆外（真机表现为右侧键不可点）。
            坐标一律是 root 相对值（screen 绝对值减 rootTop）。 -->
-      <div if="{{shape === 'circle'}}" class="kbC" style="height:{{rootH}}px;">
-        <div class="kbCCtl" style="left:{{ctl.x}}px;top:{{ctl.y}}px;width:{{ctl.w}}px;height:{{ctl.h}}px;">
-          <img src="./assets/arc/cn.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'cn'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
-          <img src="./assets/arc/en.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'en'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
-          <img src="./assets/arc/back2.png" show="{{keyboardtype === 'QWERTY' && (numFlag && lang === 'cn' || numFlag_jp && lang === 'jp')}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchCn')" />
-          <img src="./assets/arc/123.png" show="{{downFlag === '' && !numFlag && (lang === 'cn' || lang === 'jp')}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick(numFlag_jp ? 'switchNum_jp' : 'switchNum')" />
-          <img src="./assets/arc/bigA.png" show="{{downFlag === '' && upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchLow')" />
-          <img src="./assets/arc/a.png" show="{{downFlag === '' && !upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchUpper')" />
-          <img src="./assets/arc/del.png" style="position:absolute;left:{{ctl.b3}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('D')" />
-          <scroll id="kbCCand" scroll-x="{{true}}" style="position:absolute;left:{{cand.x}}px;top:0px;width:{{cand.w}}px;height:{{ctl.h}}px;">
-            <div style="position:absolute;left:0px;top:0px;height:{{ctl.h}}px;padding-right:14px">
-              <text for="{{resultRow0}}" class="calbtn02 kbCCandT" style="padding-right:10px" @click="onRsSelect(resultRow0[$idx])">{{resultRow0[$idx]}}</text>
-            </div>
-          </scroll>
-          <img src="./assets/arc/down2.png" show="{{resultRow0.length > 0}}" style="position:absolute;left:{{cand.d}}px;top:2px;width:38px;height:38px;" @click="onBtnClick('down')" />
-        </div>
-        <div for="{{row in kbRows}}" class="kbCRow" style="left:{{row.x}}px;top:{{row.y}}px;width:{{row.w}}px;height:{{row.h}}px;">
-          <text for="{{k in row.keys}}" class="kbKeyC" style="width:{{k.w}}px;height:{{k.h}}px;margin-right:{{k.mr}}px;font-size:{{k.fs}}px;" @click="onCircleKey(k)">{{k.t}}</text>
-        </div>
-        <!-- 底部独立空格键：圆屏下半部收窄到只剩 ~150px 宽，放不下一整排字母，
-             但这块空间正好能放一条宽空格。原来空格挤在第三行末尾，整块键面
-             离屏幕底边还有 82px 空档；独立空格键把键面延伸到 y≈448。 -->
-        <div if="{{ space.t }}" class="kbCSpaceRow" style="left:{{space.x}}px;top:{{space.y}}px;width:{{space.w}}px;height:{{space.h}}px;">
-          <text class="kbKeyC" style="width:{{space.w}}px;height:{{space.h}}px;font-size:{{space.fs}}px;" @click="onBtnClick('space')">{{space.t}}</text>
-        </div>
-        <div if="{{downFlag === 'down'}}" class="kbCDown" style="left:{{down.x}}px;top:{{down.y}}px;width:{{down.w}}px;height:{{down.h}}px;">
-          <scroll scroll-y="{{true}}" class="kbCDownScroll" style="left:0px;top:0px;width:{{down.w}}px;height:{{down.listH}}px;">
-            <div class="kbCDownGrid" style="width:{{down.w}}px;height:{{down.gridH}}px;">
-              <text class="kbCDownT" for="{{item in resultList2}}" @click="onRsSelect(item)">{{item}}</text>
-            </div>
-          </scroll>
-          <img src="./assets/arc/up2.png" style="left:{{down.upX}}px;top:{{down.upY}}px;width:64px;height:44px;" @click="onBtnClick('down')" />
-        </div>
-      </div>
       </div>
     </div>
   </div>
@@ -348,7 +357,10 @@ export default {
         }
       }
     }
-    if (consumed) return;
+    if (consumed) {
+      this.refreshCircleKeys();
+      return;
+    }
     // 单字兜底：只消费已匹配的拼音前缀长度（兼容 matchedLen）
     if (txt.length === 1 && this.matchedLen > 0 && this.cval.length > this.matchedLen) {
       this.cval = this.cval.slice(this.matchedLen);
@@ -356,6 +368,7 @@ export default {
       this.clearWaiting();
       this.resetResultList();
       this.downFlag = "";
+      this.refreshCircleKeys();
       return;
     }
     // 整词或多字：整体清空 cval 并一次输出
@@ -364,6 +377,17 @@ export default {
     this.clearWaiting();
     this.resetResultList();
     this.downFlag = "";
+    this.refreshCircleKeys();
+  },
+  /**
+   * 圆屏键面重排：键面数据由 syncKb() 生成，任何改变键面内容的路径都必须重跑它。
+   * 漏掉一次 = 键行停留在上一态。最典型的是下展候选面板：展开时 syncKb 把 kbRows
+   * 清空（面板要压住键行），选词后 downFlag 收回 ""，若不重算，键行永远不会回填 ——
+   * 屏幕只剩控制行和空格，整块字母区变黑，点任何按键都无响应（用户报的「输入了字
+   * 之后按键全失灵」）。非圆屏键面由模板 for 直接绑 keys 表，不经过这条路径。
+   */
+  refreshCircleKeys() {
+    if (this.shape === "circle") this.syncKb();
   },
   onBtnClick(sign) {
     this.onVibrate();
@@ -876,6 +900,8 @@ export default {
 	background-color:#262626;
 	border:3px solid rgba(255,255,255,0.06);
 }
+/* 圆屏键面容器：通栏、高 = rootH，排在「完成」栏之前（层序 = 文档顺序）。
+   注意它**不能**排到 .kbdone 之后 —— 那会整条盖住完成栏的命中区（圆屏完成栏失效根因）。 */
 .kbC {
 	position:absolute;
 	left:0;
