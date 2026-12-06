@@ -3,10 +3,11 @@
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="计算器" clock="{{ clock }}"></pagehead>
 
-    <scroll class="body" scroll-y="true" bounces="true">
+    <!-- 非圆屏分支（band10 / pro336 / band9 / rw432）：零像素改动，沿用原流式排版与 R10 常量 -->
+    <scroll class="body" if="{{ !isCircle }}" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
         <!-- 表达式框随内容一起滚：横向 scroll 嵌在纵向 scroll 里；回车后显示大括号并自动拓宽 -->
         <div class="exprArea" style="width: {{ exprBaseW }}px; height: {{ exprBoxH }}px; margin: 0px {{ exprMg }}px;">
@@ -20,38 +21,25 @@
         </div>
         <text class="f preview" style="width: {{ exprBaseW }}px; margin: 2px {{ exprMg }}px; font-size: {{ eqDone ? 38 : 34 }}px; color: {{ eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ preview }}</text>
 
-        <!-- 圆屏键区沿弦宽铺开（一层 4 键按 safe.cardW 均分）：非圆屏 isCircle 恒假，原 .pad 分支零像素改动 -->
-        <div class="pad" if="{{ !isCircle }}">
+        <div class="pad">
           <text class="f key {{ $item.cls }}" for="{{ keys }}" @click="onKey($item)">{{ $item.t }}</text>
-        </div>
-        <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH1 }}px;">
-          <text class="f key {{ $item.cls }}" for="{{ keys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
         </div>
 
         <!-- 高级计算关掉时整块不渲染，inner 同步收缩 -->
         <div class="advWrap" if="{{ advOn }}">
           <text class="f secLabel">科学函数 · {{ degOn ? 'DEG' : 'RAD' }}</text>
-          <div class="pad" if="{{ !isCircle }}">
+          <div class="pad">
             <text class="f key {{ $item.cls }}" for="{{ sciKeys }}" @click="onKey($item)">{{ $item.t }}</text>
-          </div>
-          <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH2 }}px;">
-            <text class="f key {{ $item.cls }}" for="{{ sciKeys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
           </div>
 
           <text class="f secLabel">高级函数</text>
-          <div class="pad" if="{{ !isCircle }}">
+          <div class="pad">
             <text class="f key {{ $item.cls }}" for="{{ advKeys }}" @click="onKey($item)">{{ $item.t }}</text>
-          </div>
-          <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH3 }}px;">
-            <text class="f key {{ $item.cls }}" for="{{ advKeys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
           </div>
 
           <text class="f secLabel">方程 / 不等式</text>
-          <div class="pad" if="{{ !isCircle }}">
+          <div class="pad">
             <text class="f key {{ $item.cls }}" for="{{ eqKeys }}" @click="onKey($item)">{{ $item.t }}</text>
-          </div>
-          <div class="padC" if="{{ isCircle }}" style="width: {{ padW }}px; height: {{ padH4 }}px;">
-            <text class="f key {{ $item.cls }}" for="{{ eqKeys }}" style="width: {{ keyW }}px; height: {{ keyH }}px; line-height: {{ keyH }}px;" @click="onKey($item)">{{ $item.t }}</text>
           </div>
 
           <text class="f solveHint">拼好式子后点「求解」</text>
@@ -83,11 +71,82 @@
       </div>
     </scroll>
 
+    <!-- 圆屏分支（circle-self-managed）：固定显示屏 78..156 + 沿弦宽逐行铺开的胶囊键区 158..contentBottom -->
+    <div class="dispC" if="{{ isCircle }}" style="left: {{ dispX }}px; top: {{ dispTop }}px; width: {{ dispW }}px; height: {{ dispH }}px;">
+      <!-- 单行表达式（或已得出求解结果的多行方程组）：上表达式 34px + 下翻页/预览 44px -->
+      <div class="dispSingleC" if="{{ !isMultiLine || hasSolveResult }}" style="width: {{ dispW }}px; height: {{ dispH }}px;">
+        <scroll id="exprScrollC" class="exprBoxC" style="width: {{ dispW }}px; height: 34px;" scroll-x="true" bounces="false">
+          <text class="f exprC" style="width: {{ exprWC }}px; font-size: {{ exprFsC }}px;">{{ exprSingleText }}</text>
+        </scroll>
+        <div class="dispFootC" style="width: {{ dispW }}px; height: 44px;">
+          <div class="dispPagerC" if="{{ advOn }}" style="width: {{ dispPagerW }}px; height: 40px;">
+            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="prevPage">
+              <text class="f pgArrC" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
+            </div>
+            <text class="f pgNumC" style="width: {{ pgNumW }}px;">{{ page }}/{{ pageCount }}</text>
+            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="nextPage">
+              <text class="f pgArrC" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
+            </div>
+          </div>
+          <text class="f previewC" style="width: {{ previewW }}px; height: 44px; line-height: {{ previewLH }}px; font-size: {{ previewFs }}px; color: {{ previewColor }};">{{ previewDisplay }}</text>
+        </div>
+      </div>
+
+      <!-- 多行方程编辑中（尚未求解）：表达式占满 78px 高、预览隐藏；高级模式左下角保留翻页条 -->
+      <div class="dispMultiC" if="{{ isMultiLine && !hasSolveResult }}" style="width: {{ dispW }}px; height: {{ dispH }}px;">
+        <div class="dispPagerMultiC" if="{{ advOn }}" style="width: {{ dispPagerW }}px; height: {{ dispH }}px;">
+          <div class="dispPagerC" style="width: {{ dispPagerW }}px; height: 40px;">
+            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="prevPage">
+              <text class="f pgArrC" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
+            </div>
+            <text class="f pgNumC" style="width: {{ pgNumW }}px;">{{ page }}/{{ pageCount }}</text>
+            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="nextPage">
+              <text class="f pgArrC" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
+            </div>
+          </div>
+        </div>
+        <div class="exprMultiAreaC" style="width: {{ multiExprAreaW }}px; height: {{ dispH }}px;">
+          <text class="f exprBrace" style="height: {{ dispH }}px; line-height: {{ dispH }}px; font-size: {{ braceFontSizeC }}px;">{</text>
+          <scroll id="exprScrollC" class="exprBoxC" style="width: {{ scrollWC }}px; height: {{ dispH }}px;" scroll-x="true" bounces="false">
+            <div class="exprCol" style="width: {{ exprWC }}px; height: {{ dispH }}px;">
+              <text class="f exprLine" for="{{ exprLines }}" style="height: {{ rowHC }}px; line-height: {{ rowHC }}px; font-size: {{ rowFontSizeC }}px;">{{ $item }}</text>
+            </div>
+          </scroll>
+        </div>
+      </div>
+    </div>
+
+    <scroll class="bodyC" if="{{ isCircle }}" style="top: {{ bodyTop }}px; width: {{ bodyW }}px; height: {{ bodyH }}px;" scroll-y="true" bounces="true">
+      <div class="innerC" style="width: {{ bodyW }}px; height: {{ innerHC }}px;" @touchstart="onTouchStart" @touchend="onTouchEnd">
+        <div class="keyPadC" style="width: {{ bodyW }}px; height: {{ keyPadH }}px;">
+          <div class="cRow" for="{{ row in rows }}" style="width: {{ row.w }}px; height: {{ row.h }}px; margin: 0px 0px 0px {{ row.x }}px;">
+            <text class="f cKey {{ k.cls }}" for="{{ k in row.keys }}" style="width: {{ k.w }}px; height: {{ k.h }}px; line-height: {{ k.h }}px; border-radius: {{ k.r }}px; font-size: {{ k.fs }}px; margin: 0px {{ k.mr }}px 0px 0px;" @click="onKey(k)">{{ k.t }}</text>
+          </div>
+        </div>
+
+        <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ advOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleAdv">
+          <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">高级计算</text>
+          <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ advOn ? '开' : '关' }}</text>
+        </div>
+        <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
+          <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">精确形式显示</text>
+          <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ fracOn ? '精确' : '小数' }}</text>
+        </div>
+        <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
+          <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">按键振动</text>
+          <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ vibOn ? '开' : '关' }}</text>
+        </div>
+
+        <div class="tailC" style="width: {{ bodyW }}px;"></div>
+      </div>
+    </scroll>
+
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../common/styles/theme.css';
 
 /* 纵向可滚：y=80..466，pagehead 与 backbtn 留在 scroll 之外 */
@@ -107,11 +166,9 @@
 .exprLine { width: 100%; color: #FFFFFF; }
 .preview { width: 188px; height: 46px; margin: 2px 12px; line-height: 46px; text-align: right; font-size: 34px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; flex-shrink: 0; }
 .pad { width: 192px; margin: 0px 10px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; position: relative; left: 0px; top: 0px; }
-/* 圆屏键区：宽度由 data 上 padW 绑定（= safe.cardW，落在 .inner 左缘即已居中，不另加偏移）；
-   键宽 = (padW − 4 键 × 上下左右 margin 2×2)/4，键高 46（行距 50）。非圆屏整块不渲染。 */
-.padC { position: relative; left: 0px; top: 0px; width: 291px; height: 200px; margin: 0px; flex-direction: row; flex-wrap: wrap; justify-content: center; flex-shrink: 0; }
 
 .key { width: 44px; height: 42px; line-height: 42px; margin: 2px; text-align: center; border-radius: 14px; font-size: 22px; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); }
+.cKey { text-align: center; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); flex-shrink: 0; }
 .num { background-color: #141C2E; }
 .fn { background-color: #1D2B44; color: #9FC4FF; }
 .op { background-color: #0D6EFF; }
@@ -138,12 +195,39 @@
 .swState { width: 44px; margin-right: 14px; text-align: right; font-size: 15px; color: rgba(255,255,255,0.7); }
 
 .tail { width: 212px; height: 24px; flex-shrink: 0; }
+
+/* 圆屏专属类：全部几何由 calcCircle 运行期绑定到内联 style，不写死与非圆屏替代表碰撞的像素值 */
+.dispC { position: absolute; left: 0px; top: 78px; width: 300px; height: 78px; flex-direction: column; }
+.dispSingleC { flex-direction: column; flex-shrink: 0; }
+.dispMultiC { flex-direction: row; justify-content: space-between; align-items: flex-end; flex-shrink: 0; }
+.exprMultiAreaC { flex-direction: row; flex-shrink: 0; }
+.exprBoxC { height: 34px; flex-shrink: 0; }
+.exprC { height: 34px; line-height: 34px; color: #FFFFFF; }
+.dispFootC { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.dispPagerMultiC { flex-direction: column; justify-content: flex-end; align-items: flex-start; padding-bottom: 2px; flex-shrink: 0; }
+.dispPagerC { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.pgBtnC { border-radius: 18px; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.14); align-items: center; justify-content: center; flex-shrink: 0; }
+.pgArrC { width: 40px; height: 34px; line-height: 34px; text-align: center; font-size: 24px; }
+.pgNumC { height: 36px; line-height: 36px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.72); }
+.previewC { text-align: right; text-overflow: ellipsis; lines: 2; flex-shrink: 0; }
+
+.bodyC { position: absolute; left: 0px; top: 158px; width: 300px; height: 248px; }
+.innerC { flex-direction: column; }
+.keyPadC { flex-direction: column; flex-shrink: 0; }
+.cRow { flex-direction: row; align-items: center; flex-shrink: 0; }
+
+.swRowC { height: 46px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px; flex-shrink: 0; }
+.swLabelC { height: 44px; line-height: 44px; color: #FFFFFF; text-align: left; }
+.swStateC { height: 44px; line-height: 44px; color: rgba(255,255,255,0.72); text-align: right; }
+.tailC { height: 32px; flex-shrink: 0; }
 </style>
 
 <script>
 /** 功能与按键语义借鉴 Open_Modular_Boardgame_Companion（MIT, Copyright (c) 2025 MinimumBubble11）；求值引擎为本项目自研，未复制其源码。 */
 import g from '../../utils/g'
-import { SHAPE, SAFE } from '../../common/layout.js'
+import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
+import calcCircle from '../../utils/calcCircle'
+import pager from '../../utils/pager'
 import calc from '../../utils/calc'
 import solver from '../../utils/solver'
 import prompt from '@system.prompt'
@@ -163,6 +247,30 @@ const LAYOUT = [
   { t: '(', v: '(', cls: 'fn' }, { t: ')', v: ')', cls: 'fn' },
   { t: '√', v: '√', cls: 'fn' }, { t: '^', v: '^', cls: 'fn' }
 ]
+
+/** 圆屏基础 23 键（去掉 ±，C 与 ← 都挂 clear 类，按 [5,6,5,4,3] 沿弦宽逐行铺开） */
+const CIRCLE_BASE = [
+  { t: '(', v: '(', cls: 'fn' }, { t: ')', v: ')', cls: 'fn' },
+  { t: '√', v: '√', cls: 'fn' }, { t: '^', v: '^', cls: 'fn' },
+  { t: '%', v: '%', cls: 'fn' },
+  { t: 'C', v: 'C', cls: 'clear' }, { t: '7', v: '7', cls: 'num' },
+  { t: '8', v: '8', cls: 'num' }, { t: '9', v: '9', cls: 'num' },
+  { t: '÷', v: '/', cls: 'op' }, { t: '←', v: 'DEL', cls: 'clear' },
+  { t: '4', v: '4', cls: 'num' }, { t: '5', v: '5', cls: 'num' },
+  { t: '6', v: '6', cls: 'num' }, { t: '−', v: '-', cls: 'op' },
+  { t: '×', v: '*', cls: 'op' },
+  { t: '1', v: '1', cls: 'num' }, { t: '2', v: '2', cls: 'num' },
+  { t: '3', v: '3', cls: 'num' }, { t: '+', v: '+', cls: 'op' },
+  { t: '0', v: '0', cls: 'num' }, { t: '.', v: '.', cls: 'num' },
+  { t: '=', v: 'EQ', cls: 'eq' }
+]
+
+const CIRCLE_SPECS = {
+  base: [5, 6, 5, 4, 3],
+  sci: [4, 4, 4, 3],
+  adv: [4, 3],
+  eq: [4, 4, 4]
+}
 
 function makeSciLayout(degOn) {
   return [
@@ -195,6 +303,9 @@ const EQ_LAYOUT = [
   { t: ')', v: ')', cls: 'fn' }, { t: '↵', v: 'ENTER', cls: 'fn' }
 ]
 
+/** 圆屏方程键：手环 MiSans 缺 U+21B5 (↵) 会显示豆腐块，显示标签改用「换行」（同 input.ux） */
+const CIRCLE_EQ = EQ_LAYOUT.map((k) => k.v === 'ENTER' ? { t: '换行', v: 'ENTER', cls: 'fn' } : k)
+
 /** 算完一次后按这些键继续接在结果后面，其余键开始新算式 */
 const CONTINUE = [
   '+', '-', '*', '/', '^', '%', '=', '>', '<', '>=', '<=', ';', '!', '|', '(', ')',
@@ -223,32 +334,35 @@ const SW_COUNT = 3       // .swRow 个数（高级计算 / 精确形式 / 按键
  *  band10 192÷48=4，Pro 316÷79=4 —— 行数相同，两机型共用一套高度常量 */
 const KEYS_PER_ROW = 4
 
-/** 圆屏键区列数：弦宽 291/284/315 放得下 6 列（键宽 44~48），24 键 4 行装进 308 视口，
- *  不再出现末行被滚动视口拦腰裁掉（band10 4 列 6 行插不进 308）。 */
-const CIRCLE_KEYS_PER_ROW = 6
 const IS_CIRCLE = SHAPE === 'circle'
-/** 圆屏键宽 = (safe.cardW − 6 列 × 左右 margin 2×2) ÷ 6：291→44、284→43、315→48 */
-const CIRCLE_KEY_W = Math.floor((SAFE.cardW - 4 * CIRCLE_KEYS_PER_ROW) / CIRCLE_KEYS_PER_ROW)
-/** 圆屏键高 46（比 band10 的 42 高 4px，仍在 14px 触控目标之上）：行距 = 46 + 上下 margin 2×2 */
-const CIRCLE_KEY_H = 46
-const CIRCLE_KEY_ROW_H = CIRCLE_KEY_H + 4
+const CIRCLE_BUMP = IS_CIRCLE && (SCREEN.ppi || 0) >= 340 ? 1 : 0
+const CIRCLE_DISP = IS_CIRCLE ? calcCircle.displayBox(SCREEN) : { x: 0, y: 78, w: 212, h: 78 }
+const CIRCLE_BODY = IS_CIRCLE ? calcCircle.bodyBox(SCREEN, SAFE) : { x: 0, y: 158, w: 212, h: 248 }
+const CIRCLE_PAGER_BTN_W = 44
+const CIRCLE_PAGER_NUM_W = 40
+const CIRCLE_PAGER_W = CIRCLE_PAGER_BTN_W * 2 + CIRCLE_PAGER_NUM_W + 4 // 132
+const CIRCLE_SW_H = 50   // .swRowC 46 + 上 margin 4
+const CIRCLE_TAIL_H = 32 // .tailC 32
+const CIRCLE_SW_W = SAFE.cardW
+const CIRCLE_SW_X = Math.round((SCREEN.w - CIRCLE_SW_W) / 2)
+const CIRCLE_INNER_H = CIRCLE_BODY.h + SW_COUNT * CIRCLE_SW_H + CIRCLE_TAIL_H
 
 /** n 个键排进 .pad 占多高 */
 function padH(n) {
   return Math.ceil(n / KEYS_PER_ROW) * KEY_ROW_H
 }
 
-/** n 个键按 cols 列排占多高（圆屏 6 列：行距 CIRCLE_KEY_ROW_H） */
-function padHCols(n, cols) {
-  return Math.ceil(n / cols) * CIRCLE_KEY_ROW_H
-}
-
 const BASE_H = EXPR_H + PREVIEW_H + padH(LAYOUT.length) + SW_COUNT * SW_H + TAIL_H + SLACK_H
 const ADV_H = SEC_COUNT * SEC_H + padH(makeSciLayout(true).length) + padH(ADV_LAYOUT.length) + padH(EQ_LAYOUT.length) + HINT_H
+
+/** 横滑翻页结束后 300ms 内挡掉系统补发的按键点击（照 home.ux 的 lastLongAt） */
+let lastSwipeAt = 0
 
 export default life({
   data: {
     _ck: null,
+    _sx: null,
+    _sy: null,
     clock: '--:--',
     expr: '',
     preview: '',
@@ -264,17 +378,9 @@ export default life({
     advOn: false,
     degOn: true,
     innerH: BASE_H,
-    // 圆屏几何（恒为 data 绑定值；非圆屏保持 band10 原文，零像素改动）
     isCircle: IS_CIRCLE,
-    keyCols: IS_CIRCLE ? CIRCLE_KEYS_PER_ROW : KEYS_PER_ROW,
-    padW: IS_CIRCLE ? SAFE.cardW : 192,
-    keyW: IS_CIRCLE ? CIRCLE_KEY_W : 44,
-    keyH: IS_CIRCLE ? CIRCLE_KEY_H : 42,
-    padH1: IS_CIRCLE ? padHCols(LAYOUT.length, CIRCLE_KEYS_PER_ROW) : 0,
-    padH2: IS_CIRCLE ? padHCols(makeSciLayout(true).length, CIRCLE_KEYS_PER_ROW) : 0,
-    padH3: IS_CIRCLE ? padHCols(ADV_LAYOUT.length, CIRCLE_KEYS_PER_ROW) : 0,
-    padH4: IS_CIRCLE ? padHCols(EQ_LAYOUT.length, CIRCLE_KEYS_PER_ROW) : 0,
-    exprMg: IS_CIRCLE ? 0 : 12,
+    // 非圆屏表达式字面量（pro336/band9/rw432 替换对锚点，不可修改）
+    exprMg: 12,
     exprW: 188,
     exprBaseW: 188,
     scrollW: 188,
@@ -287,16 +393,50 @@ export default life({
     resultLines: [],
     showResultCard: false,
     solveNoSolution: false,
-    kvDirty: false
+    kvDirty: false,
+    // 圆屏专属状态与运行期几何（非圆屏不渲染此分支）
+    rows: [],
+    page: 1,
+    pageCount: 1,
+    resultText: '',
+    hasSolveResult: false,
+    dispX: CIRCLE_DISP.x,
+    dispTop: CIRCLE_DISP.y,
+    dispW: CIRCLE_DISP.w,
+    dispH: CIRCLE_DISP.h,
+    dispPagerW: CIRCLE_PAGER_W,
+    pgBtnW: CIRCLE_PAGER_BTN_W,
+    pgNumW: CIRCLE_PAGER_NUM_W,
+    bodyTop: CIRCLE_BODY.y,
+    bodyW: CIRCLE_BODY.w,
+    bodyH: CIRCLE_BODY.h,
+    keyPadH: CIRCLE_BODY.h,
+    innerHC: CIRCLE_INNER_H,
+    swW: CIRCLE_SW_W,
+    swX: CIRCLE_SW_X,
+    swLabelW: Math.max(80, CIRCLE_SW_W - 32 - 54),
+    swStateW: 54,
+    swFs: 15 + CIRCLE_BUMP,
+    exprWC: CIRCLE_DISP.w,
+    scrollWC: CIRCLE_DISP.w,
+    exprFsC: 24 + CIRCLE_BUMP,
+    exprSingleText: '0',
+    multiExprAreaW: CIRCLE_DISP.w,
+    rowHC: 38,
+    rowFontSizeC: 22 + CIRCLE_BUMP,
+    braceFontSizeC: 64,
+    previewW: CIRCLE_DISP.w,
+    previewFs: 30 + CIRCLE_BUMP,
+    previewLH: 44,
+    previewColor: 'rgba(255,255,255,0.55)',
+    previewDisplay: ''
   },
   onInit() {
-    // 圆屏表达式框按弦宽铺开：宽度常量在 data 里保持 band10 原文（pro336/band9/rw432
-    // 的替换对按字面量命中），圆屏在运行期覆盖，非圆屏一行不动。
+    this._pages = []
     if (IS_CIRCLE) {
-      this.exprBaseW = SAFE.cardW
-      this.scrollW = SAFE.cardW
-      this.exprW = SAFE.cardW
-      this.recalcInner()
+      this.rebuildPages()
+      this.syncCircleDisplay()
+      this.syncExprWidth()
     }
   },
   onShow() {
@@ -304,7 +444,7 @@ export default life({
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
-    this.recalcInner()
+    if (!IS_CIRCLE) this.recalcInner()
     // kv.init 是异步读盘：读盘窗口内用户点了开关会被旧值覆盖，kvDirty 挡住回写
     g.kv.init(() => {
       if (!this.$valid || this.kvDirty) return
@@ -313,7 +453,12 @@ export default life({
       this.advOn = g.kv.get('calcAdv', false) === true
       this.degOn = g.kv.get('calcDeg', true) !== false
       this.sciKeys = makeSciLayout(this.degOn)
-      this.recalcInner()
+      if (IS_CIRCLE) {
+        this.rebuildPages()
+        this.refresh()
+      } else {
+        this.recalcInner()
+      }
     })
   },
   onHide() {
@@ -342,23 +487,139 @@ export default life({
     } catch (e) {}
   },
   recalcInner() {
+    if (IS_CIRCLE) return
     const card = this.showResultCard ? this.resultLines.length * R_LINE_H + CARD_H : this.solveNoSolution ? NO_SOL_H : 0
     const extraH = this.exprBoxH - EXPR_H
-    // 圆屏 6 列：行数比 band10（4 列）少，内容高按实际行数累加，避免留一大截空白
-    const cols = this.keyCols
-    const baseH = IS_CIRCLE
-      ? EXPR_H + PREVIEW_H + padHCols(LAYOUT.length, cols) + SW_COUNT * SW_H + TAIL_H + SLACK_H
-      : BASE_H
-    const advH = IS_CIRCLE
-      ? SEC_COUNT * SEC_H + padHCols(makeSciLayout(true).length, cols) + padHCols(ADV_LAYOUT.length, cols) + padHCols(EQ_LAYOUT.length, cols) + HINT_H
-      : ADV_H
-    this.innerH = baseH + (this.advOn ? advH + card : 0) + extraH
+    this.innerH = BASE_H + (this.advOn ? ADV_H + card : 0) + extraH
+  },
+  rebuildPages() {
+    if (!IS_CIRCLE) return
+    const pages = [
+      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.base, CIRCLE_BASE),
+      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.sci, this.sciKeys),
+      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.adv, ADV_LAYOUT),
+      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.eq, CIRCLE_EQ)
+    ]
+    this._pages = pages
+    this.pageCount = this.advOn ? pages.length : 1
+    this.page = pager.clamp(this.page, this.pageCount)
+    this.buildRows()
+  },
+  buildRows() {
+    if (!IS_CIRCLE) return
+    const pages = this._pages || []
+    if (!pages.length) {
+      this.rebuildPages()
+      return
+    }
+    const idx = this.advOn ? pager.clamp(this.page, pages.length) - 1 : 0
+    this.rows = pages[idx] || []
+  },
+  goPage(target) {
+    if (!IS_CIRCLE || !this.advOn) return
+    const next = pager.clamp(target, this.pageCount)
+    if (next === this.page) return
+    this.page = next
+    this.applyHaptic('short')
+    this.buildRows()
+  },
+  prevPage() {
+    this.goPage(this.page - 1)
+  },
+  nextPage() {
+    this.goPage(this.page + 1)
+  },
+  onTouchStart(e) {
+    if (!IS_CIRCLE || !this.advOn) return
+    const t = e && e.changedTouches && e.changedTouches[0]
+    if (!t) return
+    this._sx = typeof t.pageX === 'number' ? t.pageX : t.clientX
+    this._sy = typeof t.pageY === 'number' ? t.pageY : t.clientY
+  },
+  onTouchEnd(e) {
+    if (!IS_CIRCLE || !this.advOn) return
+    if (this._sx === null || this._sx === undefined) return
+    const t = e && e.changedTouches && e.changedTouches[0]
+    const dx = t ? (typeof t.pageX === 'number' ? t.pageX : t.clientX) - this._sx : 0
+    const dy = t ? (typeof t.pageY === 'number' ? t.pageY : t.clientY) - this._sy : 0
+    this._sx = null
+    this._sy = null
+    // 横向明显位移且远大于纵向才翻页（照 motion.ux）；先记录时间挡掉抬手补发的 click
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    lastSwipeAt = Date.now()
+    if (dx < 0) this.nextPage()
+    else this.prevPage()
   },
   clearResult() {
     this.resultLines = []
     this.showResultCard = false
     this.solveNoSolution = false
-    this.recalcInner()
+    if (IS_CIRCLE) {
+      this.resultText = ''
+      this.hasSolveResult = false
+      this.syncCircleDisplay()
+    } else {
+      this.recalcInner()
+    }
+  },
+  syncCircleDisplay() {
+    if (!IS_CIRCLE) return
+    const hasSolve = this.solveNoSolution || this.resultText.length > 0
+    this.hasSolveResult = hasSolve
+    this.exprSingleText = !this.expr ? '0' : (this.isMultiLine ? this.expr.replace(/\n/g, ' ; ') : this.expr)
+
+    const multiAreaW = this.advOn ? (this.dispW - this.dispPagerW - 6) : this.dispW
+    this.multiExprAreaW = multiAreaW
+    this.scrollWC = Math.max(80, multiAreaW - 16)
+    const n = this.exprLines.length
+    this.rowHC = n >= 3 ? 26 : 38
+    this.rowFontSizeC = (n >= 3 ? 18 : 22) + CIRCLE_BUMP
+    this.braceFontSizeC = n >= 3 ? 72 : 64
+
+    const pLeft = this.advOn ? (this.dispPagerW + 6) : 0
+    const pW = this.dispW - pLeft
+    this.previewW = pW
+
+    if (this.solveNoSolution) {
+      this.previewDisplay = '无解'
+      this.previewColor = '#FF8A80'
+      this.previewFs = 26 + CIRCLE_BUMP
+      this.previewLH = 44
+    } else if (this.resultText) {
+      this.previewColor = '#FFFFFF'
+      if (this.resultLines.length >= 3) {
+        this.previewDisplay = this.resultLines.slice(1).join('\n')
+        this.previewFs = 16 + CIRCLE_BUMP
+        this.previewLH = 21
+      } else if (this.resultLines.length === 2) {
+        this.previewDisplay = this.resultLines[0] + '\n' + this.resultLines[1]
+        this.previewFs = 16 + CIRCLE_BUMP
+        this.previewLH = 21
+      } else {
+        this.previewDisplay = this.resultText
+        const singleCap = Math.floor(pW / 14)
+        if (this.resultText.length <= 8) {
+          this.previewFs = 24 + CIRCLE_BUMP
+          this.previewLH = 44
+        } else if (this.resultText.length <= singleCap) {
+          this.previewFs = 19 + CIRCLE_BUMP
+          this.previewLH = 44
+        } else {
+          this.previewFs = 16 + CIRCLE_BUMP
+          this.previewLH = 21
+        }
+      }
+    } else {
+      const pv = this.preview || ''
+      this.previewDisplay = pv
+      this.previewColor = this.eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)'
+      if (this.advOn && pv.length > 10) {
+        this.previewFs = 22 + CIRCLE_BUMP
+      } else {
+        this.previewFs = (this.eqDone ? 34 : 30) + CIRCLE_BUMP
+      }
+      this.previewLH = 44
+    }
   },
   toggleDeg() {
     this.applyHaptic('short')
@@ -366,16 +627,19 @@ export default life({
     this.degOn = next
     this.sciKeys = makeSciLayout(next)
     this.saveFlag('calcDeg', next)
+    if (IS_CIRCLE) this.rebuildPages()
     this.refresh()
   },
   onKey(key) {
+    if (Date.now() - lastSwipeAt < 300) return
     this.applyHaptic('short')
     this.eqDone = false
+    if (IS_CIRCLE) this.clearResult()
     const v = key.v
     if (v === 'C') {
       this.expr = ''
       this.evaluated = false
-      this.clearResult()
+      if (!IS_CIRCLE) this.clearResult()
       this.refresh()
       return
     }
@@ -444,6 +708,26 @@ export default life({
   },
   /** 表达式框宽度按字符数收紧：太宽会让人滑到一片空白，太窄则末尾被裁 */
   syncExprWidth() {
+    if (IS_CIRCLE) {
+      const multiEdit = this.isMultiLine && !this.hasSolveResult
+      let maxLen = 1
+      if (multiEdit) {
+        for (let i = 0; i < this.exprLines.length; i++) {
+          if (this.exprLines[i].length > maxLen) maxLen = this.exprLines[i].length
+        }
+      } else {
+        maxLen = this.exprSingleText.length || 1
+      }
+      const baseW = multiEdit ? this.scrollWC : this.dispW
+      const charW = multiEdit ? 13 : 16
+      const w = maxLen * charW + 24
+      this.exprWC = w < baseW ? baseW : w
+      try {
+        const el = this.$element('exprScrollC')
+        if (el) el.scrollTo({ left: this.exprWC > baseW ? this.exprWC : 0, behavior: 'instant' })
+      } catch (e) {}
+      return
+    }
     let maxLen = 1
     if (this.expr) {
       const parts = this.expr.split('\n')
@@ -486,18 +770,19 @@ export default life({
   },
   refresh() {
     this.updateExprLayout()
-    this.recalcInner()
-    this.syncExprWidth()
+    if (!IS_CIRCLE) this.recalcInner()
     if (!this.expr) {
       this.preview = ''
-      return
+    } else {
+      try {
+        this.preview = calc.format(calc.evaluateVal(this.expr, { deg: this.degOn }), { fracOn: this.fracOn })
+      } catch (e) {
+        // 含变量/关系符时求值必然失败，静默置空
+        this.preview = ''
+      }
     }
-    try {
-      this.preview = calc.format(calc.evaluateVal(this.expr, { deg: this.degOn }), { fracOn: this.fracOn })
-    } catch (e) {
-      // 含变量/关系符时求值必然失败，静默置空
-      this.preview = ''
-    }
+    if (IS_CIRCLE) this.syncCircleDisplay()
+    this.syncExprWidth()
   },
   doEqual() {
     if (!this.expr) return
@@ -529,7 +814,13 @@ export default life({
     this.resultLines = res.noSolution ? [] : res.lines.slice()
     this.showResultCard = !res.noSolution && this.resultLines.length > 0
     this.evaluated = true
-    this.recalcInner()
+    if (IS_CIRCLE) {
+      this.resultText = res.noSolution ? '' : this.resultLines.join('；')
+      this.syncCircleDisplay()
+      this.syncExprWidth()
+    } else {
+      this.recalcInner()
+    }
     this.applyHaptic('short')
   },
   toggleFrac() {
@@ -537,7 +828,11 @@ export default life({
     const next = !this.fracOn
     this.fracOn = next
     this.saveFlag('calcFrac', next)
-    this.refresh()
+    if (this.evaluated && this.advOn && calc.looksLikeEquation(this.expr) && (this.resultLines.length > 0 || this.solveNoSolution)) {
+      this.doSolve()
+    } else {
+      this.refresh()
+    }
   },
   toggleVib() {
     // 先振再翻转：关掉振动的那一下也要有反馈
@@ -552,6 +847,12 @@ export default life({
     this.advOn = next
     this.saveFlag('calcAdv', next)
     this.clearResult()
+    if (IS_CIRCLE) {
+      this.page = 1
+      this.rebuildPages()
+      this.syncCircleDisplay()
+      this.syncExprWidth()
+    }
   }
 })
 </script>
