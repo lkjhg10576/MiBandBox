@@ -1,14 +1,19 @@
 /**
  * 亲戚称呼计算器纯 JS 归约引擎：
  *   - 基于 10 个原子关系代币（f, m, h, w, ob, lb, os, ls, s, d）+ 自身性别（'M' | 'F'）
- *   - 最多 6 层关系链
+ *   - 不再拦截「链过长 / 同性婚姻」：≤6 层正常归约，超长与同性关系改为结果区彩蛋
  *   - 同步产出正查（「我叫 TA」）与反查（「TA 叫我」）结果
- *   - 拦截性别关系冲突（如男选「夫」/ 女选「妻」/ 连续同性婚姻链）
  *
  * 零 @system.* 依赖，不使用 .find( / .includes(，可在 QuickJS 与 Node 中直接运行。
  */
 
+/** 正常归约的层数上限；超过即视为「关系太乱」，只出彩蛋（不再提示链过长） */
 export const MAX_DEPTH = 6
+
+/** 彩蛋文案：男男关系 / 女女关系 / 关系链过乱（二选一，每次重算随机取） */
+export const EGG_GAY = '？！给给！？'
+export const EGG_LES = '？！啦啦！？'
+export const EGG_MESSY = ['你玩我呢？', '咱家关系挺乱啊...']
 
 export const TOKEN_META = {
   f:  { key: 'f',  short: '父', label: '爸爸', sex: 'M' },
@@ -68,51 +73,33 @@ function isFemaleSibling(tok) {
   return tok === 'os' || tok === 'ls' || tok === 'xs'
 }
 
-/** 校验整条关系链的性别约束与长度上限。 */
+/**
+ * 校验整条关系链。
+ *
+ * 自 2026-12-06 起只校验代币合法性：不再拦截「男选夫 / 女选妻」与链过长——
+ * 同性配偶链由 evaluate() 判定为彩蛋（见 EGG_GAY / EGG_LES），超过 MAX_DEPTH
+ * 的链返回 messy 彩蛋，页面上不再出现任何冲突/过长提示。
+ */
 export function validateChain(chain, selfSex) {
   const s = normSex(selfSex)
   if (!Array.isArray(chain)) return { ok: false, reason: 'bad-chain', message: '关系链非法' }
-  if (chain.length > MAX_DEPTH) {
-    return { ok: false, reason: 'max-depth', message: '最多支持 ' + MAX_DEPTH + ' 层关系' }
-  }
-  let curSex = s
   for (let i = 0; i < chain.length; i++) {
     const tok = chain[i]
     if (!TOKEN_META[tok]) {
       return { ok: false, reason: 'bad-token', message: '未知关系：' + tok }
     }
-    if (tok === 'h' && curSex !== 'F') {
-      return {
-        ok: false,
-        reason: 'sex-conflict',
-        message: i === 0 ? '男性不能选「夫」' : '男性亲属不能再选「夫」'
-      }
-    }
-    if (tok === 'w' && curSex !== 'M') {
-      return {
-        ok: false,
-        reason: 'sex-conflict',
-        message: i === 0 ? '女性不能选「妻」' : '女性亲属不能再选「妻」'
-      }
-    }
-    curSex = TOKEN_META[tok].sex
   }
-  return { ok: true, targetSex: chain.length ? curSex : s }
+  return { ok: true, targetSex: chain.length ? sexOfToken(chain[chain.length - 1]) : s }
 }
 
-/** 判断能否在当前关系链末尾继续追加 token。 */
+/** 判断能否在当前关系链末尾继续追加 token（只拦未知关系）。 */
 export function canPush(chain, token, selfSex) {
   const base = Array.isArray(chain) ? chain : []
   if (!TOKEN_META[token]) {
     return { ok: false, reason: 'bad-token', message: '未知关系' }
   }
-  if (base.length >= MAX_DEPTH) {
-    return { ok: false, reason: 'max-depth', message: '最多支持 ' + MAX_DEPTH + ' 层关系' }
-  }
   const curCheck = validateChain(base, selfSex)
   if (!curCheck.ok) return curCheck
-  const nextCheck = validateChain(base.concat([token]), selfSex)
-  if (!nextCheck.ok) return nextCheck
   return { ok: true }
 }
 
@@ -619,10 +606,37 @@ export function formatBreadcrumb(chain) {
 }
 
 /**
+ * 判定一条链是否「同性配偶彩蛋」：
+ *   某人选了「夫」/「妻」但该人本性别与之相反 → 直觉上是男男 / 女女关系。
+ *   返回 'gay'（男男）/ 'les'（女女）/ ''（无彩蛋）。
+ */
+function sameSexEgg(chain, selfSex) {
+  let curSex = normSex(selfSex)
+  let head = ''
+  for (let i = 0; i < chain.length; i++) {
+    const tok = chain[i]
+    if ((tok === 'h' && curSex !== 'F') || (tok === 'w' && curSex !== 'M')) {
+      // 「夫」的婚配对象是男性、「妻」的婚配对象是女性；一旦本人性别与之相反，
+      // 这一环就是同性婚姻。混合链按第一个同性环归类。
+      const egg = curSex === 'M' ? 'gay' : 'les'
+      if (!head) head = egg
+    }
+    curSex = sexOfToken(tok)
+  }
+  return head
+}
+
+/** 「关系太乱」两句彩蛋随机择一（每次重算随机，符合「随机显示」的预期）。 */
+function pickMessyText() {
+  return EGG_MESSY[Math.floor(Math.random() * EGG_MESSY.length)]
+}
+
+/**
  * 计算完整称呼结果：
- *   - 校验链与性别冲突
- *   - 归约正查（我叫 TA）
- *   - 反转并归约反查（TA 叫我）
+ *   - 校验链（只拦未知代币，不再拦性别/长度）
+ *   - 超过 MAX_DEPTH → 彩蛋（messy，两句随机择一）
+ *   - 同性配偶链 → 彩蛋（gay / les）
+ *   - 否则归约正查（我叫 TA）与反转归约反查（TA 叫我）
  */
 export function evaluate(chain, selfSex) {
   const s = normSex(selfSex)
@@ -652,6 +666,31 @@ export function evaluate(chain, selfSex) {
     }
   }
 
+  let egg = ''
+  let eggText = ''
+  if (base.length > MAX_DEPTH) {
+    egg = 'messy'
+    eggText = pickMessyText()
+  } else {
+    egg = sameSexEgg(base, s)
+    if (egg) eggText = egg === 'gay' ? EGG_GAY : EGG_LES
+  }
+  if (egg) {
+    return {
+      ok: true,
+      egg: egg,
+      eggText: eggText,
+      chain: base,
+      reduced: [],
+      reverseReduced: [],
+      selfSex: s,
+      targetSex: check.targetSex,
+      breadcrumb: formatBreadcrumb(base),
+      callTitle: eggText,
+      reverseTitle: eggText
+    }
+  }
+
   const fwdReduced = reduceChain(base, s)
   const callTitle = lookupReduced(fwdReduced, s)
 
@@ -674,6 +713,9 @@ export function evaluate(chain, selfSex) {
 
 export default {
   MAX_DEPTH,
+  EGG_GAY,
+  EGG_LES,
+  EGG_MESSY,
   TOKEN_META,
   KEYPAD_ROWS,
   sexOfToken,
