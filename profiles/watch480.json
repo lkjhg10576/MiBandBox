@@ -213,12 +213,8 @@
     ],
     "src/pages/textShow/textShow.ux": [
       [
-        ".mqClip { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; overflow: hidden; }",
-        ".mqClip { position: absolute; left: 134px; top: 160px; width: 212px; height: 200px; overflow: hidden; }"
-      ],
-      [
-        ".mqScrollV { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }",
-        ".mqScrollV { position: absolute; left: 134px; top: 160px; width: 212px; height: 200px; }"
+        ".vWrap { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }",
+        ".vWrap { position: absolute; left: 134px; top: 160px; width: 212px; height: 200px; }"
       ],
       [
         ".hint { position: absolute; left: 21px; top: 462px; width: 170px; text-align: center; font-size: 14px; opacity: 0.4; z-index: 10; color: #FFFFFF; }",

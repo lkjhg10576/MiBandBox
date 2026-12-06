@@ -39,7 +39,7 @@
       <text class="f pv" style="color: {{ color }}; font-size: {{ size }}px;">{{ text || '预览' }}</text>
     </div>
 
-    <div class="go" @click="save"><text class="f goT">保存并播放</text></div>
+    <div class="go" @click="save"><text class="f goT">保存</text></div>
 
     <backbtn></backbtn>
   </div></div>
@@ -164,7 +164,7 @@ export default life({
       g.kv.set('marquee', m)
       g.kv.flush()
     } catch (e) {}
-    g.router.push('/pages/textShow', m)
+    g.router.back()
   }
 })
 </script>

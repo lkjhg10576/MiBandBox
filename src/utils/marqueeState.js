@@ -75,6 +75,21 @@ export function copyWidth(text, fontSize) {
   return Math.max(MIN_COPY_W, Math.ceil(raw / 10) * 10)
 }
 
+/**
+ * 播放页实际字号：
+ *   竖屏（0° / 180°）= max(56, size + 22)
+ *   横屏（90° / 270°）= max(88, size + 50)
+ */
+export function displayFontSize(size, isVertical) {
+  const s = Number(size) || BASE_FONT_SIZE
+  return isVertical ? Math.max(56, s + 22) : Math.max(88, s + 50)
+}
+
+/** 每次双击向右连续旋转 90°（0 → 90 → 180 → 270 → 0） */
+export function nextDeg(deg) {
+  return ((Number(deg) || 0) + 90) % 360
+}
+
 export default {
   get cfg() {
     return g[KEY] || null
@@ -84,5 +99,7 @@ export default {
   },
   COPY_COUNT,
   copyWidth,
-  estimateTextWidth
+  estimateTextWidth,
+  displayFontSize,
+  nextDeg
 }

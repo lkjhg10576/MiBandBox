@@ -1,56 +1,100 @@
 <template>
-  <div class="page" style="background-color: {{ bg }};" @click="back">
-    <!-- 竖屏：横向滚动跑马灯（原生关键帧）。
+  <div class="page" @click="onTap">
+    <div class="fill" style="background-color: {{ bg }}; width: {{ fillW }}px; height: {{ fillH }}px;"></div>
+
+    <!-- 竖屏 0°：横向滚动跑马灯（原生关键帧）。
          内容由 4 个等宽内容块拼成，关键帧把整行平移 -25%（= 一份内容块宽度），
          一个周期后画面与起点完全一致 → 无缝循环。
          flex-shrink:0 必须显式写：内容块的父容器是 div，缺省会把它压扁导致不滚动。 -->
-    <div class="mqClip" if="{{ mode === 'v' && useNative }}">
-      <div class="mqRow mqRun" style="width: {{ rowW }}px; animation-duration: {{ dur }}s;">
-        <div class="mqCopy" style="width: {{ copyW }}px;" for="{{ copies }}">
-          <text class="f mqText" style="font-size: {{ size }}px; color: {{ color }};">{{ text }}</text>
-        </div>
-      </div>
-    </div>
-
-    <!-- 竖屏回退路径：JS 定时器 scrollBy（useNative=false 时启用） -->
-    <scroll id="mqScrollV" class="mqScrollV" scroll-x="true" bounces="false" if="{{ mode === 'v' && !useNative }}">
-      <div class="mqRow" style="width: {{ rowW }}px;">
-        <div class="mqCopy" style="width: {{ copyW }}px;" for="{{ copies }}">
-          <text class="f mqText" style="font-size: {{ size }}px; color: {{ color }};">{{ text }}</text>
-        </div>
-      </div>
-    </scroll>
-
-    <!-- 横屏：整块内容旋转 90° 铺满 212×520。
-         坐标照抄歌词页已验证的写法（transform-origin:0 0 + left:212px），
-         绕中心旋转会向左溢出被裁剪掉，导致整块不渲染。 -->
-    <div class="landWrap" if="{{ mode === 'h' }}">
-      <div class="mqClipH" if="{{ useNative }}">
-        <div class="mqRowH mqRun" style="width: {{ rowW }}px; animation-duration: {{ dur }}s;">
-          <div class="mqCopyH" style="width: {{ copyW }}px;" for="{{ copies }}">
-            <text class="f mqTextH" style="font-size: {{ size }}px; color: {{ color }};">{{ text }}</text>
+    <div class="vWrap" if="{{ isV && deg === 0 }}">
+      <div class="mqClip" if="{{ useNative }}">
+        <div class="mqRow mqRun" style="width: {{ rowW }}px; animation-duration: {{ dur }}s;">
+          <div class="mqCopy" style="width: {{ copyW }}px;" for="{{ copies }}">
+            <text class="f mqText" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
           </div>
         </div>
       </div>
-      <scroll id="mqScrollH" class="mqScrollH" scroll-x="true" bounces="false" if="{{ !useNative }}">
-        <div class="mqRowH" style="width: {{ rowW }}px;">
-          <div class="mqCopyH" style="width: {{ copyW }}px;" for="{{ copies }}">
-            <text class="f mqTextH" style="font-size: {{ size }}px; color: {{ color }};">{{ text }}</text>
+
+      <!-- 竖屏回退路径：JS 定时器 scrollBy（useNative=false 时启用） -->
+      <scroll id="mqScrollV" class="mqScrollV" scroll-x="true" bounces="false" if="{{ !useNative }}">
+        <div class="mqRow" style="width: {{ rowW }}px;">
+          <div class="mqCopy" style="width: {{ copyW }}px;" for="{{ copies }}">
+            <text class="f mqText" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
           </div>
         </div>
       </scroll>
     </div>
 
-    <text class="f hint" style="color: {{ color }};">轻触屏幕退出</text>
+    <!-- 竖屏 180°：静态 inline transform（动态 style transform 在 Vela 运行时会被忽略） -->
+    <div class="vWrap" style="transform: rotate(180deg);" if="{{ isV && deg === 180 }}">
+      <div class="mqClip" if="{{ useNative }}">
+        <div class="mqRow mqRun" style="width: {{ rowW }}px; animation-duration: {{ dur }}s;">
+          <div class="mqCopy" style="width: {{ copyW }}px;" for="{{ copies }}">
+            <text class="f mqText" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
+          </div>
+        </div>
+      </div>
+
+      <scroll id="mqScrollV180" class="mqScrollV" scroll-x="true" bounces="false" if="{{ !useNative }}">
+        <div class="mqRow" style="width: {{ rowW }}px;">
+          <div class="mqCopy" style="width: {{ copyW }}px;" for="{{ copies }}">
+            <text class="f mqText" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
+          </div>
+        </div>
+      </scroll>
+    </div>
+
+    <!-- 横屏 90° / 270°：外层 .landWrap 保持既有 rotate(90deg) 与 profile 几何，
+         坐标照抄歌词页已验证的写法（transform-origin:0 0 + left:212px）；
+         270° 时内层 .landInner 叠静态 rotate(180deg) 合成 270°。 -->
+    <div class="landWrap" if="{{ !isV }}">
+      <div class="landInner" if="{{ deg === 90 }}">
+        <div class="mqClipH" if="{{ useNative }}">
+          <div class="mqRowH mqRun" style="width: {{ rowW }}px; animation-duration: {{ dur }}s;">
+            <div class="mqCopyH" style="width: {{ copyW }}px;" for="{{ copies }}">
+              <text class="f mqTextH" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
+            </div>
+          </div>
+        </div>
+        <scroll id="mqScrollH" class="mqScrollH" scroll-x="true" bounces="false" if="{{ !useNative }}">
+          <div class="mqRowH" style="width: {{ rowW }}px;">
+            <div class="mqCopyH" style="width: {{ copyW }}px;" for="{{ copies }}">
+              <text class="f mqTextH" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
+            </div>
+          </div>
+        </scroll>
+      </div>
+
+      <div class="landInner" style="transform: rotate(180deg);" if="{{ deg === 270 }}">
+        <div class="mqClipH" if="{{ useNative }}">
+          <div class="mqRowH mqRun" style="width: {{ rowW }}px; animation-duration: {{ dur }}s;">
+            <div class="mqCopyH" style="width: {{ copyW }}px;" for="{{ copies }}">
+              <text class="f mqTextH" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
+            </div>
+          </div>
+        </div>
+        <scroll id="mqScrollH270" class="mqScrollH" scroll-x="true" bounces="false" if="{{ !useNative }}">
+          <div class="mqRowH" style="width: {{ rowW }}px;">
+            <div class="mqCopyH" style="width: {{ copyW }}px;" for="{{ copies }}">
+              <text class="f mqTextH" style="font-size: {{ fontSize }}px; color: {{ color }};">{{ text }}</text>
+            </div>
+          </div>
+        </scroll>
+      </div>
+    </div>
+
+    <text class="f hint" style="color: {{ color }};">轻触退出 · 双击转屏</text>
   </div>
 </template>
 
 <style>
-/* 底色兜底用配置里的默认蓝；动态 style 生效时会被覆盖 */
+/* 底色兜底用配置里的默认蓝；独立 .fill 层在运行时覆盖整屏背景色 */
 .page { width: 212px; height: 520px; overflow: hidden; background-color: #0D6EFF; }
+.fill { position: absolute; left: 0px; top: 0px; }
 /* 竖屏 */
-.mqScrollV { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }
-.mqClip { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; overflow: hidden; }
+.vWrap { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }
+.mqScrollV { position: absolute; left: 0px; top: 0px; width: 212px; height: 200px; }
+.mqClip { position: absolute; left: 0px; top: 0px; width: 212px; height: 200px; overflow: hidden; }
 .mqRow { flex-direction: row; height: 200px; }
 .mqCopy { flex-shrink: 0; height: 200px; }
 .mqText { height: 200px; line-height: 200px; font-weight: bold; color: #FFFFFF; }
@@ -58,6 +102,7 @@
    旋转中心取左上角（transform-origin: 0 0）+ left:212px；
    沿用歌词页坐标，不要自行改 left/top/width/height。 */
 .landWrap { position: absolute; left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); z-index: 1; }
+.landInner { position: relative; left: 0px; top: 0px; width: 520px; height: 212px; }
 .mqScrollH { width: 520px; height: 212px; }
 .mqClipH { width: 520px; height: 212px; overflow: hidden; }
 .mqRowH { flex-direction: row; height: 212px; }
@@ -80,11 +125,13 @@
 <script>
 import g from '../../utils/g'
 import marqueeState from '../../utils/marqueeState'
+import { SCREEN } from '../../common/layout.js'
 import brightness from '@system.brightness'
 import life from '../../utils/pageLife'
 
 // 滚动步进：每 TICK_MS 走 step 像素，step 由速度档换算（3→2 / 6→4 / 12→8）
 const TICK_MS = 50
+const DOUBLE_TAP_MS = 300
 
 // 内容块副本数与 marqueeState.COPY_COUNT 保持一致
 const COPIES = []
@@ -100,6 +147,13 @@ export default life({
     mode: 'v'
   },
   private: {
+    fillW: SCREEN.w,
+    fillH: SCREEN.h,
+    fontSize: 56,
+    deg: 0,
+    isV: true,
+    lastTap: 0,
+    tapTimer: null,
     copyW: 240,
     rowW: 960,
     copies: COPIES,
@@ -113,6 +167,7 @@ export default life({
     dur: 3
   },
   onShow() {
+    this.clearTapTimer()
     // 播放内容与模式以 globalThis 上的 marqueeState 为唯一真源（同步读取），
     // 缺失时才回落路由参数 / KV（KV 只用于记住上次配置）。
     const cfg = marqueeState.cfg
@@ -127,10 +182,12 @@ export default life({
         bg: this.bg,
         mode: this.mode
       })
+      const page = this
       g.kv.init(() => {
+        if (!page.$valid) return
         const m = g.kv.get('marquee', null)
         if (m) {
-          this.applyCfg({ text: m.text, size: m.size, speed: m.speed, color: m.color, bg: m.bg, mode: this.mode })
+          page.applyCfg({ text: m.text, size: m.size, speed: m.speed, color: m.color, bg: m.bg, mode: page.mode })
         }
       })
     }
@@ -141,12 +198,24 @@ export default life({
     this.startScroll()
   },
   onHide() {
+    this.clearTapTimer()
     this.stopScroll()
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
   },
   onDestroy() {
+    this.clearTapTimer()
     this.stopScroll()
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
+  },
+  syncLayout() {
+    this.isV = this.deg % 180 === 0
+    this.fontSize = marqueeState.displayFontSize(this.size, this.isV)
+    this.copyW = marqueeState.copyWidth(this.text, this.fontSize)
+    this.rowW = this.copyW * marqueeState.COPY_COUNT
+    this.offset = 0
+    // 原生关键帧：一个内容块（= -25% 位移量）走完的秒数 = copyW / (step px 每 50ms)
+    const step = Math.max(1, Math.round(this.speed / 1.5))
+    this.dur = Math.max(0.5, this.copyW / (step * 20))
   },
   applyCfg(cfg) {
     const c = cfg || {}
@@ -156,18 +225,19 @@ export default life({
     this.color = c.color || '#FFFFFF'
     this.bg = c.bg || '#0D6EFF'
     this.mode = c.mode === 'h' ? 'h' : 'v'
-    this.copyW = marqueeState.copyWidth(this.text, this.size)
-    this.rowW = this.copyW * marqueeState.COPY_COUNT
-    this.offset = 0
-    // 原生关键帧：一个内容块（= -25% 位移量）走完的秒数 = copyW / (step px 每 50ms)
-    const step = Math.max(1, Math.round(this.speed / 1.5))
-    this.dur = Math.max(0.5, this.copyW / (step * 20))
+    this.fillW = SCREEN.w
+    this.fillH = SCREEN.h
+    this.deg = this.mode === 'h' ? 90 : 0
+    this.syncLayout()
     // 配置是异步补齐的（KV 兜底路径）时页面早已渲染过，需要按新周期重启滚动
     if (this.timer) this.startScroll()
   },
   startScroll() {
     this.stopScroll()
-    this.scrollId = this.mode === 'h' ? 'mqScrollH' : 'mqScrollV'
+    if (this.deg === 90) this.scrollId = 'mqScrollH'
+    else if (this.deg === 270) this.scrollId = 'mqScrollH270'
+    else if (this.deg === 180) this.scrollId = 'mqScrollV180'
+    else this.scrollId = 'mqScrollV'
     this.offset = 0
     if (this.useNative) {
       // 原生关键帧接管：无需任何 JS 定时器
@@ -192,6 +262,38 @@ export default life({
   stopScroll() {
     if (this.timer) clearInterval(this.timer)
     this.timer = null
+  },
+  clearTapTimer() {
+    if (this.tapTimer) {
+      clearTimeout(this.tapTimer)
+      this.tapTimer = null
+    }
+    this.lastTap = 0
+  },
+  onTap() {
+    const now = Date.now()
+    if (this.tapTimer) {
+      clearTimeout(this.tapTimer)
+      this.tapTimer = null
+    }
+    if (this.lastTap && now - this.lastTap <= DOUBLE_TAP_MS) {
+      this.lastTap = 0
+      this.rotate90()
+      return
+    }
+    this.lastTap = now
+    const page = this
+    this.tapTimer = setTimeout(() => {
+      page.tapTimer = null
+      page.lastTap = 0
+      if (page.$valid) page.back()
+    }, DOUBLE_TAP_MS)
+  },
+  rotate90() {
+    this.deg = marqueeState.nextDeg(this.deg)
+    this.syncLayout()
+    g.haptic.short()
+    this.startScroll()
   },
   back() {
     g.router.back()
