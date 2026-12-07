@@ -714,6 +714,15 @@ for (const f of walk('src', '.ux')) {
         fail('R9', 'src/common/shadow.png', `尺寸 ${iw}x${ih} != profile ${want} 要求的 ${w}x${h}（物化后又被手改？）`)
       }
     }
+    const [icW, icH] = (prof.assets && prof.assets.icon) || []
+    if (icW && icH) {
+      const buf = fs.readFileSync(path.join(ROOT, 'src/common/icon.png'))
+      const iw = buf.readUInt32BE(16)
+      const ih = buf.readUInt32BE(20)
+      if (iw !== icW || ih !== icH) {
+        fail('R9', 'src/common/icon.png', `尺寸 ${iw}x${ih} != profile ${want} 要求的 ${icW}x${icH}（物化后又被手改？）`)
+      }
+    }
   }
 }
 
