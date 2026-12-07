@@ -11,17 +11,17 @@
     <text class="f pct" style="{{ pctStyle }}">{{ pct }}%</text>
     <!-- 原生 slider：change 只在拖动结束时触发（官方文档），所以百分比与亮度预览都在松手时更新。
          默认左右 padding 是 32px，200px 宽的轨道只剩 136px 行程 —— 必须覆盖成 10px。 -->
-    <slider class="level" style="{{ rangeStyle }}" min="1" max="10" step="1" value="{{ level }}" onchange="onLevel"></slider>
+    <slider class="level" style="{{ sliderStyle }}" min="1" max="10" step="1" value="{{ level }}" onchange="onLevel"></slider>
 
     <!-- −/+ 步进：提供逐档微调与每次点按的即时反馈，也是原生滑杆异常时的兜底调节路径。
          这三个都是 flex 子元素，绝不能声明 position（R15 会把它们算成 (0,0) 盒压住页头命中区）。 -->
-    <div class="stepRow" style="{{ rangeStyle }}">
+    <div class="stepRow" style="{{ stepStyle }}">
       <div class="stepBtn glassPill" @click="step(-1)"><text class="f stepT">−</text></div>
       <text class="f stepVal">{{ level }} / 10</text>
       <div class="stepBtn glassPill" @click="step(1)"><text class="f stepT">+</text></div>
     </div>
 
-    <div class="card cardA glassCard" style="{{ cardStyle }}background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
+    <div class="card cardA glassCard" style="{{ cardStyleA }}background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
       <div class="cardTop">
         <text class="f cTitle">保持常亮</text>
         <text class="f swState" style="color: {{ keepOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ keepOn ? '开' : '关' }}</text>
@@ -30,7 +30,7 @@
     </div>
 
     <!-- 秒钟开关：关闭后时钟只显示时分（时分整组居中，会向右平移半格秒的位置）；精美样式固定无秒 -->
-    <div class="card cardB glassCard" style="{{ cardStyle }}background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
+    <div class="card cardB glassCard" style="{{ cardStyleB }}background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
       <div class="cardTop">
         <text class="f cTitle">显示秒钟</text>
         <text class="f swState" style="color: {{ secShow ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ secShow ? '开' : '关' }}</text>
@@ -39,7 +39,7 @@
     </div>
 
     <!-- 精美样式开关：开启后时钟页用表盘风版式（自绘粗 condensed 数字 + 右栏信息列），固定显示时分 -->
-    <div class="card cardC glassCard" style="{{ cardStyle }}background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
+    <div class="card cardC glassCard" style="{{ cardStyleC }}background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
       <div class="cardTop">
         <text class="f cTitle">精美样式</text>
         <text class="f swState" style="color: {{ fancyOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ fancyOn ? '开' : '关' }}</text>
@@ -150,9 +150,13 @@ export default life({
     isCircle: SHAPE === 'circle',
     // 圆屏：卡/滑杆/步进与底部「开始」同宽同轴；非圆为空串，仍走类值 + profile 替换对
     cardStyle: NEUTRAL,
+    cardStyleA: NEUTRAL,
+    cardStyleB: NEUTRAL,
+    cardStyleC: NEUTRAL,
     // 颜色入口卡（仅精美样式开时渲染）单独一条：比其它三卡多一个 top，钉在动作行上方 8px。
     cardStyleD: NEUTRAL,
-    rangeStyle: NEUTRAL,
+    sliderStyle: NEUTRAL,
+    stepStyle: NEUTRAL,
     labelStyle: NEUTRAL,
     pctStyle: NEUTRAL,
     _ck: null,
@@ -167,17 +171,23 @@ export default life({
     colorSynced: false,
     dirty: false
   },
-  /** 圆屏横向：四张卡与底部 actRow 同宽（SAFE.cardW）居中；滑杆/步进行占卡内宽（cardW − 2×6）。 */
+  /** 圆屏横向与首行安全顶：首行「屏幕亮度 / %」落到 y96、宽度 ≤270 居中，避免贴左上圆弧。 */
   layoutCircle() {
     const cw = SAFE.cardW
     const cl = Math.round((SCREEN.w - cw) / 2)
-    this.cardStyle = 'left: ' + cl + 'px; width: ' + cw + 'px; '
-    this.rangeStyle = 'left: ' + (cl + 6) + 'px; width: ' + (cw - 12) + 'px;'
-    // 卡内左右 padding 是 14：标签与百分比贴到卡内容区的两端
-    this.labelStyle = 'left: ' + (cl + 14) + 'px;'
-    this.pctStyle = 'left: ' + (cl + cw - 78 - 14) + 'px;'
+    const topW = Math.min(cw, 270)
+    const topL = Math.round((SCREEN.w - topW) / 2)
+    const cardB = 'left: ' + cl + 'px; width: ' + cw + 'px; height: 46px; padding: 4px 14px; '
+    this.cardStyle = cardB
+    this.cardStyleA = cardB + 'top: 184px; '
+    this.cardStyleB = cardB + 'top: 233px; '
+    this.cardStyleC = cardB + 'top: 282px; '
+    this.sliderStyle = 'left: ' + (topL + 4) + 'px; top: 112px; width: ' + (topW - 8) + 'px; height: 34px;'
+    this.stepStyle = 'left: ' + (cl + 6) + 'px; top: 146px; width: ' + (cw - 12) + 'px; height: 32px;'
+    this.labelStyle = 'left: ' + (topL + 14) + 'px; top: 96px;'
+    this.pctStyle = 'left: ' + (topL + topW - 78 - 14) + 'px; top: 96px;'
     // cardD（精美样式颜色入口）单独定位：顶 = 动作行顶 − 卡高 52 − 8，底不压「开始」。
-    this.cardStyleD = this.cardStyle + ' top: ' + (CIRCLE_ACT_TOP - CARD_D_H - 8) + 'px;'
+    this.cardStyleD = 'left: ' + cl + 'px; width: ' + cw + 'px; top: ' + (CIRCLE_ACT_TOP - CARD_D_H - 8) + 'px;'
   },
   onShow() {
     if (this.isCircle) this.layoutCircle()

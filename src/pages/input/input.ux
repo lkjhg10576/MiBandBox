@@ -9,17 +9,17 @@
     <!-- 键盘态卡高按圆屏键盘根顶收：圆屏 ime.top 138/132/146 比 band10 的 155 更靠上，
          基线 72 高会让卡底 152 压进「完成」栏（14/20/6px）。高度写成圆屏专属 style 串
          （非圆屏为空串，class 与 profile 替换对照旧，像素不变）。 -->
-    <div class="editorCard obsidianCard {{ kbShow ? 'editorCardKb' : '' }}" style="{{ (kbShow ? cardKbStyle : '') + cardWStyle }}" @click="openKb">
-      <text class="f eLabel {{ kbShow ? 'eLabelKb' : '' }}">{{ hintText }}</text>
+    <div class="editorCard obsidianCard {{ kbShow ? 'editorCardKb' : '' }}" style="{{ kbShow ? cardKbStyle : cardFlatStyle }}" @click="openKb">
+      <text class="f eLabel {{ kbShow ? 'eLabelKb' : '' }}" style="{{ kbShow ? eLabelKbStyle : '' }}">{{ hintText }}</text>
       <scroll class="pvScroll {{ kbShow ? 'pvScrollKb' : '' }} {{ multi ? 'pvMulti' : '' }}" scroll-y="true" bounces="true" style="{{ kbShow ? pvKbStyle : '' }}">
         <!-- 预览内容必须显式给高：Vela 的 scroll 不给子容器高度就按视口高裁，
              长文本（最多 80 字）超出视口的部分既滚不到也看不见。高度按字数估算，见 syncPvHeight -->
         <div class="pvInner" style="height: {{ pvH }}px;">
           <text class="f pv" if="{{ value }}">{{ value }}</text>
-          <text class="f pvPlace" if="{{ !value }}">点击输入</text>
+          <text class="f pvPlace" if="{{ !value }}" style="{{ kbShow ? pvPlaceKbStyle : '' }}">点击输入</text>
         </div>
       </scroll>
-      <text class="f pCount">{{ value.length }}/{{ limit }}</text>
+      <text class="f pCount" style="{{ kbShow ? pCountKbStyle : '' }}">{{ value.length }}/{{ limit }}</text>
       <div class="nlBtn" if="{{ multi }}" style="{{ nlStyle }}" @click="newline"><text class="f nlT">换行</text></div>
     </div>
 
@@ -70,14 +70,25 @@ const IS_CIRCLE = SHAPE === 'circle'
  *  与预览 scroll，41mm 也能保住一行预览。非圆屏两个 style 串为空串，
  *  几何仍由 class 与各 profile 替换表给（像素不变）。 */
 const KB_TOP = IME.top != null ? IME.top : 155
-const CARD_KB_H = IS_CIRCLE ? Math.max(44, KB_TOP - 80 - 3) : 72
-const PV_KB_H = IS_CIRCLE ? Math.max(16, CARD_KB_H - 8 - 18) : 44
-const CARD_KB_STYLE = IS_CIRCLE ? 'height: ' + CARD_KB_H + 'px; padding-top: 4px; padding-bottom: 4px;' : ''
-const PV_KB_STYLE = IS_CIRCLE ? 'height: ' + PV_KB_H + 'px;' : ''
+const KB_CARD_TOP = 82
+const KB_CARD_W = Math.min(SAFE.cardW, 280)
+const KB_CARD_L = Math.round((SCREEN.w - KB_CARD_W) / 2)
+const CARD_KB_H = IS_CIRCLE ? Math.max(46, KB_TOP - KB_CARD_TOP - 4) : 72
+const PV_KB_H = IS_CIRCLE ? Math.max(20, CARD_KB_H - 8 - 18) : 44
+const PLACE_KB_H = IS_CIRCLE ? Math.max(18, PV_KB_H - 2) : PLACE_H
+const CARD_KB_STYLE = IS_CIRCLE
+  ? 'top: ' + KB_CARD_TOP + 'px; left: ' + KB_CARD_L + 'px; width: ' + KB_CARD_W + 'px; height: ' + CARD_KB_H + 'px; border-radius: 18px; padding: 4px 18px;'
+  : ''
+const CARD_FLAT_STYLE = IS_CIRCLE
+  ? 'top: ' + SAFE.contentTop + 'px; width: ' + SAFE.cardW + 'px; left: ' + Math.round((SCREEN.w - SAFE.cardW) / 2) + 'px;'
+  : ''
+const PV_KB_STYLE_SINGLE = IS_CIRCLE ? ('height: ' + PV_KB_H + 'px; width: ' + (KB_CARD_W - 36) + 'px;') : ''
+const PV_KB_STYLE_MULTI = IS_CIRCLE ? ('height: ' + PV_KB_H + 'px; width: ' + (KB_CARD_W - 72) + 'px;') : ''
+const PV_PLACE_KB_STYLE = IS_CIRCLE ? ('height: ' + PLACE_KB_H + 'px; line-height: ' + PLACE_KB_H + 'px;') : ''
+const E_LABEL_KB_STYLE = IS_CIRCLE ? 'width: ' + (KB_CARD_W - 92) + 'px;' : ''
+const P_COUNT_KB_STYLE = IS_CIRCLE ? 'top: 4px; right: 18px;' : ''
 /** 「换行」钮随标签行（4 + 18）下移；基线 42 会落到圆屏收短后的卡底之外 */
-const NL_STYLE = IS_CIRCLE ? 'top: 22px; height: 22px;' : ''
-/** 圆屏主卡宽度：466/480 上 206 两侧各留 85~130px（窄柱），改 SAFE.cardW 居中；非圆屏空串 */
-const CARD_W_STYLE = IS_CIRCLE ? 'width: ' + SAFE.cardW + 'px; left: ' + ((SCREEN.w - SAFE.cardW) / 2) + 'px;' : ''
+const NL_STYLE = IS_CIRCLE ? 'top: 22px; left: 10px; height: 22px;' : ''
 
 export default life({
   protected: { field: '', inputTitle: '', text: '', max: '80', multiline: '0', hint: '' },
@@ -96,14 +107,18 @@ export default life({
     kbShow: false,
     pvH: PLACE_H,
     cardKbStyle: CARD_KB_STYLE,
-    pvKbStyle: PV_KB_STYLE,
-    nlStyle: NL_STYLE,
-    cardWStyle: CARD_W_STYLE
+    cardFlatStyle: CARD_FLAT_STYLE,
+    pvKbStyle: PV_KB_STYLE_SINGLE,
+    pvPlaceKbStyle: PV_PLACE_KB_STYLE,
+    eLabelKbStyle: E_LABEL_KB_STYLE,
+    pCountKbStyle: P_COUNT_KB_STYLE,
+    nlStyle: NL_STYLE
   },
   onInit() {
     this.title = this.inputTitle || '输入'
     this.limit = parseInt(this.max, 10) || 80
     this.multi = String(this.multiline) === '1'
+    this.pvKbStyle = this.multi ? PV_KB_STYLE_MULTI : PV_KB_STYLE_SINGLE
     this.value = textInput.clamp(this.text || '', this.limit, this.multi)
     this.hintText = this.hint || (this.multi ? '支持换行，最多 ' + this.limit + ' 字' : '最多 ' + this.limit + ' 字')
     this.syncPvHeight()
@@ -119,6 +134,7 @@ export default life({
       this.focusTimer = setTimeout(() => {
         this.focusTimer = null
         this.kbShow = true
+        this.syncPvHeight()
       }, 220)
     }
   },
@@ -134,9 +150,11 @@ export default life({
   },
   openKb() {
     this.kbShow = true
+    this.syncPvHeight()
   },
   closeKb() {
     this.kbShow = false
+    this.syncPvHeight()
   },
   onKey(e) {
     const content = e && e.detail && e.detail.content ? e.detail.content : ''
@@ -159,10 +177,12 @@ export default life({
    */
   syncPvHeight() {
     if (!this.value) {
-      this.pvH = PLACE_H
+      this.pvH = (IS_CIRCLE && this.kbShow) ? PLACE_KB_H : PLACE_H
       return
     }
-    const boxW = this.multi ? TEXT.inputMultiW : TEXT.inputW
+    const boxW = (IS_CIRCLE && this.kbShow)
+      ? (this.multi ? KB_CARD_W - 72 : KB_CARD_W - 36)
+      : (this.multi ? TEXT.inputMultiW : TEXT.inputW)
     this.pvH = textMetrics.textHeight(this.value, boxW, PV_FONT, PV_LINE)
   },
   done() {

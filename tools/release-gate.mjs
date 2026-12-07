@@ -62,6 +62,8 @@ import crypto from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
+import { auditCircleIme, auditCircleListPadding } from './circleAuditLib.mjs'
+import { materializeSources } from './circle-materialize.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const errors = []
@@ -1666,6 +1668,28 @@ for (const rel of walk('src', '.ux')) {
 // ---------- R22 导航胶囊/日志 ----------
 {
   for (const b of scanNavStoreContract()) fail('R22', b.file, b.msg)
+}
+
+// ---------- R23 圆屏输入法契约 & <list> 横向 padding 禁令 ----------
+// 真机实测踩坑收口：
+//   1) .kbC 压盖 .kbdone / 完成栏未居中 / 键面距圆边 <12px / hex&rgb 候选滚动挡住完成钮；
+//   2) Vela 真机原生 <list> 忽略横向 padding，禁止圆屏 profile 或源码中的活跃 <list> 靠横向 padding 居中。
+{
+  const imeSrc = read('src/components/InputMethod/InputMethod.ux')
+  const want = process.env.BANDBOX_PROFILE || 'band10'
+  for (const f of fs.readdirSync(path.join(ROOT, 'profiles')).filter((x) => x.endsWith('.json'))) {
+    const prof = JSON.parse(fs.readFileSync(path.join(ROOT, 'profiles', f), 'utf8'))
+    if (!prof.screen || prof.screen.shape !== 'circle') continue
+    for (const err of auditCircleIme(prof, imeSrc)) {
+      fail('R23', 'src/components/InputMethod/InputMethod.ux', err)
+    }
+    if (want === prof.id || want === 'band10') {
+      const sources = want === prof.id ? null : materializeSources(prof.id).sources
+      for (const err of auditCircleListPadding(prof, sources)) {
+        fail('R23', 'profiles/' + f, err)
+      }
+    }
+  }
 }
 
 // ---------- 输出 ----------

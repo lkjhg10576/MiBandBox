@@ -254,7 +254,7 @@ export default life({
       // 行自身的 margin-left（约 (屏宽−cardW)/2），列表视口不再加对称内边距 ——
       // 否则「list +87、row 又 +88」双重位移会把行偏轴推到圆右缘外被裁。
       this.searchRowStyle = 'left: ' + Math.round((SCREEN.w - SAFE.cardW) / 2) + 'px; width: ' + SAFE.cardW + 'px;'
-      this.cityListStyle = 'left: 0px; width: ' + SCREEN.w + 'px;'
+      this.cityListStyle = 'left: ' + Math.round((SCREEN.w - SAFE.cardW) / 2) + 'px; width: ' + SAFE.cardW + 'px; padding: 0px;'
       // 搜索框只清掉审计加的 margin-left（宽度由类 / .searchBoxNarrow 决定，不内联覆盖）
       this.searchBoxStyle = 'margin-left: 0px;'
     }

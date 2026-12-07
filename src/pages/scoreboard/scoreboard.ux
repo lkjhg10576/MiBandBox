@@ -34,9 +34,9 @@
          与「两板各半」，几何全部由 onInit 按 SAFE 算好放在 data 上，模板不写死 466。 -->
     <div class="cTimer obsidianCard" if="{{ isCircle }}" style="left: {{ geo.cardL }}px; top: {{ geo.timerTop }}px; width: {{ geo.cardW }}px; height: {{ geo.timerH }}px;">
       <text class="f tVal" style="width: {{ geo.cardW }}px; top: {{ geo.tValTop }}px;">{{ timerText }}</text>
-      <div class="tBtns" style="left: {{ geo.tBtnsL }}px; top: {{ geo.tBtnsTop }}px;">
-        <div class="tBtn" @click="toggleTimer"><text class="f tBtnT">{{ running ? '暂停' : '开始' }}</text></div>
-        <div class="tBtn" @click="resetTimer"><text class="f tBtnT">归零</text></div>
+      <div class="tBtns tBtnsC" style="left: {{ geo.tBtnsL }}px; top: {{ geo.tBtnsTop }}px;">
+        <div class="tBtn tBtnC" @click="toggleTimer"><text class="f tBtnT">{{ running ? '暂停' : '开始' }}</text></div>
+        <div class="tBtn tBtnC" @click="resetTimer"><text class="f tBtnT">归零</text></div>
       </div>
     </div>
 
@@ -81,7 +81,9 @@
 
 /* ===== 圆屏（isCircle 分支专用）：left/top/宽高全部由 data 上 geo 绑定，
    这里只留与形状无关的外观（底色、圆角、行内排布）。非圆屏模板不渲染这些类。 ===== */
-.cTimer { position: absolute; left: 3px; top: 92px; width: 206px; height: 82px; border-radius: 26px; flex-direction: column; }
+.cTimer { position: absolute; left: 3px; top: 92px; width: 206px; height: 88px; border-radius: 26px; flex-direction: column; }
+.tBtnsC { width: 176px; height: 34px; }
+.tBtnC { width: 80px; height: 34px; border-radius: 17px; }
 .cTeam { position: absolute; left: 3px; top: 182px; width: 92px; height: 220px; border-radius: 26px; align-items: center; padding-top: 12px; flex-direction: column; }
 .cTeamName { height: 24px; line-height: 24px; font-size: 18px; text-align: center; }
 .cScore { text-align: center; color: #FFFFFF; }
@@ -110,7 +112,7 @@ function circleGeo() {
   const cardW = SAFE.cardW
   const cardL = Math.round((w - cardW) / 2)
   const timerTop = SAFE.contentTop
-  const timerH = 82
+  const timerH = 88
   const hintTop = SAFE.contentBottom - HINT_H
   const teamTop = timerTop + timerH + 8
   const teamH = hintTop - 6 - teamTop
@@ -123,8 +125,8 @@ function circleGeo() {
     cardL: cardL,
     timerTop: timerTop,
     timerH: timerH,
-    tValTop: 10,
-    tBtnsL: Math.round((cardW - 124) / 2),
+    tValTop: 8,
+    tBtnsL: Math.round((cardW - 176) / 2),
     tBtnsTop: 44,
     teamTop: teamTop,
     teamH: teamH,

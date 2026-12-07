@@ -25,10 +25,10 @@
 
     <!-- 圆屏分支（circle-self-managed）：整列宽 = SAFE.cardW 且 left 由 data 居中；预设三 chips、
          生成钮、两入口与提示行全部运行期排布，「我的收藏」与「从手机导入」各占一行、互不遮盖。 -->
-    <div class="inputCardC glassHero" if="{{ isCircle }}" style="left: {{ padR }}px; top: {{ cTop }}px; width: {{ cardW }}px; height: {{ inputH }}px;" @click="openInput">
-      <text class="f iLabel" style="width: {{ labelW }}px;">文本内容</text>
-      <text class="f iText" if="{{ text }}" style="width: {{ textW }}px; height: {{ textH }}px;">{{ text }}</text>
-      <text class="f iPlace" if="{{ !text }}" style="width: {{ textW }}px; height: {{ textH }}px;">点击输入文字或网址</text>
+    <div class="inputCardC glassHero" if="{{ isCircle }}" style="left: {{ topPadR }}px; top: {{ cTop }}px; width: {{ topCardW }}px; height: {{ inputH }}px;" @click="openInput">
+      <text class="f iLabel" style="width: {{ topLabelW }}px;">文本内容</text>
+      <text class="f iText" if="{{ text }}" style="width: {{ topTextW }}px; height: {{ textH }}px;">{{ text }}</text>
+      <text class="f iPlace" if="{{ !text }}" style="width: {{ topTextW }}px; height: {{ textH }}px;">点击输入文字或网址</text>
       <text class="f counterC">{{ text.length }}/80</text>
     </div>
 
@@ -99,13 +99,14 @@ import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 const CIRCLE = SHAPE === 'circle'
 const CARD_W = SAFE.cardW
 const PAD_R = Math.round((SCREEN.w - CARD_W) / 2)
-// 输入/间距按三档 profile 的正文带高自适应：41mm 正文带只有 302 高，压缩提示行与入口间距，
-// 保证「从手机导入」底边 ≤ contentBottom（其余两档用 96/6/8 那组自然值）。
-const ROOM = SAFE.contentBottom - SAFE.contentTop
-const INPUT_H = ROOM >= 310 ? 96 : 88
+const C_TOP = Math.max(SAFE.contentTop, 96)
+const TOP_CARD_W = Math.min(CARD_W, 290)
+const TOP_PAD_R = Math.round((SCREEN.w - TOP_CARD_W) / 2)
+const ROOM = SAFE.contentBottom - C_TOP
+const INPUT_H = ROOM >= 310 ? 92 : 88
 const GAP_A = ROOM >= 310 ? 6 : 4
 const GAP_B = ROOM >= 310 ? 8 : 4
-const QUICK_TOP = SAFE.contentTop + INPUT_H + GAP_A
+const QUICK_TOP = C_TOP + INPUT_H + GAP_A
 const GO_TOP = QUICK_TOP + 32 + GAP_B
 const HINT_TOP = GO_TOP + 48 + GAP_A
 const FAV_TOP = HINT_TOP + 20 + GAP_B
@@ -127,8 +128,11 @@ export default life({
     pageH: SCREEN.h,
     padR: PAD_R,
     cardW: CARD_W,
+    topPadR: TOP_PAD_R,
+    topCardW: TOP_CARD_W,
+    topTextW: TOP_CARD_W - 32,
     textW: CARD_W - 32,
-    cTop: SAFE.contentTop,
+    cTop: C_TOP,
     inputH: INPUT_H,
     quickTop: QUICK_TOP,
     goTop: GO_TOP,
@@ -137,6 +141,7 @@ export default life({
     importTop: IMPORT_TOP,
     chipW: CHIP_W,
     textH: TEXT_H,
+    topLabelW: TOP_CARD_W - 96,
     labelW: CARD_W - 96
   },
   onShow() {

@@ -14,7 +14,7 @@
 
     <!-- 不常驻模式（设置页开关）下没有目标日时整张卡不渲染，让出空间给工具列表：
          同「容器型 show 的动态翻转不可靠」的坑，这里用 if 而不是 show -->
-    <div class="today {{ lowPerf ? 'todaySolid' : 'todayGlass' }}" if="{{ showToday }}" @click="openDays">
+    <div class="today {{ lowPerf ? 'todaySolid' : 'todayGlass' }}" if="{{ layoutReady && showToday }}" @click="openDays">
       <div class="todayTop">
         <text class="f date">{{ dateText }}</text>
         <text class="f go" static>目标日 ></text>
@@ -100,7 +100,7 @@
          而 3/4/3 三行的格数不同（末页还有 2/1 格），真机上无法排除结构不一致的渲染异常；
          圆屏一页 10 个本就整屏、无需原生列表滚动，翻页由底部 pager 负责。
          非圆屏 if 恒假（isCircle 来自 SHAPE），band10/Pro/band9/rw 零像素改动。 -->
-    <div class="apps appsC {{ showToday ? '' : 'appsCUp' }}" if="{{ layoutReady && layout === 'grid' && isCircle }}">
+    <div class="apps appsC {{ showToday ? '' : 'appsCUp' }}" if="{{ layoutReady && layout === 'grid' && isCircle }}" @touchstart="onAppsTouchStart" @touchend="onAppsTouchEnd">
       <div class="cRow" for="{{ row in circleRows }}" style="width: {{ gridW }}px; height: {{ row.rowH }}px;">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" for="{{ cell in row.cells }}" style="width: {{ cell.w }}px; height: {{ cell.h }}px; margin: 1px 2px; padding-top: {{ cell.pt }}px;" @click="open(cell.a)" @longpress="onLong(cell.a)">
           <img class="icon" src="{{ cell.a.icon }}" />
@@ -479,6 +479,7 @@ import life from '../../utils/pageLife'
 
 let layoutWatcher = null
 let lastLongAt = 0
+let lastSwipeAt = 0
 
 export default life({
   data: {
@@ -488,11 +489,11 @@ export default life({
     eventTitle: '记录一个目标日',
     eventDelta: '把重要的日子放在心上',
     eventColor: 'rgba(255,255,255,0.4)',
-    // 目标日卡片：showToday 是渲染开关；todayAuto = 设置页「目标日不常驻」，
-    // hasToday 由目标日数据刷新。常驻模式恒显示，不常驻模式仅在有目标日时显示。
-    showToday: true,
+    // 目标日卡片：showToday 是渲染开关（未完成读盘前先保持 false 避免闪现占位卡）；todayAuto = 设置页「目标日不常驻」，
+    // hasToday 由目标日数据刷新。常驻模式在数据就绪后显示，不常驻模式仅在有目标日时显示。
+    showToday: false,
     todayAuto: false,
-    hasToday: true,
+    hasToday: false,
     layout: 'grid',
     layoutReady: false,
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
@@ -525,6 +526,11 @@ export default life({
     this._builtLayout = ''
     this._lastSig = ''
     this._remountTimer = null
+    this._todayPrefDone = false
+    this._eventsDone = false
+    this._pendingMount = null
+    this._asx = null
+    this._asy = null
     this.refreshClock()
     this.refreshDate()
   },
@@ -532,6 +538,8 @@ export default life({
     // QA 直达钩子：测试台在 internal://files/bandbox/qa/route.json 写了目标路由时，
     // 首页一显示就跳过去（文件不存在 = 一次几十字节的失败读取，真实用户无感）。
     qaRoute.apply()
+    lastLongAt = 0
+    lastSwipeAt = 0
     this._visible = true
     this.watchLayout()
     this.syncAllOnShow()
@@ -544,6 +552,9 @@ export default life({
   },
   onHide() {
     this._visible = false
+    this._pendingMount = null
+    this._asx = null
+    this._asy = null
     this.clearRemount()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
@@ -597,9 +608,11 @@ export default life({
       const nextLayout = homePaging.normalizeHomeLayout(rawMode)
 
       homeToday.read((on) => {
-        if (!page.$valid || page.todayAuto === on) return
-        page.todayAuto = on
+        if (!page.$valid || !page._visible) return
+        page._todayPrefDone = true
+        if (page.todayAuto !== on) page.todayAuto = on
         page.applyToday()
+        page.tryFlushMount()
       })
 
       homeTools.read((prefs) => {
@@ -608,6 +621,13 @@ export default life({
         page.syncToolList(nextLayout, prefs, lowChanged, nextLow)
       })
     })
+  },
+  tryFlushMount() {
+    if (!this._pendingMount || !this._visible || !this.$valid) return
+    if (!this._todayPrefDone || !this._eventsDone) return
+    const p = this._pendingMount
+    this._pendingMount = null
+    this.mountLayout(p.targetLayout, p.nextItems, p.sig, p.keepPage)
   },
   syncToolList(targetLayout, prefs, lowChanged, nextLow) {
     const nextItems = targetLayout === 'cat'
@@ -645,6 +665,11 @@ export default life({
     }
 
     if (this.lowPerf !== nextLow) this.lowPerf = nextLow
+    if (!this.layoutReady && (!this._todayPrefDone || !this._eventsDone)) {
+      this._pendingMount = { targetLayout: targetLayout, nextItems: nextItems, sig: sig, keepPage: keepPage }
+      return
+    }
+    this._pendingMount = null
     this.mountLayout(targetLayout, nextItems, sig, keepPage)
   },
   mountLayout(targetLayout, nextItems, sig, keepPage) {
@@ -727,10 +752,9 @@ export default life({
    */
   buildCircleRows(items) {
     const spec = HOME.circleRows || [3, 4, 3]
-    // 目标日卡显示时首行顶 = 卡底(92+88) + 4 = 184，消除 3-4-3 首行与卡的纵向叠压；
-    // 卡不显示时保持原位 162。圆方程校验过：466 首行 184..244 可用宽 > 3×84+2×4，
-    // 41mm / 480 同构，不会出圆。
-    const rowsTop = this.showToday ? (SAFE.contentTop + 92) : (SAFE.contentTop + 70)
+    // 目标日卡显示时首行顶 = 卡底(SAFE.contentTop + 68) + 2 = SAFE.contentTop + 70；
+    // 目标日收起时上移至 SAFE.contentTop + 18，收回空出的顶部黑带并增大网格行高（~88px）。
+    const rowsTop = this.showToday ? (SAFE.contentTop + 70) : (SAFE.contentTop + 18)
     const pagerTop = SAFE.contentBottom - 40
     const region = Math.max(120, pagerTop - rowsTop)
     const pitch = Math.floor(region / spec.length)
@@ -785,22 +809,26 @@ export default life({
     this.refreshDate()
     // 目标日数据带 60 秒缓存：回到首页不必每次读盘 + 解析 + 全表遍历。
     // 首页只显示开着「在主页显示」开关的那条（bestHome）；旧数据的双开迁移在数据层完成。
+    const page = this
     homeEvents.load((r) => {
+      if (!page.$valid) return
       const bestHome = r && r.bestHome
       // 没有开着主页开关的目标日（空列表 / 全部没开 / 日期全部非法）都算「没有目标日」：
       // 不常驻模式下据此收起顶部卡片，常驻模式下显示占位文案
-      this.hasToday = !!bestHome
-      this.applyToday()
+      page._eventsDone = true
+      page.hasToday = !!bestHome
+      page.applyToday()
       if (!bestHome) {
         // 没有目标日时回到占位文案（常驻模式下卡片仍显示「记录一个目标日」）
-        this.eventTitle = '记录一个目标日'
-        this.eventDelta = '把重要的日子放在心上'
-        this.eventColor = 'rgba(255,255,255,0.4)'
-        return
+        page.eventTitle = '记录一个目标日'
+        page.eventDelta = '把重要的日子放在心上'
+        page.eventColor = 'rgba(255,255,255,0.4)'
+      } else {
+        page.eventTitle = bestHome.item.title || bestHome.item.display_name || '目标日'
+        page.eventDelta = bestHome.d.text
+        page.eventColor = bestHome.d.status === 'today' ? '#00C853' : '#0D6EFF'
       }
-      this.eventTitle = bestHome.item.title || bestHome.item.display_name || '目标日'
-      this.eventDelta = bestHome.d.text
-      this.eventColor = bestHome.d.status === 'today' ? '#00C853' : '#0D6EFF'
+      page.tryFlushMount()
     })
   },
   refreshDate() {
@@ -814,9 +842,36 @@ export default life({
       this.clock = g.time.formatClock(new Date())
     }
   },
+  onAppsTouchStart(e) {
+    const t = e && e.changedTouches && e.changedTouches[0]
+    if (!t) return
+    this._asx = typeof t.pageX === 'number' ? t.pageX : t.clientX
+    this._asy = typeof t.pageY === 'number' ? t.pageY : t.clientY
+  },
+  onAppsTouchEnd(e) {
+    if (this._asx === null || this._asx === undefined) return
+    const t = e && e.changedTouches && e.changedTouches[0]
+    const sx = this._asx
+    const sy = this._asy
+    this._asx = null
+    this._asy = null
+    if (!t) return
+    const ex = typeof t.pageX === 'number' ? t.pageX : t.clientX
+    const ey = typeof t.pageY === 'number' ? t.pageY : t.clientY
+    const dx = ex - sx
+    const dy = ey - sy
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      lastSwipeAt = Date.now()
+      if (dx < 0) {
+        this.nextPage()
+      } else if (this.page > 1) {
+        this.prevPage()
+      }
+    }
+  },
   open(item) {
     if (!item) return
-    if (Date.now() - lastLongAt < 800) return
+    if (Date.now() - lastLongAt < 800 || Date.now() - lastSwipeAt < 350) return
     // 分类行带 cat（无 route）：进类别页；普通工具行与设置行带 route：直接进工具
     if (item.cat) {
       g.haptic.short()

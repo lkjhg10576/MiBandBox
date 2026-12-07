@@ -20,7 +20,7 @@
 
     <!-- 圆屏分支（circle-self-managed）：正文视口 = contentTop..底栏上沿，内容列用 list 自身
          对称 padding 推到圆心轴；底部提示单独成行、落在底栏上（不再压住滚动列表）。 -->
-    <list class="listC" bounces="true" if="{{ isCircle }}" style="left: 0px; top: {{ cTop }}px; width: {{ pageW }}px; height: {{ listH }}px; padding: 0px {{ padX }}px 0px {{ padX }}px;">
+    <list class="listC" bounces="true" if="{{ isCircle }}" style="left: {{ padR }}px; top: {{ cTop }}px; width: {{ cardW }}px; height: {{ listH }}px; padding: 0px;">
       <list-item type="row" class="cardC obsidianRow" for="{{ rows }}" @click="onRow($item)" style="width: {{ cardW }}px;">
         <div class="cMain" style="width: {{ nameW }}px;">
           <text class="f cTitle" style="width: {{ nameW }}px;">{{ $item.title }}</text>

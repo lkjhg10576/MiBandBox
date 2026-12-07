@@ -121,7 +121,8 @@ function buildGeo() {
   }
   const top0 = SAFE.contentTop
   const viewH = SAFE.contentBottom - top0
-  const compact = viewH < 310
+  const compact = viewH < 312
+  const secTop = compact ? 6 : 10
   const cardW = SAFE.cardW
   const cardX = Math.round((SCREEN.w - cardW) / 2)
   const viewStyle = `left:0px;top:${top0}px;width:${SCREEN.w}px;height:${viewH}px;`
@@ -133,11 +134,11 @@ function buildGeo() {
   const stopBox = fitBox(SHAPE, SCREEN, { y: top0 + 158, h: 38, w: 140 }, { inset: 6 })
   const h1Box = fitBox(SHAPE, SCREEN, { y: top0 + 214, h: 20 }, { inset: 6 })
   const h2Box = fitBox(SHAPE, SCREEN, { y: top0 + 240, h: 20 }, { inset: 6 })
-  const rowH = compact ? 29 : 31
+  const rowH = compact ? 28 : 30
   const rowGap = 3
   const wrapH = 5 * (rowH + rowGap)
-  const avgY = 22 + wrapH + 4
-  const avgH = compact ? 70 : 74
+  const avgY = secTop + 22 + wrapH + 4
+  const avgH = compact ? 68 : 72
   const clearY = avgY + avgH + 6
   const clearBox = fitBox(SHAPE, SCREEN, { y: top0 + clearY, h: 34, w: 136 }, { inset: 6 })
   const c = circleOf(SCREEN)
@@ -157,14 +158,14 @@ function buildGeo() {
     stopBtn: `left:${stopBox.x}px;top:158px;width:${stopBox.w}px;height:38px;border-radius:19px;`,
     hint1: `left:${h1Box.x}px;top:214px;width:${h1Box.w}px;`,
     hint2: `left:${h2Box.x}px;top:240px;width:${h2Box.w}px;`,
-    secLabel: `left:${cardX}px;top:0px;width:${cardW}px;height:20px;line-height:20px;`,
-    rowWrap: `left:${cardX}px;top:22px;width:${cardW}px;height:${wrapH}px;`,
-    row: `width:${cardW}px;height:${rowH}px;margin-bottom:${rowGap}px;border-radius:${Math.round(rowH / 2)}px;`,
-    rowTime: `width:${Math.min(120, Math.round(cardW * 0.45))}px;height:${rowH - 4}px;line-height:${rowH - 4}px;font-size:${compact ? 17 : 18}px;`,
+    secLabel: `left:${cardX}px;top:${secTop}px;width:${cardW}px;height:20px;line-height:20px;`,
+    rowWrap: `left:${cardX}px;top:${secTop + 22}px;width:${cardW}px;height:${wrapH}px;`,
+    row: `width:${cardW}px;height:${rowH}px;margin-bottom:${rowGap}px;border-radius:${Math.round(rowH / 2)}px;padding:0px 20px;`,
+    rowTime: `width:${Math.min(120, Math.round(cardW * 0.44))}px;height:${rowH - 4}px;line-height:${rowH - 4}px;font-size:${compact ? 17 : 18}px;`,
     avgCard: `left:${cardX}px;top:${avgY}px;width:${cardW}px;height:${avgH}px;`,
-    avgLabel: `left:18px;top:6px;width:${cardW - 36}px;`,
-    avgVal: `left:18px;top:26px;width:${cardW - 130}px;`,
-    avgCount: `left:${cardW - 102}px;top:36px;width:84px;`,
+    avgLabel: `left:20px;top:6px;width:${cardW - 40}px;`,
+    avgVal: `left:20px;top:26px;width:${cardW - 134}px;`,
+    avgCount: `left:${cardW - 104}px;top:36px;width:84px;`,
     clearBtn: `left:${clearBox.x}px;top:${clearY}px;width:${clearBox.w}px;height:34px;border-radius:17px;`,
     dots: `left:${dotX}px;top:${dotY}px;`
   }

@@ -9,7 +9,7 @@
     <!-- 圆屏（运行期几何）：卡片按 safe.cardW 居中；「+」原本浮在列表右下角，横向压住列表末尾
          的提示行（r1 复核 #13）。这里列表视口收到「+ 之上 8px」，+ 贴 contentBottom − 62 落在
          圆下部正中带（§2.4 关键操作在易点区 / §2.8 命中区与提示文字不重叠）。 -->
-    <list class="list" bounces="true" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cListTop }}px; width: {{ cCardW }}px; height: {{ cListH }}px; padding: 0px;">
+    <list class="listC" bounces="true" if="{{ isCircle }}" style="left: {{ cSide }}px; top: {{ cListTop }}px; width: {{ cCardW }}px; height: {{ cListH }}px; padding: 0px;">
       <list-item
         type="habit"
         class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}"
@@ -79,6 +79,7 @@
 <style>
 @import '../../../common/styles/theme.css';
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }
+.listC { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px; background-color: transparent; }
 .card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 12px 0px 12px; }
 .bar { width: 4px; height: 42px; border-radius: 2px; margin-right: 10px; flex-shrink: 0; }
 /* 副标题用两行展示「连续 N 天 · 累计 N 天」：单行 108px 只放得下 7 个汉字，
@@ -104,6 +105,15 @@ import habitStore from '../../../utils/habitStore'
 import prompt from '@system.prompt'
 import life from '../../../utils/pageLife'
 import { SCREEN, SHAPE, SAFE } from '../../../common/layout.js'
+
+const IS_CIRCLE = SHAPE === 'circle'
+const C_SIDE = IS_CIRCLE ? Math.round((SCREEN.w - SAFE.cardW) / 2) : 3
+const C_CARD_W = IS_CIRCLE ? SAFE.cardW : 206
+const C_MAIN_W = IS_CIRCLE ? (SAFE.cardW - 24 - 14 - 60) : 108
+const C_LIST_TOP = IS_CIRCLE ? SAFE.contentTop : 82
+const C_PLUS_TOP = IS_CIRCLE ? (SAFE.contentBottom - 62) : 396
+const C_LIST_H = IS_CIRCLE ? (C_PLUS_TOP - 8 - C_LIST_TOP) : 408
+const C_PLUS_LEFT = IS_CIRCLE ? Math.round((SCREEN.w - 64) / 2) : 132
 
 const uiState = {
   unsub: null,
@@ -136,18 +146,17 @@ export default life({
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     items: [],
-    // 圆屏运行期几何（非圆 profile 不渲染圆屏分支）
-    isCircle: SHAPE === 'circle',
-    cMainW: 108,
-    cSide: 3,
-    cCardW: 206,
-    cListTop: 82,
-    cListH: 408,
-    cPlusLeft: 132,
-    cPlusTop: 396
+    // 圆屏运行期几何（首帧即用模块期常量初始化，避免 layoutCircle 前首帧按 band10 左偏闪一下）
+    isCircle: IS_CIRCLE,
+    cMainW: C_MAIN_W,
+    cSide: C_SIDE,
+    cCardW: C_CARD_W,
+    cListTop: C_LIST_TOP,
+    cListH: C_LIST_H,
+    cPlusLeft: C_PLUS_LEFT,
+    cPlusTop: C_PLUS_TOP
   },
   onShow() {
-    this.layoutCircle()
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     uiState.ignoreId = ''

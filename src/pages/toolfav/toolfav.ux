@@ -8,7 +8,7 @@
     <pagehead title="收藏功能" clock="{{ clock }}"></pagehead>
     <!-- 圆屏：列表视口占满正文带（contentTop..contentBottom），行卡 = safe.cardW 居中。
          规范 §2.3（正文带）/§3.1（列表行）/§2.1（居中轴）；非圆屏走下面未改动的原分支，零像素回归。 -->
-    <list class="toolsC" bounces="true" if="{{ isCircle }}" style="top: {{ cTop }}px; width: {{ cW }}px; height: {{ cH }}px; padding: 0px {{ cPad }}px 0px {{ cPad }}px;">
+    <list class="toolsC" bounces="true" if="{{ isCircle }}" style="left: {{ cLeft }}px; top: {{ cTop }}px; width: {{ cW }}px; height: {{ cH }}px; padding: 0px;">
       <list-item type="toolC" class="rowCellC {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta" style="width: {{ metaW }}px;">
@@ -56,7 +56,7 @@
 /* 圆屏列表（模板 if 带 isCircle，非圆屏不渲染）：视口宽/位置/左右 padding 由 data 内联给出
    （正文带 contentTop..contentBottom、铺满屏宽、对称 padding 把整列推到圆心轴）；行卡宽由
    gen-watch-profile 的流式加宽对 200→safe.cardW 给出。本例只给 band10 基线占位几何。 */
-.toolsC { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: transparent; }
+.toolsC { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px; background-color: transparent; }
 .rowCellC { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }
 .emptyC { width: 200px; height: 300px; align-items: center; justify-content: center; flex-direction: column; }
 .listPadC { width: 200px; height: 40px; }
@@ -75,14 +75,14 @@ import life from '../../utils/pageLife'
 const CIRCLE = SHAPE === 'circle'
 const C_TOP = SAFE.contentTop
 const C_H = SAFE.contentBottom - SAFE.contentTop
-const C_PAD = Math.floor((SCREEN.w - SAFE.cardW) / 2)
+const C_LEFT = Math.round((SCREEN.w - SAFE.cardW) / 2)
 
 
 let lastLongAt = 0
 
 export default life({
   protected: {},
-  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], _ck: null, isCircle: CIRCLE, metaW: SHAPE === 'circle' ? SAFE.cardW - 80 : 120, cTop: C_TOP, cW: SCREEN.w, cH: C_H, cPad: C_PAD },
+  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], _ck: null, isCircle: CIRCLE, metaW: SHAPE === 'circle' ? SAFE.cardW - 80 : 120, cTop: C_TOP, cLeft: C_LEFT, cW: SAFE.cardW, cH: C_H },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())

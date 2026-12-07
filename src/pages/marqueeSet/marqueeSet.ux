@@ -50,10 +50,10 @@
          预览与「保存并播放」上下分层（原先 go 整块压在 preview 里，预览完全不可见）。
          几何全部由 data 计算后绑定，构建期不再产出替换对（样式块首行 circle-self-managed 标记，R8e）。 -->
     <div class="circ" if="{{ isCircle }}" style="width: {{ screenW }}px; height: {{ screenH }}px;">
-      <div class="cInput obsidianCard" style="left: {{ cxL }}px; top: {{ cardTop }}px; width: {{ cw }}px;" @click="openInput">
-        <text class="f cILabel" style="width: {{ cwIn }}px;">滚动文字</text>
-        <text class="f cIText" if="{{ text }}" style="width: {{ cwIn }}px;">{{ text }}</text>
-        <text class="f cIPlace" if="{{ !text }}" style="width: {{ cwIn }}px;">点击输入文字</text>
+      <div class="cInput obsidianCard" style="left: {{ topCxL }}px; top: {{ cardTop }}px; width: {{ topCw }}px; height: 62px;" @click="openInput">
+        <text class="f cILabel" style="width: {{ topCwIn }}px;">滚动文字</text>
+        <text class="f cIText" if="{{ text }}" style="width: {{ topCwIn }}px;">{{ text }}</text>
+        <text class="f cIPlace" if="{{ !text }}" style="width: {{ topCwIn }}px;">点击输入文字</text>
         <text class="f cCounter">{{ text.length }}/40</text>
       </div>
 
@@ -141,13 +141,16 @@ import life from '../../utils/pageLife'
 // 圆屏控件列：标签 64 + 间隔 4 + 控件列 = safe.cardW（§2.3 居中列）
 const CW = SAFE.cardW
 const CXL = Math.round((SCREEN.w - CW) / 2)
+const CARD_TOP = Math.max(SAFE.contentTop, 96)
+const TOP_CW = Math.min(CW, 290)
+const TOP_CXL = Math.round((SCREEN.w - TOP_CW) / 2)
 const LABEL_W = 64
 const COL_L = CXL + LABEL_W + 4
 const COL_W = CW - LABEL_W - 4
-const ROW1 = SAFE.contentTop + 70
-const ROW2 = SAFE.contentTop + 108
-const ROW3 = SAFE.contentTop + 146
-const ROW4 = SAFE.contentTop + 184
+const ROW1 = CARD_TOP + 66
+const ROW2 = CARD_TOP + 104
+const ROW3 = CARD_TOP + 142
+const ROW4 = CARD_TOP + 180
 const DOT_W = 5 * 24 + 4 * 8
 const GO_T = SAFE.contentBottom - 40
 
@@ -171,13 +174,16 @@ export default life({
     cxL: CXL,
     cw: CW,
     cwIn: CW - 28,
+    topCxL: TOP_CXL,
+    topCw: TOP_CW,
+    topCwIn: TOP_CW - 28,
     labelW: LABEL_W,
     colL: COL_L,
     colW: COL_W,
     chipW: Math.floor((COL_W - 16) / 3),
     dotL: COL_L + Math.max(0, Math.floor((COL_W - DOT_W) / 2)),
     dotW: DOT_W,
-    cardTop: SAFE.contentTop,
+    cardTop: CARD_TOP,
     r1: ROW1,
     r2: ROW2,
     r3: ROW3,

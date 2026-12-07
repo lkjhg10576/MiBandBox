@@ -8,22 +8,22 @@
 
     <!-- 模式段选：键面进页即固定（watchKeyboardTypePropsChange 是空函数），编辑中不切模式。
          两段用内联 style 三元染选中色（fluorescence segs 同款语言）。 -->
-    <div class="segs" show="{{ !kbShow }}">
+    <div class="segs" show="{{ !kbShow }}" style="{{ segsStyle }}">
       <div class="seg" style="background-color: {{ mode === 'hex' ? '#0D6EFF' : 'transparent' }};" @click="pickMode('hex')"><text class="f segT">HEX</text></div>
       <div class="seg" style="background-color: {{ mode === 'rgb' ? '#0D6EFF' : 'transparent' }};" @click="pickMode('rgb')"><text class="f segT">RGB</text></div>
     </div>
 
     <!-- 输入卡（非键盘态）：点按弹键盘。卡片只做背景，前景文本是卡的 flex 子元素。 -->
-    <div class="inCard" show="{{ !kbShow }}" @click="openKb">
-      <text class="f inLabel">色值 · {{ modeLabel }}</text>
-      <text class="f inVal" if="{{ !empty }}">{{ valText }}</text>
-      <text class="f inVal inPh" if="{{ empty }}">{{ placeText }}</text>
+    <div class="inCard" show="{{ !kbShow }}" style="{{ inCardStyle }}" @click="openKb">
+      <text class="f inLabel" style="{{ inTextStyle }}">色值 · {{ modeLabel }}</text>
+      <text class="f inVal" if="{{ !empty }}" style="{{ inTextStyle }}">{{ valText }}</text>
+      <text class="f inVal inPh" if="{{ empty }}" style="{{ inTextStyle }}">{{ placeText }}</text>
     </div>
 
     <!-- 键盘态草稿卡：band10 y76..128 / Pro y74..112（editCardKb 由 profile 填值），
          都不压 kbBar（155/115 起）。点草稿卡收键盘（键盘外点击收起的惯例，
          也是模拟器上唯一能收起键盘的入口，见 radix / Beta 248 记录）。 -->
-    <div class="editCard editCardKb" if="{{ kbShow }}" @click="closeKb">
+    <div class="editCard editCardKb" if="{{ kbShow }}" style="{{ editStyle }}" @click="closeKb">
       <text class="f eLabel" show="{{ showELabel }}">色值 · {{ modeLabel }}</text>
       <text class="f eVal" if="{{ !empty }}">{{ valText }}</text>
       <text class="f eVal ePh" if="{{ empty }}">{{ placeText }}</text>
@@ -31,7 +31,7 @@
 
     <!-- 预览卡：合法 → 实际颜色 + 双格式（主行当前模式、副行另一模式）；
          非法/空 → 中性灰提示。文字颜色随底色自适应。 -->
-    <div class="pvCard" show="{{ !kbShow }}" style="background-color: {{ pvBg }}; {{ cardStyle }} {{ pvTopStyle }}">
+    <div class="pvCard" show="{{ !kbShow }}" style="background-color: {{ pvBg }}; {{ pvCardStyle }}">
       <text class="f pvMain" style="color: {{ pvFg }};">{{ pvLine1 }}</text>
       <text class="f pvSub" style="color: {{ pvFg }};">{{ pvLine2 }}</text>
     </div>
@@ -94,24 +94,30 @@ import life from '../../utils/pageLife'
 const KV_KEY = 'colorcardCfg'
 
 const IS_CIRCLE = SHAPE === 'circle'
-/** 圆屏通栏卡（预览卡 / 查看键 / 开关行）：band10 基线 206 宽 / left 3；
- *  圆屏拉宽到 cardW 并按屏水平居中（只改宽/左，纵向不动）。非圆屏为空串。 */
 const CARD_W = SAFE.cardW
 const CARD_LEFT = Math.round((SCREEN.w - CARD_W) / 2)
 const CARD_STYLE = IS_CIRCLE ? 'left: ' + CARD_LEFT + 'px; width: ' + CARD_W + 'px;' : ''
-/** 圆屏查看键/预览卡整体上移 14px：门槛是 sw1 顶 ≥ 查看键底 + 6，watch466_41 差 14。
- *  查看键 274→260（底 322→308），预览卡 178→164（底 266→252，与查看键留 8px）。
- *  非圆屏为空串（band10 像素不变）。 */
-const PV_TOP_C = IS_CIRCLE ? 164 : 178
-const VIEW_TOP_C = IS_CIRCLE ? 260 : 274
-const PV_TOP_STYLE = IS_CIRCLE ? 'top: ' + PV_TOP_C + 'px;' : ''
-const VIEW_TOP_STYLE = IS_CIRCLE ? 'top: ' + VIEW_TOP_C + 'px;' : ''
-/** 圆屏开关行整体上移到 contentBottom 之内：sw2 底贴 contentBottom，sw1 在其上保持 8px 间距。
- *  band10 基线 sw2 384..430 越出 contentBottom（超 24/32/16px）；圆屏行高由 46 收到 38（内联 height 覆盖），
- *  sw2 top=contentBottom−38、sw1=sw2−46（38 高 + 8 间距）。非圆屏为空串（像素不变）。 */
+const ROOM = SAFE.contentBottom - SAFE.contentTop
+const SEGS_TOP = SAFE.contentTop
+const SEGS_H = 34
+const IN_TOP = SEGS_TOP + SEGS_H + 4
+const IN_H = 50
+const SEGS_STYLE = IS_CIRCLE ? (CARD_STYLE + ' top: ' + SEGS_TOP + 'px; height: ' + SEGS_H + 'px;') : ''
+const IN_CARD_STYLE = IS_CIRCLE ? (CARD_STYLE + ' top: ' + IN_TOP + 'px; height: ' + IN_H + 'px; padding: 3px 16px;') : ''
+const IN_TEXT_STYLE = IS_CIRCLE ? 'width: ' + (CARD_W - 32) + 'px; text-align: center;' : ''
+const KB_EDIT_W = Math.min(CARD_W, 260)
+const KB_EDIT_L = Math.round((SCREEN.w - KB_EDIT_W) / 2)
+const EDIT_STYLE = IS_CIRCLE ? ('left: ' + KB_EDIT_L + 'px; top: 82px; width: ' + KB_EDIT_W + 'px; height: 52px;') : ''
 const SW_H = IS_CIRCLE ? 38 : 46
 const SW2_TOP = SAFE.contentBottom - SW_H
-const SW1_TOP = SW2_TOP - (SW_H + 8)
+const SW1_TOP = SW2_TOP - (SW_H + 6)
+const VIEW_H = ROOM >= 310 ? 44 : 42
+const VIEW_TOP = SW1_TOP - 6 - VIEW_H
+const PV_H = ROOM >= 310 ? 78 : 68
+const PV_TOP_C = IS_CIRCLE ? Math.round(((IN_TOP + IN_H) + (VIEW_TOP - PV_H)) / 2) : 178
+const VIEW_TOP_C = IS_CIRCLE ? VIEW_TOP : 274
+const PV_CARD_STYLE = IS_CIRCLE ? (CARD_STYLE + ' top: ' + PV_TOP_C + 'px; height: ' + PV_H + 'px;') : ''
+const VIEW_TOP_STYLE = IS_CIRCLE ? ('top: ' + VIEW_TOP_C + 'px; height: ' + VIEW_H + 'px;') : ''
 const SW2_STYLE = IS_CIRCLE ? 'top: ' + SW2_TOP + 'px; height: ' + SW_H + 'px;' : ''
 const SW1_STYLE = IS_CIRCLE ? 'top: ' + SW1_TOP + 'px; height: ' + SW_H + 'px;' : ''
 
@@ -150,7 +156,11 @@ export default life({
     sw1Style: SW1_STYLE,
     sw2Style: SW2_STYLE,
     cardStyle: CARD_STYLE,
-    pvTopStyle: PV_TOP_STYLE,
+    segsStyle: SEGS_STYLE,
+    inCardStyle: IN_CARD_STYLE,
+    inTextStyle: IN_TEXT_STYLE,
+    editStyle: EDIT_STYLE,
+    pvCardStyle: PV_CARD_STYLE,
     viewTopStyle: VIEW_TOP_STYLE,
     pvBg: '#262626',
     pvFg: 'rgba(255,255,255,0.35)',

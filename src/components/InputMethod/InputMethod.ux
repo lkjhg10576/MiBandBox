@@ -29,6 +29,12 @@
            圆屏上完成栏任何位置都点不到（实测在「完成」字形上密集扫描零命中），键盘就此
            失去收起入口。键面自身子节点都在 y≥38（ctl.y = 完成栏 32 + 6），不会反向压住它。 -->
       <div if="{{shape === 'circle'}}" class="kbC" style="height:{{rootH}}px;">
+        <!-- 圆屏专属顶栏（普通文本/数字符号态）：左侧展示紧凑拼音预览，居中或对称放置 120×34 蓝底「完成」胶囊钮。
+             HEX/RGB 定长键面隐藏本顶栏，把「完成」与 del 一起放到下方 control 行对称居中。 -->
+        <div class="kbCTop" show="{{!hexFlag && !rgbFlag}}" style="left:{{topBar.x}}px;top:{{topBar.y}}px;width:{{topBar.w}}px;height:{{topBar.h}}px;">
+          <text class="kbCCval" show="{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval}}" style="left:0px;top:0px;width:{{topBar.cvalW}}px;height:{{topBar.h}}px;">{{cvalDisplay}}</text>
+          <div class="kbCDone" style="left:{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval ? topBar.doneRightX : topBar.doneCenterX}}px;top:0px;width:{{topBar.doneW}}px;height:{{topBar.doneH}}px;" @click="onDoneBar"><text class="kbCDoneT">完成</text></div>
+        </div>
         <div class="kbCCtl" style="left:{{ctl.x}}px;top:{{ctl.y}}px;width:{{ctl.w}}px;height:{{ctl.h}}px;">
           <img src="./assets/arc/cn.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'cn'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
           <img src="./assets/arc/en.png" show="{{downFlag === '' && !numFlag && !numFlag_jp && lang === 'en'}}" style="position:absolute;left:0px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('lang')" />
@@ -37,12 +43,13 @@
           <img src="./assets/arc/bigA.png" show="{{downFlag === '' && upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchLow')" />
           <img src="./assets/arc/a.png" show="{{downFlag === '' && !upperFlag && lang === 'en'}}" style="position:absolute;left:{{ctl.b2}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('switchUpper')" />
           <img src="./assets/arc/del.png" style="position:absolute;left:{{ctl.b3}}px;top:0px;width:50px;height:{{ctl.h}}px;" @click="onBtnClick('D')" />
-          <scroll id="kbCCand" scroll-x="{{true}}" style="position:absolute;left:{{cand.x}}px;top:0px;width:{{cand.w}}px;height:{{ctl.h}}px;">
+          <div show="{{hexFlag || rgbFlag}}" class="kbCDone" style="left:{{ctl.doneX}}px;top:{{ctl.doneY}}px;width:{{ctl.doneW}}px;height:{{ctl.doneH}}px;" @click="onDoneBar"><text class="kbCDoneT">完成</text></div>
+          <scroll id="kbCCand" show="{{!hexFlag && !rgbFlag}}" scroll-x="{{true}}" style="position:absolute;left:{{cand.x}}px;top:0px;width:{{cand.w}}px;height:{{ctl.h}}px;">
             <div style="position:absolute;left:0px;top:0px;height:{{ctl.h}}px;padding-right:14px">
               <text for="{{resultRow0}}" class="calbtn02 kbCCandT" style="padding-right:10px" @click="onRsSelect(resultRow0[$idx])">{{resultRow0[$idx]}}</text>
             </div>
           </scroll>
-          <img src="./assets/arc/down2.png" show="{{resultRow0.length > 0}}" style="position:absolute;left:{{cand.d}}px;top:2px;width:38px;height:38px;" @click="onBtnClick('down')" />
+          <img src="./assets/arc/down2.png" show="{{!hexFlag && !rgbFlag && resultRow0.length > 0}}" style="position:absolute;left:{{cand.d}}px;top:2px;width:38px;height:38px;" @click="onBtnClick('down')" />
         </div>
         <div for="{{row in kbRows}}" class="kbCRow" style="left:{{row.x}}px;top:{{row.y}}px;width:{{row.w}}px;height:{{row.h}}px;">
           <text for="{{k in row.keys}}" class="kbKeyC" style="width:{{k.w}}px;height:{{k.h}}px;margin-right:{{k.mr}}px;font-size:{{k.fs}}px;" @click="onCircleKey(k)">{{k.t}}</text>
@@ -73,7 +80,7 @@
            这是模拟器限制，不是真机回归；真机已确认显示正常。
            点击经 close 事件交给页面收键盘。
            **必须排在上面圆屏键面块声明之后**（层序 = 文档顺序，见上一条注释）。 -->
-      <div class="kbdone" @click="onDoneBar"><text class="kbdoneT">完成</text></div>
+      <div if="{{shape !== 'circle'}}" class="kbdone" @click="onDoneBar"><text class="kbdoneT">完成</text></div>
       <!-- 拼音小字行：键盘框外上方单独一行，黑底覆盖，仅中/日模式且有 cval 时显示，只展示不可点。
            if 而非 show：show 隐藏时节点仍在 VDOM，键盘顶部会残留一条黑条 -->
       <div if="{{shape !== 'circle'}}" class="cvalrow-wrap" show="{{(lang==='cn' || lang==='jp') && downFlag==='' && !numFlag && cval}}">
@@ -263,7 +270,8 @@ export default {
     // 根容器几何：所有形状共用 keyboardRootGeometry；圆屏键面字段再由 syncKb 重算
     rootH: keyboardRootGeometry(IME, SCREEN).rootH,
     rootTop: keyboardRootGeometry(IME, SCREEN).top,
-    ctl: { x: 0, y: 0, w: 0, h: 44, b2: 54, b3: 108 },
+    topBar: { x: 0, y: 0, w: 340, h: 34, doneW: 120, doneH: 34, doneCenterX: 110, doneRightX: 220, cvalW: 210 },
+    ctl: { x: 0, y: 0, w: 0, h: 44, b2: 54, b3: 108, doneX: 160, doneY: 5, doneW: 120, doneH: 34 },
     cand: { x: 0, w: 0, d: 0 },
     kbRows: [],
     down: { x: 0, y: 0, w: 0, h: 0, listH: 0, gridH: 0, upX: 0, upY: 0 },
@@ -580,6 +588,7 @@ export default {
     if (newV === false) {
       this.keyboardCreated = true;
       this.resetResultList();
+      if (this.shape === "circle") this.syncKb();
     } else {
       this._dictionary.release();
       this.clearCandidates();
@@ -639,20 +648,53 @@ export default {
     const rootH = root.rootH;
     const rootTop = root.top;
     const screen = { w: SCREEN.w, h: SCREEN.h, shape: CIRCLE, cap: SCREEN.cap };
-    const inset = IME.inset || 6;
-    const doneH = 32;
+    const inset = IME.inset != null ? IME.inset : 14;
+    const doneH = IME.topBarH != null ? IME.topBarH : 34;
+    const topGap = IME.topGap != null ? IME.topGap : 4;
     const ctlH = IME.ctlH || 44;
-    const ctlTop = rootTop + doneH + 6;
+    const topBox = fitBox(CIRCLE, screen, { y: rootTop, h: doneH, w: IME.topW || 340 }, { inset });
+    const doneW = 120;
+    const doneCenterX = Math.max(0, Math.round((topBox.w - doneW) / 2));
+    const doneRightX = Math.max(0, topBox.w - doneW);
+    const cvalW = Math.max(60, doneRightX - 10);
+    this.topBar = {
+      x: topBox.x,
+      y: 0,
+      w: topBox.w,
+      h: doneH,
+      doneW: doneW,
+      doneH: doneH,
+      doneCenterX: doneCenterX,
+      doneRightX: doneRightX,
+      cvalW: cvalW,
+    };
+    const ctlTop = rootTop + doneH + topGap;
     const ctl = fitBox(CIRCLE, screen, { y: ctlTop, h: ctlH, w: IME.controlW || 420 }, { inset });
     const btnW = IME.btnW || 50;
-    const candW = IME.candidateW || 170;
-    this.ctl = { x: ctl.x, y: ctl.y - rootTop, w: ctl.w, h: ctlH, b2: btnW + 4, b3: (btnW + 4) * 2 };
-    this.cand = {
-      x: btnW * 3 + 12,
-      w: Math.max(60, ctl.w - (btnW * 3 + 12) - 42),
-      d: btnW * 3 + 12 + Math.max(60, ctl.w - (btnW * 3 + 12) - 42) + 2,
+    const candX = btnW * 3 + 12;
+    const candW = Math.max(60, ctl.w - candX - 42);
+    const hexRgb = this.hexFlag || this.rgbFlag;
+    const symGap = 16;
+    const delHexX = Math.max(0, Math.round((ctl.w - (btnW + symGap + doneW)) / 2));
+    const doneHexX = delHexX + btnW + symGap;
+    this.ctl = {
+      x: ctl.x,
+      y: ctl.y - rootTop,
+      w: ctl.w,
+      h: ctlH,
+      b2: btnW + 4,
+      b3: hexRgb ? delHexX : (btnW + 4) * 2,
+      doneX: doneHexX,
+      doneY: Math.max(0, Math.round((ctlH - doneH) / 2)),
+      doneW: doneW,
+      doneH: doneH,
     };
-    const keyH = IME.keyH || 56;
+    this.cand = {
+      x: candX,
+      w: candW,
+      d: candX + candW + 2,
+    };
+    const keyH = IME.keyH || 54;
     const rowGap = IME.rowGap != null ? IME.rowGap : 6;
     const rowsTop = ctlTop + ctlH + 6;
     const counts = this.kbFaceRows();
@@ -662,7 +704,7 @@ export default {
       top: rowsTop,
       keyH: keyH,
       rowGap: rowGap,
-      gap: IME.gap != null ? IME.gap : 4,
+      gap: IME.gap != null ? IME.gap : 3,
       maxKeyW: IME.keyW || 44,
       minKeyW: IME.minKeyW || 28,
       inset: inset,
@@ -907,6 +949,35 @@ export default {
 	left:0;
 	top:0;
 	width:100%
+}
+.kbCTop {
+	position:absolute
+}
+.kbCCval {
+	position:absolute;
+	color:#0d84ff;
+	font-size:20px;
+	line-height:34px;
+	font-family:MiSans-Demibold;
+	font-weight:bold;
+	padding-left:10px;
+	text-align:left;
+	lines:1;
+	text-overflow:ellipsis
+}
+.kbCDone {
+	position:absolute;
+	border-radius:17px;
+	background-color:#0D6EFF;
+	align-items:center;
+	justify-content:center
+}
+.kbCDoneT {
+	font-size:16px;
+	line-height:34px;
+	color:#FFFFFF;
+	font-family:MiSans-Demibold;
+	text-align:center
 }
 .kbCCtl {
 	position:absolute;

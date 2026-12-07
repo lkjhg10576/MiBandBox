@@ -7,7 +7,8 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="参考分数" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true">
-      <div class="listInner" style="height: 940px;">
+      <div class="listInner" style="height: {{ innerH }}px;">
+      <div class="topPadC" if="{{ isCircle }}"></div>
       <div class="card glassRow {{ $item.current ? 'cur' : '' }}" for="{{ devices }}">
         <text class="f dName">{{ $item.name }}</text>
         <text class="f dScore">{{ $item.score }}</text>
@@ -31,7 +32,8 @@
 .dScore { width: 36px; text-align: right; font-size: 20px; color: #0D6EFF; }
 .badge { width: 36px; height: 20px; line-height: 20px; margin-left: 4px; border-radius: 10px; background-color: #0D6EFF; text-align: center; font-size: 14px; color: #FFFFFF; }
 .note { width: 190px; margin: 4px 11px 0px 11px; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); text-align: center; }
-.pad { width: 212px; height: 20px; }
+.topPadC { width: 100%; height: 12px; flex-shrink: 0; }
+.pad { width: 212px; height: 20px; flex-shrink: 0; }
 </style>
 
 <script>
@@ -39,11 +41,16 @@ import g from '../../utils/g'
 import perf from '../../data/perf'
 import device from '@system.device'
 import life from '../../utils/pageLife'
+import { SHAPE } from '../../common/layout.js'
+
+const IS_CIRCLE = SHAPE === 'circle'
 
 export default life({
   data: {
     _ck: null,
     clock: '--:--',
+    isCircle: IS_CIRCLE,
+    innerH: IS_CIRCLE ? 980 : 940,
     devices: perf.devices.map((d) => ({ name: d.name, score: d.score, current: false })),
     timer: null
   },

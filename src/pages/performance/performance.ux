@@ -34,7 +34,7 @@
          每块都是显式几何类，if 包装层可正常布局。 -->
     <div class="scoreCardC glassHero" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ scTop }}px; width: {{ cardW }}px; height: {{ scH }}px;">
       <text class="f sLabel">{{ calibrated ? '综合参考分' : '性能校准' }}</text>
-      <text class="f sValC" style="width: {{ cardW }}px;">{{ score }}</text>
+      <text class="f sValC" style="width: {{ cardW }}px; {{ valStyle }}">{{ score }}</text>
       <text class="f sSubC" style="width: {{ innerW }}px;">{{ compare }}</text>
       <text class="f sRawC" style="width: {{ innerW }}px;" if="{{ rawTotal > 0 }}">原始总耗时 {{ rawTotal }} ms</text>
     </div>
@@ -50,7 +50,7 @@
     </div>
 
     <div class="goC" if="{{ isCircle }}" style="left: {{ goL }}px; top: {{ goTop }}px; width: {{ goW }}px; height: {{ goH }}px;" @click="run"><text class="f goT">{{ running ? '测试中...' : '开始测试' }}</text></div>
-    <text class="f refC" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ refTop }}px; width: {{ cardW }}px;" @click="pfinfo">参考</text>
+    <div class="refC" if="{{ isCircle }}" style="left: {{ refL }}px; top: {{ refTop }}px; width: {{ refW }}px; height: {{ refH }}px;" @click="pfinfo"><text class="f refCT">参考</text></div>
     <text class="f hintC" if="{{ isCircle }}" style="left: {{ cardL }}px; top: {{ hintTop }}px; width: {{ cardW }}px;">{{ hint }}</text>
     <backbtn></backbtn>
   </div></div>
@@ -85,12 +85,13 @@
 .sSubC { width: 182px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
 .sRawC { width: 182px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .testsC { position: absolute; left: 3px; top: 180px; width: 206px; height: 112px; flex-direction: column; }
-.testC { width: 206px; height: 26px; margin-bottom: 2px; border-radius: 14px; padding: 1px 12px; flex-direction: column; }
-.tTopC { width: 182px; height: 18px; flex-direction: row; align-items: center; justify-content: space-between; }
-.barC { width: 182px; height: 4px; border-radius: 2px; background-color: #333333; }
+.testC { width: 206px; height: 24px; margin-bottom: 2px; border-radius: 14px; padding: 1px 16px; flex-direction: column; }
+.tTopC { width: 174px; height: 17px; flex-direction: row; align-items: center; justify-content: space-between; }
+.barC { width: 174px; height: 4px; border-radius: 2px; background-color: #333333; }
 .goC { position: absolute; left: 26px; top: 300px; width: 176px; height: 38px; border-radius: 19px; background-color: #0D6EFF; align-items: center; justify-content: center; }
-.refC { position: absolute; left: 3px; top: 342px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: #0D6EFF; }
-.hintC { position: absolute; left: 3px; top: 360px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.refC { position: absolute; left: 38px; top: 348px; width: 136px; height: 36px; border-radius: 18px; background-color: rgba(13, 110, 255, 0.16); border: 1px solid rgba(13, 110, 255, 0.45); align-items: center; justify-content: center; }
+.refCT { font-size: 14px; color: #4E87FF; }
+.hintC { position: absolute; left: 3px; top: 388px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
@@ -101,18 +102,27 @@ import life from '../../utils/pageLife'
 import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 
 // 圆屏版式：正文带（contentTop..contentBottom）里竖向依次排「分数卡 / 四行 / 主按钮 / 参考 / 提示」，
-// 整组在带内垂直居中；宽度一律 safe.cardW（不再靠父容器居中后给子元素二次加偏移）。
+// 整组在带内垂直居中；宽度一律 safe.cardW。「参考」使用 ≥36px 高胶囊热区并与主按钮保持 ≥10px 间距，消除误触。
 const CIRCLE = SHAPE === 'circle'
+const BAND_H = SAFE.contentBottom - SAFE.contentTop
+const COMPACT = BAND_H < 312
 const CARD_W = CIRCLE ? SAFE.cardW : 206
 const CARD_L = CIRCLE ? Math.round((SCREEN.w - CARD_W) / 2) : 3
-const SC_H = 104
-const ROW_H = 26
-const TESTS_H = ROW_H * 4 + 2 * 4
+const SC_H = COMPACT ? 90 : 94
+const ROW_H = 24
+const TESTS_H = ROW_H * 4 + 2 * 3
 const GO_W = 176
-const GO_H = 38
-const GROUP_H = SC_H + 5 + TESTS_H + 5 + GO_H + 4 + 16 + 2 + 16
-const BAND_H = SAFE.contentBottom - SAFE.contentTop
+const GO_H = COMPACT ? 36 : 38
+const REF_W = 136
+const REF_H = 36
+const GAP_SC = COMPACT ? 4 : 5
+const GAP_GO = COMPACT ? 4 : 5
+const GAP_REF = COMPACT ? 10 : 12
+const GAP_HINT = 4
+const HINT_H = 16
+const GROUP_H = SC_H + GAP_SC + TESTS_H + GAP_GO + GO_H + GAP_REF + REF_H + GAP_HINT + HINT_H
 const START = SAFE.contentTop + Math.max(0, Math.round((BAND_H - GROUP_H) / 2))
+const VAL_STYLE = COMPACT ? 'height: 42px; line-height: 42px; font-size: 34px;' : ''
 
 let runTimer = null
 let runSeq = 0
@@ -130,19 +140,23 @@ export default life({
     clock: '--:--',
     isCircle: CIRCLE,
     cardW: CARD_W,
-    innerW: CARD_W - 24,
+    innerW: CARD_W - 32,
     cardL: CARD_L,
+    valStyle: VAL_STYLE,
     scTop: START,
     scH: SC_H,
-    testsTop: START + SC_H + 5,
+    testsTop: START + SC_H + GAP_SC,
     testsH: TESTS_H,
     rowH: ROW_H,
     goL: CIRCLE ? Math.round((SCREEN.w - GO_W) / 2) : 26,
-    goTop: START + SC_H + 5 + TESTS_H + 5,
+    goTop: START + SC_H + GAP_SC + TESTS_H + GAP_GO,
     goW: GO_W,
     goH: GO_H,
-    refTop: START + SC_H + 5 + TESTS_H + 5 + GO_H + 4,
-    hintTop: START + SC_H + 5 + TESTS_H + 5 + GO_H + 4 + 16 + 2,
+    refL: CIRCLE ? Math.round((SCREEN.w - REF_W) / 2) : 38,
+    refTop: START + SC_H + GAP_SC + TESTS_H + GAP_GO + GO_H + GAP_REF,
+    refW: REF_W,
+    refH: REF_H,
+    hintTop: START + SC_H + GAP_SC + TESTS_H + GAP_GO + GO_H + GAP_REF + REF_H + GAP_HINT,
     score: perf.calibrated ? '待测' : '校准中',
     compare: perf.calibrated ? '点击开始，约需 2 秒' : '点击开始，记录四项 ms',
     hint: perf.calibrated ? '分数受温度与后台影响' : '请记录四项 ms',
@@ -183,6 +197,7 @@ export default life({
     this.hint = perf.calibrated ? '分数受温度与后台影响' : '请记录四项 ms'
   },
   pfinfo() {
+    this.cancelRun()
     g.router.push('/pages/PFinfo')
   },
   run() {
@@ -258,6 +273,7 @@ export default life({
     return ms
   },
   finish() {
+    if (!this.$valid || !this.running) return
     const totalMs = this.results.reduce((sum, r) => sum + r.ms, 0)
     this.rawTotal = totalMs
 
