@@ -483,6 +483,10 @@
       [
         "width: 170px",
         "width: 150px"
+      ],
+      [
+        "top: 520px",
+        "top: 490px"
       ]
     ],
     "src/pages/lyrics/show/show.ux": [

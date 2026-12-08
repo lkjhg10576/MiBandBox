@@ -67,7 +67,8 @@
       ["height: 200px", "height: 240px"],
       ["left: 212px", "left: 336px"],
       ["width: 520px", "width: 480px"],
-      ["height: 212px", "height: 336px"]
+      ["height: 212px", "height: 336px"],
+      ["top: 520px", "top: 480px"]
     ],
     "src/pages/set/set.ux": [
       ["width: 212px", "width: 336px"],

@@ -227,6 +227,14 @@
       [
         "left: 212px; top: 0px; width: 520px; height: 212px",
         "left: 480px; top: 0px; width: 480px; height: 480px"
+      ],
+      [
+        ".vWrap180 { position: absolute; left: 212px; top: 360px; width: 212px; height: 200px;",
+        ".vWrap180 { position: absolute; left: 346px; top: 360px; width: 212px; height: 200px;"
+      ],
+      [
+        ".landWrap270 { position: absolute; left: 0px; top: 520px; width: 520px; height: 212px;",
+        ".landWrap270 { position: absolute; left: 0px; top: 480px; width: 480px; height: 480px;"
       ]
     ],
     "src/pages/companion/clock/clock.ux": [

@@ -797,6 +797,14 @@
       [
         "height: 520px;",
         "height: 514px;"
+      ],
+      [
+        "top: 360px;",
+        "top: 348px;"
+      ],
+      [
+        "top: 520px;",
+        "top: 466px;"
       ]
     ],
     "src/pages/qrcode/show/show.ux": [
