@@ -23,7 +23,7 @@
       <text class="f delta" style="color: {{ eventColor }};">{{ eventDelta }}</text>
     </div>
 
-    <!-- 翻页条：工具列表上方与下方各一条（‹ 上一页 / x/y / › 下一页）。
+    <!-- 翻页条：只在工具列表上方保留一条（‹ 上一页 / x/y / › 下一页）。
          首页按页挂载：单栏/双栏每页 8 项，三栏（Pro 等大屏）每页 9 项；
          翻页时直接替换当前页数据源，上一页已建的节点整页丢弃，不做分批补挂。 -->
     <div class="pager pagerTop {{ showToday ? '' : 'pagerTopUp' }}" if="{{ layoutReady && showPager }}">
@@ -126,7 +126,7 @@
     </list>
 
     <!-- 分类单栏：分类不是「功能」，数量少且稳定，整页一次性挂载、不参与翻页
-         （保持上下翻页条只服务工具列表）。用 if 不用 show（同上：Pro 真机容器型
+         （翻页条只服务工具列表）。用 if 不用 show（同上：Pro 真机容器型
          show 翻转不可靠）；listPad 必须保留。rowDesc 含工具计数，保持动态更新不标 static。 -->
     <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true">
       <list-item type="cat" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ catCells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
@@ -138,18 +138,6 @@
       </list-item>
       <list-item type="pad" class="listPad" static></list-item>
     </list>
-
-    <!-- 下方翻页条：目标日在不常驻模式下收起时位置不变（列表底部固定），
-         只随布局上方区域一起移动 -->
-    <div class="pager pagerBot" if="{{ layoutReady && showPager }}">
-      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
-        <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
-      </div>
-      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage">
-        <text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
-      </div>
-    </div>
 
   </div></div>
 </template>
@@ -233,15 +221,16 @@
   top: 92px;
   height: 394px;
 }
-/* 翻页模式的列表视口：上下各让出 40px 给翻页条（几何随 profile 替换对调整）。
-   底部条下移到 y460（旧 450），把跑道屏底部的空闲窄带用起来，列表高度不降反增。 */
+/* 翻页模式的列表视口：上方让出 40px 给翻页条；下方翻页条已移除，
+   视口直接吃到原下翻页条所在的底部窄带（band10 500 / Pro 440 / band9 466 / rw432 500）。
+   几何随 profile 替换对调整。 */
 .appsPg {
   top: 222px;
-  height: 238px;
+  height: 278px;
 }
 .appsPgUp {
   top: 132px;
-  height: 328px;
+  height: 368px;
 }
 /* 首页翻页条：按钮 64×40 加大触摸目标（旧 44×36 手环上不好点）；中间 x/y 数字
    放大到 21px 并下移 3px，略微沉在按钮中线之下。 */
@@ -259,9 +248,6 @@
 }
 .pagerTopUp {
   top: 92px;
-}
-.pagerBot {
-  top: 460px;
 }
 .pgBtn {
   width: 64px;

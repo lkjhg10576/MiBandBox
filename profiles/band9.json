@@ -87,16 +87,12 @@
         "height: 364px"
       ],
       [
-        "height: 238px",
-        "height: 204px"
+        "height: 278px",
+        "height: 244px"
       ],
       [
-        "height: 328px",
-        "height: 294px"
-      ],
-      [
-        "top: 460px",
-        "top: 426px"
+        "height: 368px",
+        "height: 334px"
       ],
       [
         ".pager {\n  position: absolute;\n  left: 8px;\n  width: 196px;",

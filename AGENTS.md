@@ -121,8 +121,8 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 首页工具列表改成「整页切换」：不渐进补挂，单栏/双栏每页 8 项、三栏（Pro 等大屏）9 项；翻页时只替换当前页数据源，上一页节点整页丢弃。
 
 - 页码真源 `src/utils/pager.js`：`HOME_SIZE=8`、`homeSize(cols)`（cols===3 时 9）；页面不写死 8/9。
-- `home.ux renderPage()` 是唯一挂载点：翻页/布局切换/工具增删都调它；`.appsPg/.appsPgUp` 是翻页视口（band10 top 222/132、高 238/328），`.apps/.appsUp` 保留给分类模式全区域，勿混用。
-- 上下翻页条 `.pagerTop`（today 显示 182 / 收起 92）与 `.pagerBot`（band10 460 / Pro 400 / band9 426 / rw432 460 / 圆屏 contentBottom−40），左 ‹ 中 x/y 右 ›；翻页键 64×40（旧 44×36 手环上不好点），x/y 字 21px 且相对下移 3px。到头一侧灰 `rgba(255,255,255,0.3)`、可翻侧 `#4E87FF`，成功翻页 `g.haptic.short()`。
+- `home.ux renderPage()` 是唯一挂载点：翻页/布局切换/工具增删都调它；`.appsPg/.appsPgUp` 是翻页视口（band10 top 222/132、高 278/368），`.apps/.appsUp` 保留给分类模式全区域，勿混用。
+- **只在工具列表上方保留一条翻页条 `.pagerTop`**（today 显示 182 / 收起 92）；2026-12-08 起下方翻页条 `.pagerBot` 已移除，`.appsPg/.appsPgUp` 视口下探到原下翻页条所在的底部窄带（band10 500 / Pro 440 / band9 466 / rw432 500 / 圆屏 contentBottom）。左 ‹ 中 x/y 右 ›；翻页键 64×40（旧 44×36 手环上不好点），x/y 字 21px 且相对下移 3px。到头一侧灰 `rgba(255,255,255,0.3)`、可翻侧 `#4E87FF`，成功翻页 `g.haptic.short()`。
 - 分类模式（cat）不是工具列表：整页一次性挂载、无翻页条（`showPager=false`）。
 - 改 `.appsPg`/翻页条几何要同步 pro336/band9/rw432 替换对，并重跑 `tools/gen-watch-profile.mjs` 生成圆屏三包。
 
