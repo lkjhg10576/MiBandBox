@@ -38,8 +38,8 @@
       84
     ],
     "icon": [
-      100,
-      100
+      192,
+      192
     ]
   },
   "files": {
@@ -2071,6 +2071,10 @@
       [
         "margin: 14px 26px 0px 26px",
         "margin: 14px 16px 0px 16px"
+      ],
+      [
+        ".btn { width: 84px; height: 46px;",
+        ".btn { width: 72px; height: 46px;"
       ]
     ],
     "src/pages/sentence/fav/fav.ux": [
@@ -2307,8 +2311,8 @@
         "top: 348px"
       ],
       [
-        "top: 436px",
-        "top: 406px"
+        ".hint { position: absolute; left: 16px; top: 436px; width: 180px;",
+        ".hint { position: absolute; left: 16px; top: 406px; width: 160px;"
       ]
     ],
     "src/pages/wasteSorting/wasteSorting.ux": [
@@ -2477,6 +2481,26 @@
       [
         "width: 106px",
         "width: 86px"
+      ]
+    ],
+    "src/pages/colorcard/colorcard.ux": [
+      [
+        "width: 206px",
+        "width: 186px"
+      ],
+      [
+        "width: 182px",
+        "width: 162px"
+      ]
+    ],
+    "src/pages/colorcard/view/view.ux": [
+      [
+        "width: 212px",
+        "width: 192px"
+      ],
+      [
+        "top: 448px",
+        "top: 418px"
       ]
     ],
     "src/pages/numinput/numinput.ux": [
