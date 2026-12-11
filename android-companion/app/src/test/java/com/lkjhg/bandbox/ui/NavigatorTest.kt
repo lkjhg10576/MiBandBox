@@ -1,0 +1,166 @@
+package com.lkjhg.bandbox.ui
+
+import androidx.compose.runtime.MonotonicFrameClock
+import com.lkjhg.bandbox.ui.motion.NavLayerRole
+import com.lkjhg.bandbox.ui.motion.NavTransitionKind
+import com.lkjhg.bandbox.ui.theme.BandBoxMotion
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 纯 JVM 单测：导航状态机（[Navigator]）的预见式返回手势。
+ *
+ * 守住三条不变量：
+ * 1. 系统手势与应用自己识别的边缘滑动画的是同一套几何；
+ * 2. 谁先开始谁驱动，另一条路径让位，不会叠出两套过渡；
+ * 3. 应用手势提交后，系统随后补发的返回不会出第二次栈。
+ */
+class NavigatorTest {
+
+    private val eps = 1e-5f
+
+    private fun navigator(motion: BandBoxMotion = BandBoxMotion()): Navigator =
+        Navigator(Routes.HOME, motion, TestScope())
+
+    @Test
+    fun `系统手势建立 POP 过渡并跟手`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+
+        nav.onBackEvent(progress = 0.4f, swipeEdge = Navigator.EDGE_LEFT)
+
+        assertEquals(NavTransitionKind.POP, nav.kind)
+        assertEquals(Routes.SETTINGS, nav.fromRoute)
+        assertEquals(Routes.HOME, nav.toRoute)
+        assertEquals(0.4f, nav.progress.floatValue, eps)
+        assertEquals(
+            listOf(
+                NavLayer(Routes.HOME, NavLayerRole.LOWER),
+                NavLayer(Routes.SETTINGS, NavLayerRole.UPPER),
+            ),
+            nav.layers,
+        )
+    }
+
+    @Test
+    fun `应用手势与系统手势画同一套几何`() {
+        val system = navigator().apply {
+            navigate(Routes.SETTINGS)
+            onBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT)
+        }
+        val app = navigator().apply {
+            navigate(Routes.SETTINGS)
+            assertTrue(onAppBackEvent(progress = 0f, swipeEdge = Navigator.EDGE_LEFT))
+            assertTrue(onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
+        }
+
+        assertEquals(system.kind, app.kind)
+        for (role in NavLayerRole.entries) {
+            assertEquals("role=$role", system.poseOf(role), app.poseOf(role))
+        }
+    }
+
+    @Test
+    fun `系统手势驱动时应用手势让位`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+        nav.onBackEvent(progress = 0.2f, swipeEdge = Navigator.EDGE_LEFT)
+
+        assertFalse(nav.onAppBackEvent(progress = 0.9f, swipeEdge = Navigator.EDGE_LEFT))
+        assertEquals(0.2f, nav.progress.floatValue, eps)
+    }
+
+    @Test
+    fun `应用手势驱动时系统事件不抢`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+        nav.onAppBackEvent(progress = 0.3f, swipeEdge = Navigator.EDGE_LEFT)
+
+        nav.onBackEvent(progress = 0.9f, swipeEdge = Navigator.EDGE_LEFT)
+
+        assertEquals(0.3f, nav.progress.floatValue, eps)
+    }
+
+    @Test
+    fun `应用手势提交后系统补发的返回不出第二次栈`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+        nav.onAppBackEvent(progress = 0.6f, swipeEdge = Navigator.EDGE_LEFT)
+
+        nav.onAppBackEnd(commit = true)
+        assertEquals(Routes.HOME, nav.current)
+
+        // 部分 ROM 在松手时才补发一次返回键 / onBackInvoked。
+        nav.onBackEvent(progress = 0f, swipeEdge = Navigator.EDGE_UNKNOWN)
+        nav.onBackCommitted()
+
+        assertEquals(Routes.HOME, nav.current)
+        assertFalse(nav.canGoBack)
+    }
+
+    @Test
+    fun `应用手势取消时栈不动`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+        nav.onAppBackEvent(progress = 0.4f, swipeEdge = Navigator.EDGE_LEFT)
+
+        nav.onAppBackEnd(commit = false)
+
+        assertEquals(Routes.SETTINGS, nav.current)
+        assertTrue(nav.canGoBack)
+    }
+
+    @Test
+    fun `系统提交落在应用手势上时只出一次栈`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+        nav.onAppBackEvent(progress = 0.4f, swipeEdge = Navigator.EDGE_LEFT)
+
+        nav.onBackCommitted()
+        nav.onAppBackEnd(commit = true)
+
+        assertEquals(Routes.HOME, nav.current)
+        assertFalse(nav.canGoBack)
+    }
+
+    @Test
+    fun `起点事件没有边缘信息时由进度事件校正方向`() {
+        val nav = navigator()
+        nav.navigate(Routes.SETTINGS)
+
+        nav.onBackEvent(progress = 0f, swipeEdge = Navigator.EDGE_UNKNOWN)
+        assertEquals(1f, nav.direction, eps)
+
+        nav.onBackEvent(progress = 0.2f, swipeEdge = Navigator.EDGE_RIGHT)
+        assertEquals(-1f, nav.direction, eps)
+    }
+
+    @Test
+    fun `栈底与关闭动画时都不预览`() {
+        val root = navigator()
+        assertFalse(root.onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
+
+        val reduced = navigator(BandBoxMotion(enabled = false)).apply { navigate(Routes.SETTINGS) }
+        assertFalse(reduced.onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
+        assertNull(reduced.kind)
+    }
+
+    /** 让 `animate` 有帧时钟可用：每次取帧把时间往前推一帧，动画同步跑完。 */
+    private object TestFrameClock : MonotonicFrameClock {
+        private var time = 0L
+        override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {
+            time += 16_000_000L
+            return onFrame(time)
+        }
+    }
+
+    private class TestScope : CoroutineScope {
+        override val coroutineContext = Job() + Dispatchers.Unconfined + TestFrameClock
+    }
+}

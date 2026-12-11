@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,8 @@ fun LyricsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val vm: LyricsViewModel = viewModel()
     val state by vm.state.collectAsState()
+
+    LaunchedEffect(Unit) { vm.onScreenOpened() }
 
     var menuOpen by remember { mutableStateOf(false) }
     var infoOpen by remember { mutableStateOf(false) }
@@ -136,8 +139,20 @@ fun LyricsScreen(onBack: () -> Unit) {
 
             when (state.status) {
                 LyricsStatus.SENDING -> StatusLine(
-                    text = "正在传输 ${state.progressReceived}/${state.progressTotal}…",
+                    text = when {
+                        state.sendDispatched -> "已发往手环，等待手环确认…"
+                        state.progressReceived > 0 -> "正在传输 ${state.progressReceived}/${state.progressTotal}…"
+                        else -> "正在发送至手环（共 ${state.progressTotal} 包）…"
+                    },
                     color = palette.brandPrimary,
+                )
+                LyricsStatus.SENT -> StatusLine(
+                    text = if (state.ackConfirmed) {
+                        "手环已确认保存：${state.savedName ?: state.title}"
+                    } else {
+                        "已发送至手环：${state.title}（未收到手环回执，请在手环「歌词本 → 从手机传输」页面查看）"
+                    },
+                    color = palette.statusConnected,
                 )
                 LyricsStatus.FAILED -> if (state.error != null) {
                     StatusLine(text = state.error!!, color = palette.statusWarning)
@@ -234,8 +249,12 @@ private fun StatusLine(text: String, color: androidx.compose.ui.graphics.Color) 
 }
 
 private fun buttonText(state: LyricsUiState): String = when (state.status) {
-    LyricsStatus.SENDING -> "传输中 ${state.progressReceived}/${state.progressTotal}"
-    LyricsStatus.SENT -> "已发送到 ${state.title}"
+    LyricsStatus.SENDING -> when {
+        state.sendDispatched -> "等待手环确认…"
+        state.progressReceived > 0 -> "传输中 ${state.progressReceived}/${state.progressTotal}"
+        else -> "发送中…"
+    }
+    LyricsStatus.SENT -> "再次推送至手环"
     else -> "分片推送至手环"
 }
 

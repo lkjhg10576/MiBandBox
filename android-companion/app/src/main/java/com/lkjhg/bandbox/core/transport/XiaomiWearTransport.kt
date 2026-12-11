@@ -3,6 +3,7 @@ package com.lkjhg.bandbox.core.transport
 import com.lkjhg.bandbox.core.log.LogBus
 import com.lkjhg.bandbox.core.log.LogDirection
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -84,6 +85,7 @@ class XiaomiWearTransport(
         get() = bridge?.failureDetail
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var incomingJob: Job? = null
     private var bridgeJob: Job? = null
 
     override suspend fun start() {
@@ -99,12 +101,19 @@ class XiaomiWearTransport(
         }
 
         _connection.value = ConnectionState.CONNECTING
+        // 先订阅入站流再建立连接，防止 addMessageListener 注册后立即到达的消息在订阅前被丢弃。
+        incomingJob?.cancel()
+        incomingJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            current.incomingMessages.collect { message -> _incoming.emit(message) }
+        }
         val connected = try {
             current.connect()
         } catch (_: Exception) {
             false
         }
         if (!connected) {
+            incomingJob?.cancel()
+            incomingJob = null
             _connection.value = current.failureState ?: ConnectionState.DISCONNECTED
             logs?.add(
                 LogDirection.SYS,
@@ -123,9 +132,6 @@ class XiaomiWearTransport(
 
         bridgeJob?.cancel()
         bridgeJob = scope.launch {
-            launch {
-                current.incomingMessages.collect { message -> _incoming.emit(message) }
-            }
             // 镜像桥接层的真实连接态：服务断开 / NodeApi 连接态变化会经此传给客户端触发重连。
             // 启动期的初始 DISCONNECTED 不镜像，避免覆盖本次 start 刚建立的 CONNECTED。
             current.connection.collect { state ->
@@ -139,6 +145,8 @@ class XiaomiWearTransport(
     }
 
     override fun stop() {
+        incomingJob?.cancel()
+        incomingJob = null
         bridgeJob?.cancel()
         bridgeJob = null
         bridge?.disconnect()

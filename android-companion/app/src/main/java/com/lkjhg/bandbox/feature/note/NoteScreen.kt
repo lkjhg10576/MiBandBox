@@ -58,7 +58,7 @@ fun NoteScreen(onBack: () -> Unit) {
         },
         bottomBar = {
             PrimaryButton(
-                text = "发送至手环笔记本",
+                text = if (vm.status == NoteUiStatus.SENDING) "发送中…" else "发送至手环笔记本",
                 onClick = vm::send,
                 iconRes = R.drawable.ic_send,
                 enabled = vm.canSend && vm.status != NoteUiStatus.SENDING,
@@ -122,6 +122,13 @@ fun NoteScreen(onBack: () -> Unit) {
 
         vm.error?.let { message ->
             StatusChip(text = message, color = palette.stockUp, container = palette.surfaceSubtle)
+        }
+        if (vm.error == null && vm.status == NoteUiStatus.SENDING) {
+            StatusChip(
+                text = "发送中…",
+                color = palette.brandPrimary,
+                container = palette.surfaceSubtle,
+            )
         }
         vm.savedText?.let { message ->
             StatusChip(

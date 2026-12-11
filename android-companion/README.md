@@ -61,6 +61,57 @@ Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
 
 传输枢纽只开放四项插件能力，剪贴板以灰色预留卡标注（`ui/transfer/TransferHubScreen.kt:20-26,96-101`）。
 
+## 首页设备样式图（按机型匹配）
+
+首页 Hero 卡左上角不再是一张固定的矢量手环插画，而是按当前连接设备显示对应机型的外观图：
+
+- 资源：`app/src/main/assets/device_art/<asset>.webp`，一台机型一张（当前 52 台：
+  小米 / Redmi 手表 + 手环）。取「小米运动健康」3.62.0 机型图包的 `big_preview`
+  （设备详情预览图，带表盘），按 alpha 裁剪、加 12px 透明边后缩到 600px 高转 WebP。
+- 匹配：`core/device/DeviceArtCatalog.kt`。设备名先做规范化（全角转半角、小写、
+  去空白 / 标点、去「模拟」），再按「整名相等优先、否则最长别名包含」匹配；
+  中文名、英文蓝牙名、型号代码（`o66cn` 等）都在别名里，变体（Pro / 陶瓷 /
+  NFC / 42mm / 原神）天然压过基础名。图包里没有独立基础图的老机型（如只有
+  NFC 版的 5/6/7/8），基础名挂在唯一代表图上。
+- 回退：未连接 / 设备名未识别（用户自定义蓝牙名）时回退到原有
+  `BandIllustration` 矢量插画，不会显示错误机型。
+- 生成：机型表唯一真源是 `scripts/prepare-device-art.py` 的 `DEVICES`。
+  新增机型时把图放进图包、在 `DEVICES` 增一条并重跑：
+
+  ```bash
+  cd android-companion
+  python3 scripts/prepare-device-art.py --source /path/to/online_icons
+  ```
+
+  脚本会同时生成 assets 与 `core/device/DeviceArtData.kt`（生成文件，勿手改）。
+  `DeviceArtCatalogTest` 会校验别名全局唯一、每个展示名能匹配到自己的图、
+  目录里每张图都存在。
+
+## 动效与预见式返回
+
+导航外壳在 `ui/BandBoxApp.kt` + `ui/Navigator.kt`（route 栈 + 一次只进行一个的过渡）；
+几何真源是 `ui/motion/PageMotion.kt`（纯函数，单测在 `app/src/test/java/com/lkjhg/bandbox/ui/motion/PageMotionTest.kt`），
+时长 / 缓动集中在 `ui/theme/BandBoxMotion.kt`。页面几何是「进度的线性函数」，缓动只作用在时间上。
+
+- **PUSH**：新页从右侧滑入盖住旧页；旧页向左退 28% 并被遮罩压暗，上层页边缘带阴影。
+- **POP**：当前页向右滑出，下层页从左侧归位并变亮 —— 与 PUSH 严格镜像。
+- **TAB**：旧页先淡出，新页再淡入并从 96% 放大到位。
+- **底栏**：浮层，不改变页面布局（页面不会在过渡中被上下推动）。只有一端是 Tab 页时，
+  它属于 Tab 那一页，由上层页自然盖住 / 揭开，不另做滑入滑出。
+- **预见式返回**（Android 14+ 边缘手势；`AndroidManifest.xml` 已开 `android:enableOnBackInvokedCallback`）：
+  手势进行中当前页跟手滑出、下层页同步露出；提交后补完剩余路程，取消后从停下的位置回弹。
+  左右两条边缘都支持，方向镜像。不支持预见式返回的系统 / 三键导航下走普通 POP 动画。
+  栈底（Tab 页）时返回交给系统，播放系统自带的回桌面预见式动画。
+  - 进度有两条来源，画的是同一套几何（`Navigator.onBackEvent` / `onAppBackEvent`）：
+    系统返回手势交付的进度；以及**应用自己识别的边缘滑动**（`BandBoxApp.kt` 的 `edgeBackGesture`，
+    只在屏幕左右 24dp 内起手、拖过 16dp 才接管）。后者兜住「系统不交付进度」的机型——
+    Android 16+ 的窗口侧改用应用自己收到的触摸事件算进度，而部分 ROM 只在松手时补发一次返回、
+    或把起点事件传成空（androidx 的回调非空声明会直接抛，整段手势的进度被丢弃），
+    这类机型上平台路径没有进度，应用路径照常跟手。
+  - 谁先开始谁驱动，另一条路径让位；应用手势提交后 400ms 内系统补发的返回不再出栈。
+- **系统关闭动画**（Animator duration scale = 0）时全部退化为瞬切，手势预览也一并关闭。
+- 任何新的导航请求都会先让进行中的过渡直接落到终点，不会叠出半截过渡，也不丢点击。
+
 ## 构建与测试
 
 在本机 `android-companion/` 目录下：
@@ -72,7 +123,7 @@ cd android-companion
 ```
 
 - 本机 SDK 路径写在被 `.gitignore` 忽略的 `local.properties`（`sdk.dir=...`），不入库。
-- 当前工作区已跑过 `testDebugUnitTest assembleDebug assembleRelease`，14 个单测 XML 全绿。
+- 当前工作区已跑过 `testDebugUnitTest assembleDebug assembleRelease`，20 个单测 XML 全绿。
 - 依赖版本刻意内联冻结（`build.gradle.kts` 注释：frozen versions, do not bump）。
 - 没有 `app/libs/*.aar` 时，开源构建仍可正常 `assembleDebug`（全部 SDK 访问走反射）；
   `assembleRelease` 会明确报错要求 AAR + 发行签名，不会静默出无 SDK 的正式包。

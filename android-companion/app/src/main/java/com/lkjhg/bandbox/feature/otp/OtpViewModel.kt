@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.TransportErrorText
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +40,7 @@ data class OtpUiState(
     val ready: Boolean = false,
     val hasPending: Boolean = false,
     val sending: Boolean = false,
+    val ackConfirmed: Boolean = false,
 )
 
 /**
@@ -51,9 +53,16 @@ data class OtpUiState(
  *
  * 密钥只进入 [Totp] 计算，任何状态 / 日志 / 错误文案都不含 secret。
  */
-class OtpViewModel(private val client: CompanionClient) {
+class OtpViewModel(
+    private val client: CompanionClient,
+    scopeOverride: CoroutineScope? = null,
+    private val ackTimeoutMs: Long = ACK_TIMEOUT_MS,
+    private val pullTimeoutMs: Long = PULL_TIMEOUT_MS,
+    private val chunkIntervalMs: Long = 25L,
+) {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ownsScope = scopeOverride == null
+    private val scope: CoroutineScope = scopeOverride ?: CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(OtpUiState())
     val state: StateFlow<OtpUiState> = _state.asStateFlow()
 
@@ -64,10 +73,13 @@ class OtpViewModel(private val client: CompanionClient) {
 
     private var collector: Job? = null
     private var ticker: Job? = null
+    private var ackJob: Job? = null
+    private var pullJob: Job? = null
 
     private var pendingAction: String? = null
     private var pendingRequestId: String? = null
     private var pendingOffset: Int = 0
+    private var pendingPullId: String? = null
 
     /** 进入页面：自动 hello + 全量拉取。 */
     fun onOpen() {
@@ -81,17 +93,39 @@ class OtpViewModel(private val client: CompanionClient) {
 
     /** 离开页面：取消协程，释放资源。 */
     fun onClose() {
-        scope.cancel()
+        ackJob?.cancel()
+        pullJob?.cancel()
+        if (ownsScope) {
+            scope.cancel()
+        } else {
+            collector?.cancel()
+            ticker?.cancel()
+        }
     }
 
     /** 重新全量拉取。 */
     fun refresh() {
+        startCollectorOnce()
+        pullJob?.cancel()
+        val id = OtpProtocol.makeId("ol")
+        pendingPullId = id
         _state.update { it.copy(error = null, status = "正在从手环拉取…", progress = "") }
-        sendAsync(OtpProtocol.listAccountsMessage(OtpProtocol.makeId("ol")))
+        scope.launch {
+            val ok = sendRaw(OtpProtocol.listAccountsMessage(id))
+            if (!ok) {
+                if (pendingPullId == id) pendingPullId = null
+                return@launch
+            }
+            if (pendingPullId == id && _state.value.status == "正在从手环拉取…") {
+                schedulePullTimeout(id)
+            }
+        }
     }
 
     /** 增量同步：getSyncDelta → 为空提示；否则 planSync('sync_delta')。 */
     fun syncDelta() {
+        if (_state.value.sending) return
+        startCollectorOnce()
         val delta = OtpSync.getSyncDelta(sync)
         if (delta.upsert.isEmpty() && delta.remove.isEmpty()) {
             _state.update { it.copy(status = "没有需要同步的变更", error = null, progress = "") }
@@ -105,22 +139,53 @@ class OtpViewModel(private val client: CompanionClient) {
         )
         when (plan) {
             is OtpProtocol.SyncPlan.Single -> {
-                pendingAction = ACTION_SYNC
-                pendingRequestId = id
-                _state.update { it.copy(sending = true, error = null, status = "正在同步…", progress = "") }
-                scope.launch { sendRaw(plan.json) }
-            }
-            is OtpProtocol.SyncPlan.Chunk -> {
+                ackJob?.cancel()
                 pendingAction = ACTION_SYNC
                 pendingRequestId = id
                 _state.update {
-                    it.copy(sending = true, error = null, status = "正在同步 ${plan.total} 片…", progress = "0/${plan.total}")
+                    it.copy(sending = true, ackConfirmed = false, error = null, status = "正在同步…", progress = "")
+                }
+                scope.launch {
+                    if (!sendRaw(plan.json)) {
+                        clearPendingSync(id)
+                        return@launch
+                    }
+                    if (pendingRequestId == id && _state.value.sending) {
+                        _state.update { it.copy(status = "已发往手环，等待确认…") }
+                        scheduleAckTimeout(ACTION_SYNC, id, pendingOffset)
+                    }
+                }
+            }
+            is OtpProtocol.SyncPlan.Chunk -> {
+                ackJob?.cancel()
+                pendingAction = ACTION_SYNC
+                pendingRequestId = id
+                _state.update {
+                    it.copy(
+                        sending = true,
+                        ackConfirmed = false,
+                        error = null,
+                        status = "正在同步 ${plan.total} 片…",
+                        progress = "0/${plan.total}",
+                    )
                 }
                 scope.launch {
                     // 分片按 kind / field 顺序发送（plan.jsons 已排好序）。
-                    for (json in plan.jsons) {
-                        if (!sendRaw(json)) return@launch
-                        delay(25)
+                    for ((index, json) in plan.jsons.withIndex()) {
+                        if (pendingRequestId != id || !_state.value.sending) return@launch
+                        if (!sendRaw(json)) {
+                            clearPendingSync(id)
+                            return@launch
+                        }
+                        if (index < plan.jsons.lastIndex && chunkIntervalMs > 0L) {
+                            delay(chunkIntervalMs)
+                        }
+                    }
+                    if (pendingRequestId == id && _state.value.sending) {
+                        _state.update {
+                            it.copy(status = "已发往手环，等待确认…", progress = "${plan.total}/${plan.total}")
+                        }
+                        scheduleAckTimeout(ACTION_SYNC, id, pendingOffset)
                     }
                 }
             }
@@ -132,15 +197,29 @@ class OtpViewModel(private val client: CompanionClient) {
         }
     }
 
-    /** 设置时钟偏移（只发一次，收到 ack 更新本地 offset）。 */
+    /** 设置时钟偏移（只发一次，收到 ack 或发送确认窗口结束后更新本地 offset）。 */
     fun setOffset(offsetSec: Int) {
+        if (_state.value.sending) return
+        startCollectorOnce()
+        ackJob?.cancel()
         val clamped = offsetSec.coerceIn(OtpProtocol.OFFSET_MIN, OtpProtocol.OFFSET_MAX)
         val id = OtpProtocol.makeId("os")
         pendingAction = ACTION_OFFSET
         pendingRequestId = id
         pendingOffset = clamped
-        _state.update { it.copy(sending = true, error = null, status = "正在下发时钟偏移…") }
-        scope.launch { sendRaw(OtpProtocol.setOffsetMessage(clamped, id)) }
+        _state.update {
+            it.copy(sending = true, ackConfirmed = false, error = null, status = "正在下发时钟偏移…", progress = "")
+        }
+        scope.launch {
+            if (!sendRaw(OtpProtocol.setOffsetMessage(clamped, id))) {
+                clearPendingSync(id)
+                return@launch
+            }
+            if (pendingRequestId == id && _state.value.sending) {
+                _state.update { it.copy(status = "已发往手环，等待确认…") }
+                scheduleAckTimeout(ACTION_OFFSET, id, clamped)
+            }
+        }
     }
 
     /** 一键下发：把当前漂移取反下发。 */
@@ -208,7 +287,7 @@ class OtpViewModel(private val client: CompanionClient) {
 
     private fun startCollectorOnce() {
         if (collector?.isActive == true) return
-        collector = scope.launch {
+        collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.incoming.collect { msg ->
                 if (msg.app == OtpProtocol.APP_ID) handleIncoming(msg.json)
             }
@@ -228,10 +307,89 @@ class OtpViewModel(private val client: CompanionClient) {
     private suspend fun sendRaw(json: String): Boolean {
         val r = client.send(OtpProtocol.APP_ID, json)
         if (!r.ok) {
-            _state.update { it.copy(error = TransportErrorText.text(r.error), sending = false) }
+            ackJob?.cancel()
+            pullJob?.cancel()
+            pendingPullId = null
+            _state.update {
+                it.copy(
+                    error = TransportErrorText.text(r.error),
+                    status = "",
+                    progress = "",
+                    sending = false,
+                    ackConfirmed = false,
+                )
+            }
             return false
         }
         return true
+    }
+
+    private fun clearPendingSync(id: String) {
+        if (pendingRequestId == id) {
+            ackJob?.cancel()
+            pendingAction = null
+            pendingRequestId = null
+        }
+    }
+
+    private fun scheduleAckTimeout(action: String, id: String, offsetValue: Int) {
+        ackJob?.cancel()
+        ackJob = scope.launch {
+            delay(ackTimeoutMs)
+            if (pendingAction != action || pendingRequestId != id || !_state.value.sending) {
+                return@launch
+            }
+            pendingAction = null
+            pendingRequestId = null
+            when (action) {
+                ACTION_SYNC -> {
+                    OtpSync.commitSuccess(sync)
+                    _state.update {
+                        it.copy(
+                            status = "已发送至手环（未收到回执，请在手环「动态口令 → 同步」确认）",
+                            sending = false,
+                            ackConfirmed = false,
+                            progress = "",
+                            error = null,
+                            hasPending = false,
+                        )
+                    }
+                }
+                ACTION_OFFSET -> {
+                    _state.update {
+                        it.copy(
+                            offsetSec = offsetValue,
+                            status = "已发送时钟偏移 ${offsetValue}s（未收到回执）",
+                            sending = false,
+                            ackConfirmed = false,
+                            progress = "",
+                            error = null,
+                        )
+                    }
+                }
+            }
+            refreshAccountsUi()
+        }
+    }
+
+    private fun schedulePullTimeout(id: String) {
+        pullJob?.cancel()
+        pullJob = scope.launch {
+            delay(pullTimeoutMs)
+            if (pendingPullId == id && _state.value.status == "正在从手环拉取…") {
+                pendingPullId = null
+                _state.update {
+                    it.copy(
+                        status = if (sync.loaded) {
+                            "未收到手环账户列表，请在手环打开「动态口令 → 同步」后重试"
+                        } else {
+                            "未收到手环响应：若已从手环打开同步页仍无响应，可直接导入后增量同步至手环"
+                        },
+                        progress = "",
+                    )
+                }
+            }
+        }
     }
 
     private fun sendAsync(json: String) {
@@ -262,6 +420,8 @@ class OtpViewModel(private val client: CompanionClient) {
             }
             "accounts" -> {
                 val arr = m.get("accounts")?.takeIf { it.isJsonArray }?.asJsonArray ?: return
+                pullJob?.cancel()
+                pendingPullId = null
                 val accounts = arr.mapNotNull {
                     if (it.isJsonObject) OtpAccounts.normalizeAccount(it.asJsonObject) else null
                 }
@@ -274,8 +434,19 @@ class OtpViewModel(private val client: CompanionClient) {
             "chunk" -> handleChunk(m)
             "ack" -> handleAck(m)
             "err" -> {
+                val id = m.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: ""
+                if (id.isNotEmpty() && pendingRequestId != null && id != pendingRequestId && id != pendingPullId) {
+                    return
+                }
+                ackJob?.cancel()
+                if (id.isEmpty() || id == pendingPullId) {
+                    pullJob?.cancel()
+                    pendingPullId = null
+                }
+                pendingAction = null
+                pendingRequestId = null
                 val d = OtpProtocol.describeReply(m)
-                _state.update { it.copy(error = d.text, status = "", progress = "", sending = false) }
+                _state.update { it.copy(error = d.text, status = "", progress = "", sending = false, ackConfirmed = false) }
             }
             "progress" -> {
                 val received = intOf(m, "received") ?: 0
@@ -291,11 +462,15 @@ class OtpViewModel(private val client: CompanionClient) {
         val res = OtpProtocol.acceptChunk(session, m)
         if (!res.ok) {
             sessions.remove(id)
+            ackJob?.cancel()
+            pendingAction = null
+            pendingRequestId = null
             _state.update {
                 it.copy(
                     error = OtpProtocol.ERROR_TEXT[res.reason] ?: "传输中断，请重新发送",
                     progress = "",
                     sending = false,
+                    ackConfirmed = false,
                 )
             }
             return
@@ -308,6 +483,8 @@ class OtpViewModel(private val client: CompanionClient) {
         val payload = res.payload ?: return
         when (payload.kind) {
             "accounts" -> {
+                pullJob?.cancel()
+                pendingPullId = null
                 val accounts = payload.accounts.mapNotNull {
                     if (it.isJsonObject) OtpAccounts.normalizeAccount(it.asJsonObject) else null
                 }
@@ -335,16 +512,31 @@ class OtpViewModel(private val client: CompanionClient) {
         val id = m.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: ""
         val action = pendingAction ?: return
         if (id.isNotEmpty() && pendingRequestId != null && id != pendingRequestId) return
+        ackJob?.cancel()
         when (action) {
             ACTION_SYNC -> {
                 OtpSync.commitSuccess(sync)
                 _state.update {
-                    it.copy(status = "手环已保存", sending = false, progress = "", error = null, hasPending = false)
+                    it.copy(
+                        status = "手环已保存",
+                        sending = false,
+                        ackConfirmed = true,
+                        progress = "",
+                        error = null,
+                        hasPending = false,
+                    )
                 }
             }
             ACTION_OFFSET -> {
                 _state.update {
-                    it.copy(offsetSec = pendingOffset, status = "已下发时钟偏移 ${pendingOffset}s", sending = false, error = null)
+                    it.copy(
+                        offsetSec = pendingOffset,
+                        status = "已下发时钟偏移 ${pendingOffset}s",
+                        sending = false,
+                        ackConfirmed = true,
+                        progress = "",
+                        error = null,
+                    )
                 }
             }
         }
@@ -391,8 +583,10 @@ class OtpViewModel(private val client: CompanionClient) {
         }
     }
 
-    private companion object {
-        const val ACTION_SYNC = "sync"
-        const val ACTION_OFFSET = "offset"
+    companion object {
+        private const val ACTION_SYNC = "sync"
+        private const val ACTION_OFFSET = "offset"
+        const val ACK_TIMEOUT_MS = 3_000L
+        const val PULL_TIMEOUT_MS = 8_000L
     }
 }

@@ -1,0 +1,313 @@
+package com.lkjhg.bandbox.feature.lyrics
+
+import com.google.gson.JsonParser
+import com.lkjhg.bandbox.core.transport.CompanionClient
+import com.lkjhg.bandbox.core.transport.ConnectedDevice
+import com.lkjhg.bandbox.core.transport.ConnectionState
+import com.lkjhg.bandbox.core.transport.IncomingMessage
+import com.lkjhg.bandbox.core.transport.SendResult
+import com.lkjhg.bandbox.core.transport.TransportErrorText
+import com.lkjhg.bandbox.core.transport.TransportStats
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * [LyricsViewModel] 纯 JVM 单测：验证不再因未收到 `ready`/`pong` 而阻断发送，
+ * 并覆盖 `ping`/`ready`/重入探活/断连复位/超时与 `not-armed` 提示。
+ */
+class LyricsViewModelTest {
+
+    private class FakeCompanionClient(
+        initialConnection: ConnectionState = ConnectionState.CONNECTED,
+        private val onSend: suspend (FakeCompanionClient, String, String) -> SendResult = { _, _, _ ->
+            SendResult(ok = true)
+        },
+    ) : CompanionClient {
+        val connectionFlow = MutableStateFlow(initialConnection)
+        override val connection: StateFlow<ConnectionState> = connectionFlow.asStateFlow()
+
+        private val _device = MutableStateFlow<ConnectedDevice?>(ConnectedDevice("小米手环 10", "0.2.0"))
+        override val device: StateFlow<ConnectedDevice?> = _device.asStateFlow()
+
+        private val _stats = MutableStateFlow(TransportStats(0, 0, null))
+        override val stats: StateFlow<TransportStats> = _stats.asStateFlow()
+
+        private val _incoming = MutableSharedFlow<IncomingMessage>(extraBufferCapacity = 32)
+        override val incoming: SharedFlow<IncomingMessage> = _incoming.asSharedFlow()
+
+        override val failureReason: StateFlow<String?> = MutableStateFlow(null)
+        override val reconnectAttempt: StateFlow<Int> = MutableStateFlow(0)
+        override val reconnectExhausted: StateFlow<Boolean> = MutableStateFlow(false)
+
+        val sent = mutableListOf<Pair<String, String>>()
+
+        override suspend fun send(app: String, json: String): SendResult {
+            sent += app to json
+            return onSend(this, app, json)
+        }
+
+        override suspend fun ensureConnected(timeoutMillis: Long): Boolean =
+            connectionFlow.value == ConnectionState.CONNECTED
+
+        suspend fun emitIncoming(app: String, type: String, json: String) {
+            _incoming.emit(IncomingMessage(app = app, type = type, json = json, atMillis = 1L))
+        }
+
+        override fun start() = Unit
+        override fun stop() = Unit
+        override fun restart() = Unit
+    }
+
+    private fun newVm(
+        client: FakeCompanionClient,
+        ackTimeoutMs: Long = 5_000L,
+    ): Pair<LyricsViewModel, CoroutineScope> {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        return LyricsViewModel(client = client, scopeOverride = scope, ackTimeoutMs = ackTimeoutMs) to scope
+    }
+
+    @Test
+    fun `send succeeds without prior ready or pong and completes on ack`() = runBlocking {
+        val client = FakeCompanionClient(initialConnection = ConnectionState.CONNECTED)
+        val (vm, scope) = newVm(client)
+        try {
+            vm.loadText("第一行歌词\n第二行歌词", "测试曲目.lrc")
+            assertFalse(vm.state.value.ready)
+
+            vm.send()
+
+            assertEquals(LyricsStatus.SENDING, vm.state.value.status)
+            assertNull(vm.state.value.error)
+            val sentLyrics = client.sent.firstOrNull { (_, json) ->
+                JsonParser.parseString(json).asJsonObject.get("type").asString == "lyrics"
+            }
+            assertTrue("应直接发出 lyrics 消息，不应被 ready 卡住", sentLyrics != null)
+
+            val txId = JsonParser.parseString(sentLyrics!!.second).asJsonObject.get("id").asString
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ack",
+                LyricsProtocol.encode("ack", linkedMapOf("id" to txId, "ok" to true, "name" to "测试曲目")),
+            )
+
+            assertEquals(LyricsStatus.SENT, vm.state.value.status)
+            assertTrue(vm.state.value.ackConfirmed)
+            assertTrue(vm.state.value.ready)
+            assertEquals("测试曲目", vm.state.value.savedName)
+            assertNull(vm.state.value.error)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `chunked send succeeds when ready is false and refreshes timeout on progress`() = runBlocking {
+        val client = FakeCompanionClient(initialConnection = ConnectionState.CONNECTED)
+        val (vm, scope) = newVm(client, ackTimeoutMs = 150L)
+        try {
+            val longLines = (1..700).joinToString("\n") { "第$it 行歌词内容用于触发分片传输校验" }
+            vm.loadText(longLines, "长歌词.txt")
+            assertFalse(vm.state.value.ready)
+
+            vm.send()
+
+            val chunkFrames = client.sent.filter { (_, json) ->
+                JsonParser.parseString(json).asJsonObject.get("type").asString == "chunk"
+            }
+            assertTrue("超 12KB 应走分片发送", chunkFrames.size > 1)
+            val txId = JsonParser.parseString(chunkFrames.first().second).asJsonObject.get("id").asString
+
+            delay(90L)
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "progress",
+                LyricsProtocol.encode("progress", linkedMapOf("id" to txId, "received" to 1, "total" to chunkFrames.size)),
+            )
+            assertEquals(1, vm.state.value.progressReceived)
+            assertEquals(LyricsStatus.SENDING, vm.state.value.status)
+
+            // progress 重置了超时窗口：再等 90ms（总计 180ms > 150ms）仍不应超时
+            delay(90L)
+            assertEquals(LyricsStatus.SENDING, vm.state.value.status)
+
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ack",
+                LyricsProtocol.encode("ack", linkedMapOf("id" to txId, "ok" to true, "name" to "长歌词")),
+            )
+            assertEquals(LyricsStatus.SENT, vm.state.value.status)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `init subscribes incoming before hello so synchronous pong sets ready`() = runBlocking {
+        val client = FakeCompanionClient(
+            initialConnection = ConnectionState.CONNECTED,
+            onSend = { c, app, json ->
+                val obj = JsonParser.parseString(json).asJsonObject
+                if (app == LyricsProtocol.APP_ID && obj.get("type").asString == "hello") {
+                    val id = obj.get("id").asString
+                    c.emitIncoming(
+                        LyricsProtocol.APP_ID,
+                        "pong",
+                        LyricsProtocol.encode("pong", linkedMapOf("id" to id)),
+                    )
+                }
+                SendResult(ok = true)
+            },
+        )
+        val (vm, scope) = newVm(client)
+        try {
+            assertTrue(vm.state.value.ready)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `incoming ping and ready both mark ready and reply pong with matching id`() = runBlocking {
+        val client = FakeCompanionClient(initialConnection = ConnectionState.CONNECTED)
+        val (vm, scope) = newVm(client)
+        try {
+            client.sent.clear()
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ping",
+                LyricsProtocol.encode("ping", linkedMapOf("id" to "p-123")),
+            )
+            assertTrue(vm.state.value.ready)
+            assertEquals(1, client.sent.size)
+            val pingPong = JsonParser.parseString(client.sent[0].second).asJsonObject
+            assertEquals("pong", pingPong.get("type").asString)
+            assertEquals("p-123", pingPong.get("id").asString)
+
+            client.connectionFlow.value = ConnectionState.DISCONNECTED
+            assertFalse(vm.state.value.ready)
+
+            client.connectionFlow.value = ConnectionState.CONNECTED
+            client.sent.clear()
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ready",
+                LyricsProtocol.encode("ready", linkedMapOf("id" to "r-456")),
+            )
+            assertTrue(vm.state.value.ready)
+            val readyPong = JsonParser.parseString(client.sent[0].second).asJsonObject
+            assertEquals("pong", readyPong.get("type").asString)
+            assertEquals("r-456", readyPong.get("id").asString)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `onScreenOpened probes only when connected`() = runBlocking {
+        val client = FakeCompanionClient(initialConnection = ConnectionState.DISCONNECTED)
+        val (vm, scope) = newVm(client)
+        try {
+            vm.onScreenOpened()
+            assertTrue(client.sent.isEmpty())
+
+            client.connectionFlow.value = ConnectionState.CONNECTED
+            val countAfterConnect = client.sent.size
+            assertTrue(countAfterConnect >= 1)
+
+            vm.onScreenOpened()
+            assertEquals(countAfterConnect + 1, client.sent.size)
+            val helloObj = JsonParser.parseString(client.sent.last().second).asJsonObject
+            assertEquals("hello", helloObj.get("type").asString)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `send while disconnected fails with connection prompt`() = runBlocking {
+        val client = FakeCompanionClient(initialConnection = ConnectionState.DISCONNECTED)
+        val (vm, scope) = newVm(client)
+        try {
+            vm.loadText("一行歌词", "歌.lrc")
+            vm.send()
+            assertEquals(LyricsStatus.FAILED, vm.state.value.status)
+            assertEquals(TransportErrorText.text(TransportErrorText.NOT_CONNECTED), vm.state.value.error)
+
+            client.connectionFlow.value = ConnectionState.CONNECTING
+            vm.send()
+            assertEquals(LyricsStatus.FAILED, vm.state.value.status)
+            assertEquals("手环连接中，请稍候…", vm.state.value.error)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `quiet watch completes SENT after grace timeout and upgrades on late ack while err and send failure fail`() = runBlocking {
+        var shouldFailSend = false
+        val client = FakeCompanionClient(
+            initialConnection = ConnectionState.CONNECTED,
+            onSend = { _, _, _ ->
+                if (shouldFailSend) SendResult(ok = false, error = "not-connected") else SendResult(ok = true)
+            },
+        )
+        val (vm, scope) = newVm(client, ackTimeoutMs = 50L)
+        try {
+            vm.loadText("一行歌词", "歌.lrc")
+            vm.send()
+            val tx1 = JsonParser.parseString(client.sent.last().second).asJsonObject.get("id").asString
+            assertEquals(LyricsStatus.SENDING, vm.state.value.status)
+            assertTrue(vm.state.value.sendDispatched)
+
+            delay(120L)
+            assertEquals(LyricsStatus.SENT, vm.state.value.status)
+            assertFalse(vm.state.value.ackConfirmed)
+            assertNull(vm.state.value.error)
+
+            // 迟到的 ack 仍能刷新为已确认及保存名
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ack",
+                LyricsProtocol.encode("ack", linkedMapOf("id" to tx1, "ok" to true, "name" to "歌")),
+            )
+            assertEquals(LyricsStatus.SENT, vm.state.value.status)
+            assertTrue(vm.state.value.ackConfirmed)
+            assertEquals("歌", vm.state.value.savedName)
+
+            // 显式 err 依然走失败分支并保留操作引导
+            vm.send()
+            val tx2 = JsonParser.parseString(client.sent.last().second).asJsonObject.get("id").asString
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "err",
+                LyricsProtocol.encode("err", linkedMapOf("id" to tx2, "reason" to LyricsProtocol.NOT_ARMED)),
+            )
+            assertEquals(LyricsStatus.FAILED, vm.state.value.status)
+            assertTrue(vm.state.value.error?.contains("从手机传输") == true)
+
+            // 出站发送本身失败时不得误判成功
+            shouldFailSend = true
+            vm.send()
+            delay(120L)
+            assertEquals(LyricsStatus.FAILED, vm.state.value.status)
+            assertEquals("发送失败：${TransportErrorText.text(TransportErrorText.NOT_CONNECTED)}", vm.state.value.error)
+        } finally {
+            scope.cancel()
+        }
+    }
+}

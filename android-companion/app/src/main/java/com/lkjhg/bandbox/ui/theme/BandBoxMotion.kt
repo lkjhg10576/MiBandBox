@@ -2,6 +2,7 @@ package com.lkjhg.bandbox.ui.theme
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -9,19 +10,26 @@ import androidx.compose.runtime.staticCompositionLocalOf
 /**
  * 全局动效约定：集中时长与缓动，避免各处硬编码。
  *
- * 方向约定（[com.lkjhg.bandbox.ui.BandBoxApp] 使用）：
- * - PUSH：新页从右侧滑入 + 淡入，旧页向左滑出 1/3 + 淡出；
- * - POP：新页从左侧滑入 + 淡入，旧页向右滑出 1/3 + 淡出；
- * - TAB：新页淡入 + 0.98 缩放，旧页淡出。
+ * 方向约定（[com.lkjhg.bandbox.ui.Navigator] + [com.lkjhg.bandbox.ui.motion.PageMotion] 使用）：
+ * - PUSH：新页从右侧滑入盖住旧页，旧页向左退一段并被压暗；
+ * - POP：当前页向右滑出，下层页从左侧归位并变亮（与 PUSH 镜像）；
+ * - POP_REVERSE：预见式返回被取消时，把 POP 倒放回手势起点；
+ * - TAB：旧页先淡出，新页再淡入并轻微放大。
  *
- * 所有时长落在 200~300ms，缓动统一 [FastOutSlowInEasing]（克制、无回弹）。
+ * 页面级位移统一用 [emphasized]（起步快、收尾缓）；小状态过渡用 [easing]。
  */
 object BandBoxMotionDefaults {
-    /** 页面 push/pop 滑入时长（ms）。 */
-    const val PAGE_ENTER = 260
+    /** 页面 push/pop 全程时长（ms）。 */
+    const val PAGE = 360
 
-    /** 页面 push/pop 滑出时长（ms）。 */
-    const val PAGE_EXIT = 220
+    /** 手势提交 / 取消后收尾动画的最短时长（ms），避免手一松页面瞬移。 */
+    const val PAGE_SETTLE_MIN = 140
+
+    /** 底部 Tab 切换（淡出再淡入）全程时长（ms）。 */
+    const val TAB = 300
+
+    /** 页面内卡片展开 / 收起时长（ms）。 */
+    const val EXPAND = 240
 
     /** 页面淡入时长（ms）。 */
     const val FADE_ENTER = 220
@@ -29,36 +37,38 @@ object BandBoxMotionDefaults {
     /** 页面淡出时长（ms）。 */
     const val FADE_EXIT = 200
 
-    /** Tab 切换缩放入场时长（ms）。 */
-    const val TAB_SCALE = 200
+    /** 底栏图标缩放时长（ms）。 */
+    const val SCALE = 200
 
     /** 底栏选中色过渡时长（ms）。 */
     const val COLOR = 200
 
-    /** 底栏图标缩放时长（ms）。 */
-    const val SCALE = 200
-
     /** 底栏指示条宽度过渡时长（ms）。 */
     const val INDICATOR = 220
 
-    /** 统一缓动：FastOutSlowIn（先快后慢，无回弹）。 */
+    /** 页面级位移统一缓动：Material 3 emphasized（起步快、收尾缓，无回弹）。 */
+    val emphasized: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    /** 小状态过渡（颜色 / 缩放 / 指示条 / 展开）缓动：FastOutSlowIn。 */
     val easing: Easing = FastOutSlowInEasing
 }
 
 /**
  * 一套动效参数。[enabled] 为 false 时调用方应退化为无动画（instant），
- * 用于系统「关闭动画」降级。
+ * 用于系统「关闭动画」降级（手势预览也一并关闭）。
  */
 data class BandBoxMotion(
-    val pageEnter: Int = BandBoxMotionDefaults.PAGE_ENTER,
-    val pageExit: Int = BandBoxMotionDefaults.PAGE_EXIT,
+    val page: Int = BandBoxMotionDefaults.PAGE,
+    val pageSettleMin: Int = BandBoxMotionDefaults.PAGE_SETTLE_MIN,
+    val tab: Int = BandBoxMotionDefaults.TAB,
+    val expand: Int = BandBoxMotionDefaults.EXPAND,
     val fadeEnter: Int = BandBoxMotionDefaults.FADE_ENTER,
     val fadeExit: Int = BandBoxMotionDefaults.FADE_EXIT,
-    val tabScale: Int = BandBoxMotionDefaults.TAB_SCALE,
-    val color: Int = BandBoxMotionDefaults.COLOR,
     val scale: Int = BandBoxMotionDefaults.SCALE,
+    val color: Int = BandBoxMotionDefaults.COLOR,
     val indicator: Int = BandBoxMotionDefaults.INDICATOR,
     val easing: Easing = BandBoxMotionDefaults.easing,
+    val emphasized: Easing = BandBoxMotionDefaults.emphasized,
     val enabled: Boolean = true,
 )
 

@@ -1,0 +1,59 @@
+package com.lkjhg.bandbox.ui.components
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import com.lkjhg.bandbox.core.device.DeviceArtCatalog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * 按设备名加载 `assets/device_art/<asset>.webp`，供首页 Hero 卡显示。
+ *
+ * - 设备名 → [DeviceArtCatalog.match] 在组合线程完成（数据量小），解码放 IO 线程；
+ * - 命中缓存直接出图，避免每次回到首页都重新解码；
+ * - 未匹配 / 资源缺失 / 解码失败统一返回 null，由调用方回退到内置矢量插画。
+ */
+@Composable
+fun rememberDeviceArtImage(deviceName: String?): ImageBitmap? {
+    val context = LocalContext.current
+    val art = remember(deviceName) { DeviceArtCatalog.match(deviceName) }
+    val state by produceState<ImageBitmap?>(
+        initialValue = art?.let { DeviceArtCache.get(it.asset) },
+        key1 = art?.asset,
+    ) {
+        value = if (art == null) {
+            null
+        } else {
+            DeviceArtCache.load(context.applicationContext, art.asset)
+        }
+    }
+    return state
+}
+
+private object DeviceArtCache {
+    /** 同时只展示一台设备，4 张足够覆盖最近连接过的机型。 */
+    private val cache = LruCache<String, ImageBitmap>(4)
+
+    fun get(asset: String): ImageBitmap? = cache.get(asset)
+
+    suspend fun load(context: Context, asset: String): ImageBitmap? {
+        cache.get(asset)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val bitmap = runCatching {
+                context.assets.open("device_art/$asset.webp").use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+            if (bitmap != null) cache.put(asset, bitmap)
+            bitmap
+        }
+    }
+}

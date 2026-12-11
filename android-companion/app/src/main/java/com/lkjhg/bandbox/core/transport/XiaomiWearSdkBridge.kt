@@ -222,22 +222,29 @@ object XiaomiWearSdkBridge {
             val api = wearable.getMethod("getMessageApi", Context::class.java).invoke(null, context)
                 ?: return false
             val listenerCls = Class.forName(CLS_MESSAGE_LISTENER)
-            val proxy = Proxy.newProxyInstance(
-                listenerCls.classLoader,
-                arrayOf(listenerCls),
-                InvocationHandler { _, method, args ->
-                    if (method.name == "onMessageReceived") {
-                        val node = args?.getOrNull(0) as? String ?: nodeId
-                        val bytes = args?.getOrNull(1) as? ByteArray
-                        if (bytes != null) onMessage(node, bytes)
+            val proxy = newInterfaceProxy(listenerCls) { methodName, args ->
+                if (methodName == "onMessageReceived") {
+                    val node = args?.getOrNull(0) as? String ?: nodeId
+                    val bytes = args?.getOrNull(1) as? ByteArray
+                    if (bytes != null) onMessage(node, bytes)
+                }
+            }
+            val addMethod = api.javaClass.getMethod("addListener", String::class.java, listenerCls)
+            try {
+                awaitTask(addMethod.invoke(api, nodeId, proxy))
+            } catch (e: WearSdkError.Unknown) {
+                // SDK 单例（d.l）在断连或异步 removeListener 未落定时仍残留旧监听，清理后重试一次。
+                if (e.message?.contains("you have registered", ignoreCase = true) == true) {
+                    runCatching {
+                        val rmTask = api.javaClass.getMethod("removeListener", String::class.java)
+                            .invoke(api, nodeId)
+                        awaitTask(rmTask)
                     }
-                    null
-                },
-            )
-            val task = api.javaClass
-                .getMethod("addListener", String::class.java, listenerCls)
-                .invoke(api, nodeId, proxy)
-            awaitTask(task)
+                    awaitTask(addMethod.invoke(api, nodeId, proxy))
+                } else {
+                    throw e
+                }
+            }
             messageListeners[nodeId] = proxy
             true
         } catch (_: Throwable) {
@@ -294,18 +301,13 @@ object XiaomiWearSdkBridge {
             val listenerCls = Class.forName(CLS_ON_DATA_CHANGED)
             val connectedStatus = Class.forName(CLS_DATA_SUBSCRIBE_RESULT)
                 .getField("RESULT_CONNECTION_CONNECTED").getInt(null)
-            val proxy = Proxy.newProxyInstance(
-                listenerCls.classLoader,
-                arrayOf(listenerCls),
-                InvocationHandler { _, method, args ->
-                    if (method.name == "onDataChanged") {
-                        val result = args?.getOrNull(2)
-                        val status = result?.javaClass?.getMethod("getConnectedStatus")?.invoke(result) as? Int
-                        if (status != null) listener(status == connectedStatus)
-                    }
-                    null
-                },
-            )
+            val proxy = newInterfaceProxy(listenerCls) { methodName, args ->
+                if (methodName == "onDataChanged") {
+                    val result = args?.getOrNull(2)
+                    val status = result?.javaClass?.getMethod("getConnectedStatus")?.invoke(result) as? Int
+                    if (status != null) listener(status == connectedStatus)
+                }
+            }
             val task = api.javaClass
                 .getMethod("subscribe", String::class.java, dataItemCls, listenerCls)
                 .invoke(api, nodeId, item, proxy)
@@ -362,17 +364,12 @@ object XiaomiWearSdkBridge {
                 ?: return false
             val listenerCls = Class.forName(CLS_SERVICE_LISTENER)
             unregisterServiceListener(context)
-            val proxy = Proxy.newProxyInstance(
-                listenerCls.classLoader,
-                arrayOf(listenerCls),
-                InvocationHandler { _, method, _ ->
-                    when (method.name) {
-                        "onServiceConnected" -> sink.onServiceConnected()
-                        "onServiceDisconnected" -> sink.onServiceDisconnected()
-                    }
-                    null
-                },
-            )
+            val proxy = newInterfaceProxy(listenerCls) { methodName, _ ->
+                when (methodName) {
+                    "onServiceConnected" -> sink.onServiceConnected()
+                    "onServiceDisconnected" -> sink.onServiceDisconnected()
+                }
+            }
             api.javaClass
                 .getMethod("registerServiceConnectionListener", listenerCls)
                 .invoke(api, proxy)
@@ -446,28 +443,18 @@ object XiaomiWearSdkBridge {
                 suspendCancellableCoroutine { cont ->
                     val onSuccessCls = Class.forName(CLS_ON_SUCCESS)
                     val onFailureCls = Class.forName(CLS_ON_FAILURE)
-                    val successProxy = Proxy.newProxyInstance(
-                        onSuccessCls.classLoader,
-                        arrayOf(onSuccessCls),
-                        InvocationHandler { _, method, args ->
-                            if (method.name == "onSuccess" && cont.isActive) {
-                                cont.resume(args?.getOrNull(0))
-                            }
-                            null
-                        },
-                    )
-                    val failureProxy = Proxy.newProxyInstance(
-                        onFailureCls.classLoader,
-                        arrayOf(onFailureCls),
-                        InvocationHandler { _, method, args ->
-                            if (method.name == "onFailure" && cont.isActive) {
-                                val raw = args?.getOrNull(0)
-                                val error = (raw as? Throwable) ?: WearSdkError.Unknown("unknown")
-                                cont.resumeWithException(mapError(error))
-                            }
-                            null
-                        },
-                    )
+                    val successProxy = newInterfaceProxy(onSuccessCls) { methodName, args ->
+                        if (methodName == "onSuccess" && cont.isActive) {
+                            cont.resume(args?.getOrNull(0))
+                        }
+                    }
+                    val failureProxy = newInterfaceProxy(onFailureCls) { methodName, args ->
+                        if (methodName == "onFailure" && cont.isActive) {
+                            val raw = args?.getOrNull(0)
+                            val error = (raw as? Throwable) ?: WearSdkError.Unknown("unknown")
+                            cont.resumeWithException(mapError(error))
+                        }
+                    }
                     try {
                         val taskCls = task.javaClass
                         taskCls.getMethod("addOnSuccessListener", onSuccessCls).invoke(task, successProxy)
@@ -483,6 +470,27 @@ object XiaomiWearSdkBridge {
             throw mapError(unwrap(t))
         }
     }
+
+    /** 为单个 SDK 回调接口生成动态代理，统一处理 Object 基础方法避免 equals/hashCode NPE。 */
+    private fun newInterfaceProxy(
+        iface: Class<*>,
+        onCall: (methodName: String, args: Array<out Any?>?) -> Unit,
+    ): Any = Proxy.newProxyInstance(
+        iface.classLoader,
+        arrayOf(iface),
+        InvocationHandler { proxy, method, args ->
+            if (method.declaringClass == Any::class.java) {
+                return@InvocationHandler when (method.name) {
+                    "equals" -> proxy === args?.getOrNull(0)
+                    "hashCode" -> System.identityHashCode(proxy)
+                    "toString" -> "${iface.simpleName}@${System.identityHashCode(proxy).toString(16)}"
+                    else -> null
+                }
+            }
+            onCall(method.name, args)
+            null
+        },
+    )
 
     private fun unwrap(t: Throwable): Throwable {
         return if (t is InvocationTargetException && t.targetException != null) {

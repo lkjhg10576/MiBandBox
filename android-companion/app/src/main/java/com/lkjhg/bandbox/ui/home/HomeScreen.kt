@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +45,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -66,6 +69,7 @@ import com.lkjhg.bandbox.ui.components.ConnectionStatusUi
 import com.lkjhg.bandbox.ui.components.IconTile
 import com.lkjhg.bandbox.ui.components.PrimaryButton
 import com.lkjhg.bandbox.ui.components.SecondaryButton
+import com.lkjhg.bandbox.ui.components.rememberDeviceArtImage
 import com.lkjhg.bandbox.ui.components.rememberKeepAliveHandler
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
@@ -115,24 +119,26 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     }
     val realChannel = effectiveMode.equals(WearCompanionClient.MODE_XIAOMI, ignoreCase = true)
 
-    // 引导卡进出动画：fade + expand/shrink，时长跟随全局动效约定（220ms 档）。
+    // 引导卡进出动画：fade + expand/shrink，时长跟随全局动效约定。
     val helpEnter: EnterTransition =
         if (motion.enabled) {
             fadeIn(tween(motion.fadeEnter, easing = motion.easing)) +
-                expandVertically(tween(motion.pageExit, easing = motion.easing))
+                expandVertically(tween(motion.expand, easing = motion.easing))
         } else {
             EnterTransition.None
         }
     val helpExit: ExitTransition =
         if (motion.enabled) {
             fadeOut(tween(motion.fadeExit, easing = motion.easing)) +
-                shrinkVertically(tween(motion.pageExit, easing = motion.easing))
+                shrinkVertically(tween(motion.expand, easing = motion.easing))
         } else {
             ExitTransition.None
         }
 
     // 设备名：重连中且尚无设备时提示「正在寻找手环…」，其余交给共享口径。
     val deviceName = ConnectionStatusUi.displayName(device, connection, reconnectAttempt, reconnectExhausted)
+    // 设备外观图：按 SDK 上报的设备名匹配 assets/device_art，未匹配回退内置插画。
+    val deviceArt = rememberDeviceArtImage(device?.name)
 
     Column(
         modifier = Modifier
@@ -180,6 +186,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             // 2) Hero 设备卡。
             HeroCard(
                 deviceName = deviceName,
+                deviceArt = deviceArt,
                 versionName = device?.versionName,
                 connection = connection,
                 reconnectAttempt = reconnectAttempt,
@@ -258,6 +265,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
 @Composable
 private fun HeroCard(
     deviceName: String,
+    deviceArt: ImageBitmap?,
     versionName: String?,
     connection: ConnectionState,
     reconnectAttempt: Int,
@@ -268,7 +276,17 @@ private fun HeroCard(
     val palette = BandBoxTheme.palette
     BandBoxCard(contentPadding = PaddingValues(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BandIllustration(modifier = Modifier.size(width = 96.dp, height = 150.dp))
+            // 有匹配的机型样式图就显示实拍风格图；未连接 / 未识别机型回退内置矢量插画。
+            if (deviceArt != null) {
+                Image(
+                    bitmap = deviceArt,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(width = 96.dp, height = 150.dp),
+                )
+            } else {
+                BandIllustration(modifier = Modifier.size(width = 96.dp, height = 150.dp))
+            }
             Spacer(Modifier.width(20.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = deviceName, style = HeroDeviceStyle, color = palette.textPrimary)

@@ -8,9 +8,12 @@ import com.lkjhg.bandbox.core.di.AppContainer
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.TransportErrorText
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** 二维码导入页状态。 */
@@ -20,14 +23,20 @@ enum class QrUiStatus { IDLE, SENDING, SENT, DUPLICATE }
  * 二维码文本导入视图模型：文本 / 字节计数 / 状态 / 错误，发送走 [CompanionClient]，
  * 并监听 `qr_ack` / `qr_err` 回执（duplicate 时提示「手环已收藏过该内容」）。
  */
-class QrViewModel : ViewModel() {
+class QrViewModel(
+    private val client: CompanionClient = AppContainer.client,
+    scopeOverride: CoroutineScope? = null,
+    private val ackTimeoutMs: Long = ACK_TIMEOUT_MS,
+) : ViewModel() {
 
-    private val client: CompanionClient get() = AppContainer.client
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ownsScope = scopeOverride == null
+    private val scope: CoroutineScope = scopeOverride ?: CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     var text by mutableStateOf("")
         private set
     var status by mutableStateOf(QrUiStatus.IDLE)
+        private set
+    var ackConfirmed by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
         private set
@@ -43,11 +52,16 @@ class QrViewModel : ViewModel() {
         get() = when (status) {
             QrUiStatus.IDLE -> ""
             QrUiStatus.SENDING -> "发送中…"
-            QrUiStatus.SENT -> "手环已保存，可在「我的收藏」查看"
+            QrUiStatus.SENT -> if (ackConfirmed) {
+                "手环已保存，可在「我的收藏」查看"
+            } else {
+                "已发送至手环（未收到回执，请在手环「二维码 → 从手机导入」查看）"
+            }
             QrUiStatus.DUPLICATE -> "手环已收藏过该内容"
         }
 
     private var pendingId: String? = null
+    private var ackJob: Job? = null
 
     init {
         observeReplies()
@@ -56,33 +70,61 @@ class QrViewModel : ViewModel() {
     fun onTextChange(value: String) {
         text = value
         error = null
-        if (status != QrUiStatus.SENDING) status = QrUiStatus.IDLE
+        if (status != QrUiStatus.SENDING) {
+            ackJob?.cancel()
+            pendingId = null
+            ackConfirmed = false
+            status = QrUiStatus.IDLE
+        }
     }
 
     fun send() {
+        if (status == QrUiStatus.SENDING) return
         val cleaned = QrProtocol.clean(text)
         if (cleaned !is QrProtocol.CleanResult.Success) {
             val reason = (cleaned as QrProtocol.CleanResult.Failure).reason
             error = QrProtocol.ERROR_TEXT[reason] ?: "内容无法发送"
+            ackConfirmed = false
             status = QrUiStatus.IDLE
             return
         }
+        ackJob?.cancel()
         val id = QrProtocol.makeId("qi")
         pendingId = id
+        ackConfirmed = false
         status = QrUiStatus.SENDING
         error = null
         val json = QrProtocol.qrImportMessage(cleaned.text, id)
         scope.launch {
             val result = client.send(QrProtocol.APP_ID, json)
+            if (pendingId != id) return@launch
             if (!result.ok) {
+                ackJob?.cancel()
+                ackConfirmed = false
                 status = QrUiStatus.IDLE
                 error = TransportErrorText.text(result.error)
+                return@launch
+            }
+            if (status == QrUiStatus.SENDING) {
+                scheduleAckTimeout(id)
+            }
+        }
+    }
+
+    private fun scheduleAckTimeout(id: String) {
+        ackJob?.cancel()
+        ackJob = scope.launch {
+            delay(ackTimeoutMs)
+            if (status == QrUiStatus.SENDING && pendingId == id) {
+                ackConfirmed = false
+                status = QrUiStatus.SENT
+                error = null
             }
         }
     }
 
     private fun observeReplies() {
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             client.incoming.collect { incoming ->
                 if (incoming.app != QrProtocol.APP_ID) return@collect
                 when (val parsed = QrProtocol.parse(incoming.json)) {
@@ -96,12 +138,17 @@ class QrViewModel : ViewModel() {
     private fun handle(msg: QrProtocol.QrMessage) {
         val expected = pendingId
         if (expected != null && msg.id != null && msg.id != expected) return
+        if (expected == null) return
         when (msg.type) {
             "qr_ack" -> {
+                ackJob?.cancel()
+                ackConfirmed = true
                 status = if (msg.duplicate == true) QrUiStatus.DUPLICATE else QrUiStatus.SENT
                 error = null
             }
             "qr_err" -> {
+                ackJob?.cancel()
+                ackConfirmed = false
                 status = QrUiStatus.IDLE
                 error = QrProtocol.ERROR_TEXT[msg.reason] ?: ("失败：" + (msg.reason ?: "未知原因"))
             }
@@ -109,7 +156,13 @@ class QrViewModel : ViewModel() {
     }
 
     override fun onCleared() {
-        scope.cancel()
+        ackJob?.cancel()
+        if (ownsScope) scope.cancel()
         super.onCleared()
+    }
+
+    companion object {
+        /** 手环可能处于仅 inbox 缓存或单向通道，短暂等待回执后即收口提示完成。 */
+        const val ACK_TIMEOUT_MS = 3_000L
     }
 }

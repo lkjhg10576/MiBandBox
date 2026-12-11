@@ -213,12 +213,13 @@ fun OtpScreen(onBack: () -> Unit) {
                 compact = true,
             )
             PrimaryButton(
-                text = "增量同步至手环",
+                text = if (state.sending) "同步中…" else "增量同步至手环",
                 onClick = { vm.syncDelta() },
                 modifier = Modifier.weight(1f),
                 iconRes = R.drawable.ic_refresh,
                 fillMaxWidth = false,
                 compact = true,
+                enabled = !state.sending,
             )
         }
     }

@@ -1,10 +1,15 @@
 package com.lkjhg.bandbox.core.transport
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,12 +29,13 @@ class XiaomiWearTransportTest {
         private val sendResult: Boolean = true,
         private val sendError: String? = null,
         private val connectResult: Boolean = true,
+        private val onConnect: (suspend (MutableSharedFlow<IncomingMessage>) -> Unit)? = null,
     ) : XiaomiWearBridge {
         override val available: Boolean = true
         override val deviceName: String? = "测试手环"
         override val deviceVersionName: String? = "0.2.0"
-        override val incomingMessages: Flow<IncomingMessage> =
-            MutableSharedFlow(extraBufferCapacity = 8)
+        private val _incomingMessages = MutableSharedFlow<IncomingMessage>(extraBufferCapacity = 8)
+        override val incomingMessages: Flow<IncomingMessage> = _incomingMessages
         override var failureState: ConnectionState? = null
         override var failureDetail: String? = null
         override val connection: StateFlow<ConnectionState> =
@@ -41,6 +47,7 @@ class XiaomiWearTransportTest {
         var connected = false
 
         override suspend fun connect(): Boolean {
+            onConnect?.invoke(_incomingMessages)
             connected = connectResult
             return connectResult
         }
@@ -112,5 +119,35 @@ class XiaomiWearTransportTest {
 
         assertFalse(result.ok)
         assertEquals("signature-mismatch", result.error)
+    }
+
+    @Test
+    fun earlyIncomingMessagesEmittedDuringConnectAreNotDropped() = runBlocking {
+        val bridge = RecordingBridge(
+            onConnect = { flow ->
+                flow.tryEmit(
+                    IncomingMessage(
+                        app = "bandbox-lyrics",
+                        type = "ready",
+                        json = """{"app":"bandbox-lyrics","v":1,"type":"ready","id":"early-1"}""",
+                        atMillis = 123L,
+                    )
+                )
+            },
+        )
+        val transport = XiaomiWearTransport(logs = null, bridge = bridge)
+        val received = CompletableDeferred<IncomingMessage>()
+        val collectJob = launch(start = CoroutineStart.UNDISPATCHED) {
+            transport.incoming.collect { received.complete(it) }
+        }
+        // 让 collect 启动就绪后触发 start()
+        withTimeout(1_000L) {
+            transport.start()
+            val msg = received.await()
+            assertEquals("bandbox-lyrics", msg.app)
+            assertEquals("ready", msg.type)
+        }
+        collectJob.cancel()
+        transport.stop()
     }
 }

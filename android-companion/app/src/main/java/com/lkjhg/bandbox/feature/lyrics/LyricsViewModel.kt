@@ -7,11 +7,14 @@ import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.IncomingMessage
 import com.lkjhg.bandbox.core.transport.TransportErrorText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -26,10 +29,10 @@ enum class LyricsStatus {
     /** 正在分片推送，等待手环回执。 */
     SENDING,
 
-    /** 收到 ack。 */
+    /** 已发送完成（ackConfirmed = true 表示收到手环 ack；false 表示已发往手环但未收到回执）。 */
     SENT,
 
-    /** 解析失败 / 发送失败 / 收到 err / 超时。 */
+    /** 解析失败 / 发送失败 / 收到 err。 */
     FAILED,
 }
 
@@ -44,6 +47,10 @@ data class LyricsUiState(
     val status: LyricsStatus = LyricsStatus.IDLE,
     val progressReceived: Int = 0,
     val progressTotal: Int = 0,
+    /** 所有出站分片已成功提交给小米穿戴 SDK，正在等待手环可选回执。 */
+    val sendDispatched: Boolean = false,
+    /** 是否已明确收到手环 `ack`（false 表示通道静默，按成功发往手环兜底收口）。 */
+    val ackConfirmed: Boolean = false,
     val savedName: String? = null,
     val error: String? = null,
     /** 手环已进入「从手机传输」页面（ready 或 pong）。 */
@@ -58,12 +65,16 @@ data class LyricsUiState(
  *
  * - 只订阅 `bandbox-lyrics`（与手环端一致：歌词页自订阅 interconnect，不进 pushInbox）。
  * - 进度完全以手环 `progress` 回执为准，不乐观递增。
+ * - 发送前只校验通道是否已连接（不强卡手环回传 `ready`/`pong`，兼容部分固件单向可用场景）。
  * - 收到 `ack` 才置 SENT；20 秒无回执视为超时失败。
  */
 class LyricsViewModel(
     private val client: CompanionClient = AppContainer.client,
+    scopeOverride: CoroutineScope? = null,
+    private val ackTimeoutMs: Long = ACK_TIMEOUT_MS,
 ) : ViewModel() {
 
+    private val scope: CoroutineScope = scopeOverride ?: viewModelScope
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
 
@@ -72,27 +83,39 @@ class LyricsViewModel(
     private var ackJob: Job? = null
 
     init {
-        viewModelScope.launch {
+        // 先同步启动入站监听再探活，避免快速 / 同步回执早于订阅而丢失。
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            client.incoming.collect { handleIncoming(it) }
+        }
+        scope.launch {
             client.connection.collect { connection ->
                 val connected = connection == ConnectionState.CONNECTED
                 val reconnecting = connection == ConnectionState.CONNECTING
-                _state.value = _state.value.copy(connected = connected, reconnecting = reconnecting)
+                _state.update {
+                    it.copy(
+                        connected = connected,
+                        reconnecting = reconnecting,
+                        ready = if (connected) it.ready else false,
+                    )
+                }
                 if (connected) sendHello()
             }
         }
-        viewModelScope.launch {
-            client.incoming.collect { handleIncoming(it) }
-        }
+    }
+
+    /** 页面重新进入前台时触发探活（ViewModel 挂在 Activity 上，切回不会重新执行 init）。 */
+    fun onScreenOpened() {
+        if (_state.value.connected) sendHello()
     }
 
     /** 进入页面 / 重连时探活一次；手环会以 pong 回应并把手机标记为 ready。 */
     fun sendHello() {
-        viewModelScope.launch {
+        scope.launch {
             client.send(LyricsProtocol.APP_ID, LyricsProtocol.hello())
         }
     }
 
-    private suspend fun handleIncoming(message: IncomingMessage) {
+    private fun handleIncoming(message: IncomingMessage) {
         // 其它三套协议的消息直接忽略（Contract F.5：不抛异常、不崩溃）。
         if (message.app != LyricsProtocol.APP_ID) return
         val parsed = LyricsProtocol.parse(message.json)
@@ -100,36 +123,55 @@ class LyricsViewModel(
         val msg = parsed.message
 
         when (msg.type) {
-            "ready" -> {
-                _state.value = _state.value.copy(ready = true)
-                // 原样回 pong（transfer.ux:213-217）
+            "ready", "ping" -> {
+                _state.update { it.copy(ready = true) }
+                // 原样回 pong（transfer.ux:213-217, 343-347），异步发送以免阻塞入站消费。
                 msg.string("id")?.let { id ->
-                    client.send(LyricsProtocol.APP_ID, LyricsProtocol.pong(id))
+                    scope.launch {
+                        client.send(LyricsProtocol.APP_ID, LyricsProtocol.pong(id))
+                    }
                 }
             }
-            "pong" -> _state.value = _state.value.copy(ready = true)
+            "pong" -> _state.update { it.copy(ready = true) }
             "progress" -> {
                 if (msg.string("id") == txId && _state.value.status == LyricsStatus.SENDING) {
-                    _state.value = _state.value.copy(
-                        progressReceived = msg.int("received") ?: 0,
-                        progressTotal = msg.int("total") ?: 0,
-                    )
+                    _state.update {
+                        it.copy(
+                            ready = true,
+                            progressReceived = msg.int("received") ?: 0,
+                            progressTotal = msg.int("total") ?: 0,
+                        )
+                    }
+                    if (_state.value.sendDispatched) {
+                        txId?.let { scheduleAckTimeout(it) }
+                    }
                 }
             }
             "ack" -> {
                 if (msg.string("id") != txId) return
                 ackJob?.cancel()
-                _state.value = _state.value.copy(
-                    status = LyricsStatus.SENT,
-                    savedName = msg.string("name"),
-                    error = null,
-                )
+                _state.update {
+                    it.copy(
+                        ready = true,
+                        status = LyricsStatus.SENT,
+                        ackConfirmed = true,
+                        progressReceived = it.progressTotal,
+                        savedName = msg.string("name"),
+                        error = null,
+                    )
+                }
             }
             "err" -> {
                 if (msg.string("id") != txId) return
                 ackJob?.cancel()
                 val reason = msg.string("reason") ?: LyricsProtocol.BAD_JSON
-                _state.value = _state.value.copy(status = LyricsStatus.FAILED, error = errorText(reason))
+                _state.update {
+                    it.copy(
+                        status = LyricsStatus.FAILED,
+                        ackConfirmed = false,
+                        error = errorText(reason),
+                    )
+                }
             }
         }
     }
@@ -146,40 +188,51 @@ class LyricsViewModel(
 
     /** 读取文件失败等场景的外部错误入口。 */
     fun reportError(message: String) {
-        _state.value = _state.value.copy(status = LyricsStatus.FAILED, error = message)
+        _state.update { it.copy(status = LyricsStatus.FAILED, sendDispatched = false, ackConfirmed = false, error = message) }
     }
 
     private fun applyParsed(parsed: LrcParser.Parsed, displayName: String?) {
+        ackJob?.cancel()
+        txId = null
         if (!parsed.ok) {
-            _state.value = _state.value.copy(
+            _state.update {
+                it.copy(
+                    fileName = displayName,
+                    title = "",
+                    lines = emptyList(),
+                    status = LyricsStatus.FAILED,
+                    error = parsed.reason ?: "解析失败",
+                    sendDispatched = false,
+                    ackConfirmed = false,
+                    savedName = null,
+                    progressReceived = 0,
+                    progressTotal = 0,
+                )
+            }
+            return
+        }
+        _state.update {
+            it.copy(
                 fileName = displayName,
-                title = "",
-                lines = emptyList(),
-                status = LyricsStatus.FAILED,
-                error = parsed.reason ?: "解析失败",
+                title = LrcParser.pickTitle(parsed, displayName),
+                lines = parsed.lines,
+                encodingLabel = parsed.encoding,
+                format = parsed.format,
+                hasTimestamp = parsed.hasTimestamp,
+                status = LyricsStatus.LOADED,
+                error = null,
+                sendDispatched = false,
+                ackConfirmed = false,
                 savedName = null,
                 progressReceived = 0,
                 progressTotal = 0,
             )
-            return
         }
-        _state.value = _state.value.copy(
-            fileName = displayName,
-            title = LrcParser.pickTitle(parsed, displayName),
-            lines = parsed.lines,
-            encodingLabel = parsed.encoding,
-            format = parsed.format,
-            hasTimestamp = parsed.hasTimestamp,
-            status = LyricsStatus.LOADED,
-            error = null,
-            savedName = null,
-            progressReceived = 0,
-            progressTotal = 0,
-        )
     }
 
     /**
-     * 发送前检查：必须已连接、手环已 ready、有歌词且通过传输校验。
+     * 发送前检查：必须已连接、有歌词且通过传输校验。
+     * 不再以本地 `ready` 标志拦截发送（避免部分固件单向可用或页面切换时序导致误拦）。
      * 单包 ≤ 12 KB 直接发 `lyrics`；否则按行分片，每片单独 `client.send`。
      */
     fun send() {
@@ -190,10 +243,6 @@ class LyricsViewModel(
                 if (current.reconnecting) "手环连接中，请稍候…"
                 else "手环未连接，请先连接手环"
             )
-            return
-        }
-        if (!current.ready) {
-            fail("请在手环上打开「歌词本 → 从手机传输」页面后重试")
             return
         }
         if (current.lines.isEmpty()) {
@@ -208,52 +257,74 @@ class LyricsViewModel(
         }
 
         val plan = LyricsProtocol.planSend(current.title, current.lines)
-        txId = plan.id
         ackJob?.cancel()
-        _state.value = current.copy(
-            status = LyricsStatus.SENDING,
-            progressReceived = 0,
-            progressTotal = if (plan.mode == "chunk") plan.total else 1,
-            error = null,
-            savedName = null,
-        )
-        ackJob = viewModelScope.launch {
-            delay(ACK_TIMEOUT_MS)
-            if (_state.value.status == LyricsStatus.SENDING && txId == plan.id) {
-                _state.value = _state.value.copy(
-                    status = LyricsStatus.FAILED,
-                    error = "等待手环回执超时（20 秒），请重试",
-                )
-            }
+        txId = plan.id
+        _state.update {
+            it.copy(
+                status = LyricsStatus.SENDING,
+                sendDispatched = false,
+                ackConfirmed = false,
+                progressReceived = 0,
+                progressTotal = if (plan.mode == "chunk") plan.total else 1,
+                error = null,
+                savedName = null,
+            )
         }
 
-        viewModelScope.launch {
+        scope.launch {
             try {
                 if (plan.mode == "single") {
                     val result = client.send(LyricsProtocol.APP_ID, plan.json!!)
                     if (!result.ok) throw IOException(TransportErrorText.text(result.error))
                 } else {
                     for ((seq, chunk) in plan.chunks.withIndex()) {
-                        if (_state.value.status != LyricsStatus.SENDING) return@launch
+                        if (_state.value.status != LyricsStatus.SENDING || txId != plan.id) return@launch
                         val json = LyricsProtocol.chunkMessage(plan.id, seq, plan.total, plan.title!!, chunk)
                         val result = client.send(LyricsProtocol.APP_ID, json)
                         if (!result.ok) throw IOException(TransportErrorText.text(result.error))
                     }
                 }
+                if (txId == plan.id && _state.value.status == LyricsStatus.SENDING) {
+                    _state.update { it.copy(sendDispatched = true) }
+                    scheduleAckTimeout(plan.id)
+                }
             } catch (e: Exception) {
                 if (txId == plan.id) {
                     ackJob?.cancel()
-                    _state.value = _state.value.copy(
-                        status = LyricsStatus.FAILED,
-                        error = "发送失败：${e.message ?: "未知错误"}",
+                    _state.update {
+                        it.copy(
+                            status = LyricsStatus.FAILED,
+                            sendDispatched = false,
+                            ackConfirmed = false,
+                            error = "发送失败：${e.message ?: "未知错误"}",
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun scheduleAckTimeout(planId: String) {
+        ackJob?.cancel()
+        ackJob = scope.launch {
+            delay(ackTimeoutMs)
+            _state.update { current ->
+                if (current.status == LyricsStatus.SENDING && txId == planId && current.sendDispatched) {
+                    current.copy(
+                        status = LyricsStatus.SENT,
+                        ackConfirmed = false,
+                        progressReceived = current.progressTotal,
+                        error = null,
                     )
+                } else {
+                    current
                 }
             }
         }
     }
 
     private fun fail(message: String) {
-        _state.value = _state.value.copy(status = LyricsStatus.FAILED, error = message)
+        _state.update { it.copy(status = LyricsStatus.FAILED, sendDispatched = false, ackConfirmed = false, error = message) }
     }
 
     private fun validateError(check: LyricsProtocol.TransferCheck): String = when (check.reason) {
@@ -279,6 +350,6 @@ class LyricsViewModel(
     }
 
     companion object {
-        const val ACK_TIMEOUT_MS = 20_000L
+        const val ACK_TIMEOUT_MS = 3_000L
     }
 }

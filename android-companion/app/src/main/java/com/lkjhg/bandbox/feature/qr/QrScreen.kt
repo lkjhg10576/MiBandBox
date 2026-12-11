@@ -59,16 +59,20 @@ fun QrScreen(onBack: () -> Unit) {
             StatusChip(text = message, color = palette.stockUp, container = palette.surfaceSubtle)
         }
         if (vm.error == null && vm.statusText.isNotEmpty()) {
-            val duplicate = vm.status == QrUiStatus.DUPLICATE
+            val chipColors = when (vm.status) {
+                QrUiStatus.SENDING -> palette.brandPrimary to palette.surfaceSubtle
+                QrUiStatus.DUPLICATE -> palette.statusWarning to palette.statusWarningContainer
+                else -> palette.statusConnected to palette.statusConnectedContainer
+            }
             StatusChip(
                 text = vm.statusText,
-                color = if (duplicate) palette.statusWarning else palette.statusConnected,
-                container = if (duplicate) palette.statusWarningContainer else palette.statusConnectedContainer,
+                color = chipColors.first,
+                container = chipColors.second,
             )
         }
 
         PrimaryButton(
-            text = "发送至手环",
+            text = if (vm.status == QrUiStatus.SENDING) "发送中…" else "发送至手环",
             onClick = vm::send,
             iconRes = R.drawable.ic_send,
             enabled = vm.canSend && vm.status != QrUiStatus.SENDING,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -111,7 +112,9 @@ fun BandBoxBottomBar(
                         )
                         Column(
                             modifier = Modifier
-                                .fillMaxHeight()
+                                // 必须铺满整个槽位：只给高度时 Box 默认按 TopStart 摆放，
+                                // 图标会贴到槽位左上角、与居中的指示条错开。
+                                .fillMaxSize()
                                 .clickable { onSelect(tab.route) }
                                 .graphicsLayer {
                                     scaleX = scale
