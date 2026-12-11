@@ -338,6 +338,54 @@ object LyricsProtocol {
             ),
         )
 
+    /**
+     * 生成时间轴与双语配对消息 `times`。
+     *
+     * - `ct` 仅在 `word`/`enhanced` 时携带；
+     * - 超出 `CHUNK_LIMIT - ENVELOPE_RESERVE`（12032 B）先丢弃 `ct`，仍超则返回 null 不发。
+     */
+    fun timesMessage(
+        id: String,
+        title: String,
+        fmt: String,
+        lt: List<Long>,
+        ct: List<List<Long>>?,
+        pairs: List<Pair<Int, Int>>?,
+    ): String? {
+        if (lt.isEmpty()) return null
+        val limit = CHUNK_LIMIT - ENVELOPE_RESERVE
+        val pairArr = (pairs ?: emptyList()).map { listOf(it.first, it.second) }
+        val normFmt = fmt.ifEmpty { "line" }
+        val allowCt = (normFmt == "word" || normFmt == "enhanced") && ct != null && ct.size == lt.size
+
+        if (allowCt) {
+            val withCt = encode(
+                "times",
+                linkedMapOf(
+                    "id" to id,
+                    "title" to title,
+                    "fmt" to normFmt,
+                    "lt" to lt,
+                    "ct" to ct,
+                    "pair" to pairArr,
+                ),
+            )
+            if (byteLength(withCt) <= limit) return withCt
+        }
+
+        val withoutCt = encode(
+            "times",
+            linkedMapOf(
+                "id" to id,
+                "title" to title,
+                "fmt" to normFmt,
+                "lt" to lt,
+                "pair" to pairArr,
+            ),
+        )
+        return if (byteLength(withoutCt) <= limit) withoutCt else null
+    }
+
     // ---------------------------------------------------------------------
     // 心跳
     // ---------------------------------------------------------------------

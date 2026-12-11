@@ -9,7 +9,8 @@
 
 ## 0. 铁律（本阶段不可违背）
 
-1. **手环端零改动**：不得要求手环端新增、删除或重命名任何字段。本文档描述的是既有协议，不是待改造协议。
+1. **手环端增量规则**：本阶段其余协议维持既有字段；仅新增 `bandbox-hb` 心跳应答（见 I 节）与歌词时间轴侧车消息 `times`（`app = "bandbox-lyrics", v = 1`，见 B.2 / B.5；旧手环包对未识别 `type` 静默忽略，手环端对 `times` 永不回 `err`）。
+   > 2026-12-11 增量：为让伴侣 App 能在任意页面验证链路，手环端**仅新增**了应用级 `bandbox-hb` 心跳应答（`src/utils/pushInbox.js`，四套业务协议字段零改动），详见文末「I. 双向心跳增量」。
 2. **公共信封只有 `app` / `v` / `type`**，部分消息额外带 `id`、`ts`。**不得强制要求 `crc` 字段**，**不得强制要求 `ts` 字段**。`Phase-0.md` 里提出的 chunk 带 `crc` 方案（`docs/new-plan-extracted/Phase-0.md:40-52`）**未落地、禁止实现**；手环端 chunk 消息只有 `{app,v,type,id,seq,total,...}`，没有 `crc`（`src/utils/lyricsTransfer.js:36-46`、`src/utils/otpProtocol.js:232-234`）。
 3. **所有消息都是 UTF-8 JSON 字符串**，通过小米穿戴 interconnect 通道传输；Android 侧 `applicationId` 必须是 `com.lkjhg.bandbox`（`src/manifest.json` 的 `package`），否则手环收不到（`src/utils/*Protocol.js` 的 `TARGET_PKG`）。
 4. **消息文本必须唯一**：手环端 interconnect 有 **80ms 同文本去重**（`src/utils/interconnectCore.js:75`：`text === lastDispatchText && now - lastDispatchAt < 80` 直接丢弃）。因此每条消息必须带唯一 `id`（或递增/随机内容），否则会被静默吞掉。
@@ -27,6 +28,7 @@
 | `bandbox-otp` | 1 | 双向 | 否 | **是**（`otp` 桶） | TOTP/HOTP 账户双向同步 |
 | `bandbox-qr` | 1 | 手机→手环（含手环→手机回执） | 否 | **是**（`qr` 桶） | 二维码文本导入 |
 | `bandbox-note` | 1 | 手机→手环（含手环→手机回执） | 否 | **是**（`note` 桶） | 手机闪传便签 |
+| `bandbox-hb` | 1 | 双向 | 否 | 应用级直接应答（不进业务桶） | 双向心跳 / 同步前探活（见 I 节） |
 
 依据：
 
@@ -72,6 +74,12 @@
 | type | 字段 | 类型 | 必填 | 上限/说明 | 出处 |
 |---|---|---|---|---|---|
 | `hello` | `id` | string | 是 | 唯一 id | `protocol.js:328-330` |
+| `times` | `id` | string | 是 | 与同事务 `lyrics`/`chunk` 共用 id（紧接正文之前下发） | `protocol.js` |
+| | `title` | string | 是 | 歌名 | 同上 |
+| | `fmt` | string | 是 | `'plain' | 'line' | 'word' | 'enhanced'` | 同上 |
+| | `lt` | number[] | 是 | 与 `lines` 等长；行级毫秒时间戳（无时间戳行 `-1`） | 同上 |
+| | `ct` | number[][] | 否 | 仅 `word`/`enhanced` 且不超 `12032` 字节预算时携带；每行长度等于 Unicode 码点数 | 同上 |
+| | `pair` | number[][] | 否 | 双语翻译配对 `[[mainIdx, subIdx], ...]`，`main` 恒为非中文行 | 同上 |
 | `lyrics` | `id` | string | 是 | 唯一 id | `protocol.js:304-310` |
 | | `title` | string | 是 | 非空；超 12032 字节由发送端拒绝 | 同上 |
 | | `lines` | string[] | 是 | 非空数组 | 同上 |
@@ -99,6 +107,8 @@
 | | `total` | number | 是 | 总片数 | 同上 |
 
 > 手环端**没有** `not-armed` 的发送点（`ERRORS` 里保留该码，`lyricsTransfer.js:24`，但 `transfer.ux` 未使用）；Android 侧收到时按文案映射即可，不要主动发送。
+>
+> **`times` 降级与静默约定**：发送端构建 `times` 时受单帧上限 `CHUNK_LIMIT - ENVELOPE_RESERVE`（12032 UTF-8 字节）约束：若带 `ct` 超预算，先丢弃 `ct` 只保留 `lt` + `pair`；仍超预算则返回 `null` 不发送 `times`（手环端按默认节奏播放）。**手环端处理 `times` 失败一律静默丢弃、永不回 `err`**（也不影响正文 `ack` 回执）；旧手环包 `handle()` 对未识别 `type` 本就静默忽略，零破坏兼容。发送端下发 `times` 本身若失败只作弱提示，不得阻断后续 `lyrics`/`chunk` 正文推送。
 
 ### B.3 歌词单包与分片
 
@@ -167,6 +177,14 @@ jsonTextCost(text) = utf8ByteLength(JSON.stringify(String(text ?? ''))) - 2
 - 行首多个标签且行内还有逐字标签时 `repeat=1`（`lrc.js:245-248`）。
 - 换行按 `\r\n|\r|\n` 切分（`lrc.js:271`）。
 - 编码：UTF-8 BOM → 严格 UTF-8 → GBK/GB18030 → 非严格 UTF-8 兜底（`lrc.js:155-190`）。
+- **时间轴保留（`timing` / `buildCharTiming`）**：
+  - 行首标签转毫秒记入 `lt[i]`（无行首标签时取首个行内标签，仍无则 `-1`）；多行首标签展开时 `timing` 同步按行复制。
+  - 行内 `[time]` / `<time>` 按出现顺序切为 `words: [{t, text}]`（与 trim 后正文逐字符拼接一致；保留末尾空 text 时间戳作为结束哨兵）。
+  - `buildCharTiming(lines, timing)` 输出每行按 Unicode 码点计长的毫秒时间戳：`word`/`enhanced` 词内按码点数整除均分（`wStart + floor(k * span / m)`）到下一词起点；`line` 按 `[lt[i], nextNonPartnerT)` 均分；末行给 `max(2000, 字数 * 400)`；无时间戳行每码点 `-1`。
+- **双语翻译配对（`buildPairs` / `isChinese`）**：
+  - 语种判定 `isChinese(text)`：含日文假名（`U+3040–U+30FF`）或韩文谚文（`U+AC00–U+D7AF`）直接判非中文；否则统计 CJK 表意文字（`U+4E00–U+9FFF` / `U+3400–U+4DBF`）占「字母数字 + CJK」≥ 50% 为中文（`cjk * 2 >= total` 且 `total > 0`）。
+  - 相邻两行均有有效时间戳（`>= 0`）、时间差 `|lt[i+1] - lt[i]| <= 300ms` 且一行非中文、一行中文 → 记 `[mainIdx, subIdx]`（`main` 恒为非中文行，原文与翻译谁在前都认），配对后跳过下一行不重复配对。
+  - **不做机器翻译**：没有同时间轴中文行则无配对；主文档正文仍保留全部行。
 
 ---
 
@@ -614,6 +632,13 @@ else                           → {ok:true, text:normalized}
 - Emoji：128 个 😀 = 512 字节 → `ok`；129 个 → `too-large`（`qr-import.test.mjs:49-52`）。
 - 换行拼接：`'  https://example.com\n/abc\r\n  '` → `'https://example.com/abc'`；空内容（含纯空白）→ `empty`（`qr-import.test.mjs:5-25`）。
 
+### G.9 时间轴与双语配对共享向量
+
+真源：`android-companion/app/src/test/resources/lyrics-timing-vectors.json`（插件 `test/lrc.test.mjs` 与伴侣 `LrcParserTest` 共读同一份 JSON 向量，防规则漂移）：
+
+- 覆盖行级、常规逐字 `[time]`、增强逐字 `<time>`、多标签展开 `repeat`、行首多标签+行内标签、双语英文前/中文后、双语中文前/英文后、日文汉字含假名（非中文）+中文翻译、双行日文不配对、韩文+中文配对、纯文本无时间戳不配对、时间差 `> 300ms` 不配对、Emoji 码点对齐。
+- `times` 预算降级：`ct` 仅在 `word`/`enhanced` 带且整体 `<= 12032` 字节；超 12032 先丢 `ct`，仍超返回 `null`。
+
 ---
 
 ## H. 给实现者的 10 条要点（最容易踩的坑）
@@ -646,3 +671,44 @@ else                           → {ok:true, text:normalized}
 - 复核修订追加：`grep -rn "jsonTextCost" tools/test-otp-protocol.mjs plugin/bandbox-helper/test/protocol.test.mjs` → `'a"b'`/`'中文'` 断言仅在 `tools/test-otp-protocol.mjs:82-83`。
 
 > 未在真机验证：Android 与手环的 interconnect 端到端连通性（属 Phase 0/1.1 真机验证范围，本契约只冻结协议字段与逻辑）。
+
+---
+
+## I. 双向心跳增量（`bandbox-hb`，2026-12-11）
+
+> 目的：把「SDK send 成功」升级为「手环应用真的回了包」，并让四项同步能确定完成情况。
+> 手环端只新增应用级应答器（`src/utils/pushInbox.js`），不引入任何协议栈进启动路径；四套业务协议字段零改动。
+
+### I.1 路由与消息
+
+| app 字段 | v | 方向 | 处理位置 | 用途 |
+|---|---|---|---|---|
+| `bandbox-hb` | 1 | 双向 | 手环 `pushInbox` 应用级直接应答（不进 otp/qr/note 桶） | 双向心跳 / 同步前探活 |
+
+| type | 方向 | 字段 | 说明 |
+|---|---|---|---|
+| `ping` / `hello` | 手机→手环 | `id` | 伴侣每 5 秒一轮；`id` 每轮唯一 |
+| `pong` | 手环→手机 | `id`、`ts` | `id` 原样回传；`ts` = 手环本机毫秒 |
+
+手环侧（`src/utils/pushInbox.js` 的 `handleHeartbeat()`）：`onRaw()` 最前按 `"bandbox-hb"` 字面量预筛，命中 `ping`/`hello` 立即 `interconnectUtil.send()` 回 `pong`；消息不进入 OTP/QR/便签缓冲桶。因为挂在 `app.onCreate` 的收件箱上，**任意页面（含首页）打开都能应答**；手环 App 未运行/被挂起时不应答——这正是伴侣判定「手环应用不可达」的依据。
+
+### I.2 伴侣侧实现（`WearCompanionClient`）
+
+- 每轮心跳用**同一个 `id`** 同时发 `bandbox-hb ping` + `bandbox-lyrics hello` + `bandbox-otp hello`；任意一方回同 id 的 `pong` 都算链路双向可用（后两条是旧手环包的页面级兼容；旧包只有歌词传输页/OTP 页会回 pong）。
+- 收到 pong 记 RTT 与 `lastPongAt`；连续 `HEARTBEAT_SILENT_THRESHOLD = 3` 轮无 pong 降级 `HeartbeatState.SILENT`，**不触发重连**（手环应用没运行 ≠ 蓝牙断开）；只有发送侧连续失败才按原阈值重连。
+- 手环页面发来的 `bandbox-lyrics` / `bandbox-otp` `ping` 由客户端统一回 `pong`，不依赖伴侣停在哪个功能页。
+- `probeLink(timeoutMillis)`：同步前/超时后的即时探活，发一次 `bandbox-hb ping` 并同步等 pong，返回布尔值。
+
+### I.3 同步完成判定（四项业务统一语义）
+
+| 观察 | 结论 | UI 语义 |
+|---|---|---|
+| 收到对应协议的 `ack` / `qr_ack` / `note_ack` / `accounts` | **已确认** | 手环已保存 / 已同步 |
+| 等待窗口内连接断开 | **失败** | 连接中断，数据未确认送达 |
+| 窗口到期，`probeLink` 成功 | **未确认** | 手环应用在线，但未收到保存回执（页面可能未打开；可重试） |
+| 窗口到期，`probeLink` 失败 | **失败** | 手环应用未响应，无法确认是否已保存 |
+| 发送前 `probeLink` 失败 | **失败（不发）** | 手环应用未响应，打开手表 BandBox 后重试 |
+
+- 等待窗口 `ACK_TIMEOUT_MS = 5000`，探活超时 `LINK_PROBE_TIMEOUT_MS = 2000`；分片 `progress` 会重置歌词的等待窗口。
+- OTP `sync_delta` **只在收到 ack 时** `commitSuccess` 推进 baseline；未确认时保留 pending，下次同步重发（幂等）。`set_offset` 无 ack 不乐观改本地偏移。
+- 手环端 `bandbox-hb` 应答器与伴侣同版本发布；旧手环包仍可被歌词/OTP 页面级 pong 兼容，二维码/便签的页面本身不回 pong，需升级手环包后才有应用级应答。

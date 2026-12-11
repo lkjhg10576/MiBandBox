@@ -164,6 +164,91 @@ function toLyricsPayload(msg) {
 }
 
 /**
+ * 校验并整理手机发来的 times 时间轴消息，生成落盘侧车文本。
+ * 校验失败时仅返回 { ok: false }，调用方应静默丢弃、绝不回 err。
+ */
+function toTimesPayload(msg) {
+  if (!msg || typeof msg !== 'object') return { ok: false }
+  const title = typeof msg.title === 'string' ? msg.title : ''
+  if (!title) return { ok: false }
+  const id = typeof msg.id === 'string' ? msg.id : ''
+  if (!Array.isArray(msg.lt) || msg.lt.length === 0) return { ok: false }
+
+  const lt = []
+  for (let i = 0; i < msg.lt.length; i++) {
+    const v = msg.lt[i]
+    if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v || v < -1) {
+      return { ok: false }
+    }
+    lt.push(v)
+  }
+
+  const fmt =
+    msg.fmt === 'plain' || msg.fmt === 'line' || msg.fmt === 'word' || msg.fmt === 'enhanced'
+      ? msg.fmt
+      : 'line'
+
+  let ct = null
+  if (msg.ct != null) {
+    if (!Array.isArray(msg.ct) || msg.ct.length !== lt.length) return { ok: false }
+    ct = []
+    for (let i = 0; i < msg.ct.length; i++) {
+      const row = msg.ct[i]
+      if (!Array.isArray(row)) return { ok: false }
+      const outRow = []
+      for (let k = 0; k < row.length; k++) {
+        const v = row[k]
+        if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v || v < -1) {
+          return { ok: false }
+        }
+        outRow.push(v)
+      }
+      ct.push(outRow)
+    }
+  }
+
+  const pair = []
+  if (msg.pair != null) {
+    if (!Array.isArray(msg.pair)) return { ok: false }
+    for (let i = 0; i < msg.pair.length; i++) {
+      const p = msg.pair[i]
+      if (!Array.isArray(p) || p.length !== 2) return { ok: false }
+      const m = p[0]
+      const s = p[1]
+      if (
+        typeof m !== 'number' ||
+        typeof s !== 'number' ||
+        Math.floor(m) !== m ||
+        Math.floor(s) !== s ||
+        m < 0 ||
+        s < 0 ||
+        m >= lt.length ||
+        s >= lt.length ||
+        m === s
+      ) {
+        return { ok: false }
+      }
+      pair.push([m, s])
+    }
+  }
+
+  const doc = { fmt, lt }
+  if (ct) doc.ct = ct
+  if (pair.length) doc.pair = pair
+
+  return {
+    ok: true,
+    id,
+    title,
+    fmt,
+    lt,
+    ct,
+    pair,
+    text: JSON.stringify(doc)
+  }
+}
+
+/**
  * 分片会话状态机：按 seq 顺序累积分片。
  */
 function createSession() {
@@ -278,6 +363,7 @@ export default {
   splitChunks,
   buildText,
   toLyricsPayload,
+  toTimesPayload,
   createSession,
   acceptChunk,
   ack,

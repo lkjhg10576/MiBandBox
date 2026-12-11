@@ -4,6 +4,8 @@ import com.google.gson.JsonParser
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.ConnectedDevice
 import com.lkjhg.bandbox.core.transport.ConnectionState
+import com.lkjhg.bandbox.core.transport.HeartbeatSnapshot
+import com.lkjhg.bandbox.core.transport.HeartbeatState
 import com.lkjhg.bandbox.core.transport.IncomingMessage
 import com.lkjhg.bandbox.core.transport.SendResult
 import com.lkjhg.bandbox.core.transport.TransportStats
@@ -33,7 +35,8 @@ class OtpViewModelTest {
     private class FakeCompanionClient(
         private val onSend: suspend (String, String) -> SendResult = { _, _ -> SendResult(ok = true) },
     ) : CompanionClient {
-        override val connection: StateFlow<ConnectionState> = MutableStateFlow(ConnectionState.CONNECTED)
+        val connectionFlow = MutableStateFlow(ConnectionState.CONNECTED)
+        override val connection: StateFlow<ConnectionState> = connectionFlow
         override val device: StateFlow<ConnectedDevice?> = MutableStateFlow(null)
         override val stats: StateFlow<TransportStats> = MutableStateFlow(TransportStats(0, 0, null))
         private val _incoming = MutableSharedFlow<IncomingMessage>(extraBufferCapacity = 32)
@@ -41,6 +44,14 @@ class OtpViewModelTest {
         override val failureReason: StateFlow<String?> = MutableStateFlow(null)
         override val reconnectAttempt: StateFlow<Int> = MutableStateFlow(0)
         override val reconnectExhausted: StateFlow<Boolean> = MutableStateFlow(false)
+        override val heartbeat: StateFlow<HeartbeatSnapshot> = MutableStateFlow(
+            HeartbeatSnapshot(state = HeartbeatState.RESPONSIVE),
+        ).asStateFlow()
+
+        /** 用例可覆盖：同步前 / 超时后的链路探活结果。 */
+        var probeResult = true
+
+        override suspend fun probeLink(timeoutMillis: Long): Boolean = probeResult
 
         val sent = mutableListOf<Pair<String, String>>()
 
@@ -124,10 +135,10 @@ class OtpViewModelTest {
             delay(90L)
             assertFalse(vm.state.value.sending)
             assertFalse(vm.state.value.ackConfirmed)
-            assertFalse(vm.state.value.hasPending)
-            assertTrue(vm.state.value.status.contains("已发送至手环"))
+            assertTrue("无回执不得推进 baseline", vm.state.value.hasPending)
+            assertTrue(vm.state.value.status.contains("未收到保存回执"))
 
-            // 兜底收口后用户的后续编辑不能被迟到的旧 ack 误提交
+            // 超时后用户的后续编辑不能被迟到的旧 ack 误提交
             vm.importText("otpauth://totp/GitLab:carol@example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitLab")
             assertTrue(vm.state.value.hasPending)
             client.emitIncoming("""{"app":"${OtpProtocol.APP_ID}","v":1,"type":"ack","id":"$syncId","ok":true}""")
@@ -137,8 +148,8 @@ class OtpViewModelTest {
             delay(90L)
             assertFalse(vm.state.value.sending)
             assertFalse(vm.state.value.ackConfirmed)
-            assertEquals(20, vm.state.value.offsetSec)
-            assertTrue(vm.state.value.status.contains("已发送时钟偏移"))
+            assertEquals("未回执不得乐观改本地偏移", 0, vm.state.value.offsetSec)
+            assertTrue(vm.state.value.status.contains("未收到时钟偏移回执"))
         } finally {
             vm.onClose()
             scope.cancel()
@@ -172,9 +183,64 @@ class OtpViewModelTest {
             delay(100L)
             assertFalse(vm.state.value.sending)
             assertFalse(vm.state.value.ackConfirmed)
-            assertFalse(vm.state.value.hasPending)
+            assertTrue("无回执不得推进 baseline", vm.state.value.hasPending)
             assertEquals("", vm.state.value.progress)
-            assertTrue(vm.state.value.status.contains("已发送至手环"))
+            assertTrue(vm.state.value.status.contains("未收到保存回执"))
+        } finally {
+            vm.onClose()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `probe failure blocks sync and keeps pending`() = runBlocking {
+        val client = FakeCompanionClient().apply { probeResult = false }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = OtpViewModel(
+            client = client,
+            scopeOverride = scope,
+            ackTimeoutMs = 5_000L,
+            pullTimeoutMs = 5_000L,
+            chunkIntervalMs = 0L,
+        )
+        try {
+            vm.importText("otpauth://totp/Test:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Test")
+            vm.syncDelta()
+            delay(20L)
+            assertFalse(vm.state.value.sending)
+            assertFalse(vm.state.value.ackConfirmed)
+            assertTrue("探活失败不得提交本地变更", vm.state.value.hasPending)
+            assertTrue(vm.state.value.error?.contains("未响应") == true)
+            assertTrue("探活失败时不应发出同步数据", client.sent.isEmpty())
+        } finally {
+            vm.onClose()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `connection loss while waiting ack fails instead of claiming sent`() = runBlocking {
+        val client = FakeCompanionClient()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = OtpViewModel(
+            client = client,
+            scopeOverride = scope,
+            ackTimeoutMs = 5_000L,
+            pullTimeoutMs = 5_000L,
+            chunkIntervalMs = 0L,
+        )
+        try {
+            vm.importText("otpauth://totp/Lost:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Lost")
+            vm.syncDelta()
+            assertTrue(vm.state.value.sending)
+
+            client.connectionFlow.value = ConnectionState.DISCONNECTED
+            delay(60L)
+
+            assertFalse(vm.state.value.sending)
+            assertFalse(vm.state.value.ackConfirmed)
+            assertTrue(vm.state.value.hasPending)
+            assertTrue(vm.state.value.error?.contains("连接已中断") == true)
         } finally {
             vm.onClose()
             scope.cancel()

@@ -1,0 +1,568 @@
+<import name="pagehead" src="../../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../../components/BackBtn.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
+
+    <text class="f timeBar" if="{{ !showMenu }}" style="width: {{ scrW }}px;">{{ timeText }}</text>
+
+    <div class="stage" if="{{ !showMenu }}" style="top: {{ stageTop }}px; width: {{ scrW }}px; height: {{ stageH }}px;">
+      <text class="f emptyT" if="{{ isEmpty }}" style="top: {{ emptyTop }}px; width: {{ scrW }}px;">（空歌词）</text>
+      <text class="f dimT" for="{{ d in dimTiles }}" style="left: {{ d.x }}px; top: {{ d.y }}px; width: {{ d.w }}px; height: {{ d.h }}px; font-size: {{ d.fs }}px; line-height: {{ d.lh }}px;">{{ d.ch }}</text>
+      <text class="f curT" for="{{ t in curTiles }}" style="left: {{ t.x }}px; top: {{ t.y }}px; width: {{ t.w }}px; height: {{ t.h }}px; font-size: {{ t.fs }}px; line-height: {{ t.lh }}px; color: {{ t.i < lit ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ t.ch }}</text>
+      <text class="f trT" for="{{ tr in trRows }}" style="left: {{ tr.x }}px; top: {{ tr.y }}px; width: {{ tr.w }}px; height: {{ tr.h }}px; font-size: {{ tr.fs }}px; line-height: {{ tr.lh }}px; color: {{ tr.color }};">{{ tr.text }}</text>
+    </div>
+
+    <div class="bar" if="{{ !showMenu }}" style="left: {{ barLeft }}px; top: {{ barTop }}px; width: {{ barW }}px;">
+      <div class="btn {{ playing ? 'on' : '' }}" style="width: {{ btnW }}px;" @click="togglePlay"><text class="f btnT">{{ playing ? '暂停' : '播放' }}</text></div>
+      <div class="btn dark" style="width: {{ btnW }}px;" @click="toggleMenu"><text class="f btnT">更多</text></div>
+    </div>
+
+    <div class="menuWrap" if="{{ showMenu }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+      <div class="mRow" style="left: {{ cardLeft }}px; width: {{ cardW }}px;" @click="replay"><text class="f mT">重播</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow2" style="left: {{ cardLeft }}px; width: {{ cardW }}px;" @click="jumpFirst"><text class="f mT">跳到首句</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow3" style="left: {{ cardLeft }}px; width: {{ cardW }}px;" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
+      <text class="f mTip" style="width: {{ scrW }}px;">点击播放按键可暂停或继续</text>
+      <div class="mCancel" style="left: {{ cardLeft }}px; top: {{ barTop }}px; width: {{ cardW }}px;" @click="closeMenu"><text class="f mCancelT">取消</text></div>
+    </div>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../../common/styles/theme.css';
+.timeBar { position: absolute; left: 0px; top: 76px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.stage { position: absolute; left: 0px; top: 100px; width: 212px; height: 310px; overflow: hidden; }
+.emptyT { position: absolute; left: 0px; top: 120px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.55); }
+.dimT { position: absolute; text-align: center; font-size: 14px; color: rgba(255,255,255,0.42); }
+.curT { position: absolute; text-align: center; font-size: 18px; }
+.trT { position: absolute; text-align: center; font-size: 14px; }
+.bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }
+.btn { width: 84px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }
+.btn.on { background-color: #00A846; }
+.btn.dark { background-color: #262626; }
+.btnT { font-size: 14px; color: #FFFFFF; }
+.menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }
+.mRow { position: absolute; left: 3px; top: 92px; width: 206px; height: 64px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 18px; }
+.mRow2 { top: 166px; }
+.mRow3 { top: 240px; }
+.mT { font-size: 17px; color: #FFFFFF; }
+.mArrow { font-size: 20px; color: rgba(255,255,255,0.55); }
+.mTip { position: absolute; left: 0px; top: 326px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.mCancel { position: absolute; left: 3px; top: 420px; width: 206px; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
+.mCancelT { font-size: 14px; color: #FFFFFF; }
+</style>
+
+<script>
+import g from '../../../utils/g'
+import docs from '../../../utils/docs'
+import { parseLyricsDoc } from '../../../utils/lyricsDoc'
+import {
+  codePoints,
+  parseTimingText,
+  normalizeTiming,
+  uniformTiming,
+  buildDisplayLines,
+  lineIndexAt,
+  litCount
+} from '../../../utils/lyricsTiming'
+import { charWidthEm, estimateLines } from '../../../utils/textMetrics'
+import { SCREEN, SAFE } from '../../../common/layout.js'
+import brightness from '@system.brightness'
+import prompt from '@system.prompt'
+import life from '../../../utils/pageLife'
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v
+}
+
+function pad2(n) {
+  return n < 10 ? '0' + n : '' + n
+}
+
+function formatMmSs(ms) {
+  const sec = Math.max(0, Math.floor((ms || 0) / 1000))
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return pad2(m) + ':' + pad2(s)
+}
+
+const SCR_W = SCREEN.w
+const SCR_H = SCREEN.h
+const CARD_W = SAFE.cardW
+const CARD_LEFT = Math.round((SCR_W - CARD_W) / 2)
+const BAR_TOP = SCR_H - 100
+const STAGE_TOP = 100
+const STAGE_H = Math.max(120, SCR_H - 110 - STAGE_TOP)
+const BAR_W = Math.min(CARD_W, Math.max(156, SCR_W - 36))
+const BAR_LEFT = Math.round((SCR_W - BAR_W) / 2)
+const BTN_W = Math.floor((BAR_W - 8) / 2)
+
+const FS_CUR = clamp(Math.floor(SCR_W / 12), 18, 26)
+const FS_DIM = Math.max(14, Math.round(FS_CUR * 0.7))
+const FS_TR = clamp(Math.round(FS_CUR * 0.6), 14, 16)
+const LH_CUR = FS_CUR + 6
+const LH_DIM = FS_DIM + 4
+const LH_TR = FS_TR + 4
+const MAX_LINE_W = Math.max(120, SCR_W - 12)
+const MAX_TR_W = MAX_LINE_W
+const TR_LEFT = Math.round((SCR_W - MAX_TR_W) / 2)
+const BLOCK_GAP = 10
+
+const pb = {
+  timer: null,
+  display: [],
+  lt: [],
+  totalMs: 0,
+  t0: 0,
+  elapsed: 0,
+  curIdx: -2,
+  lastLit: -1,
+  timeKey: '',
+  ended: false,
+  sig: '',
+  resumeElapsed: 0
+}
+
+function wrapTextChars(text, maxW, fs) {
+  const cps = codePoints(text)
+  const rows = []
+  let cur = []
+  let curW = 0
+  let lastSpaceIdx = -1
+
+  for (let i = 0; i < cps.length; i++) {
+    const ch = cps[i]
+    const isSpace = ch === ' ' || ch === '\t' || ch === '\u3000'
+    const em = charWidthEm(ch.codePointAt(0))
+    const adv = Math.max(2, Math.round(em * fs) + (em >= 0.99 ? 1 : 0))
+    const item = { ch, i, adv, isSpace }
+
+    if (cur.length === 0 && isSpace) continue
+    if (cur.length > 0 && curW + adv > maxW) {
+      if (!isSpace && lastSpaceIdx >= 0) {
+        const tail = cur.slice(lastSpaceIdx + 1)
+        const head = cur.slice(0, lastSpaceIdx)
+        if (head.length > 0) rows.push(head)
+        cur = tail
+        curW = 0
+        for (let k = 0; k < cur.length; k++) curW += cur[k].adv
+        lastSpaceIdx = -1
+        cur.push(item)
+        curW += adv
+      } else {
+        rows.push(cur)
+        cur = isSpace ? [] : [item]
+        curW = isSpace ? 0 : adv
+        lastSpaceIdx = -1
+      }
+    } else {
+      if (isSpace) lastSpaceIdx = cur.length
+      cur.push(item)
+      curW += adv
+    }
+  }
+  if (cur.length > 0) rows.push(cur)
+  return rows
+}
+
+function measureBlock(item, isCur) {
+  const fs = isCur ? FS_CUR : FS_DIM
+  const lh = isCur ? LH_CUR : LH_DIM
+  const rows = wrapTextChars(item.text, MAX_LINE_W, fs)
+  const mainLines = Math.max(1, rows.length)
+  const mainH = mainLines * lh
+  let trH = 0
+  let trBlockH = 0
+  if (item.tr) {
+    const trLines = Math.max(1, estimateLines(item.tr, MAX_TR_W, FS_TR))
+    trH = trLines * LH_TR
+    trBlockH = trH + 2
+  }
+  return {
+    rows,
+    fs,
+    lh,
+    mainH,
+    trH,
+    blockH: mainH + trBlockH,
+    tr: item.tr || ''
+  }
+}
+
+function emitBlock(blk, topY, isCur, curTiles, dimTiles, trRows) {
+  for (let r = 0; r < blk.rows.length; r++) {
+    const row = blk.rows[r]
+    let rowW = 0
+    for (let k = 0; k < row.length; k++) rowW += row[k].adv
+    let x = Math.round((SCR_W - rowW) / 2)
+    const y = topY + r * blk.lh
+    for (let k = 0; k < row.length; k++) {
+      const it = row[k]
+      if (!it.isSpace) {
+        const boxW = Math.max(it.adv + 4, blk.fs)
+        const boxX = Math.max(0, Math.min(SCR_W - boxW, x + Math.round((it.adv - boxW) / 2)))
+        const tile = {
+          ch: it.ch,
+          i: it.i,
+          x: boxX,
+          y,
+          w: boxW,
+          h: blk.lh,
+          fs: blk.fs,
+          lh: blk.lh
+        }
+        if (isCur) curTiles.push(tile)
+        else dimTiles.push(tile)
+      }
+      x += it.adv
+    }
+  }
+  if (blk.tr) {
+    trRows.push({
+      x: TR_LEFT,
+      y: topY + blk.mainH + 2,
+      w: MAX_TR_W,
+      h: blk.trH,
+      fs: FS_TR,
+      lh: LH_TR,
+      color: isCur ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.42)',
+      text: blk.tr
+    })
+  }
+}
+
+export default life({
+  protected: { name: '' },
+  private: {
+    clock: '--:--',
+    title: '歌词',
+    docTitle: '歌词',
+    timeText: '00:00 / 00:00',
+    scrW: SCR_W,
+    scrH: SCR_H,
+    cardW: CARD_W,
+    cardLeft: CARD_LEFT,
+    stageTop: STAGE_TOP,
+    stageH: STAGE_H,
+    emptyTop: Math.max(20, Math.round((STAGE_H - 28) / 2)),
+    barTop: BAR_TOP,
+    barW: BAR_W,
+    barLeft: BAR_LEFT,
+    btnW: BTN_W,
+    showMenu: false,
+    playing: false,
+    isEmpty: false,
+    curTiles: [],
+    dimTiles: [],
+    trRows: [],
+    lit: 0
+  },
+
+  onShow() {
+    this.clock = g.time.formatClock(new Date())
+    this.showMenu = false
+    this.docTitle = this.name || '歌词'
+    this.title = this.docTitle
+
+    let redirected = false
+    g.kv.init(() => {
+      if (!this.$valid) return
+      const m = g.kv.get('lyricsm', 'v')
+      if (m !== 'k') {
+        redirected = true
+        g.router.replace('/pages/lyrics/show', { name: this.name })
+        return
+      }
+      this.load()
+    })
+    if (redirected) return
+
+    brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+  },
+
+  onHide() {
+    if (this.playing) {
+      pb.resumeElapsed = pb.elapsed
+    }
+    this.stopTimer()
+    this.playing = false
+    brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+
+  onDestroy() {
+    this.stopTimer()
+    this.playing = false
+    pb.display = []
+    pb.lt = []
+    pb.sig = ''
+    pb.resumeElapsed = 0
+    brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+
+  beforeBack() {
+    if (this.showMenu) {
+      this.closeMenu()
+      return true
+    }
+    return false
+  },
+
+  stopTimer() {
+    if (pb.timer) {
+      clearInterval(pb.timer)
+      pb.timer = null
+    }
+  },
+
+  load() {
+    if (!this.name) {
+      this.isEmpty = true
+      return
+    }
+    docs.read('lyrics', this.name, (rawText) => {
+      if (!this.$valid) return
+      if (rawText === null || rawText === undefined) {
+        this.docTitle = this.name || '歌词'
+        this.title = this.showMenu ? '歌词操作' : this.docTitle
+        this.isEmpty = true
+        this.curTiles = []
+        this.dimTiles = []
+        this.trRows = []
+        prompt.showToast({ message: '歌词读取失败', duration: 1500 })
+        return
+      }
+      const doc = parseLyricsDoc(rawText, this.name)
+      this.docTitle = doc.title || this.name || '歌词'
+      this.title = this.showMenu ? '歌词操作' : this.docTitle
+      const lines = doc.body === '' ? [] : doc.body.split('\n')
+
+      docs.read('lyricst', this.name, (rawTimes) => {
+        if (!this.$valid) return
+        const sig = this.name + '\u0000' + rawText + '\u0000' + (rawTimes || '')
+        const sameSong = pb.sig === sig && pb.resumeElapsed > 0 && !pb.ended
+        const startAt = sameSong ? pb.resumeElapsed : 0
+        pb.sig = sig
+        pb.resumeElapsed = 0
+
+        const parsedTimes = rawTimes ? parseTimingText(rawTimes) : null
+        const norm = normalizeTiming(lines, parsedTimes) || uniformTiming(lines)
+        const display = buildDisplayLines(lines, norm)
+
+        pb.display = display
+        pb.lt = display.map((d) => d.t)
+        pb.ended = false
+        pb.curIdx = -2
+        pb.lastLit = -1
+        pb.timeKey = ''
+
+        if (display.length === 0) {
+          this.isEmpty = true
+          pb.totalMs = 0
+          this.timeText = '00:00 / 00:00'
+          this.curTiles = []
+          this.dimTiles = []
+          this.trRows = []
+          this.lit = 0
+          this.stopTimer()
+          this.playing = false
+          return
+        }
+
+        this.isEmpty = false
+        const last = display[display.length - 1]
+        const lastCharEnd = last.ct && last.ct.length ? last.ct[last.ct.length - 1] + 400 : 0
+        pb.totalMs = Math.max(
+          last.t + Math.max(2000, codePoints(last.text).length * 400),
+          lastCharEnd
+        )
+
+        pb.elapsed = clamp(startAt, 0, pb.totalMs)
+        this.renderAt(pb.elapsed)
+        this.startPlay(pb.elapsed)
+      })
+    })
+  },
+
+  startPlay(fromMs) {
+    this.stopTimer()
+    if (pb.display.length === 0) return
+    const start = clamp(fromMs || 0, 0, pb.totalMs)
+    pb.elapsed = start
+    pb.ended = start >= pb.totalMs
+    if (pb.ended) {
+      this.playing = false
+      this.renderAt(pb.totalMs)
+      return
+    }
+    pb.t0 = Date.now() - start
+    this.playing = true
+    this.renderAt(start)
+    pb.timer = setInterval(() => {
+      this.tick()
+    }, 100)
+  },
+
+  tick() {
+    if (!this.$valid || !this.playing) return
+    const elapsed = Date.now() - pb.t0
+    if (elapsed >= pb.totalMs) {
+      pb.elapsed = pb.totalMs
+      pb.ended = true
+      this.stopTimer()
+      this.playing = false
+      this.renderAt(pb.totalMs)
+      return
+    }
+    pb.elapsed = elapsed
+    this.renderAt(elapsed)
+  },
+
+  renderAt(elapsed) {
+    const display = pb.display
+    if (!display.length) return
+
+    const idx = lineIndexAt(pb.lt, elapsed)
+    if (idx !== pb.curIdx) {
+      pb.curIdx = idx
+      pb.lastLit = -1
+      this.layoutStage(idx)
+    }
+
+    let nextLit = 0
+    if (idx >= 0 && idx < display.length) {
+      nextLit = litCount(display[idx].ct, elapsed)
+    }
+    if (nextLit !== pb.lastLit) {
+      pb.lastLit = nextLit
+      this.lit = nextLit
+    }
+
+    let tk
+    if (idx < 0) {
+      const rem = Math.max(0, Math.ceil((pb.lt[0] - elapsed) / 1000))
+      tk = 'i:' + rem
+      if (tk !== pb.timeKey) {
+        pb.timeKey = tk
+        this.timeText = '前奏 ' + formatMmSs(rem * 1000)
+      }
+    } else {
+      const sec = Math.floor(elapsed / 1000)
+      tk = 'p:' + sec
+      if (tk !== pb.timeKey) {
+        pb.timeKey = tk
+        this.timeText = formatMmSs(sec * 1000) + ' / ' + formatMmSs(pb.totalMs)
+      }
+    }
+  },
+
+  layoutStage(curIdx) {
+    const display = pb.display
+    const curTiles = []
+    const dimTiles = []
+    const trRows = []
+
+    if (curIdx < 0) {
+      // 前奏阶段：从屏幕中部偏上起依次展示即将唱到的首 2 句（暗色预览）
+      let y = Math.round(STAGE_H * 0.34)
+      for (let i = 0; i < display.length && i < 2; i++) {
+        const blk = measureBlock(display[i], false)
+        if (y + blk.blockH > STAGE_H) break
+        emitBlock(blk, y, false, curTiles, dimTiles, trRows)
+        y += blk.blockH + BLOCK_GAP
+      }
+      this.curTiles = curTiles
+      this.dimTiles = dimTiles
+      this.trRows = trRows
+      return
+    }
+
+    const curBlk = measureBlock(display[curIdx], true)
+    const curTop = Math.max(0, Math.round((STAGE_H - curBlk.blockH) / 2))
+    const curBottom = curTop + curBlk.blockH
+    emitBlock(curBlk, curTop, true, curTiles, dimTiles, trRows)
+
+    // 向上最多摆 2 句，放不下从外侧裁掉
+    let upBottom = curTop - BLOCK_GAP
+    for (let step = 1; step <= 2; step++) {
+      const idx = curIdx - step
+      if (idx < 0) break
+      const blk = measureBlock(display[idx], false)
+      const top = upBottom - blk.blockH
+      if (top < 0) break
+      emitBlock(blk, top, false, curTiles, dimTiles, trRows)
+      upBottom = top - BLOCK_GAP
+    }
+
+    // 向下最多摆 2 句，放不下从外侧裁掉
+    let downTop = curBottom + BLOCK_GAP
+    for (let step = 1; step <= 2; step++) {
+      const idx = curIdx + step
+      if (idx >= display.length) break
+      const blk = measureBlock(display[idx], false)
+      if (downTop + blk.blockH > STAGE_H) break
+      emitBlock(blk, downTop, false, curTiles, dimTiles, trRows)
+      downTop += blk.blockH + BLOCK_GAP
+    }
+
+    this.curTiles = curTiles
+    this.dimTiles = dimTiles
+    this.trRows = trRows
+  },
+
+  togglePlay() {
+    g.haptic.short()
+    if (!pb.display.length) return
+    if (this.playing) {
+      this.stopTimer()
+      this.playing = false
+      return
+    }
+    if (pb.ended || pb.elapsed >= pb.totalMs) {
+      this.startPlay(0)
+    } else {
+      this.startPlay(pb.elapsed)
+    }
+  },
+
+  toggleMenu() {
+    g.haptic.short()
+    if (this.playing) {
+      this.stopTimer()
+      this.playing = false
+    }
+    this.showMenu = !this.showMenu
+    this.title = this.showMenu ? '歌词操作' : this.docTitle
+  },
+
+  closeMenu() {
+    this.showMenu = false
+    this.title = this.docTitle
+  },
+
+  replay() {
+    g.haptic.short()
+    this.closeMenu()
+    this.startPlay(0)
+  },
+
+  jumpFirst() {
+    g.haptic.short()
+    this.closeMenu()
+    const firstT = pb.display.length ? pb.display[0].t : 0
+    this.startPlay(firstT)
+  },
+
+  showmode() {
+    g.haptic.short()
+    g.router.push('/pages/lyrics/showmode')
+  }
+})
+</script>

@@ -50,6 +50,7 @@ fun SettingsScreen(
     val transportMode by AppContainer.settings.transportMode.collectAsStateWithLifecycle()
     val connection by AppContainer.client.connection.collectAsStateWithLifecycle()
     val device by AppContainer.client.device.collectAsStateWithLifecycle()
+    val heartbeat by AppContainer.client.heartbeat.collectAsStateWithLifecycle()
     val failureReason by AppContainer.client.failureReason.collectAsStateWithLifecycle()
     val reconnectAttempt by AppContainer.client.reconnectAttempt.collectAsStateWithLifecycle()
     val reconnectExhausted by AppContainer.client.reconnectExhausted.collectAsStateWithLifecycle()
@@ -94,6 +95,12 @@ fun SettingsScreen(
                 } else {
                     null
                 },
+            )
+            BandBoxDivider()
+            // 双向心跳：区分「蓝牙连上」与「手环应用真的在应答」，同步前探活用的就是它。
+            SettingRow(
+                title = "连接心跳",
+                subtitle = ConnectionStatusUi.heartbeatSubtitle(heartbeat, connection),
             )
             BandBoxDivider()
             SettingRow(

@@ -33,11 +33,26 @@ object LrcParser {
     /** 增强 LRC 的逐字标签 `<mm:ss.xx>`。 */
     private val WORD_RE = Regex("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
 
+    /** 任意行内时间标签（`[time]` 或 `<time>`）。 */
+    private val ANY_INLINE_RE = Regex("$TIME_TAG_SRC|<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
+
+    /** 单个时间标签解析（`[mm:ss.xx]` / `<mm:ss.xx>`）。 */
+    private val TIME_TAG_PARSE_RE = Regex("^[\\[<](\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?[\\]>]$")
+
+    /** 相邻双语行的最大时间差（毫秒）。 */
+    private const val PAIR_TOLERANCE_MS = 300L
+
     /** 歌词格式的判定优先级：增强逐字 > 逐字 > 逐行 > 纯文本。 */
     private val FORMAT_RANK = mapOf("plain" to 0, "line" to 1, "word" to 2, "enhanced" to 3)
 
     /** 编码探测结果。 */
     data class DecodedText(val text: String, val encoding: String)
+
+    /** 逐词时间切片。 */
+    data class WordTiming(val t: Long, val text: String)
+
+    /** 单行时间信息（`t < 0` 表示无时间戳）。 */
+    data class LineTiming(val t: Long, val words: List<WordTiming> = emptyList())
 
     /** 解析结果。 */
     data class Parsed(
@@ -48,6 +63,7 @@ object LrcParser {
         val format: String = "plain",
         val encoding: String = "UTF-8",
         val reason: String? = null,
+        val timing: List<LineTiming> = emptyList(),
     )
 
     // ---------------------------------------------------------------------
@@ -156,6 +172,7 @@ object LrcParser {
         val rawLines = splitNewlines(src)
 
         val lines = ArrayList<String>()
+        val timing = ArrayList<LineTiming>()
         var title = ""
         var hasTimestamp = false
         var format = "plain"
@@ -200,7 +217,20 @@ object LrcParser {
             } else {
                 maxOf(1, stamps.size)
             }
-            repeat(repeat) { lines.add(content) }
+            val stampMs = stamps.map { parseTimeTagMs(it) }
+            val hasInline = inlineTimes > 0 || inlineWords > 0
+            val defaultWordStart = stampMs.lastOrNull() ?: -1L
+            val words = if (hasInline) extractInlineWords(rest, defaultWordStart) else emptyList()
+
+            for (r in 0 until repeat) {
+                lines.add(content)
+                val lineT = when {
+                    stampMs.isNotEmpty() -> stampMs[minOf(r, stampMs.lastIndex)]
+                    words.isNotEmpty() -> words[0].t
+                    else -> -1L
+                }
+                timing.add(LineTiming(t = lineT, words = words))
+            }
         }
 
         if (title.isEmpty()) title = titleFromFileName(fileName)
@@ -214,6 +244,7 @@ object LrcParser {
                 format = format,
                 encoding = "UTF-8",
                 reason = "该文件没有可用的歌词行",
+                timing = emptyList(),
             )
         } else {
             Parsed(
@@ -223,8 +254,226 @@ object LrcParser {
                 hasTimestamp = hasTimestamp,
                 format = format,
                 encoding = "UTF-8",
+                timing = timing,
             )
         }
+    }
+
+    /** 解析单个时间标签为毫秒；非法返回 `-1L`。 */
+    fun parseTimeTagMs(tag: String?): Long {
+        if (tag == null) return -1L
+        val m = TIME_TAG_PARSE_RE.find(tag) ?: return -1L
+        val min = m.groupValues[1].toLongOrNull() ?: return -1L
+        val sec = m.groupValues[2].toLongOrNull() ?: return -1L
+        val frac = m.groupValues[3]
+        val ms = when (frac.length) {
+            1 -> (frac.toLongOrNull() ?: 0L) * 100L
+            2 -> (frac.toLongOrNull() ?: 0L) * 10L
+            3 -> frac.toLongOrNull() ?: 0L
+            else -> 0L
+        }
+        return min * 60_000L + sec * 1_000L + ms
+    }
+
+    private fun splitCodePoints(str: String): List<String> {
+        val out = ArrayList<String>()
+        var i = 0
+        while (i < str.length) {
+            val cp = str.codePointAt(i)
+            val len = Character.charCount(cp)
+            out.add(str.substring(i, i + len))
+            i += len
+        }
+        return out
+    }
+
+    private fun extractInlineWords(rest: String, defaultStart: Long): List<WordTiming> {
+        val matches = ANY_INLINE_RE.findAll(rest).toList()
+        if (matches.isEmpty()) return emptyList()
+
+        val tokens = ArrayList<Pair<Long, String>>()
+        val prefix = rest.substring(0, matches[0].range.first)
+        val trimmedPrefix = prefix.trimStart()
+        var leadingDone = false
+        if (trimmedPrefix.isNotEmpty()) {
+            val t0 = if (defaultStart >= 0L) defaultStart else parseTimeTagMs(matches[0].value)
+            tokens.add(t0 to trimmedPrefix)
+            leadingDone = true
+        }
+
+        for (i in matches.indices) {
+            val segStart = matches[i].range.last + 1
+            val segEnd = if (i + 1 < matches.size) matches[i + 1].range.first else rest.length
+            var segText = rest.substring(segStart, segEnd)
+            if (!leadingDone) {
+                segText = segText.trimStart()
+                if (segText.isNotEmpty()) leadingDone = true
+            }
+            tokens.add(parseTimeTagMs(matches[i].value) to segText)
+        }
+
+        for (j in tokens.indices.reversed()) {
+            val (t, text) = tokens[j]
+            if (text.isEmpty()) continue
+            val trimmed = text.trimEnd()
+            tokens[j] = t to trimmed
+            if (trimmed.isNotEmpty()) break
+        }
+
+        return tokens.map { WordTiming(it.first, it.second) }
+    }
+
+    /**
+     * 语种判定（对齐 `lrc.js`）：
+     * - 含假名（U+3040–U+30FF）或谚文（U+AC00–U+D7AF）→ 非中文
+     * - 否则 CJK 表意文字占「字母数字 + CJK」>= 50% → 中文；无字母数字/CJK → false
+     */
+    fun isChinese(text: String?): Boolean {
+        val s = text ?: return false
+        var cjk = 0
+        var nonCjkAlnum = 0
+        var i = 0
+        while (i < s.length) {
+            val cp = s.codePointAt(i)
+            i += Character.charCount(cp)
+            if (cp in 0x3040..0x30FF) return false
+            if (cp in 0xAC00..0xD7AF) return false
+            if (cp in 0x4E00..0x9FFF || cp in 0x3400..0x4DBF) {
+                cjk++
+            } else if (
+                cp in 0x30..0x39 ||
+                cp in 0x41..0x5A ||
+                cp in 0x61..0x7A ||
+                cp in 0x00C0..0x024F ||
+                cp in 0x0400..0x04FF ||
+                cp in 0xFF10..0xFF19 ||
+                cp in 0xFF21..0xFF3A ||
+                cp in 0xFF41..0xFF5A
+            ) {
+                nonCjkAlnum++
+            }
+        }
+        val total = cjk + nonCjkAlnum
+        if (total == 0) return false
+        return cjk * 2 >= total
+    }
+
+    /** 识别双语歌词的原文-翻译配对：`Pair(mainIdx, subIdx)`，`main` 恒为非中文行。 */
+    fun buildPairs(lines: List<String>, lt: List<Long>): List<Pair<Int, Int>> {
+        val pairs = ArrayList<Pair<Int, Int>>()
+        if (lines.size != lt.size) return pairs
+        var i = 0
+        while (i + 1 < lines.size) {
+            val t0 = lt[i]
+            val t1 = lt[i + 1]
+            if (t0 >= 0L && t1 >= 0L && kotlin.math.abs(t1 - t0) <= PAIR_TOLERANCE_MS) {
+                val c0 = isChinese(lines[i])
+                val c1 = isChinese(lines[i + 1])
+                if (c0 != c1) {
+                    pairs.add(if (c0) (i + 1) to i else i to (i + 1))
+                    i += 2
+                    continue
+                }
+            }
+            i += 1
+        }
+        return pairs
+    }
+
+    /** 为每行歌词构建逐字毫秒时间戳（长度与每行 Unicode 码点数一致）。 */
+    fun buildCharTiming(lines: List<String>, timing: List<LineTiming>): List<List<Long>> {
+        if (lines.size != timing.size) return emptyList()
+        val lt = timing.map { it.t }
+        val pairs = buildPairs(lines, lt)
+        val partnerOf = HashMap<Int, Int>()
+        for ((a, b) in pairs) {
+            partnerOf[a] = b
+            partnerOf[b] = a
+        }
+
+        var isMonotonic = true
+        var prevPos = -1L
+        val sortedTimes = ArrayList<Long>()
+        for (t in lt) {
+            if (t >= 0L) {
+                if (t < prevPos) isMonotonic = false
+                prevPos = t
+                sortedTimes.add(t)
+            }
+        }
+        sortedTimes.sort()
+
+        fun findLineEnd(idx: Int, startT: Long, charCount: Int): Long {
+            var candidate = -1L
+            for (j in idx + 1 until lt.size) {
+                if (partnerOf[idx] == j) continue
+                if (lt[j] > startT) {
+                    candidate = lt[j]
+                    break
+                }
+            }
+            if (!isMonotonic) {
+                for (st in sortedTimes) {
+                    if (st > startT) {
+                        if (candidate < 0L || st < candidate) {
+                            val pIdx = partnerOf[idx]
+                            if (pIdx != null && st == lt[pIdx]) continue
+                            candidate = st
+                        }
+                        break
+                    }
+                }
+            }
+            return if (candidate > startT) candidate else startT + maxOf(2000L, charCount.toLong() * 400L)
+        }
+
+        val out = ArrayList<List<Long>>(lines.size)
+        for (i in lines.indices) {
+            val cps = splitCodePoints(lines[i])
+            val n = cps.size
+            val lineT = timing[i].t
+            if (n == 0) {
+                out.add(emptyList())
+                continue
+            }
+            if (lineT < 0L) {
+                out.add(List(n) { -1L })
+                continue
+            }
+
+            val lineEnd = findLineEnd(i, lineT, n)
+            val words = timing[i].words
+            if (words.isNotEmpty()) {
+                val chars = ArrayList<Long>(n)
+                for (w in words.indices) {
+                    val wCps = splitCodePoints(words[w].text)
+                    val m = wCps.size
+                    if (m == 0) continue
+                    val wStart = if (words[w].t >= 0L) words[w].t else lineT
+                    val wEnd = if (w + 1 < words.size && words[w + 1].t >= 0L) {
+                        words[w + 1].t
+                    } else {
+                        if (lineEnd > wStart) lineEnd else wStart + maxOf(2000L, m.toLong() * 400L)
+                    }
+                    val span = maxOf(0L, wEnd - wStart)
+                    for (k in 0 until m) {
+                        chars.add(wStart + (k.toLong() * span) / m.toLong())
+                    }
+                }
+                if (chars.size == n) {
+                    out.add(chars)
+                    continue
+                }
+            }
+
+            val span = maxOf(0L, lineEnd - lineT)
+            val chars = ArrayList<Long>(n)
+            for (k in 0 until n) {
+                chars.add(lineT + (k.toLong() * span) / n.toLong())
+            }
+            out.add(chars)
+        }
+        return out
     }
 
     /** 解析选中的文件（字节 → 结果），并带上探测出的编码标签。 */

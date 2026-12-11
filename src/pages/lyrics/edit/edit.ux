@@ -128,10 +128,16 @@ export default life({
         prompt.showToast({ message: '保存失败，请重试', duration: 1500 })
         return
       }
-      if (this.oldName && this.oldName !== name) docs.remove('lyrics', this.oldName, () => {})
-      g.haptic.short()
-      prompt.showToast({ message: '保存成功', duration: 1200 })
-      g.router.replace('/pages/lylist')
+      // 编辑后正文可能增删行，清理对应时间轴侧车防止错配
+      docs.remove('lyricst', name, () => {
+        if (this.oldName && this.oldName !== name) {
+          docs.remove('lyrics', this.oldName, () => {})
+          docs.remove('lyricst', this.oldName, () => {})
+        }
+        g.haptic.short()
+        prompt.showToast({ message: '保存成功', duration: 1200 })
+        g.router.replace('/pages/lylist')
+      })
     })
   }
 })

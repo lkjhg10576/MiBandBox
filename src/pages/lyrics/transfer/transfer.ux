@@ -59,7 +59,9 @@ const state = {
   lastHeardAt: 0,
   connected: false,
   timeoutReported: false,
-  diagnosing: false
+  diagnosing: false,
+  pendingTimes: null,
+  lastSaved: null
 }
 
 /**
@@ -89,6 +91,8 @@ export default life({
     state.pingId = ''
     state.timeoutReported = false
     state.diagnosing = false
+    state.pendingTimes = null
+    state.lastSaved = null
 
     this.connText = '检测中'
     this.stateText = '等待手机心跳'
@@ -123,6 +127,8 @@ export default life({
       state.timer = null
     }
     state.session = null
+    state.pendingTimes = null
+    state.lastSaved = null
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
   },
 
@@ -184,7 +190,7 @@ export default life({
       const parsed = transfer.parse(cached)
       if (
         parsed.ok &&
-        (parsed.msg.type === 'lyrics' || parsed.msg.type === 'chunk')
+        (parsed.msg.type === 'lyrics' || parsed.msg.type === 'chunk' || parsed.msg.type === 'times')
       ) {
         this.handle(cached)
       }
@@ -354,6 +360,23 @@ export default life({
       return
     }
 
+    if (type === 'times') {
+      const tp = transfer.toTimesPayload(msg)
+      if (!tp.ok) return
+      // 乱序兜底：若正文已按同一事务 id 落盘，则直接补写侧车（失败仅提示，永不回 err）
+      if (state.lastSaved && state.lastSaved.id && tp.id && state.lastSaved.id === tp.id) {
+        const savedName = state.lastSaved.name
+        docs.save('lyricst', savedName, tp.text, (ok) => {
+          if (!ok) {
+            prompt.showToast({ message: '时间轴保存失败' })
+          }
+        })
+        return
+      }
+      state.pendingTimes = { id: tp.id, title: tp.title, text: tp.text }
+      return
+    }
+
     if (type === 'lyrics') {
       const payload = transfer.toLyricsPayload(msg)
       if (!payload.ok) {
@@ -390,6 +413,9 @@ export default life({
   save(id, title, text, count) {
     docs.save('lyrics', title, text, (ok, code, name) => {
       if (!ok) {
+        if (state.pendingTimes && ((id && state.pendingTimes.id === id) || (!id && state.pendingTimes.title === title))) {
+          state.pendingTimes = null
+        }
         this.connText = '保存失败'
         this.stateText = '错误码 ' + code
         this.refreshRows()
@@ -399,15 +425,36 @@ export default life({
         state.session = transfer.createSession()
         return
       }
-      this.receivedName = name
-      this.receivedLines = count
-      this.connText = '已接收'
-      this.stateText = '共 ' + count + ' 行，已保存到歌词本'
-      this.refreshRows()
-      this.reply(transfer.ack(id, name))
-      prompt.showToast({ message: '已接收：' + name })
-      g.haptic.short()
-      state.session = transfer.createSession()
+
+      const pt = state.pendingTimes
+      const matched = pt && ((id && pt.id === id) || (!id && pt.title === title))
+      if (matched) state.pendingTimes = null
+      state.lastSaved = { id: id || '', name }
+
+      const finish = (sideFailed) => {
+        this.receivedName = name
+        this.receivedLines = count
+        this.connText = '已接收'
+        this.stateText = sideFailed
+          ? '共 ' + count + ' 行，已保存（时间轴未保存）'
+          : '共 ' + count + ' 行，已保存到歌词本'
+        this.refreshRows()
+        this.reply(transfer.ack(id, name))
+        prompt.showToast({ message: sideFailed ? ('已接收（时间轴未保存）') : ('已接收：' + name) })
+        g.haptic.short()
+        state.session = transfer.createSession()
+      }
+
+      if (matched) {
+        docs.save('lyricst', name, pt.text, (sideOk) => {
+          finish(!sideOk)
+        })
+      } else {
+        // 未附带匹配的时间轴（例如重传纯文本歌词），清理旧侧车防错配
+        docs.remove('lyricst', name, () => {
+          finish(false)
+        })
+      }
     })
   },
 

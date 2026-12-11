@@ -73,6 +73,12 @@ interface CompanionClient {
     val stats: StateFlow<TransportStats>
     val incoming: SharedFlow<IncomingMessage>
 
+    /**
+     * 双向心跳快照：手环是否回了 pong、最近一次 RTT。
+     * `SILENT` 表示发送侧正常但手环应用一直没回包（可能未运行/未打开）。
+     */
+    val heartbeat: StateFlow<HeartbeatSnapshot>
+
     /** 最近一次连接失败的可读原因（重连成功时清空），供界面 / 诊断展示。 */
     val failureReason: StateFlow<String?>
 
@@ -88,6 +94,14 @@ interface CompanionClient {
     suspend fun send(app: String, json: String): SendResult
 
     /**
+     * 立即发一次双向心跳探测（ping → 等 pong），用于同步前确认链路真的可达。
+     *
+     * 与后台 5 秒心跳不同：这里同步等待回执并返回结果，超时即判失败；
+     * 未连接 / 自动重连耗尽 / 通道发送失败时直接返回 false。
+     */
+    suspend fun probeLink(timeoutMillis: Long): Boolean
+
+    /**
      * 未连接时先尝试重连，最多等待 [timeoutMillis]；连上返回 true。
      * 调用方（发送前）据此区分「正在重连」与「彻底未连接」。
      */
@@ -97,3 +111,32 @@ interface CompanionClient {
     fun stop()
     fun restart()
 }
+
+/**
+ * 双向心跳状态。
+ */
+enum class HeartbeatState {
+    /** 刚连上，尚未完成一次 ping/pong 往返。 */
+    UNKNOWN,
+
+    /** 最近一次心跳收到了手环 pong，链路双向正常。 */
+    RESPONSIVE,
+
+    /** 连续多次心跳只发出、未收到 pong（手环应用未运行或单向通道）。 */
+    SILENT,
+}
+
+/**
+ * 双向心跳快照。
+ *
+ * @param state 当前心跳状态
+ * @param rttMs 最近一次 pong 往返时延（毫秒），未测得为 null
+ * @param lastPongAtMillis 最近一次收到 pong 的本机时间（毫秒），未测得为 null
+ * @param consecutiveMisses 连续未收到 pong 的次数（收到 pong 清零）
+ */
+data class HeartbeatSnapshot(
+    val state: HeartbeatState = HeartbeatState.UNKNOWN,
+    val rttMs: Int? = null,
+    val lastPongAtMillis: Long? = null,
+    val consecutiveMisses: Int = 0,
+)

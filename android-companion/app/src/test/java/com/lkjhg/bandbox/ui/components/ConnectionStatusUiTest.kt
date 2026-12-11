@@ -2,6 +2,8 @@ package com.lkjhg.bandbox.ui.components
 
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.ConnectedDevice
+import com.lkjhg.bandbox.core.transport.HeartbeatSnapshot
+import com.lkjhg.bandbox.core.transport.HeartbeatState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,6 +37,38 @@ class ConnectionStatusUiTest {
         )
         assertTrue(subtitle.startsWith("连接失败（已重试 10 次）"))
         assertTrue(subtitle.contains("传输层报告连接断开"))
+    }
+
+    @Test
+    fun heartbeatSubtitleCoversResponsiveSilentAndUnknown() {
+        assertEquals(
+            "双向心跳正常 · RTT 42ms",
+            ConnectionStatusUi.heartbeatSubtitle(
+                HeartbeatSnapshot(state = HeartbeatState.RESPONSIVE, rttMs = 42),
+                ConnectionState.CONNECTED,
+            ),
+        )
+        assertEquals(
+            "手环应用未响应：请打开手表上的 BandBox",
+            ConnectionStatusUi.heartbeatSubtitle(
+                HeartbeatSnapshot(state = HeartbeatState.SILENT),
+                ConnectionState.CONNECTED,
+            ),
+        )
+        assertEquals(
+            "等待首次心跳…",
+            ConnectionStatusUi.heartbeatSubtitle(
+                HeartbeatSnapshot(state = HeartbeatState.UNKNOWN),
+                ConnectionState.CONNECTED,
+            ),
+        )
+        assertEquals(
+            "未连接",
+            ConnectionStatusUi.heartbeatSubtitle(
+                HeartbeatSnapshot(state = HeartbeatState.SILENT),
+                ConnectionState.DISCONNECTED,
+            ),
+        )
     }
 
     @Test

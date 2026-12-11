@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * LRC 歌词推送：选文件（SAF）→ 编码探测 + 时间轴剥离 + 预览 → 分片推送至手环。
+ * LRC 歌词推送：选文件（SAF）→ 编码探测 + 时间轴提取与双语配对 + 预览 → 分片推送至手环。
  *
  * 版式照参考图 `docs/new-plan/assets/mockups/02_plugin_sync_lyrics_otp.jpg` 左屏。
  */
@@ -125,7 +125,7 @@ fun LyricsScreen(onBack: () -> Unit) {
 
         if (state.fileName == null) {
             Text(
-                text = "支持 .lrc / .txt：自动识别编码、剥离时间轴，按 12 KB 分片推送至手环歌词本。",
+                text = "支持 .lrc / .txt：自动识别编码、保留逐字时间轴与双语翻译配对，按 12 KB 分片推送至手环歌词本。",
                 style = BandBoxTheme.typography.bodySecondary,
                 color = palette.textSecondary,
                 modifier = Modifier.padding(top = 4.dp),
@@ -147,12 +147,15 @@ fun LyricsScreen(onBack: () -> Unit) {
                     color = palette.brandPrimary,
                 )
                 LyricsStatus.SENT -> StatusLine(
-                    text = if (state.ackConfirmed) {
-                        "手环已确认保存：${state.savedName ?: state.title}"
-                    } else {
-                        "已发送至手环：${state.title}（未收到手环回执，请在手环「歌词本 → 从手机传输」页面查看）"
+                    text = buildString {
+                        if (state.ackConfirmed) {
+                            append("手环已确认保存：${state.savedName ?: state.title}")
+                        } else {
+                            append("已发出，但未收到保存回执；请在手环「歌词本 → 从手机传输」查看，未显示可重新发送")
+                        }
+                        state.timesNote?.let { append("（$it）") }
                     },
-                    color = palette.statusConnected,
+                    color = if (state.ackConfirmed) palette.statusConnected else palette.statusWarning,
                 )
                 LyricsStatus.FAILED -> if (state.error != null) {
                     StatusLine(text = state.error!!, color = palette.statusWarning)
@@ -171,7 +174,7 @@ fun LyricsScreen(onBack: () -> Unit) {
             text = {
                 Text(
                     "在手环上打开「歌词本 → 从手机传输」后，回到这里选择 .lrc / .txt 文件并推送。" +
-                        "编码自动识别（UTF-8 / GB18030），时间轴与元数据标签会被剥离；" +
+                        "编码自动识别（UTF-8 / GB18030），保留行级/逐字时间轴并自动配对双语翻译；" +
                         "超过 12 KB 的歌词按行分片发送。"
                 )
             },
@@ -203,8 +206,14 @@ private fun FileCard(state: LyricsUiState, container: androidx.compose.ui.graphi
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
+                val timeLabel = when {
+                    state.format == "word" || state.format == "enhanced" -> "含逐字时间轴"
+                    state.hasTimestamp -> "仅行级时间轴"
+                    else -> "无时间轴"
+                }
+                val pairLabel = if (state.pairCount > 0) " · 已识别 ${state.pairCount} 句翻译" else ""
                 StatusChip(
-                    text = "${state.encodingLabel} · 自动剥离时间轴",
+                    text = "${state.encodingLabel} · $timeLabel$pairLabel",
                     color = palette.brandPrimary,
                     container = palette.surfaceSubtle,
                 )

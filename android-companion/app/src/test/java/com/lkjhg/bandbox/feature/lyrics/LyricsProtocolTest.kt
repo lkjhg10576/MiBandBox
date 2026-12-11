@@ -2,6 +2,8 @@ package com.lkjhg.bandbox.feature.lyrics
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -392,4 +394,54 @@ class LyricsProtocolTest {
 
     private fun chunkMsg(id: String, seq: Int, total: Int, title: String, data: String): LyricsProtocol.LyricMessage =
         msgOf(LyricsProtocol.chunkMessage(id, seq, total, title, data))
+
+    // ---------- timesMessage ----------
+
+    @Test
+    fun `timesMessage 仅 word 和 enhanced 带 ct，超预算先丢 ct 再返回 null`() {
+        val lineOnly = LyricsProtocol.timesMessage(
+            id = "id-1",
+            title = "歌",
+            fmt = "line",
+            lt = listOf(1000L, 2000L),
+            ct = listOf(listOf(1000L), listOf(2000L)),
+            pairs = listOf(0 to 1),
+        )
+        assertNotNull(lineOnly)
+        val rLine = msgOf(lineOnly!!)
+        assertEquals("times", rLine.type)
+        assertEquals("line", rLine.string("fmt"))
+        assertFalse(rLine.obj.has("ct"))
+        val pairArr = rLine.obj.getAsJsonArray("pair")
+        assertEquals(1, pairArr.size())
+        assertEquals(0, pairArr[0].asJsonArray[0].asInt)
+        assertEquals(1, pairArr[0].asJsonArray[1].asInt)
+
+        val wordOk = LyricsProtocol.timesMessage(
+            id = "id-2",
+            title = "歌",
+            fmt = "word",
+            lt = listOf(1000L),
+            ct = listOf(listOf(1000L, 1200L)),
+            pairs = emptyList(),
+        )
+        assertNotNull(wordOk)
+        val rWord = msgOf(wordOk!!)
+        assertTrue(rWord.obj.has("ct"))
+
+        val linesCount = 300
+        val bigLt = (0 until linesCount).map { it * 1000L }
+        val bigCt = (0 until linesCount).map { i ->
+            listOf(i * 1000L, i * 1000L + 100L, i * 1000L + 200L, i * 1000L + 300L, i * 1000L + 400L)
+        }
+        val droppedCt = LyricsProtocol.timesMessage("id-3", "歌", "enhanced", bigLt, bigCt, emptyList())
+        assertNotNull(droppedCt)
+        assertTrue(LyricsProtocol.byteLength(droppedCt!!) <= LyricsProtocol.CHUNK_LIMIT - LyricsProtocol.ENVELOPE_RESERVE)
+        val rDropped = msgOf(droppedCt)
+        assertFalse(rDropped.obj.has("ct"))
+        assertEquals(linesCount, rDropped.obj.getAsJsonArray("lt").size())
+
+        val hugeLt = List(3000) { 100000L }
+        assertNull(LyricsProtocol.timesMessage("id-4", "歌", "line", hugeLt, null, emptyList()))
+    }
 }

@@ -2,6 +2,8 @@ package com.lkjhg.bandbox.ui.components
 
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.ConnectedDevice
+import com.lkjhg.bandbox.core.transport.HeartbeatSnapshot
+import com.lkjhg.bandbox.core.transport.HeartbeatState
 
 /**
  * 连接态展示口径：首页 Hero 卡 / 引导卡与设置页「手环连接」行共用，避免各页各写一套分类。
@@ -62,5 +64,19 @@ object ConnectionStatusUi {
             }
         }
         return if (failureReason.isNullOrBlank()) base else "$base · $failureReason"
+    }
+
+    /**
+     * 「连接心跳」副标题：只在蓝牙连接已建立时展示双向心跳结论。
+     * - RESPONSIVE：带最近一次 ping/pong 的 RTT；
+     * - SILENT：发送侧正常但手环一直没回包，提示打开手表上的 BandBox；
+     * - UNKNOWN：刚连上，等首次心跳。
+     */
+    fun heartbeatSubtitle(snapshot: HeartbeatSnapshot, state: ConnectionState): String = when {
+        state != ConnectionState.CONNECTED -> "未连接"
+        snapshot.state == HeartbeatState.RESPONSIVE ->
+            snapshot.rttMs?.let { "双向心跳正常 · RTT ${it}ms" } ?: "双向心跳正常"
+        snapshot.state == HeartbeatState.SILENT -> "手环应用未响应：请打开手表上的 BandBox"
+        else -> "等待首次心跳…"
     }
 }

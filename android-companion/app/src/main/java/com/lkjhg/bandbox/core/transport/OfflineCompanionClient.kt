@@ -30,6 +30,9 @@ class OfflineCompanionClient : CompanionClient {
     private val _failureReason = MutableStateFlow<String?>(null)
     override val failureReason: StateFlow<String?> = _failureReason.asStateFlow()
 
+    private val _heartbeat = MutableStateFlow(HeartbeatSnapshot())
+    override val heartbeat: StateFlow<HeartbeatSnapshot> = _heartbeat.asStateFlow()
+
     private val _reconnectAttempt = MutableStateFlow(0)
     override val reconnectAttempt: StateFlow<Int> = _reconnectAttempt.asStateFlow()
 
@@ -41,6 +44,8 @@ class OfflineCompanionClient : CompanionClient {
         // 离线态：不真正发送，返回标准错误。
         return SendResult(ok = false, error = "not-connected")
     }
+
+    override suspend fun probeLink(timeoutMillis: Long): Boolean = false
 
     override suspend fun ensureConnected(timeoutMillis: Long): Boolean = false
 

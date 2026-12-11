@@ -10,12 +10,13 @@ import com.lkjhg.bandbox.core.transport.TransportErrorText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 
 /** UI 发送态。 */
@@ -44,6 +45,11 @@ data class LyricsUiState(
     val encodingLabel: String = "",
     val format: String = "plain",
     val hasTimestamp: Boolean = false,
+    val lineTimes: List<Long> = emptyList(),
+    val charTimes: List<List<Long>>? = null,
+    val pairs: List<Pair<Int, Int>> = emptyList(),
+    val pairCount: Int = 0,
+    val timesNote: String? = null,
     val status: LyricsStatus = LyricsStatus.IDLE,
     val progressReceived: Int = 0,
     val progressTotal: Int = 0,
@@ -72,6 +78,7 @@ class LyricsViewModel(
     private val client: CompanionClient = AppContainer.client,
     scopeOverride: CoroutineScope? = null,
     private val ackTimeoutMs: Long = ACK_TIMEOUT_MS,
+    private val linkProbeTimeoutMs: Long = LINK_PROBE_TIMEOUT_MS,
 ) : ViewModel() {
 
     private val scope: CoroutineScope = scopeOverride ?: viewModelScope
@@ -164,6 +171,7 @@ class LyricsViewModel(
             "err" -> {
                 if (msg.string("id") != txId) return
                 ackJob?.cancel()
+                txId = null
                 val reason = msg.string("reason") ?: LyricsProtocol.BAD_JSON
                 _state.update {
                     it.copy(
@@ -188,6 +196,8 @@ class LyricsViewModel(
 
     /** 读取文件失败等场景的外部错误入口。 */
     fun reportError(message: String) {
+        ackJob?.cancel()
+        txId = null
         _state.update { it.copy(status = LyricsStatus.FAILED, sendDispatched = false, ackConfirmed = false, error = message) }
     }
 
@@ -200,6 +210,11 @@ class LyricsViewModel(
                     fileName = displayName,
                     title = "",
                     lines = emptyList(),
+                    lineTimes = emptyList(),
+                    charTimes = null,
+                    pairs = emptyList(),
+                    pairCount = 0,
+                    timesNote = null,
                     status = LyricsStatus.FAILED,
                     error = parsed.reason ?: "解析失败",
                     sendDispatched = false,
@@ -211,6 +226,13 @@ class LyricsViewModel(
             }
             return
         }
+        val lt = parsed.timing.map { it.t }
+        val ct = if (parsed.format == "word" || parsed.format == "enhanced") {
+            LrcParser.buildCharTiming(parsed.lines, parsed.timing)
+        } else {
+            null
+        }
+        val pairs = LrcParser.buildPairs(parsed.lines, lt)
         _state.update {
             it.copy(
                 fileName = displayName,
@@ -219,6 +241,11 @@ class LyricsViewModel(
                 encodingLabel = parsed.encoding,
                 format = parsed.format,
                 hasTimestamp = parsed.hasTimestamp,
+                lineTimes = lt,
+                charTimes = ct,
+                pairs = pairs,
+                pairCount = pairs.size,
+                timesNote = null,
                 status = LyricsStatus.LOADED,
                 error = null,
                 sendDispatched = false,
@@ -267,11 +294,44 @@ class LyricsViewModel(
                 progressReceived = 0,
                 progressTotal = if (plan.mode == "chunk") plan.total else 1,
                 error = null,
+                timesNote = null,
                 savedName = null,
             )
         }
 
         scope.launch {
+            // 发送前先做一次双向心跳探活：手环应用没应答就不发，避免把 SDK
+            // 发送成功误当成已送达（歌词没有 pushInbox 缓冲，页面没开就等于丢帧）。
+            if (!client.probeLink(linkProbeTimeoutMs)) {
+                if (txId == plan.id) {
+                    val code = if (client.connection.value == ConnectionState.CONNECTED) {
+                        TransportErrorText.LINK_UNRESPONSIVE
+                    } else {
+                        TransportErrorText.LINK_LOST
+                    }
+                    fail(TransportErrorText.text(code))
+                }
+                return@launch
+            }
+            // 正文之前先发时间轴与翻译配对 sidecar；失败仅记录提示，不置 FAILED、不阻断正文发送
+            if (current.hasTimestamp && current.lineTimes.size == current.lines.size) {
+                val timesJson = LyricsProtocol.timesMessage(
+                    id = plan.id,
+                    title = current.title,
+                    fmt = current.format,
+                    lt = current.lineTimes,
+                    ct = current.charTimes,
+                    pairs = current.pairs,
+                )
+                if (timesJson != null) {
+                    val tRes = client.send(LyricsProtocol.APP_ID, timesJson)
+                    if (!tRes.ok && txId == plan.id) {
+                        _state.update { it.copy(timesNote = "时间轴未送达，将按默认节奏播放") }
+                    }
+                } else if (txId == plan.id) {
+                    _state.update { it.copy(timesNote = "时间轴超长已省略，将按默认节奏播放") }
+                }
+            }
             try {
                 if (plan.mode == "single") {
                     val result = client.send(LyricsProtocol.APP_ID, plan.json!!)
@@ -291,6 +351,7 @@ class LyricsViewModel(
             } catch (e: Exception) {
                 if (txId == plan.id) {
                     ackJob?.cancel()
+                    txId = null
                     _state.update {
                         it.copy(
                             status = LyricsStatus.FAILED,
@@ -304,26 +365,72 @@ class LyricsViewModel(
         }
     }
 
+    /**
+     * 回执等待窗口：
+     * - 窗口内连接断开 → 终止并报「连接中断，未确认送达」；
+     * - 到期后用双向心跳探活：手环应用有应答 = 在线但未回执；无应答 = 无法确认。
+     *
+     * 只有收到 `ack` 才算「已保存」；超时不再乐观收口成「已发送」。
+     */
     private fun scheduleAckTimeout(planId: String) {
         ackJob?.cancel()
         ackJob = scope.launch {
-            delay(ackTimeoutMs)
-            _state.update { current ->
-                if (current.status == LyricsStatus.SENDING && txId == planId && current.sendDispatched) {
-                    current.copy(
+            val lost = withTimeoutOrNull(ackTimeoutMs) {
+                client.connection.first { it != ConnectionState.CONNECTED }
+            }
+            val current = _state.value
+            if (current.status != LyricsStatus.SENDING || txId != planId || !current.sendDispatched) {
+                return@launch
+            }
+            if (lost != null) {
+                txId = null
+                _state.update {
+                    it.copy(
+                        status = LyricsStatus.FAILED,
+                        sendDispatched = false,
+                        ackConfirmed = false,
+                        error = TransportErrorText.text(TransportErrorText.LINK_LOST),
+                    )
+                }
+                return@launch
+            }
+            val responsive = client.probeLink(linkProbeTimeoutMs)
+            val after = _state.value
+            if (after.status != LyricsStatus.SENDING || txId != planId || !after.sendDispatched) {
+                return@launch
+            }
+            if (responsive) {
+                _state.update {
+                    it.copy(
                         status = LyricsStatus.SENT,
                         ackConfirmed = false,
-                        progressReceived = current.progressTotal,
+                        progressReceived = it.progressTotal,
                         error = null,
                     )
-                } else {
-                    current
+                }
+            } else {
+                txId = null
+                _state.update {
+                    it.copy(
+                        status = LyricsStatus.FAILED,
+                        sendDispatched = false,
+                        ackConfirmed = false,
+                        error = TransportErrorText.text(
+                            if (client.connection.value == ConnectionState.CONNECTED) {
+                                TransportErrorText.LINK_SILENT
+                            } else {
+                                TransportErrorText.LINK_LOST
+                            }
+                        ),
+                    )
                 }
             }
         }
     }
 
     private fun fail(message: String) {
+        ackJob?.cancel()
+        txId = null
         _state.update { it.copy(status = LyricsStatus.FAILED, sendDispatched = false, ackConfirmed = false, error = message) }
     }
 
@@ -350,6 +457,10 @@ class LyricsViewModel(
     }
 
     companion object {
-        const val ACK_TIMEOUT_MS = 3_000L
+        /** 等待最终 ack 的窗口（分片 progress 会重置该窗口）。 */
+        const val ACK_TIMEOUT_MS = 5_000L
+
+        /** 同步前 / 超时后的双向心跳探活超时。 */
+        const val LINK_PROBE_TIMEOUT_MS = 2_000L
     }
 }

@@ -1,8 +1,8 @@
 {
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
-  "versionName": "0.2.0",
-  "versionCode": 353,
+  "versionName": "0.2.1",
+  "versionCode": 354,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -236,6 +236,9 @@
       },
       "pages/lyrics/transfer": {
         "component": "transfer"
+      },
+      "pages/lyrics/word": {
+        "component": "word"
       },
       "pages/input": {
         "component": "input"

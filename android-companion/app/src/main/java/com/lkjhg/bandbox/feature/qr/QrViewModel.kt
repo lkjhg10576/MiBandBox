@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.lkjhg.bandbox.core.di.AppContainer
 import com.lkjhg.bandbox.core.transport.CompanionClient
+import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.TransportErrorText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -13,8 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 二维码导入页状态。 */
 enum class QrUiStatus { IDLE, SENDING, SENT, DUPLICATE }
@@ -27,6 +29,7 @@ class QrViewModel(
     private val client: CompanionClient = AppContainer.client,
     scopeOverride: CoroutineScope? = null,
     private val ackTimeoutMs: Long = ACK_TIMEOUT_MS,
+    private val linkProbeTimeoutMs: Long = LINK_PROBE_TIMEOUT_MS,
 ) : ViewModel() {
 
     private val ownsScope = scopeOverride == null
@@ -55,7 +58,7 @@ class QrViewModel(
             QrUiStatus.SENT -> if (ackConfirmed) {
                 "手环已保存，可在「我的收藏」查看"
             } else {
-                "已发送至手环（未收到回执，请在手环「二维码 → 从手机导入」查看）"
+                "手环应用在线，但未收到保存回执；请打开手环「二维码 → 从手机导入」后确认"
             }
             QrUiStatus.DUPLICATE -> "手环已收藏过该内容"
         }
@@ -96,6 +99,23 @@ class QrViewModel(
         error = null
         val json = QrProtocol.qrImportMessage(cleaned.text, id)
         scope.launch {
+            // 发送前先做一次双向心跳探活：手环应用没应答就不发，避免把 SDK
+            // 发送成功误当成已送达/已保存。
+            if (!client.probeLink(linkProbeTimeoutMs)) {
+                if (pendingId != id) return@launch
+                ackJob?.cancel()
+                pendingId = null
+                ackConfirmed = false
+                status = QrUiStatus.IDLE
+                error = TransportErrorText.text(
+                    if (client.connection.value == ConnectionState.CONNECTED) {
+                        TransportErrorText.LINK_UNRESPONSIVE
+                    } else {
+                        TransportErrorText.NOT_CONNECTED
+                    }
+                )
+                return@launch
+            }
             val result = client.send(QrProtocol.APP_ID, json)
             if (pendingId != id) return@launch
             if (!result.ok) {
@@ -111,14 +131,41 @@ class QrViewModel(
         }
     }
 
+    /**
+     * 回执等待窗口：
+     * - 窗口内连接断开 → 终止并报「连接中断，未确认送达」；
+     * - 到期后用双向心跳探活：手环应用有应答 = 在线但未回执；无应答 = 无法确认。
+     *
+     * 只有收到 `qr_ack` 才算「已保存」；超时不再乐观收口成「已发送」。
+     */
     private fun scheduleAckTimeout(id: String) {
         ackJob?.cancel()
         ackJob = scope.launch {
-            delay(ackTimeoutMs)
-            if (status == QrUiStatus.SENDING && pendingId == id) {
+            val lost = withTimeoutOrNull(ackTimeoutMs) {
+                client.connection.first { it != ConnectionState.CONNECTED }
+            }
+            if (status != QrUiStatus.SENDING || pendingId != id) return@launch
+            if (lost != null) {
                 ackConfirmed = false
+                status = QrUiStatus.IDLE
+                error = TransportErrorText.text(TransportErrorText.LINK_LOST)
+                return@launch
+            }
+            val responsive = client.probeLink(linkProbeTimeoutMs)
+            if (status != QrUiStatus.SENDING || pendingId != id) return@launch
+            ackConfirmed = false
+            if (responsive) {
                 status = QrUiStatus.SENT
                 error = null
+            } else {
+                status = QrUiStatus.IDLE
+                error = TransportErrorText.text(
+                    if (client.connection.value == ConnectionState.CONNECTED) {
+                        TransportErrorText.LINK_SILENT
+                    } else {
+                        TransportErrorText.LINK_LOST
+                    }
+                )
             }
         }
     }
@@ -148,6 +195,7 @@ class QrViewModel(
             }
             "qr_err" -> {
                 ackJob?.cancel()
+                pendingId = null
                 ackConfirmed = false
                 status = QrUiStatus.IDLE
                 error = QrProtocol.ERROR_TEXT[msg.reason] ?: ("失败：" + (msg.reason ?: "未知原因"))
@@ -162,7 +210,10 @@ class QrViewModel(
     }
 
     companion object {
-        /** 手环可能处于仅 inbox 缓存或单向通道，短暂等待回执后即收口提示完成。 */
-        const val ACK_TIMEOUT_MS = 3_000L
+        /** 等待落盘回执的窗口；到期后用双向心跳探活决定「在线未回执」还是「无响应」。 */
+        const val ACK_TIMEOUT_MS = 5_000L
+
+        /** 同步前 / 超时后的双向心跳探活超时。 */
+        const val LINK_PROBE_TIMEOUT_MS = 2_000L
     }
 }

@@ -323,6 +323,50 @@ export function chunkMessage(id, seq, total, title, data) {
 }
 
 /**
+ * 生成时间轴与双语配对消息 `times`。
+ *
+ * - `ct` 仅在逐字/增强格式（`word` / `enhanced`）且非空时携带；
+ * - 整条 JSON 超出单帧预算（`CHUNK_LIMIT - ENVELOPE_RESERVE`）时先丢弃 `ct` 保留行级 `lt` + `pair`；
+ * - 丢弃 `ct` 后仍超预算则返回 `null`（发送端跳过 `times`，手环走默认节奏兜底）。
+ *
+ * @param {string} id 与后续 lyrics/chunk 共用的事务 id
+ * @param {string} title
+ * @param {string} fmt 'plain' | 'line' | 'word' | 'enhanced'
+ * @param {number[]} lt 行级毫秒时间戳（无时间戳行 -1）
+ * @param {number[][]|null|undefined} ct 逐字毫秒时间戳
+ * @param {Array<[number, number]>|null|undefined} pairs 双语配对 `[mainIdx, subIdx]`
+ * @returns {string|null}
+ */
+export function timesMessage(id, title, fmt, lt, ct, pairs) {
+  if (!Array.isArray(lt) || lt.length === 0) return null
+  const limit = CHUNK_LIMIT - ENVELOPE_RESERVE
+  const pairArr = Array.isArray(pairs) ? pairs : []
+  const allowCt = (fmt === 'word' || fmt === 'enhanced') && Array.isArray(ct) && ct.length === lt.length
+
+  if (allowCt) {
+    const withCt = encode('times', {
+      id,
+      title: String(title == null ? '' : title),
+      fmt: fmt || 'line',
+      lt,
+      ct,
+      pair: pairArr
+    })
+    if (byteLength(withCt) <= limit) return withCt
+  }
+
+  const withoutCt = encode('times', {
+    id,
+    title: String(title == null ? '' : title),
+    fmt: fmt || 'line',
+    lt,
+    pair: pairArr
+  })
+  if (byteLength(withoutCt) <= limit) return withoutCt
+  return null
+}
+
+/**
  * 生成 hello 探活消息。
  */
 export function hello(id) {
@@ -385,6 +429,7 @@ export default {
   makeId,
   planSend,
   chunkMessage,
+  timesMessage,
   hello,
   pong,
   describeReply

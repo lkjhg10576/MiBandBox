@@ -67,4 +67,4 @@ bandbox-promo-bgm-*.wav
 local-tests/
 
 # 宣传封面矩阵工作区（本地生成，含本机绝对路径与大体积素材，不入库）
-resources/
+/resources/

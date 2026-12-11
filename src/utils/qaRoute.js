@@ -82,6 +82,7 @@ const ROUTES = [
   'pages/lyrics/show',
   'pages/lyrics/showmode',
   'pages/lyrics/transfer',
+  'pages/lyrics/word',
   'pages/input',
   'pages/numinput',
   'pages/otp/list',

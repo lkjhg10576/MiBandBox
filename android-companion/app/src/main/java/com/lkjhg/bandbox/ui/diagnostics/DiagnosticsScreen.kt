@@ -42,17 +42,16 @@ import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.core.di.AppContainer
 import com.lkjhg.bandbox.core.log.LogDirection
 import com.lkjhg.bandbox.core.log.LogEntry
+import com.lkjhg.bandbox.core.transport.ConnectionState
+import com.lkjhg.bandbox.core.transport.HeartbeatState
 import com.lkjhg.bandbox.core.transport.IncomingMessage
-import com.lkjhg.bandbox.core.transport.TransportErrorText
 import com.lkjhg.bandbox.ui.components.BandBoxCard
 import com.lkjhg.bandbox.ui.components.BandBoxDivider
+import com.lkjhg.bandbox.ui.components.ConnectionStatusUi
 import com.lkjhg.bandbox.ui.components.PageScaffold
 import com.lkjhg.bandbox.ui.components.PrimaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // ------------------------------------------------------------------
@@ -169,6 +168,8 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     val stats by AppContainer.client.stats.collectAsState()
     val logs by AppContainer.logs.entries.collectAsState()
+    val connection by AppContainer.client.connection.collectAsState()
+    val heartbeat by AppContainer.client.heartbeat.collectAsState()
 
     // 「…」清空的是本页面的日志显示（LogBus 为共享只读源，不清空底层条目）。
     var clearedAt by remember { mutableStateOf(0L) }
@@ -188,34 +189,23 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     fun startPing() {
         if (pingState is PingState.Running) return
-        val id = newPingId()
-        val envelope = buildPingEnvelope(id)
         pingState = PingState.Running
         scope.launch {
-            val succeeded = AtomicBoolean(false)
+            // 走客户端统一的双向心跳（bandbox-hb ping → pong），不依赖手环停在哪个页面。
             val startedAt = SystemClock.elapsedRealtime()
-            // UNDISPATCHED：先订阅再发送，避免漏掉极快的 pong。
-            val collector = launch(start = CoroutineStart.UNDISPATCHED) {
-                AppContainer.client.incoming.collect { message ->
-                    if (isPongFor(message, id)) {
-                        succeeded.set(true)
-                        pingState = PingState.Success(
-                            (SystemClock.elapsedRealtime() - startedAt).toInt()
-                        )
+            val ok = AppContainer.client.probeLink(DIAG_PING_TIMEOUT_MS)
+            if (ok) {
+                pingState = PingState.Success(
+                    (SystemClock.elapsedRealtime() - startedAt).toInt()
+                )
+            } else {
+                pingState = PingState.Failed(
+                    if (AppContainer.client.connection.value == ConnectionState.CONNECTED) {
+                        "手环应用未响应"
+                    } else {
+                        "未连接"
                     }
-                }
-            }
-            val result = AppContainer.client.send(PING_APP, envelope)
-            if (!result.ok) {
-                collector.cancel()
-                // 发送失败：把传输层错误码映射成中文；超时（下面）仍走 null → 「Ping 失败 · 超时」。
-                pingState = PingState.Failed(TransportErrorText.text(result.error))
-                return@launch
-            }
-            delay(DIAG_PING_TIMEOUT_MS)
-            collector.cancel()
-            if (!succeeded.get()) {
-                pingState = PingState.Failed(null)
+                )
             }
         }
     }
@@ -265,6 +255,23 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 style = LogLineStyle,
                 color = palette.textSecondary,
             )
+            Spacer(Modifier.height(10.dp))
+            BandBoxDivider()
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                Text("双向心跳", style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = ConnectionStatusUi.heartbeatSubtitle(heartbeat, connection),
+                    style = InfoValueStyle,
+                    color = when {
+                        connection == ConnectionState.CONNECTED &&
+                            heartbeat.state == HeartbeatState.RESPONSIVE -> palette.statusConnected
+                        heartbeat.state == HeartbeatState.SILENT -> palette.statusWarning
+                        else -> palette.textSecondary
+                    },
+                )
+            }
         }
 
         // ---- TX / RX 统计 ----

@@ -4,7 +4,7 @@ import {
   APP_ID, VERSION, CHUNK_LIMIT, ENVELOPE_RESERVE, ERRORS, encode, decode,
   unwrapInterconnectPayload, unwrapTimerPayload, jsonTextCost, chunkBudget, splitChunks,
   checkTransferable, needsChunk,
-  byteLength, makeId, planSend, chunkMessage, hello, pong, describeReply, message
+  byteLength, makeId, planSend, chunkMessage, timesMessage, hello, pong, describeReply, message
 } from '../src/protocol.js'
 
 test('message() 带上公共字段', () => {
@@ -288,4 +288,38 @@ test('unwrapTimerPayload 非 string / 空值回空串', () => {
   assert.equal(unwrapTimerPayload(null), '')
   assert.equal(unwrapTimerPayload(undefined), '')
   assert.equal(unwrapTimerPayload({ payload: 'heartbeat' }), '')
+})
+
+test('timesMessage 仅 word/enhanced 带 ct，超预算先丢 ct，仍超返回 null', () => {
+  const lineOnly = timesMessage('id-1', '歌', 'line', [1000, 2000], [[1000], [2000]], [[0, 1]])
+  const rLine = decode(lineOnly)
+  assert.equal(rLine.ok, true)
+  assert.equal(rLine.msg.type, 'times')
+  assert.equal(rLine.msg.fmt, 'line')
+  assert.equal(rLine.msg.ct, undefined)
+  assert.deepEqual(rLine.msg.pair, [[0, 1]])
+
+  const wordOk = timesMessage('id-2', '歌', 'word', [1000], [[1000, 1200]], [])
+  const rWord = decode(wordOk)
+  assert.equal(rWord.ok, true)
+  assert.deepEqual(rWord.msg.ct, [[1000, 1200]])
+
+  // 构造一个带 ct 超 12032 字节但去掉 ct 不超的用例
+  const linesCount = 300
+  const lt = []
+  const ct = []
+  for (let i = 0; i < linesCount; i++) {
+    lt.push(i * 1000)
+    ct.push([i * 1000, i * 1000 + 100, i * 1000 + 200, i * 1000 + 300, i * 1000 + 400])
+  }
+  const droppedCt = timesMessage('id-3', '歌', 'enhanced', lt, ct, [])
+  assert.ok(droppedCt !== null)
+  assert.ok(byteLength(droppedCt) <= CHUNK_LIMIT - ENVELOPE_RESERVE)
+  const rDropped = decode(droppedCt)
+  assert.equal(rDropped.msg.ct, undefined)
+  assert.equal(rDropped.msg.lt.length, linesCount)
+
+  // 连 lt 本身也超预算时返回 null
+  const hugeLt = new Array(3000).fill(100000)
+  assert.equal(timesMessage('id-4', '歌', 'line', hugeLt, null, []), null)
 })

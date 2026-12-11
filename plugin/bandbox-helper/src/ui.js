@@ -167,9 +167,16 @@ function renderLyricsTab(root, state) {
   if (state.fileName || state.title) {
     const preview = []
     preview.push(text('歌名：' + (state.title || '（未命名）'), C.text, 15))
+    const tLabel =
+      state.format === 'word' || state.format === 'enhanced'
+        ? '含逐字时间轴'
+        : state.hasTimestamp
+          ? '仅行级时间轴'
+          : '无时间轴'
+    const pLabel = state.pairCount > 0 ? ' · 已识别 ' + state.pairCount + ' 句翻译' : ''
     preview.push(
       text(
-        '行数：' + state.lineCount + '  字数：' + state.charCount,
+        '行数：' + state.lineCount + '  字数：' + state.charCount + ' · ' + tLabel + pLabel,
         C.dim,
         13
       )

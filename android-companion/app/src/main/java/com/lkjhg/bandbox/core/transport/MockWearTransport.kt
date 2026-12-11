@@ -102,10 +102,24 @@ class MockWearTransport(
             APP_OTP -> handleOtp(obj, atMillis)
             APP_QR -> handleQr(obj, atMillis)
             APP_NOTE -> handleNote(obj, atMillis)
+            APP_HEARTBEAT -> handleHeartbeat(obj, atMillis)
             else -> {
                 logs?.add(LogDirection.SYS, app, "未知 app：$app")
                 emptyList()
             }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // bandbox-hb（应用级双向心跳）
+    // ------------------------------------------------------------------
+
+    private fun handleHeartbeat(obj: JsonObject, at: Long): List<IncomingMessage> {
+        return when (obj.string("type")) {
+            "ping", "hello" -> listOf(
+                reply(APP_HEARTBEAT, "pong", at, "id" to obj.string("id").orEmpty(), "ts" to clock())
+            )
+            else -> unknownType(APP_HEARTBEAT, at, obj.string("type") ?: "bad-type")
         }
     }
 
@@ -389,6 +403,7 @@ class MockWearTransport(
         const val APP_OTP = "bandbox-otp"
         const val APP_QR = "bandbox-qr"
         const val APP_NOTE = "bandbox-note"
+        const val APP_HEARTBEAT = "bandbox-hb"
         const val PROTOCOL_VERSION = 1
         const val MOCK_RTT_MS = 42
         const val MIN_LATENCY_MS = 30L

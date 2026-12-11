@@ -4,6 +4,8 @@ import com.google.gson.JsonParser
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.ConnectedDevice
 import com.lkjhg.bandbox.core.transport.ConnectionState
+import com.lkjhg.bandbox.core.transport.HeartbeatSnapshot
+import com.lkjhg.bandbox.core.transport.HeartbeatState
 import com.lkjhg.bandbox.core.transport.IncomingMessage
 import com.lkjhg.bandbox.core.transport.SendResult
 import com.lkjhg.bandbox.core.transport.TransportStats
@@ -33,7 +35,8 @@ class QrViewModelTest {
     private class FakeCompanionClient(
         private val onSend: suspend (String, String) -> SendResult = { _, _ -> SendResult(ok = true) },
     ) : CompanionClient {
-        override val connection: StateFlow<ConnectionState> = MutableStateFlow(ConnectionState.CONNECTED)
+        val connectionFlow = MutableStateFlow(ConnectionState.CONNECTED)
+        override val connection: StateFlow<ConnectionState> = connectionFlow
         override val device: StateFlow<ConnectedDevice?> = MutableStateFlow(null)
         override val stats: StateFlow<TransportStats> = MutableStateFlow(TransportStats(0, 0, null))
         private val _incoming = MutableSharedFlow<IncomingMessage>(extraBufferCapacity = 16)
@@ -41,6 +44,14 @@ class QrViewModelTest {
         override val failureReason: StateFlow<String?> = MutableStateFlow(null)
         override val reconnectAttempt: StateFlow<Int> = MutableStateFlow(0)
         override val reconnectExhausted: StateFlow<Boolean> = MutableStateFlow(false)
+        override val heartbeat: StateFlow<HeartbeatSnapshot> = MutableStateFlow(
+            HeartbeatSnapshot(state = HeartbeatState.RESPONSIVE),
+        ).asStateFlow()
+
+        /** 用例可覆盖：同步前 / 超时后的链路探活结果。 */
+        var probeResult = true
+
+        override suspend fun probeLink(timeoutMillis: Long): Boolean = probeResult
 
         val sent = mutableListOf<Pair<String, String>>()
 
@@ -108,7 +119,7 @@ class QrViewModelTest {
             assertEquals(QrUiStatus.SENT, vm.status)
             assertFalse(vm.ackConfirmed)
             assertNull(vm.error)
-            assertTrue(vm.statusText.contains("已发送至手环"))
+            assertTrue(vm.statusText.contains("未收到保存回执"))
 
             // 迟到 ack(duplicate=true) 在用户未改文本前仍能更新精确状态
             client.emitIncoming(
@@ -124,6 +135,45 @@ class QrViewModelTest {
                 """{"app":"${QrProtocol.APP_ID}","v":1,"type":"qr_ack","id":"$id","ok":true,"duplicate":false}"""
             )
             assertEquals(QrUiStatus.IDLE, vm.status)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `probe failure blocks send with actionable error`() = runBlocking {
+        val client = FakeCompanionClient().apply { probeResult = false }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = QrViewModel(client = client, scopeOverride = scope, ackTimeoutMs = 40L)
+        try {
+            vm.onTextChange("https://example.com")
+            vm.send()
+            delay(20L)
+            assertEquals(QrUiStatus.IDLE, vm.status)
+            assertFalse(vm.ackConfirmed)
+            assertTrue(vm.error?.contains("未响应") == true)
+            assertTrue("探活失败时不应发出数据", client.sent.isEmpty())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `connection loss while waiting ack fails instead of claiming sent`() = runBlocking {
+        val client = FakeCompanionClient()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = QrViewModel(client = client, scopeOverride = scope, ackTimeoutMs = 5_000L)
+        try {
+            vm.onTextChange("https://example.com/lost")
+            vm.send()
+            assertEquals(QrUiStatus.SENDING, vm.status)
+
+            client.connectionFlow.value = ConnectionState.DISCONNECTED
+            delay(40L)
+
+            assertEquals(QrUiStatus.IDLE, vm.status)
+            assertFalse(vm.ackConfirmed)
+            assertTrue(vm.error?.contains("连接已中断") == true)
         } finally {
             scope.cancel()
         }

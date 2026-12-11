@@ -4,6 +4,8 @@ import com.google.gson.JsonParser
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.ConnectedDevice
 import com.lkjhg.bandbox.core.transport.ConnectionState
+import com.lkjhg.bandbox.core.transport.HeartbeatSnapshot
+import com.lkjhg.bandbox.core.transport.HeartbeatState
 import com.lkjhg.bandbox.core.transport.IncomingMessage
 import com.lkjhg.bandbox.core.transport.SendResult
 import com.lkjhg.bandbox.core.transport.TransportErrorText
@@ -53,6 +55,14 @@ class LyricsViewModelTest {
         override val failureReason: StateFlow<String?> = MutableStateFlow(null)
         override val reconnectAttempt: StateFlow<Int> = MutableStateFlow(0)
         override val reconnectExhausted: StateFlow<Boolean> = MutableStateFlow(false)
+        override val heartbeat: StateFlow<HeartbeatSnapshot> = MutableStateFlow(
+            HeartbeatSnapshot(state = HeartbeatState.RESPONSIVE),
+        ).asStateFlow()
+
+        /** 用例可覆盖：同步前 / 超时后的链路探活结果。 */
+        var probeResult = true
+
+        override suspend fun probeLink(timeoutMillis: Long): Boolean = probeResult
 
         val sent = mutableListOf<Pair<String, String>>()
 
@@ -306,6 +316,74 @@ class LyricsViewModelTest {
             delay(120L)
             assertEquals(LyricsStatus.FAILED, vm.state.value.status)
             assertEquals("发送失败：${TransportErrorText.text(TransportErrorText.NOT_CONNECTED)}", vm.state.value.error)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `timed bilingual LRC sends times before lyrics with matching id and continues if times send fails`() = runBlocking {
+        var failTimesOnly = false
+        val client = FakeCompanionClient(
+            initialConnection = ConnectionState.CONNECTED,
+            onSend = { _, _, json ->
+                val type = JsonParser.parseString(json).asJsonObject.get("type").asString
+                if (failTimesOnly && type == "times") {
+                    SendResult(ok = false, error = "not-connected")
+                } else {
+                    SendResult(ok = true)
+                }
+            },
+        )
+        val (vm, scope) = newVm(client)
+        try {
+            vm.loadText(
+                "[00:01.00]<00:01.00>Hello <00:01.50>world\n[00:01.00]你好世界",
+                "bilingual.lrc",
+            )
+            assertEquals("enhanced", vm.state.value.format)
+            assertEquals(1, vm.state.value.pairCount)
+            assertEquals(listOf(1000L, 1000L), vm.state.value.lineTimes)
+            assertTrue(vm.state.value.charTimes != null)
+
+            vm.send()
+            val types1 = client.sent
+                .map { JsonParser.parseString(it.second).asJsonObject }
+                .filter { it.get("type").asString != "hello" }
+            assertEquals(2, types1.size)
+            assertEquals("times", types1[0].get("type").asString)
+            assertEquals("lyrics", types1[1].get("type").asString)
+            val timesId = types1[0].get("id").asString
+            val lyricsId = types1[1].get("id").asString
+            assertEquals(lyricsId, timesId)
+            assertNull(vm.state.value.timesNote)
+
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ack",
+                LyricsProtocol.encode("ack", linkedMapOf("id" to lyricsId, "ok" to true, "name" to "bilingual")),
+            )
+            assertEquals(LyricsStatus.SENT, vm.state.value.status)
+            assertTrue(vm.state.value.ackConfirmed)
+
+            // 即使 times 发送失败，也不置 FAILED 且继续发送 lyrics 并按 ack 成功
+            client.sent.clear()
+            failTimesOnly = true
+            vm.send()
+            val types2 = client.sent
+                .map { JsonParser.parseString(it.second).asJsonObject }
+                .filter { it.get("type").asString != "hello" }
+            assertEquals(listOf("times", "lyrics"), types2.map { it.get("type").asString })
+            assertTrue(vm.state.value.timesNote != null)
+            assertEquals(LyricsStatus.SENDING, vm.state.value.status)
+            val lyricsId2 = types2[1].get("id").asString
+            client.emitIncoming(
+                LyricsProtocol.APP_ID,
+                "ack",
+                LyricsProtocol.encode("ack", linkedMapOf("id" to lyricsId2, "ok" to true, "name" to "bilingual")),
+            )
+            assertEquals(LyricsStatus.SENT, vm.state.value.status)
+            assertTrue(vm.state.value.ackConfirmed)
         } finally {
             scope.cancel()
         }

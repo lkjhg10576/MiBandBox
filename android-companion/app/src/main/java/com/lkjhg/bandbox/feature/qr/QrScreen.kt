@@ -59,9 +59,12 @@ fun QrScreen(onBack: () -> Unit) {
             StatusChip(text = message, color = palette.stockUp, container = palette.surfaceSubtle)
         }
         if (vm.error == null && vm.statusText.isNotEmpty()) {
-            val chipColors = when (vm.status) {
-                QrUiStatus.SENDING -> palette.brandPrimary to palette.surfaceSubtle
-                QrUiStatus.DUPLICATE -> palette.statusWarning to palette.statusWarningContainer
+            val chipColors = when {
+                vm.status == QrUiStatus.SENDING -> palette.brandPrimary to palette.surfaceSubtle
+                vm.status == QrUiStatus.DUPLICATE -> palette.statusWarning to palette.statusWarningContainer
+                // 在线未回执 = 未确认，不能用「已保存」的绿色。
+                vm.status == QrUiStatus.SENT && !vm.ackConfirmed ->
+                    palette.statusWarning to palette.statusWarningContainer
                 else -> palette.statusConnected to palette.statusConnectedContainer
             }
             StatusChip(

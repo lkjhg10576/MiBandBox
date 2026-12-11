@@ -73,8 +73,46 @@ function classify(text) {
   return null
 }
 
+const HB_APP = 'bandbox-hb'
+
+/**
+ * 应用级双向心跳应答：手机伴侣发来 bandbox-hb 的 ping/hello，立即回 pong。
+ *
+ * 放在收件箱而不是具体页面里，是为了「任意页面打开时都能应答」——歌词传输页
+ * 与 OTP 页的 pong 只在各自页面打开时才有，伴侣 App 的同步前探活会因此误判
+ * 手环离线。这里只做字符串预筛 + 一次 JSON.parse，不引入任何协议栈，冷启动
+ * 开销可忽略。bandbox-hb 的消息不进入 OTP/QR/便签缓冲桶。
+ */
+function handleHeartbeat(text) {
+  if (text.indexOf('"' + HB_APP + '"') < 0) return false
+  let obj = null
+  try {
+    obj = JSON.parse(text)
+  } catch (e) {
+    return false
+  }
+  if (!obj || obj.app !== HB_APP) return false
+  if (obj.type === 'ping' || obj.type === 'hello') {
+    let pong = ''
+    try {
+      pong = JSON.stringify({
+        app: HB_APP,
+        v: 1,
+        type: 'pong',
+        id: typeof obj.id === 'string' ? obj.id : '',
+        ts: Date.now()
+      })
+    } catch (e) {
+      return false
+    }
+    interconnectUtil.send(pong, () => {}, () => {})
+  }
+  return true
+}
+
 /** 收到一条原始消息：未认领则缓冲，已认领则直通。 */
 function onRaw(text) {
+  if (typeof text === 'string' && handleHeartbeat(text)) return
   const c = classify(text)
   if (!c) return
   const b = st.buckets[c.key]

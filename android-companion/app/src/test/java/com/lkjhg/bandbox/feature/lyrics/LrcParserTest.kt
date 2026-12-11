@@ -1,9 +1,12 @@
 package com.lkjhg.bandbox.feature.lyrics
 
+import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.InputStreamReader
 
 /**
  * 纯 JVM 单测：照抄 `plugin/bandbox-helper/test/lrc.test.mjs` 与
@@ -293,4 +296,64 @@ class LrcParserTest {
 
     private fun hexBytes(vararg values: Int): ByteArray =
         ByteArray(values.size) { i -> values[i].toByte() }
+
+    // ---------- 时间轴、逐字、语种与双语配对（共享向量） ----------
+
+    @Test
+    fun `parseTimeTagMs 解析常见时间标签与非法输入`() {
+        assertEquals(1500L, LrcParser.parseTimeTagMs("[00:01.50]"))
+        assertEquals(62123L, LrcParser.parseTimeTagMs("[01:02.123]"))
+        assertEquals(5200L, LrcParser.parseTimeTagMs("<00:05.2>"))
+        assertEquals(120000L, LrcParser.parseTimeTagMs("[02:00]"))
+        assertEquals(-1L, LrcParser.parseTimeTagMs("bad"))
+    }
+
+    @Test
+    fun `isChinese 区分中文、日文假名汉字与韩文谚文`() {
+        assertTrue(LrcParser.isChinese("你好世界"))
+        assertTrue(LrcParser.isChinese("浮舟 - 铁痕电台-MSR/"))
+        assertFalse(LrcParser.isChinese("Hello world"))
+        assertFalse(LrcParser.isChinese("僕は君が好き"))
+        assertFalse(LrcParser.isChinese("夜明け"))
+        assertFalse(LrcParser.isChinese("사랑해요"))
+        assertFalse(LrcParser.isChinese("--- ♪"))
+    }
+
+    @Test
+    fun `共享向量：时间轴与双语配对和插件端完全一致`() {
+        val stream = javaClass.classLoader!!.getResourceAsStream("lyrics-timing-vectors.json")
+        assertNotNull("找不到共享测试向量 lyrics-timing-vectors.json", stream)
+        val root = InputStreamReader(stream!!, Charsets.UTF_8).use { JsonParser.parseReader(it).asJsonObject }
+        val vectors = root.getAsJsonArray("vectors")
+        assertTrue(vectors.size() > 0)
+
+        for (el in vectors) {
+            val v = el.asJsonObject
+            val name = v.get("name").asString
+            val lrc = v.get("lrc").asString
+            val wantLines = v.getAsJsonArray("lines").map { it.asString }
+            val wantFormat = v.get("format").asString
+            val wantHasTs = v.get("hasTimestamp").asBoolean
+            val wantLt = v.getAsJsonArray("lt").map { it.asLong }
+            val wantCt = v.getAsJsonArray("ct").map { row -> row.asJsonArray.map { it.asLong } }
+            val wantPair = v.getAsJsonArray("pair").map { p ->
+                val a = p.asJsonArray
+                a[0].asInt to a[1].asInt
+            }
+
+            val r = LrcParser.parseLrc(lrc, null)
+            assertTrue("$name parse failed", r.ok)
+            assertEquals("$name lines", wantLines, r.lines)
+            assertEquals("$name format", wantFormat, r.format)
+            assertEquals("$name hasTimestamp", wantHasTs, r.hasTimestamp)
+            assertEquals("$name timing size", r.lines.size, r.timing.size)
+
+            val lt = r.timing.map { it.t }
+            assertEquals("$name lt", wantLt, lt)
+            val ct = LrcParser.buildCharTiming(r.lines, r.timing)
+            assertEquals("$name ct", wantCt, ct)
+            val pairs = LrcParser.buildPairs(r.lines, lt)
+            assertEquals("$name pair", wantPair, pairs)
+        }
+    }
 }

@@ -133,8 +133,13 @@ fun NoteScreen(onBack: () -> Unit) {
         vm.savedText?.let { message ->
             StatusChip(
                 text = message,
-                color = palette.statusConnected,
-                container = palette.statusConnectedContainer,
+                // 只有收到 note_ack 才是确认保存；在线未回执用警告色。
+                color = if (vm.ackConfirmed) palette.statusConnected else palette.statusWarning,
+                container = if (vm.ackConfirmed) {
+                    palette.statusConnectedContainer
+                } else {
+                    palette.statusWarningContainer
+                },
             )
         }
     }

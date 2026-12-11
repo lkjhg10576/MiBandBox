@@ -2,6 +2,7 @@ package com.lkjhg.bandbox.feature.otp
 
 import com.google.gson.JsonObject
 import com.lkjhg.bandbox.core.transport.CompanionClient
+import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.TransportErrorText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -13,9 +14,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 单个账户的展示态：当前验证码 + 倒计时。 */
 data class OtpAccountUi(
@@ -59,6 +62,7 @@ class OtpViewModel(
     private val ackTimeoutMs: Long = ACK_TIMEOUT_MS,
     private val pullTimeoutMs: Long = PULL_TIMEOUT_MS,
     private val chunkIntervalMs: Long = 25L,
+    private val linkProbeTimeoutMs: Long = LINK_PROBE_TIMEOUT_MS,
 ) {
 
     private val ownsScope = scopeOverride == null
@@ -146,13 +150,17 @@ class OtpViewModel(
                     it.copy(sending = true, ackConfirmed = false, error = null, status = "正在同步…", progress = "")
                 }
                 scope.launch {
+                    if (!probeBeforeSend()) {
+                        clearPendingSync(id)
+                        return@launch
+                    }
                     if (!sendRaw(plan.json)) {
                         clearPendingSync(id)
                         return@launch
                     }
                     if (pendingRequestId == id && _state.value.sending) {
                         _state.update { it.copy(status = "已发往手环，等待确认…") }
-                        scheduleAckTimeout(ACTION_SYNC, id, pendingOffset)
+                        scheduleAckTimeout(ACTION_SYNC, id)
                     }
                 }
             }
@@ -170,6 +178,10 @@ class OtpViewModel(
                     )
                 }
                 scope.launch {
+                    if (!probeBeforeSend()) {
+                        clearPendingSync(id)
+                        return@launch
+                    }
                     // 分片按 kind / field 顺序发送（plan.jsons 已排好序）。
                     for ((index, json) in plan.jsons.withIndex()) {
                         if (pendingRequestId != id || !_state.value.sending) return@launch
@@ -185,7 +197,7 @@ class OtpViewModel(
                         _state.update {
                             it.copy(status = "已发往手环，等待确认…", progress = "${plan.total}/${plan.total}")
                         }
-                        scheduleAckTimeout(ACTION_SYNC, id, pendingOffset)
+                        scheduleAckTimeout(ACTION_SYNC, id)
                     }
                 }
             }
@@ -211,13 +223,17 @@ class OtpViewModel(
             it.copy(sending = true, ackConfirmed = false, error = null, status = "正在下发时钟偏移…", progress = "")
         }
         scope.launch {
+            if (!probeBeforeSend()) {
+                clearPendingSync(id)
+                return@launch
+            }
             if (!sendRaw(OtpProtocol.setOffsetMessage(clamped, id))) {
                 clearPendingSync(id)
                 return@launch
             }
             if (pendingRequestId == id && _state.value.sending) {
                 _state.update { it.copy(status = "已发往手环，等待确认…") }
-                scheduleAckTimeout(ACTION_OFFSET, id, clamped)
+                scheduleAckTimeout(ACTION_OFFSET, id)
             }
         }
     }
@@ -324,6 +340,43 @@ class OtpViewModel(
         return true
     }
 
+    /**
+     * 同步前双向心跳探活：手环应用没有应答就不发数据。
+     *
+     * 发送成功只代表 SDK 收下了帧，不代表手环应用可达；探活失败时直接给出
+     * 「未响应 / 未连接」，不进入 ack 等待，也不乐观标记完成。
+     */
+    private suspend fun probeBeforeSend(): Boolean {
+        if (client.connection.value != ConnectionState.CONNECTED) {
+            _state.update {
+                it.copy(
+                    error = TransportErrorText.text(TransportErrorText.NOT_CONNECTED),
+                    status = "",
+                    progress = "",
+                    sending = false,
+                    ackConfirmed = false,
+                )
+            }
+            return false
+        }
+        if (client.probeLink(linkProbeTimeoutMs)) return true
+        val code = if (client.connection.value == ConnectionState.CONNECTED) {
+            TransportErrorText.LINK_UNRESPONSIVE
+        } else {
+            TransportErrorText.LINK_LOST
+        }
+        _state.update {
+            it.copy(
+                error = TransportErrorText.text(code),
+                status = "",
+                progress = "",
+                sending = false,
+                ackConfirmed = false,
+            )
+        }
+        return false
+    }
+
     private fun clearPendingSync(id: String) {
         if (pendingRequestId == id) {
             ackJob?.cancel()
@@ -332,10 +385,39 @@ class OtpViewModel(
         }
     }
 
-    private fun scheduleAckTimeout(action: String, id: String, offsetValue: Int) {
+    /**
+     * 回执等待窗口：
+     * - 窗口内连接断开 → 终止并报「连接中断，未确认送达」；
+     * - 到期后用双向心跳探活：手环应用有应答 = 在线但未回执；无应答 = 无法确认。
+     *
+     * 只有收到 ack 才推进 baseline（commitSuccess）；无回执时保留 pending
+     * 供用户重试，绝不把「已发出」当成「手环已保存」。
+     */
+    private fun scheduleAckTimeout(action: String, id: String) {
         ackJob?.cancel()
         ackJob = scope.launch {
-            delay(ackTimeoutMs)
+            val lost = withTimeoutOrNull(ackTimeoutMs) {
+                client.connection.first { it != ConnectionState.CONNECTED }
+            }
+            if (pendingAction != action || pendingRequestId != id || !_state.value.sending) {
+                return@launch
+            }
+            if (lost != null) {
+                pendingAction = null
+                pendingRequestId = null
+                _state.update {
+                    it.copy(
+                        status = "",
+                        sending = false,
+                        ackConfirmed = false,
+                        progress = "",
+                        error = TransportErrorText.text(TransportErrorText.LINK_LOST),
+                    )
+                }
+                refreshAccountsUi()
+                return@launch
+            }
+            val responsive = client.probeLink(linkProbeTimeoutMs)
             if (pendingAction != action || pendingRequestId != id || !_state.value.sending) {
                 return@launch
             }
@@ -343,27 +425,52 @@ class OtpViewModel(
             pendingRequestId = null
             when (action) {
                 ACTION_SYNC -> {
-                    OtpSync.commitSuccess(sync)
                     _state.update {
                         it.copy(
-                            status = "已发送至手环（未收到回执，请在手环「动态口令 → 同步」确认）",
+                            status = if (responsive) {
+                                "手环应用在线，但未收到保存回执；请打开手环「动态口令 → 同步」后重试"
+                            } else {
+                                ""
+                            },
                             sending = false,
                             ackConfirmed = false,
                             progress = "",
-                            error = null,
-                            hasPending = false,
+                            error = if (responsive) {
+                                null
+                            } else {
+                                TransportErrorText.text(
+                                    if (client.connection.value == ConnectionState.CONNECTED) {
+                                        TransportErrorText.LINK_SILENT
+                                    } else {
+                                        TransportErrorText.LINK_LOST
+                                    }
+                                )
+                            },
                         )
                     }
                 }
                 ACTION_OFFSET -> {
                     _state.update {
                         it.copy(
-                            offsetSec = offsetValue,
-                            status = "已发送时钟偏移 ${offsetValue}s（未收到回执）",
+                            status = if (responsive) {
+                                "手环应用在线，但未收到时钟偏移回执；请重试"
+                            } else {
+                                ""
+                            },
                             sending = false,
                             ackConfirmed = false,
                             progress = "",
-                            error = null,
+                            error = if (responsive) {
+                                null
+                            } else {
+                                TransportErrorText.text(
+                                    if (client.connection.value == ConnectionState.CONNECTED) {
+                                        TransportErrorText.LINK_SILENT
+                                    } else {
+                                        TransportErrorText.LINK_LOST
+                                    }
+                                )
+                            },
                         )
                     }
                 }
@@ -376,14 +483,30 @@ class OtpViewModel(
         pullJob?.cancel()
         pullJob = scope.launch {
             delay(pullTimeoutMs)
-            if (pendingPullId == id && _state.value.status == "正在从手环拉取…") {
-                pendingPullId = null
+            if (pendingPullId != id || _state.value.status != "正在从手环拉取…") return@launch
+            // 超时后用双向心跳判定：手环在线只是没回列表，还是应用根本没响应。
+            val responsive = client.probeLink(linkProbeTimeoutMs)
+            if (pendingPullId != id || _state.value.status != "正在从手环拉取…") return@launch
+            pendingPullId = null
+            if (responsive) {
                 _state.update {
                     it.copy(
                         status = if (sync.loaded) {
                             "未收到手环账户列表，请在手环打开「动态口令 → 同步」后重试"
                         } else {
                             "未收到手环响应：若已从手环打开同步页仍无响应，可直接导入后增量同步至手环"
+                        },
+                        progress = "",
+                    )
+                }
+            } else {
+                _state.update {
+                    it.copy(
+                        status = "",
+                        error = if (client.connection.value == ConnectionState.CONNECTED) {
+                            TransportErrorText.text(TransportErrorText.LINK_UNRESPONSIVE)
+                        } else {
+                            TransportErrorText.text(TransportErrorText.NOT_CONNECTED)
                         },
                         progress = "",
                     )
@@ -406,7 +529,13 @@ class OtpViewModel(
                 val wristTime = longOf(m, "time") ?: 0L
                 val drift = (Totp.epochSeconds() - wristTime).toInt()
                 _state.update {
-                    it.copy(ready = true, offsetSec = offset, driftSec = drift, error = null, status = "手环动态口令已就绪")
+                    it.copy(
+                        ready = true,
+                        offsetSec = offset,
+                        driftSec = drift,
+                        error = null,
+                        status = if (it.sending || it.status == "正在从手环拉取…") it.status else "手环动态口令已就绪",
+                    )
                 }
                 if (!sync.loaded) refresh()
             }
@@ -415,7 +544,13 @@ class OtpViewModel(
                 val wristTime = longOf(m, "time") ?: 0L
                 val drift = (Totp.epochSeconds() - wristTime).toInt()
                 _state.update {
-                    it.copy(ready = true, offsetSec = offset, driftSec = drift, error = null, status = "手环已响应")
+                    it.copy(
+                        ready = true,
+                        offsetSec = offset,
+                        driftSec = drift,
+                        error = null,
+                        status = if (it.sending || it.status == "正在从手环拉取…") it.status else "手环已响应",
+                    )
                 }
             }
             "accounts" -> {
@@ -586,7 +721,12 @@ class OtpViewModel(
     companion object {
         private const val ACTION_SYNC = "sync"
         private const val ACTION_OFFSET = "offset"
-        const val ACK_TIMEOUT_MS = 3_000L
+
+        /** 等待落盘回执的窗口；到期后用双向心跳探活决定「在线未回执」还是「无响应」。 */
+        const val ACK_TIMEOUT_MS = 5_000L
         const val PULL_TIMEOUT_MS = 8_000L
+
+        /** 同步前 / 超时后的双向心跳探活超时。 */
+        const val LINK_PROBE_TIMEOUT_MS = 2_000L
     }
 }
