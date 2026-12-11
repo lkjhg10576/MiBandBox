@@ -1,0 +1,146 @@
+# BandBox 伴侣（android-companion）
+
+BandBox 伴侣 · Phase 1。Android 8.0（API 26）及以上，Kotlin + Jetpack Compose + Material3。
+它是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的手机配套 App，本阶段只落地
+「BandBox辅助」插件已有的四项能力，其余能力保留界面、不实现功能。
+
+- 应用名：`BandBox 伴侣`（`app/src/main/res/values/strings.xml:5`）
+- `applicationId` / `namespace`：`com.lkjhg.bandbox`（`app/build.gradle.kts:22,26`）
+- `minSdk = 26`，`targetSdk = 35`，`compileSdk = 35`（`app/build.gradle.kts:23-25`）
+- 构建插件：AGP 8.7.3 / Kotlin 2.1.21（`build.gradle.kts:4-7`）
+
+## 已实现（可用）
+
+以下能力与「BandBox辅助」插件一致，协议真源为 `spec/PROTOCOL_CONTRACT.md`，
+Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
+
+1. **LRC 歌词推送**（`bandbox-lyrics`）
+   - 解析 `.lrc` / `.txt`：编码探测（UTF-8 BOM → 严格 UTF-8 → GBK/GB18030 → 非严格 UTF-8）、
+     行时间 / 逐字 / 增强逐字时间轴、`[ti:]` 标题优先（`feature/lyrics/LrcParser.kt:1-18`）。
+   - 分片推送：单条 JSON 超 `CHUNK_LIMIT = 12 KiB` 时按 `seq/total` 分片，手环回 `progress`/`ack`
+     （`feature/lyrics/LyricsProtocol.kt:20-26`，模拟回执见 `core/transport/MockWearTransport.kt` 的 `handleLyricsChunk`）。
+   - 界面：`feature/lyrics/LyricsScreen.kt`。
+
+2. **TOTP 动态口令双向同步**（`bandbox-otp`）
+   - 拉取：`list_accounts` 全量拉回并重建三态（`feature/otp/OtpViewModel.kt:47,267`）。
+   - 下发：本地编辑后经 `getSyncDelta` 计算增量，`sync_delta` 下发（`feature/otp/OtpViewModel.kt:92-101,319-325`）。
+   - 三态同步模型（baseline / local / deletedIds）对齐插件 `otpSync.js`（`feature/otp/OtpSync.kt:1-12`）。
+   - 账户规范化 / `otpauth://` 解析与生成 / Base32 / RFC 6238 计算（`feature/otp/OtpAccounts.kt`、`feature/otp/Totp.kt`）。
+   - 附加：`set_offset` 时钟偏移下发（`OtpScreen.kt:519-539`）、粘贴导入 `otpauth://` 文本。
+   - 注：**扫码导入**（摄像头）在界面中标注为「第二阶段能力」，当前只提供粘贴导入（`feature/otp/OtpScreen.kt:229-232`）。
+
+3. **二维码文本导入**（`bandbox-qr`）
+   - 单包直发：`qr_import { id, text, ts }` → `qr_ack { ok, duplicate }` / `qr_err`；
+     上限 512 UTF-8 字节，`clean` 去 `\r\n` 后 trim（`feature/qr/QrProtocol.kt:12-27`）。
+   - 界面：`feature/qr/QrScreen.kt`。
+
+4. **手机闪传便签**（`bandbox-note`）
+   - 单包直发：`note_push { id, title, body, conflict, ts }` → `note_ack { ok, name, overwritten }`；
+     标题 24 代码单元、正文 1000 代码单元 / 3072 UTF-8 字节（`feature/note/NoteProtocol.kt:12-27`）。
+   - 重名策略 `rename` / `overwrite`，手环侧重名规则对齐 `src/utils/noteBridge.js`（`core/transport/MockWearTransport.kt` 的 `MockNoteStore`）。
+   - 界面：`feature/note/NoteScreen.kt`。
+
+5. **连接诊断**
+   - 诊断页 `ui/diagnostics/DiagnosticsScreen.kt`：`hello`/`pong` Ping（超时 3s，`DiagnosticsScreen.kt:65-68`）、
+     RTT、实时收发日志（`LogBus`）、当前签名 SHA-256 指纹与调试构建标记（`ui/diagnostics/SignatureInfo.kt`）。
+
+6. **后台保活开关**
+   - 设置页开关 → `core/service/AndroidKeepAliveController.kt` → `CompanionKeepAliveService` 前台服务
+     （`foregroundServiceType="connectedDevice"`，`app/src/main/AndroidManifest.xml:29-32`）。
+   - Android 13+ 先申请 `POST_NOTIFICATIONS` 再拉起（`ui/settings/SettingsScreen.kt` 的 `rememberKeepAliveHandler`）。
+
+## 预留（界面已就位、功能未实现）
+
+这些页面已在导航中可达，但刻意只放占位说明，不执行任何真实动作：
+
+- **剪贴板传入**：`ui/clipboard/ClipboardScreen.kt` —— 不读剪贴板、不发送，发送按钮禁用（第二阶段）。
+- **五键翻页器**：`ui/remote/RemoteScreen.kt` —— 不申请无障碍权限、不注册服务（第二阶段）。
+- **全量备份**：`ui/backup/BackupScreen.kt` —— 空态历史快照，按钮只弹「第二阶段实现」Toast。
+- **信息流**（股指 / 汇率 / 热搜 / 快递 / RSS）：`ui/feeds/FeedsScreen.kt` —— 分类胶囊 + 五张占位卡，
+  标注「第三阶段接入」，不渲染任何真实行情 / 快递单号 / 热搜数据。
+
+传输枢纽只开放四项插件能力，剪贴板以灰色预留卡标注（`ui/transfer/TransferHubScreen.kt:20-26,96-101`）。
+
+## 构建与测试
+
+在本机 `android-companion/` 目录下：
+
+```bash
+cd android-companion
+./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest      # 单测，结果 app/build/test-results/testDebugUnitTest/*.xml
+```
+
+- 本机 SDK 路径写在被 `.gitignore` 忽略的 `local.properties`（`sdk.dir=...`），不入库。
+- 当前工作区已跑过 `testDebugUnitTest assembleDebug assembleRelease`，14 个单测 XML 全绿。
+- 依赖版本刻意内联冻结（`build.gradle.kts` 注释：frozen versions, do not bump）。
+- 没有 `app/libs/*.aar` 时，开源构建仍可正常 `assembleDebug`（全部 SDK 访问走反射）；
+  `assembleRelease` 会明确报错要求 AAR + 发行签名，不会静默出无 SDK 的正式包。
+
+## 打包工具（mock / AAR 两条通道）
+
+统一入口 `scripts/package.sh`，产物分通道落在 `android-companion/builds/debug/` 与
+`builds/release/`（各自含 `SHA256SUMS.txt` 与 `说明.md`）：
+
+```bash
+cd android-companion
+
+# 1) Debug / mock：模拟设备通道，不需要 AAR，用于模拟器、演示、联调
+./scripts/package.sh --debug
+
+# 2) Release / AAR：真实小米穿戴通道，必须本地有 AAR + 发行 JKS
+./scripts/fetch-wear-sdk.sh     # 首次：从 Vela 官方 demo 下载并校验 AAR 到 app/libs/
+./scripts/make-keystore.sh      # 首次：sign/release PEM -> 本地 JKS + keystore.properties
+./scripts/package.sh --release
+```
+
+- `--debug` 的 `BuildConfig.BANDBOX_TRANSPORT = mock`，**不把 AAR 打进包**（`releaseImplementation` 只作用于 release）。
+- `--release` 的 `BuildConfig.BANDBOX_TRANSPORT = xiaomi`，打包 AAR，强制校验：
+  包名 `com.lkjhg.bandbox`、versionName 与手环端一致、签名 `CN=com.lkjhg.bandbox`、
+  AAR 类确实进入 dex；未安装小米运动健康时首页显示可操作引导而不是崩溃。
+- `fetch-wear-sdk.sh` 从 `quickapp-vela/interconnect_dev_test_demo.zip` 取
+  `xms-wearable-lib_1.4_release.aar`，校验固定 SHA-256；AAR 是闭源厂商 SDK，
+  `app/libs/*.aar` 已被 `.gitignore` 忽略，**绝不入库**。
+- `make-keystore.sh` 只接受 CN 为 `com.lkjhg.bandbox` 的既有证书，随机生成口令，
+  JKS 与 `keystore.properties` 均被忽略且权限 600。
+
+## 通信通道
+
+- 传输层是 `WearTransport` 抽象（`core/transport/WearCompanionClient.kt`）；
+  `WearCompanionClient` 在其上统一维护连接状态、收发计数、RTT、5s 心跳与日志脱敏。
+- **debug = mock**：默认 `BuildConfig.BANDBOX_TRANSPORT = mock`，使用 `MockWearTransport`
+  （模拟「小米手环 10（模拟）」，RTT 42ms，四协议回执）。只用于演示与自动化，不触碰真实设备。
+- **release = Xiaomi**：默认 `xiaomi`，经 `AndroidXiaomiWearBridge` 使用可选 AAR：
+  `getNodeApi().getConnectedNodes()` → 申请 `DEVICE_MANAGER` 权限 → `MessageApi.addListener`
+  收消息、`sendMessage` 发消息。生产签名包必须与手环端同包名、同证书，否则小米穿戴拒绝互通。
+- **无 AAR / 无小米运动健康时**：状态分别落到 `SDK_UNAVAILABLE` / `APP_NOT_INSTALLED`；
+  首页给「安装 / 打开小米运动健康」引导，四项功能的本地部分仍可打开，发送按钮会明确报未连接。
+- **真实互通尚未验证**：本环境没有真机与小米运动健康，release 包只验证了打包、签名、SDK 类进入 APK
+  与无宿主时的引导路径；真机四项功能需在装有小米运动健康的手环环境签收。
+
+## 安全
+
+- **OTP 账户仅内存、不落盘**：账户对象只存内存，密钥不写日志、不持久化
+  （`feature/otp/OtpAccounts.kt`、`feature/otp/OtpSync.kt`）。
+- **日志脱敏**：通信层每条日志经 `TransportSanitizer`，掩码 `secret` / `secretKey` / `otpSecret` 字段与
+  `otpauth://` 的 `secret=` 参数，只留 app/type/字节数/截断摘要
+  （`core/transport/TransportSanitizer.kt`）。
+- **仓库不含私钥 / JKS / AAR**：`.gitignore` 忽略 `*.jks` / `*.keystore` / `keystore.properties` /
+  `local.properties` / `app/libs/*.aar` / `builds/`。本地 `app/libs/xms-wearable-*.aar` 是可选真机 SDK，
+  不能提交；正式包由维护者本地打包。
+
+## 截图
+
+截图位于 `android-companion/screenshots/`（`01-home.png` … `13-release-home.png`、`06-lyrics-selected.png`、
+`contact-sheet.png`）：
+
+- `01`–`12` 来自模拟器上的 **debug/mock** 通道，用于界面走查；
+- `13-release-home.png` 来自 **release/AAR** 包在未安装小米运动健康时的引导态；
+- `06-lyrics-selected.png` 为 SAF 选中 `.lrc` 后的预览 + 贴底发送钮。
+- 截图不代表真实手环互通效果，真机效果需另做签收。
+
+## 版本
+
+- `versionName = "0.2.0"`，构建时读取手环端 `src/manifest.json` 的 `versionName`（当前 0.2.0）。
+- `versionCode = 1`，Android 侧独立维护，不参与手环端 `versionCode` 取号线；
+  `scripts/package.sh --version-code N` 可显式覆盖。

@@ -311,3 +311,15 @@ Vela 部分系统接口隐性内存泄漏且无内存/fps 查询 API；必须压
 - **包名六处同步**：`src/manifest.json` 的 `package` + `src/utils/{otpProtocol,qrProtocol}.js` + `plugin/bandbox-helper/src/{protocol,otpProtocol,qrProtocol}.js` 的 `TARGET_PKG`（插件靠包名寻址手环应用，漏一处手机侧收不到消息；改后跑 `node tools/test-otp-cross.mjs`）。
 - 提交/打包前源码树必须 band10 基线态（`apply-profile.mjs --check band10` 通过），不得把物化态提交进仓库。
 - 合规红线：无激活/付费/引流、无第三方闭源依赖、无内置字库、数据全部自建或公共领域改写。
+
+## Android 伴侣 App（android-companion/）
+
+- `android-companion/` 是同仓子目录（Android 伴侣 App，Kotlin + Compose + Material3），与手环端 `src/` 快应用**不共用构建**，改动不参与快应用门禁。
+- `applicationId` 与 `namespace` 必须等于 `src/manifest.json` 的 `package`（`com.lkjhg.bandbox`）；改包名两处一起改。
+- 构建/测试：`cd android-companion && ./gradlew assembleDebug` / `./gradlew testDebugUnitTest`；本机 SDK 路径写在被忽略的 `local.properties`（`sdk.dir=…`）。
+- `versionName` 跟随手环端 `src/manifest.json`（当前 `0.2.0`）；`versionCode` 独立维护（当前 `1`），不参与手环端 `versionCode` 取号线。
+- `local.properties`、`keystore.properties`、`*.jks` 一律不入库（`.gitignore` 已忽略）；release 签名只在本地 `keystore.properties` 存在时启用，仓库不含私钥/JKS。
+- **打包工具**：统一入口 `android-companion/scripts/package.sh`。`--debug` = mock 通道，不需要 AAR，debug 包**不打包 AAR**，产物 `builds/debug/`；`--release` = 真实小米穿戴通道，必须本地有 AAR + 发行 JKS，产物 `builds/release/BandBox-Companion-<version>-<code>.release.apk`（各目录含 SHA256SUMS/说明.md，`builds/` 不入库）。首次准备：`scripts/fetch-wear-sdk.sh`（从 Vela 官方 demo 下载并校验 AAR 到 `app/libs/`）、`scripts/make-keystore.sh`（`sign/release` PEM → 本地 JKS，随机口令、CN 必须 `com.lkjhg.bandbox`）。
+- **通信通道**：debug 默认 `mock`（模拟设备，演示/自动化）；release 默认 `xiaomi`（`AndroidXiaomiWearBridge` 反射接入 AAR：`getNodeApi` / `MessageApi.sendMessage` / `addListener` / `AuthApi` 权限）。无 AAR 或无小米运动健康时分别落 `SDK_UNAVAILABLE` / `APP_NOT_INSTALLED`，首页给安装/打开小米运动健康的引导；**禁用 mock 通道冒充真机结论**，真实互通须真机签收。
+- **闭源 SDK 例外（2026-12-11 用户明确要求保留 AAR 真机通道）**：小米穿戴 SDK AAR 是闭源厂商库，只允许本地 `app/libs/`（已 gitignore）且只进 release 包；仓库源码与 debug/开源构建保持无 AAR、MIT 可编译。任何情况下不得把 AAR / JKS / 口令提交入库。若未来要求正式包也零闭源，只能删除 release 通道改为 mock-only，不能悄悄入库。
+- 本阶段只实现插件四项能力（LRC 歌词 / TOTP 双向同步 / 二维码文本导入 / 闪传便签）+ 连接诊断 + 后台保活开关；剪贴板传入、五键翻页器、全量备份、信息流为**预留页**，界面可达但功能未实现，禁宣称可用。

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!--
+      保活服务改用 specialUse 类型：connectedDevice 在 API 34+ 要求额外持有
+      蓝牙 / NFC / USB / UWB 等前置权限（任一），本应用并不使用这些硬件能力，
+      声明它们既无意义也有审核风险。specialUse 只需本类型权限即可启动。
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Android 11+ package visibility: needed to detect Xiaomi Wear / Mi Health.
+         The optional SDK AAR declares the same queries; duplicate package entries merge. -->
+    <queries>
+        <package android:name="com.xiaomi.wearable" />
+        <package android:name="com.mi.health" />
+    </queries>
+
+    <application
+        android:name=".BandBoxApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BandBox">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.BandBox">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          specialUse：只声明 FOREGROUND_SERVICE_SPECIAL_USE 即可启动，不要求蓝牙 /
+          NFC / USB / UWB 等硬件前置权限；subtype 说明用途（分发审核时可解释）。
+          不要改回 connectedDevice —— 那会重新引入本次闪退所需的前置权限清单。
+        -->
+        <service
+            android:name=".core.service.CompanionKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="bandbox_companion_keepalive" />
+        </service>
+    </application>
+
+</manifest>

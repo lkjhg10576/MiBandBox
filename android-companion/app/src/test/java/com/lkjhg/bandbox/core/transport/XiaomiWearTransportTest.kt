@@ -1,0 +1,116 @@
+package com.lkjhg.bandbox.core.transport
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 小米穿戴传输通道纯 JVM 单测。
+ *
+ * 重点锁定：
+ * - 桥接层的 `pkg` 参数必须是手环端快应用包名（各协议 TARGET_PKG）；
+ * - 桥接层 connect 失败（含部分授权被拒）时传输层必须停在 DISCONNECTED，不能报 CONNECTED；
+ * - 桥接层的错误码（如签名校验失败）必须穿透到 [SendResult.error]，不能被压成 send-failed。
+ */
+class XiaomiWearTransportTest {
+
+    private class RecordingBridge(
+        private val sendResult: Boolean = true,
+        private val sendError: String? = null,
+        private val connectResult: Boolean = true,
+    ) : XiaomiWearBridge {
+        override val available: Boolean = true
+        override val deviceName: String? = "测试手环"
+        override val deviceVersionName: String? = "0.2.0"
+        override val incomingMessages: Flow<IncomingMessage> =
+            MutableSharedFlow(extraBufferCapacity = 8)
+        override var failureState: ConnectionState? = null
+        override var failureDetail: String? = null
+        override val connection: StateFlow<ConnectionState> =
+            MutableStateFlow(ConnectionState.DISCONNECTED)
+
+        var sentPkg: String? = null
+        var sentJson: String? = null
+        var sendCount = 0
+        var connected = false
+
+        override suspend fun connect(): Boolean {
+            connected = connectResult
+            return connectResult
+        }
+
+        override suspend fun send(pkg: String, json: String): SendResult {
+            sentPkg = pkg
+            sentJson = json
+            sendCount++
+            return if (sendResult) SendResult(ok = true) else SendResult(ok = false, error = sendError)
+        }
+
+        override fun disconnect() {
+            connected = false
+        }
+    }
+
+    @Test
+    fun sendUsesWatchTargetPackageNotProtocolApp() = runBlocking {
+        val bridge = RecordingBridge()
+        val transport = XiaomiWearTransport(logs = null, bridge = bridge)
+        transport.start()
+        assertEquals(ConnectionState.CONNECTED, transport.connection.value)
+
+        val result = transport.send("bandbox-otp", "{\"app\":\"bandbox-otp\",\"v\":1}")
+
+        assertTrue(result.ok)
+        assertEquals("com.lkjhg.bandbox", XiaomiWearTransport.TARGET_PKG)
+        assertEquals("com.lkjhg.bandbox", bridge.sentPkg)
+        assertEquals("{\"app\":\"bandbox-otp\",\"v\":1}", bridge.sentJson)
+        assertEquals(1, bridge.sendCount)
+        transport.stop()
+    }
+
+    @Test
+    fun unavailableBridgeReportsSdkUnavailable() = runBlocking {
+        val transport = XiaomiWearTransport(logs = null, bridge = null)
+        transport.start()
+        assertEquals(ConnectionState.SDK_UNAVAILABLE, transport.connection.value)
+
+        val result = transport.send("bandbox-otp", "{}")
+
+        assertFalse(result.ok)
+        assertEquals("sdk-unavailable", result.error)
+    }
+
+    @Test
+    fun partialPermissionConnectFailureStaysDisconnected() = runBlocking {
+        val bridge = RecordingBridge(connectResult = false).apply {
+            failureState = ConnectionState.DISCONNECTED
+            failureDetail = "未授予权限：DEVICE_MANAGER，请在系统弹窗中允许"
+        }
+        val transport = XiaomiWearTransport(logs = null, bridge = bridge)
+        transport.start()
+
+        assertEquals(ConnectionState.DISCONNECTED, transport.connection.value)
+        val result = transport.send("bandbox-otp", "{}")
+        assertFalse(result.ok)
+        assertEquals("not-connected", result.error)
+    }
+
+    @Test
+    fun bridgeErrorCodePassesThroughToSendResult() = runBlocking {
+        val bridge = RecordingBridge(sendResult = false, sendError = "signature-mismatch")
+        val transport = XiaomiWearTransport(logs = null, bridge = bridge)
+        transport.start()
+        assertEquals(ConnectionState.CONNECTED, transport.connection.value)
+
+        val result = transport.send("bandbox-otp", "{}")
+
+        assertFalse(result.ok)
+        assertEquals("signature-mismatch", result.error)
+    }
+}
