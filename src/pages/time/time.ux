@@ -73,16 +73,15 @@
 <script>
 
 import g from '../../utils/g'
+import remain from '../../utils/timeRemain'
 import life from '../../utils/pageLife'
-function hms(sec) {
-  const d = g.time.splitDuration(sec)
-  return g.time.pad2(d.hours) + ':' + g.time.pad2(d.minutes) + ':' + g.time.pad2(d.seconds)
-}
 
-// 分级刷新的边界缓存：小时级/天级字段只在边界变化时才写。
+// 上一帧的展示值快照：每秒算一次全量，只把「值变了」的字段写回 ViewModel。
+// 绝不能拿时间单位（小时/天）当刷新判据 —— 「本小时还剩」是 MM:SS、「本周已过去」
+// 百分比都在全天缓慢变化，按小时/天门控会让显示一直冻在上次进页面时的值
+// （2026-12-11 真机反馈：本小时还剩只在进入页面时更新一次）。
 // 放在模块作用域（本页同时只有一个实例）：Vela 页面对象不允许 data 与 private 并存。
-let lastHour = null
-let lastDay = null
+let lastSnap = null
 
 export default life({
   data: {
@@ -101,8 +100,7 @@ export default life({
     timer: null
   },
   onShow() {
-    lastHour = null
-    lastDay = null
+    lastSnap = null
     this.refresh()
     if (this.timer) clearInterval(this.timer)
     this.timer = setInterval(() => this.refresh(), 1000)
@@ -117,40 +115,22 @@ export default life({
   },
   refresh() {
     const now = new Date()
-
-    // 秒级：恒刷（5 个字段）
-    this.clock = g.time.formatClock(now)
-    this.minuteSec = g.time.countdownEndOfMinute(now)
-    this.minutePercent = Math.min(100, Math.round(((60 - this.minuteSec) / 60) * 100))
-    const remainDay = g.time.countdownToEndOfDay(now)
-    this.todayText = hms(remainDay)
-    this.dayPercent = Math.min(100, Math.round(((86400 - remainDay) / 86400) * 100))
-
-    // 小时级：小时数变化时刷
-    const hour = now.getHours()
-    if (hour !== lastHour) {
-      lastHour = hour
-      const remainHour = g.time.countdownEndOfHour(now)
-      this.hourText = hms(remainHour).slice(3)
-      this.hourPercent = Math.min(100, Math.round(((3600 - remainHour) / 3600) * 100))
-    }
-
-    // 天级：跨天时刷
-    const dayKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate()
-    if (dayKey !== lastDay) {
-      lastDay = dayKey
-      const remainWeek = g.time.countdownEndOfWeek(now)
-      const wd = g.time.splitDuration(remainWeek)
-      this.weekDays = wd.days
-      this.weekPercent = Math.min(100, Math.round(((7 * 86400 - remainWeek) / (7 * 86400)) * 100))
-      const remainYear = g.time.countdownToEndOfYear(now)
-      const yd = g.time.splitDuration(remainYear)
-      this.yearDays = yd.days
-      const total = g.time.isLeap(now.getFullYear()) ? 366 : 365
-      const passed = total * 86400 - remainYear
-      this.yearPercent = Math.min(100, Math.round((passed / (total * 86400)) * 100))
-      this.dateText = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日'
-    }
+    const next = remain.snapshot(now, g.time)
+    // 逐字段只在值变化时写（Vela 每次赋值都会重绘）：慢字段（本周/今年/日期）值没变就不动，
+    // 逐秒字段每秒都会走到赋值。判据在 utils/timeRemain 里（可 Node 单测），这里显式赋值。
+    if (remain.changed(lastSnap, next, 'clock')) this.clock = next.clock
+    if (remain.changed(lastSnap, next, 'minuteSec')) this.minuteSec = next.minuteSec
+    if (remain.changed(lastSnap, next, 'minutePercent')) this.minutePercent = next.minutePercent
+    if (remain.changed(lastSnap, next, 'hourText')) this.hourText = next.hourText
+    if (remain.changed(lastSnap, next, 'hourPercent')) this.hourPercent = next.hourPercent
+    if (remain.changed(lastSnap, next, 'todayText')) this.todayText = next.todayText
+    if (remain.changed(lastSnap, next, 'dayPercent')) this.dayPercent = next.dayPercent
+    if (remain.changed(lastSnap, next, 'weekDays')) this.weekDays = next.weekDays
+    if (remain.changed(lastSnap, next, 'weekPercent')) this.weekPercent = next.weekPercent
+    if (remain.changed(lastSnap, next, 'yearDays')) this.yearDays = next.yearDays
+    if (remain.changed(lastSnap, next, 'yearPercent')) this.yearPercent = next.yearPercent
+    if (remain.changed(lastSnap, next, 'dateText')) this.dateText = next.dateText
+    lastSnap = next
   }
 })
 </script>
