@@ -1,6 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseLrc, parseLrcBytes, decodeText, titleFromFileName } from '../src/lrc.js'
+import { readFileSync } from 'node:fs'
+import {
+  parseLrc,
+  parseLrcBytes,
+  decodeText,
+  titleFromFileName,
+  parseTimeTagMs,
+  isChinese,
+  buildPairs,
+  buildCharTiming
+} from '../src/lrc.js'
+
+const SHARED_VECTORS = JSON.parse(
+  readFileSync(new URL('../../../android-companion/app/src/test/resources/lyrics-timing-vectors.json', import.meta.url), 'utf8')
+).vectors
 
 test('单个时间戳', () => {
   const r = parseLrc('[00:12.00]第一行\n[00:15.30]第二行')
@@ -207,4 +221,39 @@ test('titleFromFileName 去掉扩展名', () => {
 test('decodeText 对空输入返回空串', () => {
   assert.equal(decodeText(null), '')
   assert.equal(decodeText(new Uint8Array(0)), '')
+})
+
+test('parseTimeTagMs 解析三种时间标签与非法值', () => {
+  assert.equal(parseTimeTagMs('[00:01.50]'), 1500)
+  assert.equal(parseTimeTagMs('[01:02.123]'), 62123)
+  assert.equal(parseTimeTagMs('<00:05.2>'), 5200)
+  assert.equal(parseTimeTagMs('[02:00]'), 120000)
+  assert.equal(parseTimeTagMs('bad'), -1)
+})
+
+test('isChinese 判定中文、日文假名汉字与韩文谚文', () => {
+  assert.equal(isChinese('你好世界'), true)
+  assert.equal(isChinese('浮舟 - 铁痕电台-MSR/'), true)
+  assert.equal(isChinese('Hello world'), false)
+  assert.equal(isChinese('僕は君が好き'), false)
+  assert.equal(isChinese('夜明け'), false)
+  assert.equal(isChinese('사랑해요'), false)
+  assert.equal(isChinese('--- ♪'), false)
+})
+
+test('共享向量：时间轴（行级/逐字/增强/repeat）与双语配对完全对齐', () => {
+  for (const v of SHARED_VECTORS) {
+    const r = parseLrc(v.lrc)
+    assert.equal(r.ok, true, v.name)
+    assert.deepEqual(r.lines, v.lines, v.name + ' lines')
+    assert.equal(r.format, v.format, v.name + ' format')
+    assert.equal(r.hasTimestamp, v.hasTimestamp, v.name + ' hasTimestamp')
+    assert.equal(r.timing.length, r.lines.length, v.name + ' timing length')
+    const lt = r.timing.map((x) => x.t)
+    assert.deepEqual(lt, v.lt, v.name + ' lt')
+    const ct = buildCharTiming(r.lines, r.timing)
+    assert.deepEqual(ct, v.ct, v.name + ' ct')
+    const pair = buildPairs(r.lines, lt)
+    assert.deepEqual(pair, v.pair, v.name + ' pair')
+  }
 })

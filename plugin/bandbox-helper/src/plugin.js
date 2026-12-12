@@ -59,7 +59,7 @@ const ACK_TIMEOUT = 20000
  * 手机端装的是哪一版是排查链路问题的第一步。
  * scripts/build.mjs 会在构建期校验两者一致。
  */
-export const PLUGIN_VERSION = '0.2.0'
+export const PLUGIN_VERSION = '0.2.1'
 
 /** 设备列表的最小刷新间隔（毫秒），避免频繁调宿主 */
 const DEVICE_REFRESH_MIN = 2000
@@ -78,6 +78,14 @@ const state = {
   title: '',
   lines: [],
   previewLines: [],
+  format: 'plain',
+  hasTimestamp: false,
+  timing: [],
+  lt: [],
+  ct: null,
+  pairs: [],
+  pairCount: 0,
+  timesNote: '',
   status: 'idle', // idle | ready | sending | sent | failed
   statusText: '请先选择一个 LRC 文件',
   lastError: '',
@@ -294,6 +302,10 @@ function viewState() {
     lineCount: state.lines.length,
     charCount: chars,
     previewLines: state.previewLines.slice(0, 20),
+    format: state.format,
+    hasTimestamp: state.hasTimestamp,
+    pairCount: state.pairCount,
+    timesNote: state.timesNote,
     status: state.status,
     statusText: state.statusText,
     lastError: state.lastError,
@@ -940,7 +952,7 @@ async function handleLyricsReply(env) {
   if (msg.type === 'ack') {
     stopTimer()
     state.status = 'sent'
-    state.statusText = info.text
+    state.statusText = state.timesNote ? info.text + '（' + state.timesNote + '）' : info.text
     state.lastError = ''
     state.watchOnline = true
     repaint()
@@ -1012,6 +1024,15 @@ async function doPickFile() {
     state.lastError = parsed.reason || '该文件没有可用的歌词行'
     state.lines = []
     state.title = ''
+    state.previewLines = []
+    state.format = 'plain'
+    state.hasTimestamp = false
+    state.timing = []
+    state.lt = []
+    state.ct = null
+    state.pairs = []
+    state.pairCount = 0
+    state.timesNote = ''
     state.fileName = picked.name || ''
     repaint()
     return
@@ -1034,6 +1055,14 @@ async function doPickFile() {
     state.lines = []
     state.title = ''
     state.previewLines = []
+    state.format = 'plain'
+    state.hasTimestamp = false
+    state.timing = []
+    state.lt = []
+    state.ct = null
+    state.pairs = []
+    state.pairCount = 0
+    state.timesNote = ''
     // fileName 保留，方便用户知道是哪个文件出的问题
     repaint()
     return
@@ -1041,8 +1070,25 @@ async function doPickFile() {
 
   state.lines = parsed.lines
   state.previewLines = parsed.lines.slice(0, 20)
+  state.format = parsed.format || 'plain'
+  state.hasTimestamp = !!parsed.hasTimestamp
+  state.timing = parsed.timing || []
+  state.lt = state.timing.map((x) => x.t)
+  state.ct = (state.format === 'word' || state.format === 'enhanced')
+    ? lrc.buildCharTiming(parsed.lines, state.timing)
+    : null
+  state.pairs = lrc.buildPairs(parsed.lines, state.lt)
+  state.pairCount = state.pairs.length
+  state.timesNote = ''
   state.status = 'ready'
-  state.statusText = '已解析 ' + parsed.lines.length + ' 行，可以发送'
+  const timeLabel =
+    state.format === 'word' || state.format === 'enhanced'
+      ? '含逐字时间轴'
+      : state.hasTimestamp
+        ? '仅行级时间轴'
+        : '无时间轴'
+  const pairLabel = state.pairCount > 0 ? ' · 已识别 ' + state.pairCount + ' 句翻译' : ''
+  state.statusText = '已解析 ' + parsed.lines.length + ' 行（' + timeLabel + pairLabel + '），可以发送'
   state.lastError = ''
   repaint()
 }
@@ -1093,7 +1139,30 @@ async function doSend() {
   state.total = plan.mode === 'chunk' ? plan.total : 1
   state.statusText = '正在发送…'
   state.lastError = ''
+  state.timesNote = ''
   repaint()
+
+  // 正文之前先发时间轴与翻译配对 sidecar；失败只提示，不阻断正文发送
+  if (state.hasTimestamp && state.lt.length === state.lines.length) {
+    const timesJson = protocol.timesMessage(
+      plan.id,
+      state.title,
+      state.format,
+      state.lt,
+      state.ct,
+      state.pairs
+    )
+    if (timesJson) {
+      const tRes = await hostCall('sendQaicMessage', () =>
+        sendQaicMessage(dev.addr, protocol.TARGET_PKG, timesJson)
+      )
+      if (!tRes.ok) {
+        state.timesNote = '时间轴未送达，将按默认节奏播放'
+      }
+    } else {
+      state.timesNote = '时间轴超长已省略，将按默认节奏播放'
+    }
+  }
 
   // 发送是异步的，进度只能靠手环回的 progress 消息驱动
   if (plan.mode === 'single') {

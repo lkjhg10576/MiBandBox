@@ -1,0 +1,34 @@
+# Gradle
+.gradle/
+build/
+*/build/
+!scripts/
+
+# Local SDK path (machine specific)
+local.properties
+
+# Keystores / signing secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Optional Xiaomi Wear SDK (closed source, fetched locally by scripts/fetch-wear-sdk.sh)
+app/libs/*.aar
+app/libs/*.jar
+
+# Packaged APK outputs (scripts/package.sh)
+builds/
+
+# Local workflow scratch
+out/
+.v2c/
+
+# Android Studio
+.idea/
+*.iml
+
+# Captures
+captures/
+
+# OS
+.DS_Store

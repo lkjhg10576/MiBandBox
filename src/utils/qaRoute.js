@@ -82,6 +82,7 @@ const ROUTES = [
   'pages/lyrics/show',
   'pages/lyrics/showmode',
   'pages/lyrics/transfer',
+  'pages/lyrics/word',
   'pages/input',
   'pages/numinput',
   'pages/otp/list',
@@ -111,7 +112,12 @@ const ROUTES = [
   'pages/habit/list',
   'pages/habit/edit',
   'pages/reaction',
-  'pages/kinship'
+  'pages/kinship',
+  'pages/remote',
+  'pages/clipboard',
+  'pages/clipboard/show',
+  'pages/backup',
+  'pages/ledger'
 ]
 
 function parse(text) {

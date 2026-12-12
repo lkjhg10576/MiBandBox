@@ -74,6 +74,7 @@ import prompt from '@system.prompt'
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
 import timeDraft from '../../utils/timeDraft'
+import { cents, preview } from '../../utils/money'
 import life from '../../utils/pageLife'
 
 export default life({
@@ -87,6 +88,8 @@ export default life({
     min: '',
     max: '',
     maxLen: '12',
+    previewMode: '',
+    previewBase: '0',
     hint: ''
   },
 
@@ -164,6 +167,11 @@ export default life({
 
   updateDisplay() {
     this.displayVal = this.draft
+    if (this.type === 'money' && !this.previewMode) this.hintText = this.hint
+    if (this.type === 'money' && this.previewMode) {
+      const n = cents(this.draft)
+      this.hintText = n === null ? this.hint : preview(this.previewMode, Number(this.previewBase), n)
+    }
   },
 
   pressNum(k) {
@@ -177,6 +185,11 @@ export default life({
       this.draft = res.draft
       this.updateDisplay()
       g.haptic.short()
+      return
+    }
+    if (this.type === 'money' && cents(this.draft + k) === null) {
+      this.hintText = '最多六位整数、两位小数'
+      g.haptic.long()
       return
     }
     if (this.draft.length >= this.lenLimit) {
@@ -269,6 +282,11 @@ export default life({
       return
     }
     const s = this.draft.trim()
+    if (this.type === 'money' && (cents(s) === null || (this.minBound > 0 && cents(s) === 0))) {
+      this.hintText = this.minBound > 0 ? '请输入大于零的金额' : '请输入预算，0 关闭'
+      g.haptic.long()
+      return
+    }
     if (s === '' || s === '-' || s === '.' || s === '-.') {
       prompt.showToast({ message: '请输入有效数值', duration: 1400 })
       g.haptic.long()

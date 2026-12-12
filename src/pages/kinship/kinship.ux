@@ -157,7 +157,7 @@ export default life({
     breadcrumb: '我',
     primaryTitle: '自己',
     secondaryText: '反查 TA 叫我：自己',
-    eggMode: false,
+eggMode: false,
     resCardStyle: CL.resCardStyle,
     resTextStyle: CL.resTextStyle,
     mainAnsStyle: CL.mainAnsStyle,

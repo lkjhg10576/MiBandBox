@@ -23,10 +23,10 @@
       <text class="f delta" style="color: {{ eventColor }};">{{ eventDelta }}</text>
     </div>
 
-    <!-- 翻页条：工具列表上方与下方各一条（‹ 上一页 / x/y / › 下一页）。
+    <!-- 翻页条：非圆屏只在工具列表上方保留一条（‹ 上一页 / x/y / › 下一页）；
+         圆屏版式（brief）只保留底部一条 `‹ x/y ›`，上条在圆屏不渲染。
          首页按页挂载：单栏/双栏每页 8 项，三栏（Pro 等大屏）每页 9 项；
          翻页时直接替换当前页数据源，上一页已建的节点整页丢弃，不做分批补挂。 -->
-    <!-- 上翻页条：圆屏版式（brief）只保留底部一条 `‹ x/y ›`，上条在圆屏不渲染 -->
     <div class="pager pagerTop {{ showToday ? '' : 'pagerTopUp' }}" if="{{ layoutReady && showPager && !isCircle }}">
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
         <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
@@ -143,7 +143,7 @@
     </list>
 
     <!-- 分类单栏：分类不是「功能」，数量少且稳定，整页一次性挂载、不参与翻页
-         （保持上下翻页条只服务工具列表）。用 if 不用 show（同上：Pro 真机容器型
+         （翻页条只服务工具列表）。用 if 不用 show（同上：Pro 真机容器型
          show 翻转不可靠）；listPad 必须保留。rowDesc 含工具计数，保持动态更新不标 static。 -->
     <list class="apps listApps {{ showToday ? '' : 'appsUp' }}" if="{{ layoutReady && layout === 'cat' }}" bounces="true">
       <list-item type="cat" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ catCells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
@@ -156,21 +156,11 @@
       <list-item type="pad" class="listPad" static></list-item>
     </list>
 
-    <!-- 下方翻页条（非圆屏）：目标日在不常驻模式下收起时位置不变（列表底部固定），
-         只随布局上方区域一起移动 -->
-    <div class="pager pagerBot" if="{{ layoutReady && showPager && !isCircle }}">
-      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
-        <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
-      </div>
-      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage">
-        <text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
-      </div>
-    </div>
-
-    <!-- 圆屏底部翻页：两个翻页键各占半行（宽 = (pagerW−4)/2），把这一整行铺满；
-         页码 `x/y` 从键行中间挪到键行下方（contentBottom 以下的可用空带），
-         既放大触摸目标又把屏底余量用起来。横轴居中由 profile 替换对给出 left。 -->
+    <!-- 圆屏底部翻页：非圆屏的下方翻页条已在 2026-12-08 移除（见上），
+         圆屏版式（brief）仍保留底部一条 —— 两个翻页键各占半行
+         （宽 = (pagerW−4)/2），把这一整行铺满；页码 `x/y` 从键行中间挪到
+         键行下方（contentBottom 以下的可用空带），既放大触摸目标又把屏底
+         余量用起来。横轴居中由 profile 替换对给出 left。 -->
     <div class="pagerC" if="{{ layoutReady && showPager && isCircle }}">
       <div class="pgBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
         <text class="f pgArrC" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
@@ -180,7 +170,6 @@
       </div>
     </div>
     <text class="f pgNumC" if="{{ layoutReady && showPager && isCircle }}">{{ page }}/{{ pageCount }}</text>
-
   </div></div>
 </template>
 
@@ -263,15 +252,16 @@
   top: 92px;
   height: 394px;
 }
-/* 翻页模式的列表视口：上下各让出 40px 给翻页条（几何随 profile 替换对调整）。
-   底部条下移到 y460（旧 450），把跑道屏底部的空闲窄带用起来，列表高度不降反增。 */
+/* 翻页模式的列表视口：上方让出 40px 给翻页条；下方翻页条已移除，
+   视口直接吃到原下翻页条所在的底部窄带（band10 500 / Pro 440 / band9 466 / rw432 500）。
+   几何随 profile 替换对调整。 */
 .appsPg {
   top: 222px;
-  height: 238px;
+  height: 278px;
 }
 .appsPgUp {
   top: 132px;
-  height: 328px;
+  height: 368px;
 }
 /* 圆屏专用行网格视口与行容器（模板 if 带 isCircle，非圆屏不渲染）。
    基线值只保证 R17「滚动内容显式高」；圆屏数值由 gen-watch-profile 的
@@ -310,9 +300,6 @@
 }
 .pagerTopUp {
   top: 92px;
-}
-.pagerBot {
-  top: 460px;
 }
 .pgBtn {
   width: 64px;
@@ -525,6 +512,7 @@ import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import { rowCells } from '../../utils/circleGeo'
 import qaRoute from '../../utils/qaRoute'
+import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
 let layoutWatcher = null
@@ -585,6 +573,12 @@ export default life({
     this.refreshDate()
   },
   onShow() {
+    // 冷启动原子恢复完成后的一次性提示：restoreBoot 置位 globalThis.__bbJustRestored，
+    // 首页读到即清，避免下次进首页重复弹。
+    if (globalThis.__bbJustRestored) {
+      globalThis.__bbJustRestored = false
+      prompt.showToast({ message: '数据已从备份恢复' })
+    }
     // QA 直达钩子：测试台在 internal://files/bandbox/qa/route.json 写了目标路由时，
     // 首页一显示就跳过去（文件不存在 = 一次几十字节的失败读取，真实用户无感）。
     qaRoute.apply()

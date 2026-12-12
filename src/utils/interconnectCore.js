@@ -187,6 +187,22 @@ export function createInterconnect(native, root) {
   }
 
   /** 发送消息。data 可以是字符串或对象（对象会被 JSON 序列化）。 */
+  /**
+   * 官方 connect.send 的 data 要求 Object（传字符串会收到 202 参数错误）。
+   * 本仓库协议统一构造 JSON 字符串，这里先解析成对象再交给原生层；
+   * 非 JSON 文本原样传，保持兼容。
+   */
+  function toSendPayload(data) {
+    if (typeof data !== 'string') return data
+    const s = data.trim()
+    if (s.charAt(0) === '{' || s.charAt(0) === '[') {
+      try {
+        return JSON.parse(s)
+      } catch (e) {}
+    }
+    return data
+  }
+
   function send(data, success, fail) {
     // 断连（1006）或实例失效后 connect 会被置 null：先尝试重建实例，
     // 否则 reply() 这类不显式 init 的调用方会从此发不出消息
@@ -195,7 +211,7 @@ export function createInterconnect(native, root) {
       if (fail) fail({ code: 1000, message: 'interconnect not initialized' })
       return false
     }
-    const payload = typeof data === 'string' ? data : JSON.stringify(data)
+    const payload = toSendPayload(data)
     try {
       st.connect.send({
         data: payload,

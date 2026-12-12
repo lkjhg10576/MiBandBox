@@ -1,0 +1,367 @@
+package com.lkjhg.bandbox.ui.backup
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lkjhg.bandbox.R
+import com.lkjhg.bandbox.feature.backup.BackupEntry
+import com.lkjhg.bandbox.feature.backup.BackupStatus
+import com.lkjhg.bandbox.feature.backup.BackupViewModel
+import com.lkjhg.bandbox.ui.components.BandBoxCard
+import com.lkjhg.bandbox.ui.components.PageScaffold
+import com.lkjhg.bandbox.ui.components.PrimaryButton
+import com.lkjhg.bandbox.ui.components.SectionTitle
+import com.lkjhg.bandbox.ui.components.StatusChip
+import com.lkjhg.bandbox.ui.theme.BandBoxTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 数据备份与恢复。
+ *
+ * - 状态卡：手环是否停留在备份页（`backup_ready` / `backup_ping`）。
+ * - 进度条：手环 → 手机接收、手机 → 手环下发恢复。
+ * - 历史快照列表：时间 / 大小 / 机型 / 笔记 / 歌词 / 动态口令账户数。
+ * - 操作：发送到手环恢复（要求手环先停留在备份页）、导出（SAF CreateDocument）、
+ *   导入本地备份（SAF OpenDocument）、删除（二次确认）。
+ *
+ * 界面与日志都不展示快照正文与 TOTP secret。
+ */
+@Composable
+fun BackupScreen(onBack: () -> Unit) {
+    val palette = BandBoxTheme.palette
+    val features = BandBoxTheme.features
+    val context = LocalContext.current
+    val vm: BackupViewModel = viewModel(factory = BackupViewModel.factory(context.applicationContext))
+    val state by vm.state.collectAsState()
+
+    LaunchedEffect(Unit) { vm.onScreenOpened() }
+
+    var pendingExportId by remember { mutableStateOf<String?>(null) }
+    var deleteTarget by remember { mutableStateOf<BackupEntry?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val id = pendingExportId
+        pendingExportId = null
+        if (uri != null && id != null) vm.exportTo(id, uri.toString())
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFrom(uri.toString())
+    }
+
+    PageScaffold(
+        title = "数据备份与恢复",
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = { vm.onScreenOpened() }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more),
+                    contentDescription = "刷新",
+                    tint = palette.textPrimary,
+                )
+            }
+        },
+        bottomBar = {
+            PrimaryButton(
+                text = "导入本地备份",
+                onClick = { importLauncher.launch(arrayOf("application/json")) },
+                iconRes = R.drawable.ic_backup,
+            )
+        },
+    ) {
+        // 状态卡
+        BandBoxCard {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                CircleBadge(
+                    iconRes = R.drawable.ic_backup,
+                    container = features.backup.container,
+                    tint = features.backup.primary,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "数据备份与恢复",
+                    style = BandBoxTheme.typography.cardTitle,
+                    color = palette.textPrimary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (state.ready) {
+                        "手环已在备份页就绪，可备份或接收恢复包"
+                    } else {
+                        "请在手环上打开「数据备份与恢复」页面"
+                    },
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = palette.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                StatusChip(
+                    text = if (state.ready) "已就绪" else "未就绪",
+                    color = if (state.ready) palette.statusConnected else palette.textSecondary,
+                    container = if (state.ready) palette.statusConnectedContainer else palette.surfaceSubtle,
+                )
+                if (!state.connected) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = if (state.reconnecting) "手环连接中…" else "手环未连接",
+                        style = BandBoxTheme.typography.bodySecondary,
+                        color = palette.statusWarning,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        // 进度条
+        if (state.status == BackupStatus.RECEIVING || state.status == BackupStatus.RESTORING) {
+            val total = state.progressTotal.coerceAtLeast(1)
+            val fraction = (state.progressReceived.toFloat() / total).coerceIn(0f, 1f)
+            BandBoxCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (state.status == BackupStatus.RECEIVING) "正在接收手环备份" else "正在发送到手环",
+                        style = BandBoxTheme.typography.cardTitle,
+                        color = palette.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "${state.progressReceived}/${state.progressTotal}",
+                        style = BandBoxTheme.typography.numeric,
+                        color = palette.brandPrimary,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                state.notice?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = it,
+                        style = BandBoxTheme.typography.bodySecondary,
+                        color = palette.textSecondary,
+                    )
+                }
+            }
+        }
+
+        // 错误 / 提示
+        state.error?.let { message ->
+            BandBoxCard {
+                Text(
+                    text = message,
+                    style = BandBoxTheme.typography.body,
+                    color = palette.statusWarning,
+                )
+            }
+        }
+        state.notice?.let { message ->
+            if (state.status == BackupStatus.RECEIVED || state.status == BackupStatus.STAGED) {
+                BandBoxCard {
+                    Text(
+                        text = message,
+                        style = BandBoxTheme.typography.body,
+                        color = palette.statusConnected,
+                    )
+                }
+            }
+        }
+
+        SectionTitle("历史快照")
+        if (state.entries.isEmpty()) {
+            BandBoxCard {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "暂无快照",
+                        style = BandBoxTheme.typography.bodySecondary,
+                        color = palette.textSecondary,
+                    )
+                }
+            }
+        } else {
+            state.entries.forEach { entry ->
+                SnapshotCard(
+                    entry = entry,
+                    restoring = state.status == BackupStatus.RESTORING,
+                    ready = state.ready,
+                    onRestore = { vm.sendRestore(entry.id) },
+                    onExport = {
+                        pendingExportId = entry.id
+                        exportLauncher.launch(entry.fileName)
+                    },
+                    onDelete = { deleteTarget = entry },
+                )
+            }
+        }
+    }
+
+    deleteTarget?.let { target ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("删除快照") },
+            text = { Text("确定删除这份备份吗？删除后无法恢复。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.delete(target.id)
+                        deleteTarget = null
+                    },
+                ) { Text("删除", color = palette.statusWarning) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text("取消") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SnapshotCard(
+    entry: BackupEntry,
+    restoring: Boolean,
+    ready: Boolean,
+    onRestore: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = BandBoxTheme.palette
+    val features = BandBoxTheme.features
+    BandBoxCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CircleBadge(
+                iconRes = R.drawable.ic_backup,
+                container = features.backup.container,
+                tint = features.backup.primary,
+                size = 44.dp,
+                iconSize = 24.dp,
+            )
+            Spacer(Modifier.size(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = formatTime(entry.exportedAt),
+                    style = BandBoxTheme.typography.cardTitle,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = formatSize(entry.totalBytes) + " · " +
+                        (entry.deviceProfile.ifEmpty { "未知机型" }) +
+                        (if (entry.appVersion.isNotEmpty()) " · ${entry.appVersion}" else ""),
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "笔记 ${entry.notesCount} · 歌词 ${entry.lyricsCount} · 动态口令 ${entry.otpCount}",
+            style = BandBoxTheme.typography.body,
+            color = palette.textPrimary,
+        )
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton(
+            text = if (restoring) "正在发送…" else "发送到手环恢复",
+            onClick = onRestore,
+            enabled = !restoring && ready,
+            iconRes = R.drawable.ic_send,
+            compact = true,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(onClick = onExport) { Text("导出") }
+            TextButton(onClick = onDelete) { Text("删除", color = palette.statusWarning) }
+        }
+    }
+}
+
+/**
+ * 圆形图标底托（状态卡 / 快照卡共用，视觉沿用预留页样式）。
+ */
+@Composable
+private fun CircleBadge(
+    iconRes: Int,
+    container: Color,
+    tint: Color,
+    size: Dp = 56.dp,
+    iconSize: Dp = 32.dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(container),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+private fun formatTime(millis: Long): String {
+    if (millis <= 0L) return "未知时间"
+    val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+    return fmt.format(Date(millis))
+}
+
+private fun formatSize(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
+    else -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
+}

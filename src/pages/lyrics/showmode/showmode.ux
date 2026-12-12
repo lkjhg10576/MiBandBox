@@ -14,6 +14,11 @@
       <text class="f oS">旋转 90°，字更大</text>
       <text class="f chk" if="{{ mode === 'h' }}">✓</text>
     </div>
+    <div class="opt optC {{ mode === 'k' ? 'on' : '' }}" @click="pick('k')">
+      <text class="f oT">逐字</text>
+      <text class="f oS">逐字点亮与翻译</text>
+      <text class="f chk" if="{{ mode === 'k' }}">✓</text>
+    </div>
 
     <text class="f tip">返回播放页后生效</text>
     <backbtn></backbtn>
@@ -22,14 +27,15 @@
 
 <style>
 @import '../../../common/styles/theme.css';
-.opt { position: absolute; left: 3px; width: 206px; height: 92px; border-radius: 26px; background-color: #262626; padding: 12px 18px; flex-direction: column; }
+.opt { position: absolute; left: 3px; width: 206px; height: 82px; border-radius: 26px; background-color: #262626; padding: 10px 18px; flex-direction: column; }
 .optA { top: 92px; }
-.optB { top: 200px; }
+.optB { top: 184px; }
+.optC { top: 276px; }
 .opt.on { background-color: rgba(13,110,255,0.24); }
-.oT { width: 140px; height: 30px; line-height: 30px; font-size: 17px; color: #FFFFFF; }
-.oS { width: 140px; height: 24px; line-height: 24px; font-size: 14px; color: rgba(255,255,255,0.6); }
+.oT { width: 140px; height: 28px; line-height: 28px; font-size: 17px; color: #FFFFFF; }
+.oS { width: 140px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.6); }
 .chk { position: absolute; right: 16px; top: 18px; font-size: 22px; color: #0D6EFF; }
-.tip { position: absolute; left: 0px; top: 320px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.tip { position: absolute; left: 0px; top: 372px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
@@ -41,7 +47,8 @@ export default life({
   onShow() {
     this.clock = g.time.formatClock(new Date())
     g.kv.init(() => {
-      this.mode = g.kv.get('lyricsm', 'v') === 'h' ? 'h' : 'v'
+      const m = g.kv.get('lyricsm', 'v')
+      this.mode = m === 'h' ? 'h' : m === 'k' ? 'k' : 'v'
     })
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
@@ -55,12 +62,12 @@ export default life({
   },
   pick(m) {
     this.mode = m
+    g.haptic.short()
     g.kv.init(() => {
       g.kv.set('lyricsm', m)
       g.kv.flush()
+      g.router.back()
     })
-    g.haptic.short()
-    g.router.back()
   }
 })
 </script>
