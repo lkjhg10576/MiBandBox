@@ -140,7 +140,8 @@
       ["height: 212px", "height: 192px"],
       ["line-height: 212px", "line-height: 192px"],
       ["top: 462px", "top: 432px"],
-      ["width: 170px", "width: 150px"]
+      ["width: 170px", "width: 150px"],
+      ["top: 520px", "top: 490px"]
     ],
     "src/pages/lyrics/show/show.ux": [
       ["width: 212px", "width: 192px"],

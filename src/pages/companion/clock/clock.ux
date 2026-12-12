@@ -6,11 +6,14 @@
          · 高横条（Pro）：上排「几号 + 周几（左）/ 电量（右）」，下排整行大号 HH:MM:SS。
        秒钟开关由设置页传入（showSec='0' 时只显示时分）：去掉秒的 3 个格后行宽变窄、
        仍由时间列居中 → 时分整体向右平移。
-       精美样式（fancy='1'，设置页开关经路由参数传入）：三机型同一公式 —— 左大号数字时间
-       （彩色底容器 + 反相遮罩位图 fdm_*.png，颜色随 color 路由参数 = 设置页取色）
-       + 右栏信息列（周几几号 / 目标日倒计时 / 分隔线 / 电量），固定 HH:MM，秒钟开关不作用；
-       几何在 companionGeo 的 layoutFancy（geoF）。 -->
-  <div class="page" @click="back"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+       精美样式（fancy='1'，设置页开关经路由参数传入）：
+       非圆屏三机型同一公式 —— 左大号数字时间（彩色底容器 + 反相遮罩位图 fdm_*.png，
+       颜色随 color 路由参数 = 设置页取色）+ 右栏信息列（周几几号 / 目标日倒计时 /
+       分隔线 / 电量），固定 HH:MM，秒钟开关不作用；几何在 companionGeo 的 layoutFancy。
+       圆屏（SHAPE==='circle'，2026-12-12）换成纵向堆叠：日期在上、时间压在圆心直径线
+       （字高按弦宽试满）、电量在下，并支持双击把界面旋转 90°（跑马灯同款）；
+       几何在 companionGeo 的 fancyCircleFor。 -->
+  <div class="page" @click="onTap"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <div class="landWrap">
       <div class="clockCol" style="width: {{ geo.stripW }}px; height: {{ geo.stripH }}px;">
         <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式） ===== -->
@@ -80,7 +83,7 @@
              timeTop/infoTop）；倒计时行取目标日（今天/未来 N 天，bestCompanion），
              无目标日整组不渲染、分隔线跟着隐藏，日期与电量之间仍只留一段间隙；
              固定 HH:MM，秒钟开关不作用。 ===== -->
-        <div class="fbody" if="{{ fancy === '1' }}">
+        <div class="fbody" if="{{ fancy === '1' && !isCircle }}">
           <!-- 时间行与右栏都**绝对定位**：Vela 的绝对定位子节点挂在直接父节点的布局原点，
                带绝对子元素的容器必须自己给全 position + left/top + width/height（手环 11 固件坑，
                2026-11-20 的 if 包装层同一条规则）。这里两层都按该规则写：
@@ -131,8 +134,58 @@
           </div>
         </div>
 
-        <text class="f exitHint" style="width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">轻触退出</text>
+        <text class="f exitHint" if="{{ oldHintShow }}" style="width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">轻触退出</text>
       </div>
+    </div>
+
+    <!-- ===== 圆屏精美样式（2026-12-12）：日期在上 / 时间压圆心直径线 / 电量在下；
+         双击把整个界面旋转 90°（跑马灯同款 0→90→180→270）。
+         这一支**不放进 landWrap**：landWrap 自己带 90° 静态旋转，圆屏再套一层会重复旋转。
+         fcRot 是唯一的内容帧，四个静态类只负责 transform（动态 transform 会被 Vela 丢弃，
+         所以 rotate 必须写在类里）；left/top/width/height 由运行期按 deg 内联绑定。 ===== -->
+    <div class="fcRot {{ rotCls }}" if="{{ fancy === '1' && isCircle }}" style="left: {{ rotL }}px; top: {{ rotT }}px; width: {{ rotW }}px; height: {{ rotH }}px;">
+      <!-- 日期行：周几 + 几号，整体水平居中；有倒计时时整行上移（fcDateTop 由 refreshMid 写） -->
+      <div class="fcDate" style="left: {{ geoFC.dateLeft }}px; top: {{ fcDateTop }}px; width: {{ geoFC.dateW }}px; height: {{ geoFC.dateLineH }}px;">
+        <text class="f fcWeek" style="width: {{ geoFC.weekW }}px; height: {{ geoFC.dateLineH }}px; line-height: {{ geoFC.dateLineH }}px; font-size: {{ geoFC.dateFont }}px;">{{ week }}</text>
+        <div class="fcGap" style="width: {{ geoFC.dateGap }}px; height: 1px;"></div>
+        <text class="f fcDay" style="width: {{ geoFC.dayW }}px; height: {{ geoFC.dateLineH }}px; line-height: {{ geoFC.dateLineH }}px; font-size: {{ geoFC.dateFont }}px;">{{ day }}</text>
+      </div>
+      <!-- 目标日倒计时（可选）：夹在日期与时间之间；无目标日时整行空着、日期下移 -->
+      <div class="fcMid" if="{{ midShow }}" style="left: {{ geoFC.midLeft }}px; top: {{ geoFC.midTop }}px; width: {{ geoFC.midW }}px; height: {{ geoFC.midLineH }}px;">
+        <text class="f fcMidT" style="width: {{ geoFC.midW }}px; height: {{ geoFC.midLineH }}px; line-height: {{ geoFC.midLineH }}px; font-size: {{ geoFC.midFont }}px; text-overflow: ellipsis; lines: 1;">{{ midText }}</text>
+      </div>
+      <!-- 时间行：盒中心 = 圆心；数字按各自墨迹宽紧排，整行再按实际内容宽居中 -->
+      <div class="fcTime" style="left: {{ fcTimeLeft }}px; top: {{ geoFC.timeTop }}px; width: {{ fcTimeW }}px; height: {{ geoFC.digitH }}px;">
+        <div class="fDigit" style="left: {{ l1 }}px; top: 0px; width: {{ fw1 }}px; height: {{ geoFC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc1 }}px; height: {{ geoFC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ h1 }}.png" style="width: {{ fw1 }}px; height: {{ geoFC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fDigit" style="left: {{ l2 }}px; top: 0px; width: {{ fw2 }}px; height: {{ geoFC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc2 }}px; height: {{ geoFC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ h2 }}.png" style="width: {{ fw2 }}px; height: {{ geoFC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fColon" style="left: {{ lc }}px; top: 0px; width: {{ geoFC.colonW }}px; height: {{ geoFC.digitH }}px;">
+          <div class="fDot" style="width: {{ geoFC.dotD }}px; height: {{ geoFC.dotD }}px; background-color: {{ digBg }};"></div>
+          <div class="fDotGap" style="width: 1px; height: {{ geoFC.dotGap }}px;"></div>
+          <div class="fDot" style="width: {{ geoFC.dotD }}px; height: {{ geoFC.dotD }}px; background-color: {{ digBg }};"></div>
+        </div>
+        <div class="fDigit" style="left: {{ l3 }}px; top: 0px; width: {{ fw3 }}px; height: {{ geoFC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc3 }}px; height: {{ geoFC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ m1 }}.png" style="width: {{ fw3 }}px; height: {{ geoFC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fDigit" style="left: {{ l4 }}px; top: 0px; width: {{ fw4 }}px; height: {{ geoFC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc4 }}px; height: {{ geoFC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ m2 }}.png" style="width: {{ fw4 }}px; height: {{ geoFC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+      </div>
+      <!-- 电量：时间下方居中；系统不支持电量时整组不渲染 -->
+      <div class="fcBat" style="left: {{ geoFC.batLeft }}px; top: {{ geoFC.batTop }}px; width: {{ geoFC.batGroupW }}px; height: {{ geoFC.batLineH }}px;">
+        <div class="batInner" if="{{ batShow }}" style="width: {{ geoFC.batGroupW }}px; height: {{ geoFC.batLineH }}px;">
+          <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoFC.boltW }}px; height: {{ geoFC.boltH }}px; margin-right: {{ geoFC.batGap }}px;" />
+          <text class="f batTxt" style="width: {{ geoFC.pctW }}px; height: {{ geoFC.batLineH }}px; line-height: {{ geoFC.batLineH }}px; font-size: {{ geoFC.batFont }}px;">{{ batText }}</text>
+        </div>
+      </div>
+      <text class="f fcHint" style="left: 0px; top: {{ geoFC.hintTop }}px; width: {{ geoFC.hintW }}px; height: {{ geoFC.hintH }}px; line-height: {{ geoFC.hintH }}px; font-size: {{ geoFC.hintFont }}px;">轻触退出 · 双击转屏</text>
     </div>
   </div></div>
 </template>
@@ -215,6 +268,29 @@
 .fMid { color: #FFFFFF; font-weight: bold; }
 .fDiv { background-color: rgba(255,255,255,0.16); }
 .fBat { flex-direction: row; align-items: center; flex-shrink: 0; }
+
+/* ===== 圆屏精美样式（日期上 / 时间中 / 电量下 / 双击旋转） =====
+   .fcRot 是唯一内容帧：类里给全 base 几何（手环 11 固件的 if 包装层规则），
+   运行期再按 deg 内联覆盖 left/top/width/height。四个方向类只负责 transform ——
+   动态 transform 会被 Vela 丢弃，所以旋转必须落在静态类里（跑马灯同款写法）。 */
+.fcRot { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+/* 0° 也必须有**显式 transform**：只写 transform-origin、不写 transform 时，Vela 不会把
+   上一态的 rotate 清掉（实测黑屏：内容仍按 270° 映射到屏外）。rotate(0deg) 走同一条
+   静态 transform 更新路径，才会真正复位。 */
+.fcRot0 { transform-origin: 0 0; transform: rotate(0deg); }
+.fcRot90 { transform-origin: 0 0; transform: rotate(90deg); }
+.fcRot180 { transform-origin: 0 0; transform: rotate(180deg); }
+.fcRot270 { transform-origin: 0 0; transform: rotate(270deg); }
+.fcDate { position: absolute; flex-direction: row; align-items: center; justify-content: center; }
+.fcGap { flex-shrink: 0; }
+.fcWeek { text-align: center; color: #FFFFFF; font-weight: bold; }
+.fcDay { text-align: center; color: #FFFFFF; font-weight: bold; }
+/* 带 if 的包装层必须给类级全几何（手环 11 固件规则；运行期内联覆盖） */
+.fcMid { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; flex-direction: row; align-items: center; justify-content: center; }
+.fcMidT { text-align: center; color: rgba(255,255,255,0.72); font-weight: bold; }
+.fcTime { position: absolute; flex-direction: row; align-items: center; justify-content: flex-start; }
+.fcBat { position: absolute; flex-direction: row; align-items: center; justify-content: center; }
+.fcHint { position: absolute; text-align: center; color: rgba(255,255,255,0.5); }
 </style>
 
 <script>
@@ -223,26 +299,46 @@ import companionGeo from '../../../utils/companionGeo'
 import homeEvents from '../../../utils/homeEvents'
 import battery from '@system.battery'
 import life from '../../../utils/pageLife'
+import { SCREEN, SHAPE } from '../../../common/layout.js'
+import { nextDeg } from '../../../utils/marqueeState'
+
+// 圆屏：精美样式换成「日期上 / 时间压圆心中线 / 电量下」的版式，
+// 并支持双击 90° 旋转（跑马灯同款）。非圆屏保持旧的左右版式，零像素改动。
+const IS_CIRCLE = SHAPE === 'circle'
 
 // 几何在模块求值时算好（首帧即正确，不会先按默认布局闪一帧）
 const G = companionGeo.build()
-// 精美样式几何（时间行 + 右栏）与每个数字在当前显示字高下的墨迹宽（「1」窄）
+// 精美样式几何（非圆屏：时间行 + 右栏；圆屏：纵向堆叠）
 const GF = companionGeo.buildFancy()
+const GFC = IS_CIRCLE
+  ? companionGeo.buildFancyCircle()
+  : companionGeo.fancyCircleFor({ w: SCREEN.w, h: SCREEN.h })
 const FD_W = companionGeo.fancyWidths(GF.digitH)
+const FC_W = companionGeo.fancyWidths(GFC.digitH)
 // 彩色底（.fInk）每位的宽：比容器（= 墨迹盒）左右各内缩 FD_INSET（1px），
 // 让遮罩图远边及 band9 149px 缩放左缘的采样污染落在容器黑底上，同时保持左右笔重对称
 const FD_CW = FD_W.map((w) => Math.max(1, w - 2 * companionGeo.FD_INSET))
+const FC_CW = FC_W.map((w) => Math.max(1, w - 2 * companionGeo.FD_INSET))
+
+// 当前形状实际使用的字宽表 / 字距 / 冒号格宽（模板里两支共用同一组字段）
+const FW = IS_CIRCLE ? FC_W : FD_W
+const FWC = IS_CIRCLE ? FC_CW : FD_CW
+const TRACK = IS_CIRCLE ? GFC.track : GF.track
+const COLON_W = IS_CIRCLE ? GFC.colonW : GF.colonW
 
 /** 时间行内各段的 left（数字按实际墨迹宽紧排；「1」窄，后面的字自动左移）。
  *  返回 [l1, l2, lc(冒号), l3, l4]；调用方在每分钟换字时重算。 */
 function digitLefts(w1, w2, w3) {
   const l1 = 0
-  const l2 = l1 + w1 + GF.track
-  const lc = l2 + w2 + GF.track
-  const l3 = lc + GF.colonW + GF.track
-  return [l1, l2, lc, l3, l3 + w3 + GF.track]
+  const l2 = l1 + w1 + TRACK
+  const lc = l2 + w2 + TRACK
+  const l3 = lc + COLON_W + TRACK
+  return [l1, l2, lc, l3, l3 + w3 + TRACK]
 }
-const LEFT0 = digitLefts(FD_W[0], FD_W[0], FD_W[0])
+const LEFT0 = digitLefts(FW[0], FW[0], FW[0])
+// 初始时间行（HH:MM = 00:00）在圆屏上的实际宽与居中 left；分钟变化时 applyTime 重算
+const ROW0 = LEFT0[4] + FW[0]
+const ROT0 = GFC.frames[90]
 
 /** 取色参数归一化：只收 '#RRGGBB'；缺省/undefined/脏值一律回落到薄荷绿（与设置页缺省一致）。 */
 const DEFAULT_COLOR = '#B9E7DD'
@@ -254,10 +350,13 @@ function normColor(c) {
 }
 
 // 走时定时器与分级刷新缓存放模块作用域（本页同时只有一个实例）：onHide / onDestroy 都清。
+// 双击判定窗与跑马灯（textShow）一致：300ms 内的第二下 = 旋转，单下延时后退出。
+const DOUBLE_TAP_MS = 300
 let alignTimer = null
 let tickTimer = null
 let minuteTimer = null
 let maskTimer = null
+let tapTimer = null
 let lastHM = null
 let lastSec = null
 let lastDay = null
@@ -279,6 +378,10 @@ function stopTimers() {
     clearTimeout(maskTimer)
     maskTimer = null
   }
+  if (tapTimer) {
+    clearTimeout(tapTimer)
+    tapTimer = null
+  }
 }
 
 export default life({
@@ -295,6 +398,24 @@ export default life({
   private: {
     geo: G,
     geoF: GF,
+    // 圆屏堆叠版式几何（非圆屏也建一份：字段始终存在，模板分支不渲染）
+    geoFC: GFC,
+    // 是否圆屏（运行期 SHAPE 分支；圆屏才渲染堆叠版式与双击旋转）
+    isCircle: IS_CIRCLE,
+    // 圆屏精美样式是否启用 / 旧「轻触退出」提示是否显示（onInit/onShow 按 fancy 写）
+    fcShow: false,
+    oldHintShow: true,
+    // 双击旋转状态：deg = 90 与旧版画面对齐（跑马灯同款 0→90→180→270）
+    deg: 90,
+    rotCls: 'fcRot90',
+    rotL: ROT0.left,
+    rotT: ROT0.top,
+    rotW: ROT0.width,
+    rotH: ROT0.height,
+    // 圆屏日期行的 top（有倒计时上移一档）与时间行的实际 left/宽（每分钟重算）
+    fcDateTop: GFC.dateTopNoMid,
+    fcTimeLeft: Math.round((GFC.W - ROW0) / 2),
+    fcTimeW: ROW0,
     // 精美样式数字/冒号的当前颜色（路由参数归一化后写这里；模板内联 style 绑定）
     selColor: '#B9E7DD',
     // 数字容器/冒号圆点的底色：遮罩位图没到位时是黑色（= 页面底色，看不见色块），
@@ -311,15 +432,15 @@ export default life({
     s1: '0',
     s2: '0',
     // 每位数字的显示宽（源宽 × 显示字高 / 源字高；「1」明显窄）
-    fw1: FD_W[0],
-    fw2: FD_W[0],
-    fw3: FD_W[0],
-    fw4: FD_W[0],
+    fw1: FW[0],
+    fw2: FW[0],
+    fw3: FW[0],
+    fw4: FW[0],
     // 每位数字的彩色底宽（含右缘内缩）—— 与容器宽 fw 区分开
-    fc1: FD_CW[0],
-    fc2: FD_CW[0],
-    fc3: FD_CW[0],
-    fc4: FD_CW[0],
+    fc1: FWC[0],
+    fc2: FWC[0],
+    fc3: FWC[0],
+    fc4: FWC[0],
     // 时间行各段的绝对 left（紧排；数字宽度变化时重算）
     l1: LEFT0[0],
     l2: LEFT0[1],
@@ -329,7 +450,9 @@ export default life({
     midShow: false,
     midText: '',
     batText: '',
-    batShow: false
+    batShow: false,
+    // 圆屏双击旋转：上一下点按的时间戳（300ms 内第二下 = 旋转，与跑马灯一致）
+    lastTap: 0
   },
   /**
    * 首帧就要是对的：onInit 里就把颜色、当前时间与日期算好。
@@ -338,11 +461,17 @@ export default life({
    */
   onInit() {
     this.selColor = normColor(this.color)
+    // 圆屏精美样式分支与双击旋转只在 fancy='1' 且圆屏时启用；旧提示同时让位
+    this.fcShow = IS_CIRCLE && this.fancy === '1'
+    this.oldHintShow = !this.fcShow
     const now = new Date()
     this.applyTime(g.time.pad2(now.getHours()) + ':' + g.time.pad2(now.getMinutes()))
     this.applyDate(now)
   },
   onShow() {
+    // 路由参数在重建（小睡恢复）后仍是同一份，但这里再同步一次，防 fancy 在栈内被改写
+    this.fcShow = IS_CIRCLE && this.fancy === '1'
+    this.oldHintShow = !this.fcShow
     // 精美样式取色：路由参数缺省/非法都回落薄荷绿（对 undefined 防御）
     this.selColor = normColor(this.color)
     // 亮度/常亮必须在同步路径上（塞进异步回调会被时序吞掉，同 flashlight / 色卡查看页）。
@@ -353,6 +482,7 @@ export default life({
     lastHM = null
     lastSec = null
     lastDay = null
+    this.lastTap = 0
     this.refresh()
     stopTimers()
     const page = this
@@ -412,24 +542,28 @@ export default life({
     this.h2 = hm.charAt(1)
     this.m1 = hm.charAt(3)
     this.m2 = hm.charAt(4)
-    const w1 = FD_W[Number(hm.charAt(0))]
-    const w2 = FD_W[Number(hm.charAt(1))]
-    const w3 = FD_W[Number(hm.charAt(3))]
-    const w4 = FD_W[Number(hm.charAt(4))]
+    const w1 = FW[Number(hm.charAt(0))]
+    const w2 = FW[Number(hm.charAt(1))]
+    const w3 = FW[Number(hm.charAt(3))]
+    const w4 = FW[Number(hm.charAt(4))]
     this.fw1 = w1
     this.fw2 = w2
     this.fw3 = w3
     this.fw4 = w4
-    this.fc1 = FD_CW[Number(hm.charAt(0))]
-    this.fc2 = FD_CW[Number(hm.charAt(1))]
-    this.fc3 = FD_CW[Number(hm.charAt(3))]
-    this.fc4 = FD_CW[Number(hm.charAt(4))]
+    this.fc1 = FWC[Number(hm.charAt(0))]
+    this.fc2 = FWC[Number(hm.charAt(1))]
+    this.fc3 = FWC[Number(hm.charAt(3))]
+    this.fc4 = FWC[Number(hm.charAt(4))]
     const lefts = digitLefts(w1, w2, w3)
     this.l1 = lefts[0]
     this.l2 = lefts[1]
     this.lc = lefts[2]
     this.l3 = lefts[3]
     this.l4 = lefts[4]
+    // 圆屏堆叠版式：整行按「当前实际数字宽」水平居中（不能用上界宽，否则 11:11 会偏左）
+    const rowW = lefts[4] + w4
+    this.fcTimeW = rowW
+    this.fcTimeLeft = Math.round((GFC.W - rowW) / 2)
   },
   /** 写日期（几号 + 周几）。 */
   applyDate(now) {
@@ -490,6 +624,8 @@ export default life({
         page.midText = ''
         page.midShow = false
       }
+      // 圆屏：倒计时存在时日期让位（上移到 dateTop），不存在时回到紧贴时间上方
+      page.fcDateTop = page.midShow ? GFC.dateTop : GFC.dateTopNoMid
     })
   },
   /**
@@ -512,6 +648,44 @@ export default life({
         fail: () => {}
       })
     } catch (e) {}
+  },
+  /**
+   * 整页点按：圆屏精美样式支持双击旋转 90°（与跑马灯 textShow 同款 ——
+   * 300ms 内的第二下 = 旋转；单下延时后退出）。其它形态保持「点一下即退出」。
+   */
+  onTap() {
+    if (!this.fcShow) {
+      this.back()
+      return
+    }
+    const now = Date.now()
+    if (tapTimer) {
+      clearTimeout(tapTimer)
+      tapTimer = null
+    }
+    if (this.lastTap && now - this.lastTap <= DOUBLE_TAP_MS) {
+      this.lastTap = 0
+      this.rotate90()
+      return
+    }
+    this.lastTap = now
+    const page = this
+    tapTimer = setTimeout(() => {
+      tapTimer = null
+      page.lastTap = 0
+      if (page.$valid) page.back()
+    }, DOUBLE_TAP_MS)
+  },
+  /** 每次双击向右连续旋转 90°（90 → 180 → 270 → 0；90 与旧版画面对齐）。 */
+  rotate90() {
+    this.deg = nextDeg(this.deg)
+    this.rotCls = 'fcRot' + this.deg
+    const f = GFC.frames[this.deg]
+    this.rotL = f.left
+    this.rotT = f.top
+    this.rotW = f.width
+    this.rotH = f.height
+    g.haptic.short()
   },
   back() {
     g.router.back()

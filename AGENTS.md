@@ -175,6 +175,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **机型组与包体**：`--all-profiles` 按当前分支过滤 `profiles/*.json`（见「打包与发行」的「分支 × 机型组」），加 profile = 落一个 json；六个圆屏机型别名指向三个圆屏包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
 - **选包警示**：「ndBox + 内容贴左 + 右半圆黑」= 装了无机型段的 band10 基线 rpk；圆屏必须核对 rpk 机型段（`.S3_4_4S.`/`.S4_5-41.`/`.S5.`），无这些段的包仅限手环 10/11。正确包内容宽 = safe.cardW（291/284/315）、质心 dx≈0。平台 `manifest_v2.json` 目前无圆屏/`rw` 下载条目，需线下提供正确包。
 - **圆屏版式目标（用户 2026-12-05 拍板，效果图 `assets/circle-home-reference.png`，逐项尺寸见 `notes/circle-design-brief.md`；圆屏适配轮落地前是待办）**：不做「居中一根窄柱」。页面内容**沿圆的弦宽逐行铺开**——越靠近圆心的行越宽、越靠上下越窄，每行的列数与宽度按该行高度上的弦宽定（`circleGeo` 的 `safeWidthAtY` / `visibleWidthAtY`，显式传 `'circle'`）。首页照效果图走：时钟与字标 BandBox 在顶部，下面一张通栏目标日卡，工具卡按行居中排成 **3-4-3**（466 画布一页 10 个），卡片比效果图**再略小一点**，底部空出一条放翻页键（`‹ x/y ›`；效果图漏画了）。其它页面同理：列表行、卡片、按钮沿弦宽取宽，关键操作落在圆中部易点区，触控目标四角留在圆内。`docs/circle-design-guideline.md` 与后续修复都以这条为准。
+- **桌面伴侣「精美样式」在圆屏另有堆叠版式**（日期上 / 时间压圆心直径线 / 电量下）并支持双击旋转 90°；几何在 `companionGeo.fancyCircleFor`，实现细节与 `.fcRot0` 的 Vela 坑见「桌面伴侣『精美样式』」节。
 
 ## 首页伪毛玻璃与氛围光（Vela 渐变坑）
 
@@ -185,18 +186,20 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 
 ## 桌面伴侣「精美样式」
 
-设置页「精美样式」开关（KV `companionCfg.fancy`）：时钟页换表盘风版式——左侧自绘数字时间（固定 HH:MM，秒钟开关不作用），右侧信息列（周几+几号 / 目标日倒计时 / 分隔线 / 电量徽标），三机型同一套公式。
+设置页「精美样式」开关（KV `companionCfg.fancy`）：时钟页换表盘风版式，固定 HH:MM（秒钟开关不作用）。非圆屏仍是「左侧自绘数字时间 + 右侧信息列（周几+几号 / 目标日倒计时 / 分隔线 / 电量徽标）」，同一套公式；**圆屏改为纵向堆叠：日期在上、时间压在圆心直径线上、电量在下，并支持双击把界面旋转 90°**（2026-12-12 用户定，几何在 `companionGeo.fancyCircleFor`，页面分支 `SHAPE === 'circle'` 运行期隔离）。
 
 - **字形 = 反相遮罩位图 + 彩色底容器（唯一方案，禁 div 拼字形）**。每位数字 3 节点：`position:absolute` 的 `.fDigit` 容器（**恒黑底 #000000**）+ 内层彩色底 `.fInk`（运行时取色）+ `<img class="fMask" src="/common/images/fdm_N.png">`（正好铺满容器）。冒号是两个圆点 div。遮罩 PNG **RGB 恒纯黑、alpha = 255 − 墨迹 alpha**（合成 = 彩底 × 字形 alpha，任意 #RRGGBB 取色生效且保平滑边缘）。
 - **页面底色必须保持纯黑 #000000**（遮罩黑底靠无缝）；将来改底色必须同步遮罩底色或换方案，否则露黑矩形。
 - **上色时序**：4 张遮罩 `oncomplete` 全到（或 400ms 兜底定时器）才把 `digBg` 切成取色，否则闪彩色方块。
-- **字形真源 `tools/gen-assets/gen.py`**（tools/ 不入库）：`--fancy-masks` 出 `fdm_0..9.png`（**图必须正好等于墨迹盒，禁黑边/留白**），实测宽抄进 `companionGeo.js` 的 `FD_SRC_W`；`--fancy-preview` 出三档预览对照图。
-- `FD_CAP=190` **只缩不放**；`layoutFancy.maxH = min(floor(stripH×0.78), FD_CAP)`；显示宽 = **ceil**(FD_SRC_W×显示字高/FD_CAP)（盒子小于缩放宽会在左缘露 1px 缝）。
+- **字形真源 `tools/gen-assets/gen.py`**（tools/ 不入库）：`--fancy-masks` 出 `fdm_0..9.png`（**图必须正好等于墨迹盒，禁黑边/留白**），实测宽抄进 `companionGeo.js` 的 `FD_SRC_W`；`--fancy-preview` 出三档预览对照图。**源图字高 `FD_OUT_CAP = 380`（2026-12-12 由 190 翻倍）**：圆屏堆叠版式的字高会到 232~243，190 源图放大 1.2× 会糊；380 对旧机型是 0.43~0.5× 缩小，`fancyWidths()` 在 190/165/149 下的结果与旧源逐位一致（`FD_SRC_H = 380` 是唯一缩放分母）。
+- 非圆屏 `FD_CAP=190` 是**版式字高上限**（与源图高度脱钩，勿改回当缩放分母）；`layoutFancy.maxH = min(floor(stripH×0.78), FD_CAP)`；显示宽 = **ceil**(FD_SRC_W×显示字高/FD_SRC_H)（盒子小于缩放宽会在左缘露 1px 缝）。圆屏字高上限不取 190，由弦宽试算：时间行两端必须落在圆周内（`timeRowW/2 + 10 ≤ sqrt(R²−(h/2)²)`），当前 466 取 233、480 取 240（时间行宽约 82% 屏宽，字高仍 ≤ FD_SRC_H）。
 - **彩色底内缩 FD_INSET=1px（勿回退）**：`.fInk` 比容器左/右/下各内缩 1px（宽 fw−2、高 digitH−1），遮罩图正好铺满容器（fw×digitH）——兜住真机远边半纹素采样污染（右/下 L 形彩线，模拟器复现不出）与 band9 149px 缩放左缘半透细线。`tools/test-companion-geo.mjs` 已锁几何契约。
 - **禁遮罩加黑边 / 图放大到容器外（负偏移）**——真机触发旋转容器里绝对定位子图的裁剪，数字被削块。
 - **数字按各自墨迹宽紧排**（fw1..4 + l1..4），禁固定格宽（「1」两侧出空洞）。比例参数（归一化到字高，来自参考图实测）：墨迹宽 0.322 / 笔画粗 0.106 / 字距 0.0625 / 冒号点径 0.098 / 心距 0.32 / 白字墨迹高 0.144；`FD_R=26` 由 IoU 比对定（0.89~0.97），改形状先复核。
-- 右栏宽 `infoW` = 三组最大宽，分隔线铺满、列内左对齐；`dateRatio=0.17` 按「中文字形墨迹只有字号 ~0.85」反推。时间行/右栏**绝对定位**（`.fTime`/`.fInfo` 用 left/top + timeTop/infoTop），非 flex space-between。`onInit()` 直接算好首帧（颜色/时间/日期），别只靠 onShow。
-- 10 张遮罩约 19KB；**禁转调色板 PNG**（PNG8 发毛红线）。
+- 非圆屏右栏宽 `infoW` = 三组最大宽，分隔线铺满、列内左对齐；`dateRatio=0.17` 按「中文字形墨迹只有字号 ~0.85」反推。时间行/右栏**绝对定位**（`.fTime`/`.fInfo` 用 left/top + timeTop/infoTop），非 flex space-between。`onInit()` 直接算好首帧（颜色/时间/日期），别只靠 onShow。
+- **圆屏堆叠版式**（`fancyCircleFor`）：日期行（周几+几号）在时间上方；目标日倒计时存在时夹在日期与时间之间，无倒计时日期下移到 `dateTopNoMid`（倒计时槽始终预留，避免异步数据到达时跳动）。时间行**按当前实际数字宽水平居中**（不能用上界宽，否则 11:11 偏左）；电量行在时间下方，提示行「轻触退出 · 双击转屏」压底。所有行都用 `circleHalfAt` 复核不越圆。
+- **圆屏双击旋转（跑马灯同款）**：`nextDeg` 90→180→270→0，相位判定 300ms（`DOUBLE_TAP_MS`），单击延时 300ms 退出（`textShow` 同款）；旋转 `g.haptic.short()`。内容帧 `.fcRot` 的 left/top/width/height **内联绑定**，四个静态类只写 transform（动态 transform 会被 Vela 丢弃）：`.fcRot90/180/270` 各写 rotate，**`.fcRot0` 必须显式写 `transform: rotate(0deg)`**——只写 transform-origin 时 Vela 不会清掉上一位态的 rotate，0° 会按 270° 映射到屏外（实测整屏黑）。初始 `deg=90` 与旧版画面对齐（双击一次后内容相对当前视角再转 90°）。
+- 10 张遮罩共 42,612 B（380 源图）；**禁转调色板 PNG**（PNG8 发毛红线）。
 
 ## 键盘态「完成」栏在 InputMethod 组件内
 

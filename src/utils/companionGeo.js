@@ -17,6 +17,12 @@
  * + 右栏「周几几号 / 目标日倒计时 / 分隔线 / 电量」；固定 HH:MM 无秒，
  * 由设置页「精美样式」开关经路由参数启用，简洁样式（上述两种版式）保持不变。
  *
+ * 圆屏精美样式（2026-12-12 用户定，fancyCircleFor/buildFancyCircle）：
+ * 不再用「左时间 + 右信息列」，改为沿圆的中线纵向堆叠 —— 日期在上、时间压在
+ * 圆心所在直径线上（字高按圆周弦宽试算到最满，可超过旧 190 的显示上限）、电量在下；
+ * 页面另支持双击把整个界面旋转 90°（跑马灯同款）。三套圆屏共用同一公式，只随屏宽变。
+ * 非圆屏的四机型仍走旧的左右版式（fancyFor），零像素改动。
+ *
  * 跑道屏（band10，212×520）与矩形屏（pro336，336×480）的应用可绘制高度都是 466
  * （theme.css：band10 的 y466 以下是系统栏/药丸收窄区；Pro 实测 480 − 14 系统栏）——
  * 旋转后 local x 对应这块高度，所以内容宽度只能用 466，用满 SCREEN.h 会让最后一位秒
@@ -94,8 +100,9 @@ const FANCY = {
   /** 冒号圆点直径 / 两点净间隙（字高比例；点心距 = 直径 + 净间隙 = 0.32） */
   dotRatio: 0.10,
   dotGapRatio: 0.22,
-  /** 字高上限（屏高比例；参考图 0.75）。位图遮罩**只缩不放**：显示字高 ≤ FD_CAP（190），
-   *  layoutFancy 会把 maxH 夹到 FD_CAP（Pro 正好取 190，band10 165 / band9 149 都更小）。 */
+  /** 字高上限（屏高比例；参考图 0.75）。位图遮罩**只缩不放**：非圆屏显示字高仍夹到
+   *  FD_CAP（190；Pro 正好取 190，band10 165 / band9 149 都更小），源图已翻倍到 380，
+   *  所以这条上限是版式口径、不是资产分辨率口径。圆屏走 fancyCircleFor，另有弦宽试算。 */
   hCap: 0.78,
   /** 日期行 / 倒计时行 / 电量字号 = 字高比例（实测：参考图白字墨迹高 0.144 字高，
    *  而中文字形墨迹只有字号的 ~0.85 → 字号比例取 0.17 才等效） */
@@ -113,10 +120,13 @@ export const PAD_MIN = 14
 export const PAD_MAX = 56
 
 /** 字形源规格：**反相遮罩位图**（src/common/images/fdm_*.png）的实测墨迹宽表 + 出图字高。
- *  显示宽 = ceil(源宽 × 显示字高 / FD_CAP)（见 fancyWidths 的取整理由）；
+ *  显示宽 = ceil(源宽 × 显示字高 / FD_SRC_H)（见 fancyWidths 的取整理由）；
  *  改字形要 gen.py（生成器打实测值）与本表两边同步。
- *  FD_CAP = 190 = Pro 的最大显示字高（band10 165 / band9 149 都只缩不放）。 */
-export const FD_SRC_W = [61, 35, 61, 61, 61, 61, 61, 61, 61, 61]
+ *  FD_SRC_H = 380（2026-12-12 由 190 翻倍）：圆屏精美样式的时间字高会到 ~232/242，
+ *  190 源图放大 1.2× 会糊；380 对圆屏仍是只缩不放，对旧机型是 0.43~0.5× 缩小。
+ *  FD_CAP = 190 保留为**非圆屏布局的字高上限**（= Pro 最大显示字高），与源图高度脱钩。 */
+export const FD_SRC_W = [122, 70, 122, 122, 122, 122, 122, 122, 122, 122]
+export const FD_SRC_H = 380
 export const FD_CAP = 190
 
 /**
@@ -149,7 +159,7 @@ const FD_MAX_SRC_W = Math.max.apply(null, FD_SRC_W)
  * @returns {number[]} 10 个数字的显示宽
  */
 export function fancyWidths(cap) {
-  return FD_SRC_W.map((w) => Math.max(1, Math.ceil((w * cap) / FD_CAP)))
+  return FD_SRC_W.map((w) => Math.max(1, Math.ceil((w * cap) / FD_SRC_H)))
 }
 
 /** 应用可绘制高度（主题安全区）：band10 / pro336 实测 466；band9（192×490）竖屏收窄带同比例，436。
@@ -358,7 +368,7 @@ function layoutRows(stripW, stripH) {
 function fancyMetrics(cap) {
   const p = FANCY
   // 数字显示宽 = 源墨迹宽等比缩放（每位数字宽窄不同，「1」明显窄）
-  const digitW = Math.round((FD_MAX_SRC_W * cap) / FD_CAP)
+  const digitW = Math.round((FD_MAX_SRC_W * cap) / FD_SRC_H)
   const track = Math.max(1, Math.round(cap * p.trackRatio))
   const dotD = Math.max(2, Math.round(cap * p.dotRatio))
   const dotGap = Math.max(2, Math.round(cap * p.dotGapRatio))
@@ -422,8 +432,8 @@ function boxHalf(stripH, h) {
  * 三机型同一公式，全部由 stripW/stripH 缩放导出。
  *
  * 字高与 pad 联合试算：
- *   1. 字高从 maxH = min(floor(stripH × hCap), FD_CAP) 递减 —— 位图遮罩只缩不放，
- *      FD_CAP = 190（Pro 的最大显示字高）就是上限，band10 165 / band9 149 更小、本就不受此限；
+ *   1. 字高从 maxH = min(floor(stripH × hCap), FD_CAP) 递减 —— 非圆屏的版式字高上限
+ *      FD_CAP = 190（Pro 的最大显示字高），band10 165 / band9 149 更小、本就不受此限；
  *   2. 每个字高下，pad 从 PAD_MIN 往上找第一个同时满足三条约束的值：
  *      a. 时间行 + 右栏 + gapMin 放得进 stripW − 2×pad；
  *      b. 数字盒（纵向居中）在 local x = pad 处的可见宽足够（跑道屏圆角带）；
@@ -506,6 +516,194 @@ export function buildFancy() {
   return fancyFor(SCREEN)
 }
 
+/* ===== 圆屏精美样式（2026-12-12）：日期在上 / 时间压中线 / 电量在下 =====
+ *
+ * 用户口径（watch480 真机照片）：「时间放在中间，占满半径线，日期放在时间上方，
+ * 电显放在时间下方」，并支持双击把整个界面旋转 90°（与跑马灯一致）。
+ *
+ * 版式在一个 S×S 的方形本地坐标系里排（圆屏横竖同形）：
+ *   · 时间盒纵向居中 → 盒中心 = 圆心，数字在**直径线**上；字高从 S/2 向下试算，
+ *     要求时间行两端仍在圆周内（弦宽约束 timeRowW/2 ≤ sqrt(R²−(h/2)²) − EDGE）。
+ *     这使时间宽约 82% 屏宽，远大于旧左右版式（64%），且 380 源图仍是缩小，不糊。
+ *   · 日期行（周几 + 几号）在时间上方；目标日倒计时若存在，夹在日期与时间之间
+ *     （无倒计时时日期下移一段，回到紧贴时间上方）。
+ *   · 电量行在时间下方；再下面是「轻触退出 · 双击转屏」提示（14px）。
+ * 全部数值由 S 缩放导出，三套圆屏同一公式；横向 left 由页面按实际内容宽居中。
+ */
+const FANCY_CIRCLE = {
+  /** 时间行两端到圆周的最小余量（px）：留出数字圆角与抗锯齿边缘 */
+  edge: 10,
+  /** 其他行到圆周的横向余量 */
+  edgeRow: 6,
+  hintFont: 14,
+  hintH: 16,
+  /** 提示行底边距画布底（px） */
+  hintBottom: 24,
+  /** 提示行顶到电量行底的最小间隙（px） */
+  hintGap: 10,
+  /** 行间空隙 = 字高比例 */
+  gapRatio: 0.05,
+  /** 日期 / 倒计时 / 电量的字号 = 字高比例 */
+  dateRatio: 0.13,
+  midRatio: 0.12,
+  batRatio: 0.14
+}
+
+/** 圆屏精美样式在给定字高下的度量（不含纵向位置）。 */
+function circleFancyMetrics(cap) {
+  const p = FANCY_CIRCLE
+  const digitW = Math.max(1, Math.ceil((FD_MAX_SRC_W * cap) / FD_SRC_H))
+  const track = Math.max(1, Math.round(cap * 0.06))
+  const dotD = Math.max(2, Math.round(cap * 0.10))
+  const dotGap = Math.max(2, Math.round(cap * 0.22))
+  const timeRowW = 4 * digitW + dotD + 4 * track
+
+  const dateFont = Math.max(1, Math.round(cap * p.dateRatio))
+  const dateLineH = Math.round(dateFont * 1.25)
+  const midFont = Math.max(1, Math.round(cap * p.midRatio))
+  const midLineH = Math.round(midFont * 1.25)
+  const bat = batteryGeo(Math.max(1, Math.round(cap * p.batRatio)))
+  const weekW = Math.ceil(dateFont * 2) + 2
+  const dateGap = Math.max(4, Math.round(dateFont * 0.28))
+  const dayW = Math.ceil(dateFont * 1.24)
+  const dateW = weekW + dateGap + dayW
+  const midW = Math.ceil(midFont * 3)
+
+  return {
+    digitW,
+    inkH: Math.max(1, cap - FD_INSET),
+    track,
+    dotD,
+    dotGap,
+    colonW: dotD,
+    timeRowW,
+    dateFont,
+    dateLineH,
+    weekW,
+    dateGap,
+    dayW,
+    dateW,
+    midFont,
+    midLineH,
+    midW,
+    ...bat
+  }
+}
+
+/** 圆（直径 W，圆心在 W/2 处）在本地 y 上的可见半宽。 */
+function circleHalfAt(W, y) {
+  const R = W / 2
+  const d = Math.abs(y - R)
+  return d >= R ? 0 : Math.sqrt(R * R - d * d)
+}
+
+/** 行盒 [top, top+h] 的上下两条边是否都容得下宽度 w（两端各留 edgeRow）。 */
+function rowFitsCircle(W, top, h, w) {
+  const minHalf = Math.min(circleHalfAt(W, top), circleHalfAt(W, top + h))
+  return w / 2 + FANCY_CIRCLE.edgeRow <= minHalf
+}
+
+/**
+ * 圆屏精美样式几何：时间压圆心中线，日期在上、电量在下。
+ *
+ * 试算顺序：字高 h 从 floor(S/2) 递减，找到第一个同时满足
+ *   ① 时间行两端在圆周内（弦宽约束）；
+ *   ② 日期（含倒计时槽的最坏情况）与电量行都在圆周内；
+ *   ③ 电量底 + 提示行 + 间隙不越过画布底；
+ *   ④ 提示行在圆周内。
+ * 这样在「时间尽量占满直径」与「三行不越圆」之间取最大可行字高。
+ * 说明：倒计时槽始终预留（midShow=false 时日期下移到 dateTopNoMid），
+ * 避免目标日数据异步到达时整块跳动。
+ *
+ * @param {{w:number,h:number}} screen 竖屏尺寸（圆屏为正方形）
+ */
+export function fancyCircleFor(screen) {
+  const p = FANCY_CIRCLE
+  const W = Math.min(screen.w, screen.h)
+  const H = Math.max(screen.w, screen.h)
+  const hintTop = W - p.hintH - p.hintBottom
+  // 提示文案「轻触退出 · 双击转屏」在 14px 下约 130px，按 170 留余量
+  const HINT_W = 170
+
+  let m = null
+  let cap = 1
+  for (let h = Math.floor(W / 2); h >= 1; h--) {
+    const cand = circleFancyMetrics(h)
+    const gap = Math.max(6, Math.round(h * p.gapRatio))
+    const timeTop = Math.round((W - h) / 2)
+    const midTop = timeTop - gap - cand.midLineH
+    const dateTop = midTop - gap - cand.dateLineH
+    const dateTopNoMid = timeTop - gap - cand.dateLineH
+    const batTop = timeTop + h + gap
+    const batBottom = batTop + cand.batLineH
+    // ① 时间行两端必须在圆周内（盒纵向居中，取上下两条边里更窄的一条）
+    const timeHalf = Math.min(circleHalfAt(W, timeTop), circleHalfAt(W, timeTop + h))
+    if (cand.timeRowW / 2 + p.edge > timeHalf) continue
+    // ② 日期 / 电量行不越圆
+    if (dateTop < 6) continue
+    if (!rowFitsCircle(W, dateTop, cand.dateLineH, cand.dateW)) continue
+    if (!rowFitsCircle(W, dateTopNoMid, cand.dateLineH, cand.dateW)) continue
+    if (!rowFitsCircle(W, batTop, cand.batLineH, cand.batGroupW)) continue
+    // ③ 电量与提示行之间留出间隙
+    if (batBottom + p.hintGap > hintTop) continue
+    // ④ 提示行本身在圆周内
+    if (!rowFitsCircle(W, hintTop, p.hintH, HINT_W)) continue
+    m = cand
+    cap = h
+    break
+  }
+  if (!m) {
+    cap = 1
+    m = circleFancyMetrics(1)
+  }
+
+  const gap = Math.max(6, Math.round(cap * p.gapRatio))
+  const timeTop = Math.round((W - cap) / 2)
+  const midTop = timeTop - gap - m.midLineH
+  const dateTop = midTop - gap - m.dateLineH
+  const dateTopNoMid = timeTop - gap - m.dateLineH
+  const batTop = timeTop + cap + gap
+
+  // 双击旋转的四个静态帧（屏幕绝对坐标；本地坐标系经 transform 旋转后落回屏内）：
+  // 0° → 左上；90° → left=S,top=0；180° → left=S,top=S；270° → left=0,top=S。
+  // 圆屏 S 相等，横竖帧同尺寸；三元组与 textShow 的旋转坐标同口径。
+  const sw = screen.w
+  const sh = screen.h
+  const frames = {
+    0: { left: 0, top: 0, width: sw, height: sh },
+    90: { left: sw, top: 0, width: sh, height: sw },
+    180: { left: sw, top: sh, width: sw, height: sh },
+    270: { left: 0, top: sh, width: sh, height: sw }
+  }
+
+  return {
+    mode: 'fancyCircle',
+    W,
+    H,
+    digitH: cap,
+    timeTop,
+    gap,
+    dateTop,
+    dateTopNoMid,
+    midTop,
+    batTop,
+    dateLeft: Math.round((W - m.dateW) / 2),
+    midLeft: Math.round((W - m.midW) / 2),
+    batLeft: Math.round((W - m.batGroupW) / 2),
+    hintFont: p.hintFont,
+    hintH: p.hintH,
+    hintTop,
+    hintW: W,
+    frames,
+    ...m
+  }
+}
+
+/** 当前构建目标的圆屏精美样式几何（非圆屏调用只用于填默认字段，分支不渲染）。 */
+export function buildFancyCircle() {
+  return fancyCircleFor({ w: SCREEN.w, h: SCREEN.h, shape: SCREEN.shape })
+}
+
 /**
  * 按给定屏幕算几何（导出给单测：各机型都算一遍，不必物化 profile）。
  * @param {{w:number,h:number}} screen 竖屏尺寸
@@ -524,6 +722,6 @@ export function build() {
 }
 
 export default {
-  build, buildFancy, layoutFor, fancyFor, visibleHalfAt, fancyWidths,
-  FD_SRC_W, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
+  build, buildFancy, buildFancyCircle, layoutFor, fancyFor, fancyCircleFor, visibleHalfAt, fancyWidths,
+  FD_SRC_W, FD_SRC_H, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
 }

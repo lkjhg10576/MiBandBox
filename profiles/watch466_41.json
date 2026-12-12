@@ -205,12 +205,8 @@
     ],
     "src/pages/textShow/textShow.ux": [
       [
-        ".mqClip { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; overflow: hidden; }",
-        ".mqClip { position: absolute; left: 127px; top: 160px; width: 212px; height: 200px; overflow: hidden; }"
-      ],
-      [
-        ".mqScrollV { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }",
-        ".mqScrollV { position: absolute; left: 127px; top: 160px; width: 212px; height: 200px; }"
+        ".vWrap { position: absolute; left: 0px; top: 160px; width: 212px; height: 200px; }",
+        ".vWrap { position: absolute; left: 127px; top: 160px; width: 212px; height: 200px; }"
       ],
       [
         ".hint { position: absolute; left: 21px; top: 462px; width: 170px; text-align: center; font-size: 14px; opacity: 0.4; z-index: 10; color: #FFFFFF; }",
@@ -223,6 +219,14 @@
       [
         "left: 212px; top: 0px; width: 520px; height: 212px",
         "left: 466px; top: 0px; width: 466px; height: 466px"
+      ],
+      [
+        ".vWrap180 { position: absolute; left: 212px; top: 360px; width: 212px; height: 200px;",
+        ".vWrap180 { position: absolute; left: 339px; top: 360px; width: 212px; height: 200px;"
+      ],
+      [
+        ".landWrap270 { position: absolute; left: 0px; top: 520px; width: 520px; height: 212px;",
+        ".landWrap270 { position: absolute; left: 0px; top: 466px; width: 466px; height: 466px;"
       ]
     ],
     "src/pages/companion/clock/clock.ux": [

@@ -42,12 +42,12 @@
         <text class="f pv" style="color: {{ color }}; font-size: {{ size }}px;">{{ text || '预览' }}</text>
       </div>
 
-      <div class="go" @click="save"><text class="f goT">保存并播放</text></div>
+      <div class="go" @click="save"><text class="f goT">保存</text></div>
     </div>
 
     <!-- 圆屏（规范 §2.3/§2.4 + §6.1 同位压盖）：
          控件行统一取 safe.cardW 居中（原先 .chips/.dots 停在 band10 的 left:6 贴左）；
-         预览与「保存并播放」上下分层（原先 go 整块压在 preview 里，预览完全不可见）。
+         预览与「保存」上下分层（原先 go 整块压在 preview 里，预览完全不可见）。
          几何全部由 data 计算后绑定，构建期不再产出替换对（样式块首行 circle-self-managed 标记，R8e）。 -->
     <div class="circ" if="{{ isCircle }}" style="width: {{ screenW }}px; height: {{ screenH }}px;">
       <div class="cInput obsidianCard" style="left: {{ topCxL }}px; top: {{ cardTop }}px; width: {{ topCw }}px; height: 62px;" @click="openInput">
@@ -84,7 +84,7 @@
         <text class="f cPv" style="width: {{ cwIn }}px; color: {{ color }}; font-size: {{ size }}px;">{{ text || '预览' }}</text>
       </div>
 
-      <div class="cGo" style="left: {{ cxL }}px; top: {{ goT }}px; width: {{ cw }}px;" @click="save"><text class="f cGoT">保存并播放</text></div>
+      <div class="cGo" style="left: {{ cxL }}px; top: {{ goT }}px; width: {{ cw }}px;" @click="save"><text class="f cGoT">保存</text></div>
     </div>
     <backbtn></backbtn>
   </div></div>
@@ -268,7 +268,7 @@ export default life({
       g.kv.set('marquee', m)
       g.kv.flush()
     } catch (e) {}
-    g.router.push('/pages/textShow', m)
+    g.router.back()
   }
 })
 </script>
