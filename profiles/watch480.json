@@ -311,6 +311,88 @@
         ".mCancel { position: absolute; left: 83px; top: 370px; width: 315px; height: 44px;"
       ]
     ],
+    "src/pages/backup/backup.ux": [
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 315px; flex-direction: column;   margin-left: 83px;\n}"
+      ],
+      [
+        ".infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; flex-direction: row; align-items: center; padding: 0px 16px; flex-shrink: 0; }",
+        ".infoCard { width: 315px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; flex-direction: row; align-items: center; padding: 0px 16px; flex-shrink: 0; }"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 315px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 315px; height: 16px; flex-shrink: 0; }"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }",
+        ".body { position: absolute; left: 0px; top: 82px; width: 480px; height: 264px; }"
+      ]
+    ],
+    "src/pages/clipboard/clipboard.ux": [
+      [
+        ".inner { width: 212px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 315px; flex-direction: column; flex-shrink: 0;   margin-left: 83px;\n}"
+      ],
+      [
+        ".clipRow { width: 206px; height: 48px; margin: 0px 3px 6px 3px; border-radius: 24px; flex-direction: column; justify-content: center; padding: 0px 14px; flex-shrink: 0; }",
+        ".clipRow { width: 315px; height: 48px; margin: 0px 3px 6px 3px; border-radius: 24px; flex-direction: column; justify-content: center; padding: 0px 14px; flex-shrink: 0; }"
+      ],
+      [
+        ".empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }",
+        ".empty { width: 315px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 315px; height: 16px; flex-shrink: 0; }"
+      ],
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 36px;",
+        ".pager { position: absolute; left: 86px; width: 309px; height: 36px;"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 374px; }"
+      ],
+      [
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 196px;",
+        ".statusLine { position: absolute; left: 83px; top: 128px; width: 315px;"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }",
+        ".body { position: absolute; left: 0px; top: 152px; width: 480px; height: 216px; }"
+      ]
+    ],
+    "src/pages/clipboard/show/show.ux": [
+      [
+        ".inner { width: 188px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 315px; flex-direction: column; flex-shrink: 0;   margin-left: 83px;\n}"
+      ],
+      [
+        ".content { width: 188px; font-size: 16px; line-height: 25px; color: rgba(255,255,255,0.88); }",
+        ".content { width: 315px; font-size: 16px; line-height: 25px; color: rgba(255,255,255,0.88); }"
+      ],
+      [
+        ".pad { width: 188px; height: 20px; }",
+        ".pad { width: 315px; height: 20px; }"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px;",
+        ".body { position: absolute; left: 0px; top: 82px; width: 480px; height: 172px;"
+      ],
+      [
+        ".actCol { position: absolute; left: 3px; top: 312px; width: 206px; height: 148px;",
+        ".actCol { position: absolute; left: 83px; top: 260px; width: 315px; height: 148px;"
+      ],
+      [
+        ".actBtn { width: 206px; height: 44px; border-radius: 22px;",
+        ".actBtn { width: 315px; height: 44px; border-radius: 22px;"
+      ]
+    ],
     "src/pages/input/input.ux": [
       [
         ".editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }",
@@ -879,28 +961,6 @@
         ".hint { position: absolute; left: 155px; top: 388px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ]
     ],
-    "src/pages/backup/backup.ux": [
-      [
-        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }",
-        ".body { position: absolute; left: 0px; top: 82px; width: 480px; height: 306px; }"
-      ],
-      [
-        ".inner { width: 212px; flex-direction: column; }",
-        ".inner { width: 315px; flex-direction: column;   margin-left: 83px;\n}"
-      ],
-      [
-        ".infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; flex-direction: row; align-items: center; padding: 0px 16px; flex-shrink: 0; }",
-        ".infoCard { width: 315px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; flex-direction: row; align-items: center; padding: 0px 16px; flex-shrink: 0; }"
-      ],
-      [
-        ".card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }",
-        ".card { width: 315px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }"
-      ],
-      [
-        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
-        ".pad { width: 315px; height: 16px; flex-shrink: 0; }"
-      ]
-    ],
     "src/pages/calendar/calendar.ux": [
       [
         ".month { position: absolute; left: 0px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }",
@@ -929,62 +989,6 @@
       [
         ".detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
         ".detailWeek { position: absolute; left: 134px; top: 388px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
-      ]
-    ],
-    "src/pages/clipboard/clipboard.ux": [
-      [
-        ".pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".pager { position: absolute; left: 137px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }"
-      ],
-      [
-        ".statusLine { position: absolute; left: 8px; top: 128px; width: 196px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".statusLine { position: absolute; left: 142px; top: 128px; width: 196px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
-      ],
-      [
-        ".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }",
-        ".body { position: absolute; left: 0px; top: 140px; width: 480px; height: 268px; }"
-      ],
-      [
-        ".pagerBot { top: 422px; }",
-        ".pagerBot { top: 372px; }"
-      ],
-      [
-        ".inner { width: 212px; flex-direction: column; flex-shrink: 0; }",
-        ".inner { width: 315px; flex-direction: column; flex-shrink: 0;   margin-left: 83px;\n}"
-      ],
-      [
-        ".clipRow { width: 206px; height: 48px; margin: 0px 3px 6px 3px; border-radius: 24px; flex-direction: column; justify-content: center; padding: 0px 14px; flex-shrink: 0; }",
-        ".clipRow { width: 315px; height: 48px; margin: 0px 3px 6px 3px; border-radius: 24px; flex-direction: column; justify-content: center; padding: 0px 14px; flex-shrink: 0; }"
-      ],
-      [
-        ".empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }",
-        ".empty { width: 315px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }"
-      ],
-      [
-        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
-        ".pad { width: 315px; height: 16px; flex-shrink: 0; }"
-      ]
-    ],
-    "src/pages/clipboard/show/show.ux": [
-      [
-        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }",
-        ".body { position: absolute; left: 134px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }"
-      ],
-      [
-        ".actCol { position: absolute; left: 3px; top: 312px; width: 206px; height: 148px; flex-direction: column; justify-content: space-between; }",
-        ".actCol { position: absolute; left: 137px; top: 260px; width: 206px; height: 148px; flex-direction: column; justify-content: space-between;   align-items: center;\n}"
-      ],
-      [
-        ".inner { width: 188px; flex-direction: column; flex-shrink: 0; }",
-        ".inner { width: 315px; flex-direction: column; flex-shrink: 0;   margin-left: 83px;\n}"
-      ],
-      [
-        ".content { width: 188px; font-size: 16px; line-height: 25px; color: rgba(255,255,255,0.88); }",
-        ".content { width: 315px; font-size: 16px; line-height: 25px; color: rgba(255,255,255,0.88); }"
-      ],
-      [
-        ".pad { width: 188px; height: 20px; }",
-        ".pad { width: 315px; height: 20px; }"
       ]
     ],
     "src/pages/colorcard/colorcard.ux": [
