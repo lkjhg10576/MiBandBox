@@ -156,9 +156,9 @@
       <list-item type="pad" class="listPad" static></list-item>
     </list>
 
-    <!-- 下方翻页条：目标日在不常驻模式下收起时位置不变（列表底部固定），
+    <!-- 下方翻页条（非圆屏）：目标日在不常驻模式下收起时位置不变（列表底部固定），
          只随布局上方区域一起移动 -->
-    <div class="pager pagerBot" if="{{ layoutReady && showPager }}">
+    <div class="pager pagerBot" if="{{ layoutReady && showPager && !isCircle }}">
       <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
         <text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
       </div>
@@ -167,6 +167,19 @@
         <text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
       </div>
     </div>
+
+    <!-- 圆屏底部翻页：两个翻页键各占半行（宽 = (pagerW−4)/2），把这一整行铺满；
+         页码 `x/y` 从键行中间挪到键行下方（contentBottom 以下的可用空带），
+         既放大触摸目标又把屏底余量用起来。横轴居中由 profile 替换对给出 left。 -->
+    <div class="pagerC" if="{{ layoutReady && showPager && isCircle }}">
+      <div class="pgBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage">
+        <text class="f pgArrC" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
+      </div>
+      <div class="pgBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage">
+        <text class="f pgArrC" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
+      </div>
+    </div>
+    <text class="f pgNumC" if="{{ layoutReady && showPager && isCircle }}">{{ page }}/{{ pageCount }}</text>
 
   </div></div>
 </template>
@@ -319,6 +332,43 @@
   position: relative;
   top: 3px;
   width: 56px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 21px;
+  color: rgba(255,255,255,0.72);
+}
+/* 圆屏翻页条：两键铺满 cardW，页码沉到键行下方。基线值只供圆屏 profile 替换对命中，
+   非圆屏不渲染（模板 if 带 isCircle）；实际几何由 gen-watch-profile 按 profile 生成。 */
+.pagerC {
+  position: absolute;
+  left: 8px;
+  top: 460px;
+  width: 196px;
+  height: 40px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.pgBtnC {
+  width: 101px;
+  height: 40px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.pgArrC {
+  width: 101px;
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  font-size: 26px;
+}
+.pgNumC {
+  position: absolute;
+  left: 8px;
+  top: 460px;
+  width: 196px;
   height: 28px;
   line-height: 28px;
   text-align: center;
@@ -747,7 +797,9 @@ export default life({
    * 圆屏首页行网格（3-4-3）：每页 10 个工具，行竖向预算 = 行顶(见下)..pagerBot。
    * 行顶：目标日卡显示时让开卡底 4px（contentTop+92 = 184），不显示时保持原 contentTop+70；
    * 行宽按该 y 的弦宽算，行高由 pagerBot 反向自适应。
-   * 格宽取设计值 HOME.circleCellW 与「该行竖带弦宽上限」的较小值（circleGeo.rowCells），
+   * 格宽取设计值 HOME.circleCellW 与「该行竖带弦宽上限」的较小值（circleGeo.rowCells）：
+   * circleCellW 按中间 4 列行的弦宽上限校准（watch466 = 104），所以中间一行正好铺满
+   * 圆屏最宽的直径带；上下 3 列行也拿到同一格宽（比旧 84 宽），不再两侧留大片空白。
    * 行容器铺满屏宽 + 模板 flex 居中；格内容 = 图标 36 + 标签 24，垂直居中留 padding-top。
    */
   buildCircleRows(items) {

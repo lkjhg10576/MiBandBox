@@ -122,7 +122,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 
 - 页码真源 `src/utils/pager.js`：`HOME_SIZE=8`、`homeSize(cols)`（cols===3 时 9）；页面不写死 8/9。
 - `home.ux renderPage()` 是唯一挂载点：翻页/布局切换/工具增删都调它；`.appsPg/.appsPgUp` 是翻页视口（band10 top 222/132、高 238/328），`.apps/.appsUp` 保留给分类模式全区域，勿混用。
-- 上下翻页条 `.pagerTop`（today 显示 182 / 收起 92）与 `.pagerBot`（band10 460 / Pro 400 / band9 426 / rw432 460 / 圆屏 contentBottom−40），左 ‹ 中 x/y 右 ›；翻页键 64×40（旧 44×36 手环上不好点），x/y 字 21px 且相对下移 3px。到头一侧灰 `rgba(255,255,255,0.3)`、可翻侧 `#4E87FF`，成功翻页 `g.haptic.short()`。
+- 上下翻页条 `.pagerTop`（today 显示 182 / 收起 92）与 `.pagerBot`（band10 460 / Pro 400 / band9 426 / rw432 460 / 圆屏 contentBottom−40），左 ‹ 中 x/y 右 ›；非圆屏翻页键 64×40（旧 44×36 手环上不好点），x/y 字 21px 且相对下移 3px。到头一侧灰 `rgba(255,255,255,0.3)`、可翻侧 `#4E87FF`，成功翻页 `g.haptic.short()`。**圆屏用 `.pagerC` + `.pgNumC`**：两键各 `(pagerW−4)/2` 铺满整行，页码 120×28 沉到键行下方 `contentBottom+16`（不再夹在两键中间）；非圆屏 `.pager`/`.pagerBot` 在圆屏模板是 `!isCircle` 分支。
 - 分类模式（cat）不是工具列表：整页一次性挂载、无翻页条（`showPager=false`）。
 - 改 `.appsPg`/翻页条几何要同步 pro336/band9/rw432 替换对，并重跑 `tools/gen-watch-profile.mjs` 生成圆屏三包。
 
@@ -174,8 +174,8 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求本次机型组全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
 - **机型组与包体**：`--all-profiles` 按当前分支过滤 `profiles/*.json`（见「打包与发行」的「分支 × 机型组」），加 profile = 落一个 json；六个圆屏机型别名指向三个圆屏包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
 - **选包警示**：「ndBox + 内容贴左 + 右半圆黑」= 装了无机型段的 band10 基线 rpk；圆屏必须核对 rpk 机型段（`.S3_4_4S.`/`.S4_5-41.`/`.S5.`），无这些段的包仅限手环 10/11。正确包内容宽 = safe.cardW（291/284/315）、质心 dx≈0。平台 `manifest_v2.json` 目前无圆屏/`rw` 下载条目，需线下提供正确包。
-- **圆屏版式目标（用户 2026-12-05 拍板，效果图 `assets/circle-home-reference.png`，逐项尺寸见 `notes/circle-design-brief.md`；圆屏适配轮落地前是待办）**：不做「居中一根窄柱」。页面内容**沿圆的弦宽逐行铺开**——越靠近圆心的行越宽、越靠上下越窄，每行的列数与宽度按该行高度上的弦宽定（`circleGeo` 的 `safeWidthAtY` / `visibleWidthAtY`，显式传 `'circle'`）。首页照效果图走：时钟与字标 BandBox 在顶部，下面一张通栏目标日卡，工具卡按行居中排成 **3-4-3**（466 画布一页 10 个），卡片比效果图**再略小一点**，底部空出一条放翻页键（`‹ x/y ›`；效果图漏画了）。其它页面同理：列表行、卡片、按钮沿弦宽取宽，关键操作落在圆中部易点区，触控目标四角留在圆内。`docs/circle-design-guideline.md` 与后续修复都以这条为准。
-- **桌面伴侣「精美样式」在圆屏另有堆叠版式**（日期上 / 时间压圆心直径线 / 电量下）并支持双击旋转 90°；几何在 `companionGeo.fancyCircleFor`，实现细节与 `.fcRot0` 的 Vela 坑见「桌面伴侣『精美样式』」节。
+- **圆屏版式目标（用户 2026-12-05 拍板，效果图 `assets/circle-home-reference.png`，逐项尺寸见 `notes/circle-design-brief.md`；圆屏适配轮落地前是待办）**：不做「居中一根窄柱」。页面内容**沿圆的弦宽逐行铺开**——越靠近圆心的行越宽、越靠上下越窄，每行的列数与宽度按该行高度上的弦宽定（`circleGeo` 的 `safeWidthAtY` / `visibleWidthAtY`，显式传 `'circle'`）。首页照效果图走：时钟与字标 BandBox 在顶部，下面一张通栏目标日卡，工具卡按行居中排成 **3-4-3**（466 画布一页 10 个），**中间 4 列行按该行弦宽铺满最宽直径带**（格宽设计值 104/105/109，上下 3 列行同宽）；底部一条翻页键行，**两个翻页键各占半行铺满**，页码 `x/y` 沉到键行下方（`.pgNumC` = contentBottom+16，2026-12-12 用户定）。其它页面同理：列表行、卡片、按钮沿弦宽取宽，关键操作落在圆中部易点区，触控目标四角留在圆内。`docs/circle-design-guideline.md` 与后续修复都以这条为准。
+- **圆屏桌面伴侣两种样式都走四行堆叠 + 双击转屏**：精美样式（日期上 / 时间压圆心直径线 / 电量下，几何 `companionGeo.fancyCircleFor`）与简洁样式（日期 / 目标日倒计时 / 时间压直径 / 电量，普通 text 数字，几何 `companionGeo.simpleCircleFor`）共用 `.fcRot` 旋转帧；实现细节与 `.fcRot0` 的 Vela 坑见「桌面伴侣『精美样式』」节。
 
 ## 首页伪毛玻璃与氛围光（Vela 渐变坑）
 
@@ -199,6 +199,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - 非圆屏右栏宽 `infoW` = 三组最大宽，分隔线铺满、列内左对齐；`dateRatio=0.17` 按「中文字形墨迹只有字号 ~0.85」反推。时间行/右栏**绝对定位**（`.fTime`/`.fInfo` 用 left/top + timeTop/infoTop），非 flex space-between。`onInit()` 直接算好首帧（颜色/时间/日期），别只靠 onShow。
 - **圆屏堆叠版式**（`fancyCircleFor`）：日期行（周几+几号）在时间上方；目标日倒计时存在时夹在日期与时间之间，无倒计时日期下移到 `dateTopNoMid`（倒计时槽始终预留，避免异步数据到达时跳动）。时间行**按当前实际数字宽水平居中**（不能用上界宽，否则 11:11 偏左）；电量行在时间下方，提示行「轻触退出 · 双击转屏」压底。所有行都用 `circleHalfAt` 复核不越圆。
 - **圆屏双击旋转（跑马灯同款）**：`nextDeg` 90→180→270→0，相位判定 300ms（`DOUBLE_TAP_MS`），单击延时 300ms 退出（`textShow` 同款）；旋转 `g.haptic.short()`。内容帧 `.fcRot` 的 left/top/width/height **内联绑定**，四个静态类只写 transform（动态 transform 会被 Vela 丢弃）：`.fcRot90/180/270` 各写 rotate，**`.fcRot0` 必须显式写 `transform: rotate(0deg)`**——只写 transform-origin 时 Vela 不会清掉上一位态的 rotate，0° 会按 270° 映射到屏外（实测整屏黑）。初始 `deg=90` 与旧版画面对齐（双击一次后内容相对当前视角再转 90°）。
+- **圆屏简洁样式（fancy 关闭）也是四行堆叠 + 双击转屏**（2026-12-12 用户定，`simpleCircleFor/buildSimpleCircle`）：日期（周几红 + 几号）→ 目标日倒计时 → 时间（盒中心 = 圆心，压在直径线上）→ 电量，提示行「轻触退出 · 双击转屏」压底。时间仍是普通 `<text>` 定宽格（含秒按 8 格弦宽定字号，watch466=98 / watch480=101；关秒时 `.scTime` 用 `justify-content: center` 居中可见的 5 格）；倒计时槽同精美版式预留（`scDateTop` 在 dateTop/dateTopNoMid 间切换）。旋转帧直接复用 `.fcRot`/`rotCls`（两条分支 `fancy === '1'` / `fancy !== '1'` 互斥）；非圆屏矮/高横条分支加 `!isCircle` 门控，零像素改动。`.scMid` 是带 `if` 的包装层，类级全几何照 `.fcMid` 写。
 - 10 张遮罩共 42,612 B（380 源图）；**禁转调色板 PNG**（PNG8 发毛红线）。
 
 ## 键盘态「完成」栏在 InputMethod 组件内

@@ -45,7 +45,7 @@
         4,
         3
       ],
-      "circleCellW": 84
+      "circleCellW": 104
     },
     "marquee": {
       "minCopyW": 291
@@ -297,6 +297,22 @@
       [
         ".pagerBot {\n  top: 460px;",
         ".pagerBot {\n  top: 366px;"
+      ],
+      [
+        ".pagerC {\n  position: absolute;\n  left: 8px;\n  top: 460px;\n  width: 196px;\n  height: 40px;",
+        ".pagerC {\n  position: absolute;\n  left: 88px;\n  top: 366px;\n  width: 291px;\n  height: 40px;"
+      ],
+      [
+        ".pgBtnC {\n  width: 101px;",
+        ".pgBtnC {\n  width: 143px;"
+      ],
+      [
+        ".pgArrC {\n  width: 101px;",
+        ".pgArrC {\n  width: 143px;"
+      ],
+      [
+        ".pgNumC {\n  position: absolute;\n  left: 8px;\n  top: 460px;\n  width: 196px;",
+        ".pgNumC {\n  position: absolute;\n  left: 173px;\n  top: 422px;\n  width: 120px;"
       ],
       [
         ".appsC {\n  position: absolute;\n  left: 0px;\n  top: 182px;\n  width: 212px;\n  height: 238px;",

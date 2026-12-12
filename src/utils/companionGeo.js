@@ -23,6 +23,11 @@
  * 页面另支持双击把整个界面旋转 90°（跑马灯同款）。三套圆屏共用同一公式，只随屏宽变。
  * 非圆屏的四机型仍走旧的左右版式（fancyFor），零像素改动。
  *
+ * 圆屏简洁样式（2026-12-12 用户定，simpleCircleFor/buildSimpleCircle）：
+ * 同样四行纵向堆叠并支持双击转屏 —— 日期（周几 + 几号）/ 目标日倒计时 / 时间压在
+ * 圆心直径线上 / 电量；时间仍是普通 <text> 数字（定宽格），字号按含秒的 8 格时间行
+ * 弦宽试算。旋转帧与精美样式共用 circleFrames。
+ *
  * 跑道屏（band10，212×520）与矩形屏（pro336，336×480）的应用可绘制高度都是 466
  * （theme.css：band10 的 y466 以下是系统栏/药丸收窄区；Pro 实测 480 − 14 系统栏）——
  * 旋转后 local x 对应这块高度，所以内容宽度只能用 466，用满 SCREEN.h 会让最后一位秒
@@ -597,10 +602,28 @@ function circleHalfAt(W, y) {
   return d >= R ? 0 : Math.sqrt(R * R - d * d)
 }
 
-/** 行盒 [top, top+h] 的上下两条边是否都容得下宽度 w（两端各留 edgeRow）。 */
-function rowFitsCircle(W, top, h, w) {
+/** 行盒 [top, top+h] 的上下两条边是否都容得下宽度 w（两端各留 edge，缺省取精美版式的 edgeRow）。 */
+function rowFitsCircle(W, top, h, w, edge) {
   const minHalf = Math.min(circleHalfAt(W, top), circleHalfAt(W, top + h))
-  return w / 2 + FANCY_CIRCLE.edgeRow <= minHalf
+  const e = edge == null ? FANCY_CIRCLE.edgeRow : edge
+  return w / 2 + e <= minHalf
+}
+
+/**
+ * 圆屏双击旋转的四个静态帧（屏幕绝对坐标）：本地坐标系经 transform 旋转后落回屏内。
+ * 0° → 左上；90° → left=S,top=0；180° → left=S,top=S；270° → left=0,top=S。
+ * 圆屏 S 相等，横竖帧同尺寸；三元组与 textShow 的旋转坐标同口径。
+ * 精美样式与简洁样式共用同一套帧（内容帧尺寸只取决于屏幕）。
+ */
+function circleFrames(screen) {
+  const sw = screen.w
+  const sh = screen.h
+  return {
+    0: { left: 0, top: 0, width: sw, height: sh },
+    90: { left: sw, top: 0, width: sh, height: sw },
+    180: { left: sw, top: sh, width: sw, height: sh },
+    270: { left: 0, top: sh, width: sh, height: sw }
+  }
 }
 
 /**
@@ -664,17 +687,8 @@ export function fancyCircleFor(screen) {
   const dateTopNoMid = timeTop - gap - m.dateLineH
   const batTop = timeTop + cap + gap
 
-  // 双击旋转的四个静态帧（屏幕绝对坐标；本地坐标系经 transform 旋转后落回屏内）：
-  // 0° → 左上；90° → left=S,top=0；180° → left=S,top=S；270° → left=0,top=S。
-  // 圆屏 S 相等，横竖帧同尺寸；三元组与 textShow 的旋转坐标同口径。
-  const sw = screen.w
-  const sh = screen.h
-  const frames = {
-    0: { left: 0, top: 0, width: sw, height: sh },
-    90: { left: sw, top: 0, width: sh, height: sw },
-    180: { left: sw, top: sh, width: sw, height: sh },
-    270: { left: 0, top: sh, width: sh, height: sw }
-  }
+  // 双击旋转的四个静态帧：精美样式与简洁样式共用同一套帧（见 circleFrames）
+  const frames = circleFrames(screen)
 
   return {
     mode: 'fancyCircle',
@@ -704,6 +718,172 @@ export function buildFancyCircle() {
   return fancyCircleFor({ w: SCREEN.w, h: SCREEN.h, shape: SCREEN.shape })
 }
 
+/* ===== 圆屏简洁样式（2026-12-12 用户定）：四行堆叠 + 双击旋转 =====
+ *
+ * 用户口径：简洁样式（精美样式关闭）也支持与精美样式相同的双击转屏，并拆成四行：
+ *   第一行日期（周几 + 几号） → 第二行目标日倒计时（有则显示） → 第三行时间
+ *   （盒中心 = 圆心，压在直径线上） → 第四行电量。
+ *
+ * 与精美版式的差异只在「时间怎么画」：简洁样式仍是普通 <text> 数字（定宽格，
+ * DIGIT_EM/COLON_EM 同旧版），字号受**8 格时间行**（含秒）的弦宽约束；
+ * 日期 / 倒计时 / 电量字号沿用高横条（rows）版式的比例（时间字号的 0.5/0.44、
+ * 0.36、0.34），周几保持简洁样式的红色。
+ * 倒计时槽的处理与精美版式一致：有目标日时日期上移一档，无目标日时日期下移
+ * 回到紧贴时间上方，数据异步到达不跳动。
+ */
+const SIMPLE_CIRCLE = {
+  /** 时间行两端到圆周的最小余量（px），与精美版式同口径 */
+  edge: 10,
+  /** 其他行到圆周的横向余量 */
+  edgeRow: 6,
+  hintFont: 14,
+  hintH: 16,
+  /** 提示行底边距画布底（px） */
+  hintBottom: 24,
+  /** 提示行顶到电量行底的最小间隙（px） */
+  hintGap: 10,
+  /** 行间空隙 = 时间字号比例 */
+  gapRatio: 0.10,
+  /** 几号 / 周几 / 倒计时 / 电量字号 = 时间字号比例（同 rows 版式的 0.5/0.44/0.34） */
+  dayRatio: 0.5,
+  weekRatio: 0.44,
+  midRatio: 0.36,
+  batRatio: 0.34
+}
+
+/** 圆屏简洁样式在给定时间字号下的度量（不含纵向位置）。 */
+function circleSimpleMetrics(timeFont) {
+  const p = SIMPLE_CIRCLE
+  const topH = Math.round(timeFont * TOP_LINE)
+  const digitW = cellW(timeFont, DIGIT_EM)
+  const colonW = cellW(timeFont, COLON_EM)
+  // 时间行按 8 格（含秒）最坏情况定字号：关闭秒钟时行变窄但字号不跳
+  const fullRowW = timeRowW(timeFont)
+  const timeRowWNoSec = 4 * digitW + colonW
+
+  const dayFont = Math.max(1, Math.round(timeFont * p.dayRatio))
+  const weekFont = Math.max(1, Math.round(timeFont * p.weekRatio))
+  const dateLineH = Math.round(dayFont * 1.4)
+  const weekW = Math.ceil(weekFont * 2) + 4
+  const dateGap = Math.max(4, Math.round(dayFont * 0.3))
+  const dayW = Math.ceil(dayFont * 1.24)
+  const dateW = weekW + dateGap + dayW
+
+  const midFont = Math.max(1, Math.round(timeFont * p.midRatio))
+  const midLineH = Math.round(midFont * 1.25)
+  // 倒计时固定宽（最长「NNN天」≈ 3em），文本居中，数字变化不抖动
+  const midW = Math.ceil(midFont * 3)
+
+  const bat = batteryGeo(Math.max(1, Math.round(timeFont * p.batRatio)))
+
+  return {
+    timeFont,
+    topH,
+    digitW,
+    colonW,
+    timeRowW: fullRowW,
+    timeRowWNoSec,
+    dayFont,
+    weekFont,
+    dateLineH,
+    weekW,
+    dateGap,
+    dayW,
+    dateW,
+    midFont,
+    midLineH,
+    midW,
+    ...bat
+  }
+}
+
+/**
+ * 圆屏简洁样式几何：时间压圆心中线，日期 / 目标日在上、电量在下。
+ *
+ * 试算顺序：时间字号从 floor(S/2) 递减，找到第一个同时满足
+ *   ① 8 格时间行两端在圆周内（弦宽约束，盒上下两条边取更窄的一条）；
+ *   ② 日期（含倒计时槽）与电量行都在圆周内；
+ *   ③ 电量底 + 间隙不压到提示行；提示行在圆周内。
+ * 时间盒纵向居中（盒中心 = 圆心）由 timeTop = round((S − topH)/2) 保证。
+ *
+ * @param {{w:number,h:number}} screen 竖屏尺寸（圆屏为正方形）
+ */
+export function simpleCircleFor(screen) {
+  const p = SIMPLE_CIRCLE
+  const W = Math.min(screen.w, screen.h)
+  const H = Math.max(screen.w, screen.h)
+  const hintTop = W - p.hintH - p.hintBottom
+  // 提示文案「轻触退出 · 双击转屏」在 14px 下约 130px，按 170 留余量（与精美版式同口径）
+  const HINT_W = 170
+
+  let m = null
+  let timeFont = 1
+  for (let f = Math.floor(W / 2); f >= 1; f--) {
+    const cand = circleSimpleMetrics(f)
+    const gap = Math.max(6, Math.round(f * p.gapRatio))
+    const timeTop = Math.round((W - cand.topH) / 2)
+    const midTop = timeTop - gap - cand.midLineH
+    const dateTop = midTop - gap - cand.dateLineH
+    const dateTopNoMid = timeTop - gap - cand.dateLineH
+    const batTop = timeTop + cand.topH + gap
+    const batBottom = batTop + cand.batLineH
+    // ① 时间行两端必须在圆周内（盒纵向居中，取上下两条边里更窄的一条）
+    const timeHalf = Math.min(circleHalfAt(W, timeTop), circleHalfAt(W, timeTop + cand.topH))
+    if (cand.timeRowW / 2 + p.edge > timeHalf) continue
+    // ② 日期 / 倒计时 / 电量行不越圆
+    if (dateTop < 6) continue
+    if (!rowFitsCircle(W, dateTop, cand.dateLineH, cand.dateW, p.edgeRow)) continue
+    if (!rowFitsCircle(W, dateTopNoMid, cand.dateLineH, cand.dateW, p.edgeRow)) continue
+    if (!rowFitsCircle(W, midTop, cand.midLineH, cand.midW, p.edgeRow)) continue
+    if (!rowFitsCircle(W, batTop, cand.batLineH, cand.batGroupW, p.edgeRow)) continue
+    // ③ 电量与提示行之间留出间隙；提示行本身在圆周内
+    if (batBottom + p.hintGap > hintTop) continue
+    if (!rowFitsCircle(W, hintTop, p.hintH, HINT_W, p.edgeRow)) continue
+    m = cand
+    timeFont = f
+    break
+  }
+  if (!m) {
+    timeFont = 1
+    m = circleSimpleMetrics(1)
+  }
+
+  const gap = Math.max(6, Math.round(timeFont * p.gapRatio))
+  const timeTop = Math.round((W - m.topH) / 2)
+  const midTop = timeTop - gap - m.midLineH
+  const dateTop = midTop - gap - m.dateLineH
+  const dateTopNoMid = timeTop - gap - m.dateLineH
+  const batTop = timeTop + m.topH + gap
+
+  return {
+    mode: 'simpleCircle',
+    W,
+    H,
+    timeTop,
+    /** 时间盒（定宽 8 格）的 left：盒中心 = 圆心；关秒时可见的 5 格由 justify-content 居中 */
+    timeLeft: Math.round((W - m.timeRowW) / 2),
+    gap,
+    dateTop,
+    dateTopNoMid,
+    midTop,
+    batTop,
+    dateLeft: Math.round((W - m.dateW) / 2),
+    midLeft: Math.round((W - m.midW) / 2),
+    batLeft: Math.round((W - m.batGroupW) / 2),
+    hintFont: p.hintFont,
+    hintH: p.hintH,
+    hintTop,
+    hintW: W,
+    frames: circleFrames(screen),
+    ...m
+  }
+}
+
+/** 当前构建目标的圆屏简洁样式几何（非圆屏调用只用于填默认字段，分支不渲染）。 */
+export function buildSimpleCircle() {
+  return simpleCircleFor({ w: SCREEN.w, h: SCREEN.h, shape: SCREEN.shape })
+}
+
 /**
  * 按给定屏幕算几何（导出给单测：各机型都算一遍，不必物化 profile）。
  * @param {{w:number,h:number}} screen 竖屏尺寸
@@ -722,6 +902,6 @@ export function build() {
 }
 
 export default {
-  build, buildFancy, buildFancyCircle, layoutFor, fancyFor, fancyCircleFor, visibleHalfAt, fancyWidths,
+  build, buildFancy, buildFancyCircle, buildSimpleCircle, layoutFor, fancyFor, fancyCircleFor, simpleCircleFor, visibleHalfAt, fancyWidths,
   FD_SRC_W, FD_SRC_H, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
 }

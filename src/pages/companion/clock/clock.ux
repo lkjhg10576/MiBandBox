@@ -12,12 +12,15 @@
        分隔线 / 电量），固定 HH:MM，秒钟开关不作用；几何在 companionGeo 的 layoutFancy。
        圆屏（SHAPE==='circle'，2026-12-12）换成纵向堆叠：日期在上、时间压在圆心直径线
        （字高按弦宽试满）、电量在下，并支持双击把界面旋转 90°（跑马灯同款）；
-       几何在 companionGeo 的 fancyCircleFor。 -->
+       几何在 companionGeo 的 fancyCircleFor。
+       圆屏简洁样式（fancy!=='1'，2026-12-12 用户定）同样四行堆叠并支持双击转屏：
+       日期 → 目标日倒计时 → 时间（盒中心 = 圆心）→ 电量，时间仍是普通 text 数字；
+       几何在 companionGeo 的 simpleCircleFor，旋转帧与精美样式共用。 -->
   <div class="page" @click="onTap"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <div class="landWrap">
       <div class="clockCol" style="width: {{ geo.stripW }}px; height: {{ geo.stripH }}px;">
-        <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式） ===== -->
-        <div class="body bodyCols" if="{{ fancy !== '1' && !geo.rows }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
+        <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式，非圆屏） ===== -->
+        <div class="body bodyCols" if="{{ fancy !== '1' && !geo.rows && !isCircle }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
           <div class="dateCol" style="width: {{ geo.dateColW }}px; height: {{ geo.contentH }}px;">
             <text class="f dayNum" style="width: {{ geo.dateColW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
             <text class="f weekTxt" style="width: {{ geo.dateColW }}px; height: {{ geo.bottomH }}px; line-height: {{ geo.bottomH }}px; font-size: {{ geo.weekFont }}px;">{{ week }}</text>
@@ -44,8 +47,8 @@
           </div>
         </div>
 
-        <!-- ===== 高横条：上排日期行 / 下排大时间（简洁样式） ===== -->
-        <div class="body bodyRows" if="{{ fancy !== '1' && geo.rows }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
+        <!-- ===== 高横条：上排日期行 / 下排大时间（简洁样式，非圆屏） ===== -->
+        <div class="body bodyRows" if="{{ fancy !== '1' && geo.rows && !isCircle }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
           <div class="dateRow" style="width: {{ geo.dateRowW }}px; height: {{ geo.dateRowH }}px;">
             <div class="dateGroup">
               <text class="f dayNum" style="width: {{ geo.dayW }}px; height: {{ geo.dateRowH }}px; line-height: {{ geo.dateRowH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
@@ -187,6 +190,46 @@
       </div>
       <text class="f fcHint" style="left: 0px; top: {{ geoFC.hintTop }}px; width: {{ geoFC.hintW }}px; height: {{ geoFC.hintH }}px; line-height: {{ geoFC.hintH }}px; font-size: {{ geoFC.hintFont }}px;">轻触退出 · 双击转屏</text>
     </div>
+
+    <!-- ===== 圆屏简洁样式（2026-12-12）：与精美样式同一堆叠口径的四行 ——
+         日期（周几 + 几号，上）→ 目标日倒计时（有则显示）→ 时间（盒中心 = 圆心，
+         压在直径线上）→ 电量（下），提示行「轻触退出 · 双击转屏」压底。
+         双击转屏直接复用精美样式的旋转帧：内容帧同样走 .fcRot + rotCls，
+         left/top/width/height 内联绑定，四个静态类只写 transform —— 两条分支互斥
+         （fancy === '1' / fancy !== '1'），同一时刻只有一个内容帧在屏上。
+         时间仍是普通 text 数字（定宽格，关闭秒钟时由 justify-content 居中）；
+         倒计时/电量字段与精美样式共用 midShow/midText/batShow/batText。 ===== -->
+    <div class="fcRot {{ rotCls }}" if="{{ fancy !== '1' && isCircle }}" style="left: {{ rotL }}px; top: {{ rotT }}px; width: {{ rotW }}px; height: {{ rotH }}px;">
+      <!-- 日期行：周几（红）+ 几号；有倒计时时整行上移（scDateTop 由 refreshMid 写） -->
+      <div class="scDate" style="left: {{ geoSC.dateLeft }}px; top: {{ scDateTop }}px; width: {{ geoSC.dateW }}px; height: {{ geoSC.dateLineH }}px;">
+        <text class="f weekTxt" style="width: {{ geoSC.weekW }}px; height: {{ geoSC.dateLineH }}px; line-height: {{ geoSC.dateLineH }}px; font-size: {{ geoSC.weekFont }}px;">{{ week }}</text>
+        <div class="scGap" style="width: {{ geoSC.dateGap }}px; height: 1px;"></div>
+        <text class="f dayNum" style="width: {{ geoSC.dayW }}px; height: {{ geoSC.dateLineH }}px; line-height: {{ geoSC.dateLineH }}px; font-size: {{ geoSC.dayFont }}px;">{{ day }}</text>
+      </div>
+      <!-- 目标日倒计时（可选）：夹在日期与时间之间；无目标日时整行空着、日期下移 -->
+      <div class="scMid" if="{{ midShow }}" style="left: {{ geoSC.midLeft }}px; top: {{ geoSC.midTop }}px; width: {{ geoSC.midW }}px; height: {{ geoSC.midLineH }}px;">
+        <text class="f scMidT" style="width: {{ geoSC.midW }}px; height: {{ geoSC.midLineH }}px; line-height: {{ geoSC.midLineH }}px; font-size: {{ geoSC.midFont }}px; text-overflow: ellipsis; lines: 1;">{{ midText }}</text>
+      </div>
+      <!-- 时间行：盒中心 = 圆心；定宽 8 格（含秒），关秒时可见的 5 格仍居中 -->
+      <div class="scTime" style="left: {{ geoSC.timeLeft }}px; top: {{ geoSC.timeTop }}px; width: {{ geoSC.timeRowW }}px; height: {{ geoSC.topH }}px;">
+        <text class="f tDig" style="width: {{ geoSC.digitW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">{{ h1 }}</text>
+        <text class="f tDig" style="width: {{ geoSC.digitW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">{{ h2 }}</text>
+        <text class="f tCol" style="width: {{ geoSC.colonW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">:</text>
+        <text class="f tDig" style="width: {{ geoSC.digitW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">{{ m1 }}</text>
+        <text class="f tDig" style="width: {{ geoSC.digitW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">{{ m2 }}</text>
+        <text class="f tCol" if="{{ showSec === '1' }}" style="width: {{ geoSC.colonW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">:</text>
+        <text class="f tDig" if="{{ showSec === '1' }}" style="width: {{ geoSC.digitW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">{{ s1 }}</text>
+        <text class="f tDig" if="{{ showSec === '1' }}" style="width: {{ geoSC.digitW }}px; height: {{ geoSC.topH }}px; line-height: {{ geoSC.topH }}px; font-size: {{ geoSC.timeFont }}px;">{{ s2 }}</text>
+      </div>
+      <!-- 电量：时间下方居中；系统不支持电量时整组不渲染 -->
+      <div class="scBat" style="left: {{ geoSC.batLeft }}px; top: {{ geoSC.batTop }}px; width: {{ geoSC.batGroupW }}px; height: {{ geoSC.batLineH }}px;">
+        <div class="batInner" if="{{ batShow }}" style="width: {{ geoSC.batGroupW }}px; height: {{ geoSC.batLineH }}px;">
+          <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoSC.boltW }}px; height: {{ geoSC.boltH }}px; margin-right: {{ geoSC.batGap }}px;" />
+          <text class="f batTxt" style="width: {{ geoSC.pctW }}px; height: {{ geoSC.batLineH }}px; line-height: {{ geoSC.batLineH }}px; font-size: {{ geoSC.batFont }}px;">{{ batText }}</text>
+        </div>
+      </div>
+      <text class="f scHint" style="left: 0px; top: {{ geoSC.hintTop }}px; width: {{ geoSC.hintW }}px; height: {{ geoSC.hintH }}px; line-height: {{ geoSC.hintH }}px; font-size: {{ geoSC.hintFont }}px;">轻触退出 · 双击转屏</text>
+    </div>
   </div></div>
 </template>
 
@@ -291,6 +334,19 @@
 .fcTime { position: absolute; flex-direction: row; align-items: center; justify-content: flex-start; }
 .fcBat { position: absolute; flex-direction: row; align-items: center; justify-content: center; }
 .fcHint { position: absolute; text-align: center; color: rgba(255,255,255,0.5); }
+
+/* ===== 圆屏简洁样式（四行堆叠 / 双击旋转）：几何全部内联，类只留方向/对齐/颜色 =====
+   旋转帧复用 .fcRot 与四个方向类（同一套已验证的静态 transform 写法），所以这里不再
+   重复定义 transform 类。带 if 的 .scMid 必须给**类级全几何**（手环 11 固件规则；
+   基线 212×520 是 band10 整屏，运行期内联覆盖为圆屏实际几何）。 */
+.scDate { position: absolute; flex-direction: row; align-items: center; justify-content: center; }
+.scGap { flex-shrink: 0; }
+.scMid { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; flex-direction: row; align-items: center; justify-content: center; }
+.scMidT { text-align: center; color: rgba(255,255,255,0.72); font-weight: bold; }
+/* 时间行：定宽 8 格盒，关秒时盒内只剩 5 格 —— justify-content: center 让可见内容仍居中 */
+.scTime { position: absolute; flex-direction: row; align-items: center; justify-content: center; }
+.scBat { position: absolute; flex-direction: row; align-items: center; justify-content: center; }
+.scHint { position: absolute; text-align: center; color: rgba(255,255,255,0.5); }
 </style>
 
 <script>
@@ -313,6 +369,10 @@ const GF = companionGeo.buildFancy()
 const GFC = IS_CIRCLE
   ? companionGeo.buildFancyCircle()
   : companionGeo.fancyCircleFor({ w: SCREEN.w, h: SCREEN.h })
+// 圆屏简洁样式（四行堆叠 + 双击旋转）几何：与精美版式同一套帧，时间用普通 text 数字
+const GSC = IS_CIRCLE
+  ? companionGeo.buildSimpleCircle()
+  : companionGeo.simpleCircleFor({ w: SCREEN.w, h: SCREEN.h })
 const FD_W = companionGeo.fancyWidths(GF.digitH)
 const FC_W = companionGeo.fancyWidths(GFC.digitH)
 // 彩色底（.fInk）每位的宽：比容器（= 墨迹盒）左右各内缩 FD_INSET（1px），
@@ -400,10 +460,11 @@ export default life({
     geoF: GF,
     // 圆屏堆叠版式几何（非圆屏也建一份：字段始终存在，模板分支不渲染）
     geoFC: GFC,
+    // 圆屏简洁样式（四行堆叠）几何（同上：非圆屏只用于填默认字段）
+    geoSC: GSC,
     // 是否圆屏（运行期 SHAPE 分支；圆屏才渲染堆叠版式与双击旋转）
     isCircle: IS_CIRCLE,
-    // 圆屏精美样式是否启用 / 旧「轻触退出」提示是否显示（onInit/onShow 按 fancy 写）
-    fcShow: false,
+    // 旧「轻触退出」提示是否显示：圆屏两种堆叠版式各有自己的「双击转屏」提示，旧提示只留给非圆屏
     oldHintShow: true,
     // 双击旋转状态：deg = 90 与旧版画面对齐（跑马灯同款 0→90→180→270）
     deg: 90,
@@ -414,6 +475,7 @@ export default life({
     rotH: ROT0.height,
     // 圆屏日期行的 top（有倒计时上移一档）与时间行的实际 left/宽（每分钟重算）
     fcDateTop: GFC.dateTopNoMid,
+    scDateTop: GSC.dateTopNoMid,
     fcTimeLeft: Math.round((GFC.W - ROW0) / 2),
     fcTimeW: ROW0,
     // 精美样式数字/冒号的当前颜色（路由参数归一化后写这里；模板内联 style 绑定）
@@ -461,17 +523,15 @@ export default life({
    */
   onInit() {
     this.selColor = normColor(this.color)
-    // 圆屏精美样式分支与双击旋转只在 fancy='1' 且圆屏时启用；旧提示同时让位
-    this.fcShow = IS_CIRCLE && this.fancy === '1'
-    this.oldHintShow = !this.fcShow
+    // 圆屏（精美 / 简洁两种堆叠版式）都带自己的「双击转屏」提示；旧提示只留给非圆屏
+    this.oldHintShow = !IS_CIRCLE
     const now = new Date()
     this.applyTime(g.time.pad2(now.getHours()) + ':' + g.time.pad2(now.getMinutes()))
     this.applyDate(now)
   },
   onShow() {
     // 路由参数在重建（小睡恢复）后仍是同一份，但这里再同步一次，防 fancy 在栈内被改写
-    this.fcShow = IS_CIRCLE && this.fancy === '1'
-    this.oldHintShow = !this.fcShow
+    this.oldHintShow = !IS_CIRCLE
     // 精美样式取色：路由参数缺省/非法都回落薄荷绿（对 undefined 防御）
     this.selColor = normColor(this.color)
     // 亮度/常亮必须在同步路径上（塞进异步回调会被时序吞掉，同 flashlight / 色卡查看页）。
@@ -626,6 +686,7 @@ export default life({
       }
       // 圆屏：倒计时存在时日期让位（上移到 dateTop），不存在时回到紧贴时间上方
       page.fcDateTop = page.midShow ? GFC.dateTop : GFC.dateTopNoMid
+      page.scDateTop = page.midShow ? GSC.dateTop : GSC.dateTopNoMid
     })
   },
   /**
@@ -650,11 +711,12 @@ export default life({
     } catch (e) {}
   },
   /**
-   * 整页点按：圆屏精美样式支持双击旋转 90°（与跑马灯 textShow 同款 ——
-   * 300ms 内的第二下 = 旋转；单下延时后退出）。其它形态保持「点一下即退出」。
+   * 整页点按：圆屏（精美 / 简洁两种堆叠版式）都支持双击旋转 90°
+   * （与跑马灯 textShow 同款 —— 300ms 内的第二下 = 旋转；单下延时后退出）。
+   * 非圆屏保持「点一下即退出」。
    */
   onTap() {
-    if (!this.fcShow) {
+    if (!IS_CIRCLE) {
       this.back()
       return
     }
