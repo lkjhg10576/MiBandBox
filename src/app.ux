@@ -11,6 +11,7 @@ import g from './global'
 import interconnectUtil from './utils/interconnect'
 import pushInbox from './utils/pushInbox'
 import layoutFlag from './utils/layoutFlag'
+import restoreBoot from './utils/restoreBoot'
 import { rebalance } from './utils/pageLife'
 
 function normalizeLayout(mode) {
@@ -57,6 +58,10 @@ export default {
     try {
       pushInbox.init()
     } catch (e) {}
+    // 冷启动原子恢复引导：必须先于 layoutFlag.read 与 g.kv.init。
+    // 无 restore_ready.flag 时只探测一次文件即回调，常规启动零阻塞；
+    // 有暂存恢复包时在此完成 store/layout/notes/lyrics 落盘，之后 kv.init 读到的即恢复后的数据。
+    restoreBoot.begin(() => {
     // 快路径：先读 4 字节的布局标志，首页不必等整份 store.json 读完就能定布局。
     // 随后 kv.init() 仍然以 KV 里的值为准（两者不一致时以 KV 为准并通知）。
     layoutFlag.read((flag) => {
@@ -80,6 +85,7 @@ export default {
       notifyLayout()
       try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
       try { rebalance() } catch (e) {}
+    })
     })
   },
   getHomeLayout() {

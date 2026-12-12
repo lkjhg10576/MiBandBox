@@ -91,20 +91,10 @@ export function rename(srcUri, dstUri, cb) {
   })
 }
 
-export function usage(cb) {
-  if (typeof file.getUsage !== 'function') {
-    if (cb) cb(null)
-    return
-  }
-  file.getUsage({
-    success(res) {
-      if (cb) cb(res || null)
-    },
-    fail() {
-      if (cb) cb(null)
-    }
-  })
-}
+/*
+ * 注意：Vela SDK 的 @system.file 没有 getUsage（不在 API 表里），故不提供 usage()。
+ * 需要可用空间时走 @system.device.getAvailableStorage（见 backup.ux 的 probeFreeBytes）。
+ */
 
 export function ensureDir(uri, cb) {
   mkdir(uri, (ok, code) => {
@@ -122,4 +112,4 @@ export function ensureDir(uri, cb) {
   })
 }
 
-export default { readText, writeText, list, mkdir, remove, exists, rename, usage, ensureDir }
+export default { readText, writeText, list, mkdir, remove, exists, rename, ensureDir }

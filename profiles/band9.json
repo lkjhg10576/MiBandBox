@@ -2752,6 +2752,170 @@
         "top: 410px",
         "top: 380px"
       ]
+    ],
+    "src/pages/remote/remote.ux": [
+      [
+        "    <!-- 十字五键：上键居中；第二排左/中/右三键（212 宽均分，每键 ≥60px，键间 10px）；下键居中。\n         键面落在 y120..400，全部在页头命中区（y0..74）之下，不滚屏。 -->",
+        "    <!-- 十字五键：上键居中；第二排左/中/右三键（192 宽均分，每键 56px，键间 10px）；下键居中。\n         键面落在 y96..344，全部在页头命中区（y0..74）之下，不滚屏。 -->"
+      ],
+      [
+        ".keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }",
+        ".keyUp { left: 68px; top: 96px; width: 56px; height: 72px; }"
+      ],
+      [
+        ".keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }",
+        ".keyLeft { left: 2px; top: 184px; width: 56px; height: 72px; }"
+      ],
+      [
+        ".keyMid { left: 74px; top: 228px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
+        ".keyMid { left: 68px; top: 192px; width: 56px; height: 60px; border-radius: 28px; background-color: #0D6EFF; }"
+      ],
+      [
+        ".keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }",
+        ".keyRight { left: 134px; top: 184px; width: 56px; height: 72px; }"
+      ],
+      [
+        ".keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }",
+        ".keyDown { left: 68px; top: 272px; width: 56px; height: 72px; }"
+      ],
+      [
+        ".status { position: absolute; left: 0px; top: 412px; width: 212px;",
+        ".status { position: absolute; left: 0px; top: 354px; width: 192px;"
+      ],
+      [
+        ".notice { position: absolute; left: 0px; top: 436px; width: 212px;",
+        ".notice { position: absolute; left: 0px; top: 378px; width: 192px;"
+      ],
+      [
+        ".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px;",
+        ".keepBtn { position: absolute; left: 48px; top: 406px; width: 96px;"
+      ]
+    ],
+    "src/pages/clipboard/clipboard.ux": [
+      [
+        ".pager { position: absolute; left: 3px; width: 206px;",
+        ".pager { position: absolute; left: 3px; width: 186px;"
+      ],
+      [
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 196px;",
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 176px;"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }",
+        ".body { position: absolute; left: 0px; top: 152px; width: 192px; height: 268px; }"
+      ],
+      [
+        ".inner { width: 212px;",
+        ".inner { width: 192px;"
+      ],
+      [
+        ".clipRow { width: 206px;",
+        ".clipRow { width: 186px;"
+      ],
+      [
+        ".clipText { width: 178px;",
+        ".clipText { width: 158px;"
+      ],
+      [
+        ".clipMeta { width: 178px;",
+        ".clipMeta { width: 158px;"
+      ],
+      [
+        ".empty { width: 212px;",
+        ".empty { width: 192px;"
+      ],
+      [
+        ".pad { width: 212px;",
+        ".pad { width: 192px;"
+      ]
+    ],
+    "src/pages/clipboard/show/show.ux": [
+      [
+        "/* 三键纵排：44 高 + 8 间距，整列 312..460（band10 正文底 466 以内） */",
+        "/* 三键纵排：44 高 + 8 间距，整列 282..430（band9 正文底 436 以内） */"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }",
+        ".body { position: absolute; left: 0px; top: 82px; width: 192px; height: 192px; padding: 0px 12px; align-items: flex-start; }"
+      ],
+      [
+        ".inner { width: 188px;",
+        ".inner { width: 168px;"
+      ],
+      [
+        ".content { width: 188px;",
+        ".content { width: 168px;"
+      ],
+      [
+        ".pad { width: 188px;",
+        ".pad { width: 168px;"
+      ],
+      [
+        ".actCol { position: absolute; left: 3px; top: 312px; width: 206px;",
+        ".actCol { position: absolute; left: 3px; top: 282px; width: 186px;"
+      ],
+      [
+        ".actBtn { width: 206px;",
+        ".actBtn { width: 186px;"
+      ],
+      [
+        "const TEXT_W = 188",
+        "const TEXT_W = 168"
+      ]
+    ],
+    "src/pages/backup/backup.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }",
+        ".body { position: absolute; left: 0px; top: 82px; width: 192px; height: 276px; }"
+      ],
+      [
+        ".inner { width: 212px;",
+        ".inner { width: 192px;"
+      ],
+      [
+        ".infoCard { width: 206px;",
+        ".infoCard { width: 186px;"
+      ],
+      [
+        ".infoMeta { width: 174px;",
+        ".infoMeta { width: 154px;"
+      ],
+      [
+        ".infoName { width: 174px;",
+        ".infoName { width: 154px;"
+      ],
+      [
+        ".infoDesc { width: 174px;",
+        ".infoDesc { width: 154px;"
+      ],
+      [
+        ".card { width: 206px;",
+        ".card { width: 186px;"
+      ],
+      [
+        ".cardTop { width: 174px;",
+        ".cardTop { width: 154px;"
+      ],
+      [
+        ".cSub { width: 174px;",
+        ".cSub { width: 154px;"
+      ],
+      [
+        ".bar { width: 174px;",
+        ".bar { width: 154px;"
+      ],
+      [
+        ".pad { width: 212px;",
+        ".pad { width: 192px;"
+      ],
+      [
+        "this.barW = Math.round(174 * p / 100)",
+        "this.barW = Math.round(154 * p / 100)"
+      ],
+      [
+        "this.barW = 174",
+        "this.barW = 154"
+      ]
     ]
   },
   "manifest": {

@@ -422,6 +422,7 @@ import homePaging from '../../utils/homePaging'
 import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE } from '../../common/layout.js'
 import qaRoute from '../../utils/qaRoute'
+import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
 let layoutWatcher = null
@@ -472,6 +473,12 @@ export default life({
     this.refreshDate()
   },
   onShow() {
+    // 冷启动原子恢复完成后的一次性提示：restoreBoot 置位 globalThis.__bbJustRestored，
+    // 首页读到即清，避免下次进首页重复弹。
+    if (globalThis.__bbJustRestored) {
+      globalThis.__bbJustRestored = false
+      prompt.showToast({ message: '数据已从备份恢复' })
+    }
     // QA 直达钩子：测试台在 internal://files/bandbox/qa/route.json 写了目标路由时，
     // 首页一显示就跳过去（文件不存在 = 一次几十字节的失败读取，真实用户无感）。
     qaRoute.apply()

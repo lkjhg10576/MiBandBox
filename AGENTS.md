@@ -68,14 +68,14 @@
 
 ## 首页工具分类模式
 
-「设置」页「工具分类」开关卡：开 = 首页单栏显示 9 个工具类别，点进类别再单栏显示该类工具（两次点击直达）；关 = 回到上次记住的网格/列表样式。
+「设置」页「工具分类」开关卡：开 = 首页单栏显示 10 个工具类别，点进类别再单栏显示该类工具（两次点击直达）；关 = 回到上次记住的网格/列表样式。
 
-- **分类成员关系唯一真源 `src/data/cats.js`**（9 类/44 工具）；`src/data/apps.js` **一律不加 `cat` 字段**（数组顺序是模拟器脚本 `shoot-routes.py`/`motion-sim.py`/`cube-sim.py` 与 `perf-audit.mjs` 的 index 依据）。分类详情页路由 `pages/toolcat`，用 `protected: { cat }` 收类别 id。
+- **分类成员关系唯一真源 `src/data/cats.js`**（10 类/47 工具）；`src/data/apps.js` **一律不加 `cat` 字段**（数组顺序是模拟器脚本 `shoot-routes.py`/`motion-sim.py`/`cube-sim.py` 与 `perf-audit.mjs` 的 index 依据）。分类详情页路由 `pages/toolcat`，用 `protected: { cat }` 收类别 id。
 - **布局状态机四态** `'grid' | 'grid2' | 'list' | 'cat'`：`app.ux` normalizeLayout / `layoutFlag.js` read+write / `home.ux` applyLayout；复用既有状态机（KV `'home'` 键 + `layout.txt` 启动快标志 + watcher），**不另建一套**。KV 键 `'homeStyle'` 记上次非分类样式（关分类还原用，grid2 也参与）。
 - **三写范式**：任何布局变更 `app.setHomeLayout(mode)` → `layoutFlag.write(mode)` → `g.kv.set('home', mode)` + `g.kv.flush()` 三处同写。`set.ux` 的「恢复默认设置」必须补 `layoutFlag.write('grid')`。
 - 设置页开关卡**不能换 `<switch>`**（内联 style 三元 + 文字「开/关」，照 `calculator.ux` 的 `.swRow`）。设置页六张卡内容超两机型 body，`.body` 是 `<scroll>` + `.inner`（照 `about.ux` 结构）且 `.inner` 必须显式高度 —— **别改回普通 `<div>`**。
 - `set.ux` 的 `'双栏网格'` 字面量带单引号（pro336 替换对靠它命中），只许出现在 `layoutName()` 与 data 默认值两处；**全文件严禁 `'三栏网格'`**（注释也算，test-profile 按整文件子串匹配）。
-- **工具数唯一口径 = `apps.js` 条目数**（当前 44）：头图、README / README_EN、发布说明写「N 个工具」都以它为准。「进制转换」是「单位换算」第 13 类（radix 卡），不进首页网格不占名额；「体感手枪/空气投篮」是同一工具「体感游戏」。
+- **工具数唯一口径 = `apps.js` 条目数**（当前 47）：头图、README / README_EN、发布说明写「N 个工具」都以它为准。「进制转换」是「单位换算」第 13 类（radix 卡），不进首页网格不占名额；「体感手枪/空气投篮」是同一工具「体感游戏」。
 - **门禁 R16**：构建前核对 cats 成员并集 == apps 全部工具 id，无重复/未知 id/图标文件存在。新增工具漏挂分类会在分类模式静默消失（分类模式默认关，运行期无症状），构建期硬约束。
 
 ## 滚动内容高约定
@@ -164,7 +164,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **`align-items: center` 只补给显式 `flex-direction: column` 的容器**：滚动壳 `.body` 是默认行向 flex，注入 align-items 会**竖直**居中超出视口的内容。横向居中由 `.inner` 的 `margin-left`（flowWidthPairs）负责。生成器同时丢弃 `find == replace` 的空对：改写没变化时留着会把 R8 基线自校验顶出假阳性。
 - **双重水平位移必须回收**：迭代收敛只会把新一轮修正**叠加**到旧对上，从不撤销已经没必要的旧修正。父容器（`.card`）被重新居中后，子元素在轮 1 拿到的 `(屏宽−212)/2` 平移就成了第二次位移。`gen-watch-profile.mjs` 的 `pruneOverCorrections()` 负责回收：只撤「find/replace 之间仅 `left` 一个值变化」的审计对，且要求撤掉后该文件的**越界面积和 + 兄弟压盖计数**不变差（计数会被别处盒的增减抵消，面积才是单调量；手写对一律不撤）。
 - **压盖要单独扫**：像素级越圆检测看不见「两个盒都在圆内但互相盖住」。检测台 `node tools/circle-overlap.mjs <profile> [--md docs/overlap-<profile>.md]`（同页兄弟盒互不包含的部分相交；两行文字只算「同一行左右压字」；`<swiper>` 子页与小睡占位层跳过；页面 `@import` 的 theme.css/actrow.css 会并入规则表，否则 `.actRow` 这类公共几何整个漏扫）。当前口径：**band10 基线 11 处、三套圆屏 4 处**，剩余 4 处是 `motion.ux` 里 band10 就存在的 `text-align` 左右同盒样式，不是适配引入的。
-- **模拟器只可靠投递点击，别指望滚动**：`sendTouch` 不生效；`injectWheel` / `streamInputEvent` 未实现（UNIMPLEMENTED）；`sendMouse` 的位移几乎全被吞（200~400px 慢拖只挪 15~30px，慢拖还会被当长按，快滑 0~60px 且不可复现）。band10 控制组同样复现 → 不是圆屏适配缺陷。**首页只有前 3 行可点**，深层 tile 一律靠 `tools/watch-tool-pages.py`：把 4 个工具写进 KV `pinApps`（`/data/files/<pkg>/bandbox/store.json`，同时清 `hideApps`）→ 首屏前 4 格，重启后逐个点，11 批覆盖 44 个工具。**隐藏工具会让 tile→工具映射整体错位**（判据只看越圆/空白，错位不报警），做任何逐格扫描前先清 `hideApps`。
+- **模拟器只可靠投递点击，别指望滚动**：`sendTouch` 不生效；`injectWheel` / `streamInputEvent` 未实现（UNIMPLEMENTED）；`sendMouse` 的位移几乎全被吞（200~400px 慢拖只挪 15~30px，慢拖还会被当长按，快滑 0~60px 且不可复现）。band10 控制组同样复现 → 不是圆屏适配缺陷。**首页只有前 3 行可点**，深层 tile 一律靠 `tools/watch-tool-pages.py`：把 4 个工具写进 KV `pinApps`（`/data/files/<pkg>/bandbox/store.json`，同时清 `hideApps`）→ 首屏前 4 格，重启后逐个点，12 批覆盖 47 个工具。**隐藏工具会让 tile→工具映射整体错位**（判据只看越圆/空白，错位不报警），做任何逐格扫描前先清 `hideApps`。
 - **逐路由截图台必须自标定**：`tools/watch-sweep.py` 用首页图标主色 `#5AC8FA` 做连通域量出列心/首行/行距，再把落点**吸附**到实测图标。写死坐标曾误触桌面拉起「活力指标」，其系统授权页通栏白字被误判成本 App 越圆；这批圆屏 VVD 冷启动实测 >9s，要轮询到首页图标出现才算就绪。系统授权页（黑底通栏白字 + 底部「同意」胶囊）单独识别并处理后重测，不计入本 App 异常；全屏纯色页（显示测试/红光手电）按颜色集中度判为「通栏纯色(设计)」单独审。
 - **叠放关系不许交给通用裁剪**：首页目标日卡（`.today` y92..180）与工具网格（`.apps`）上下叠放，通用「底超出就整体上移」会把网格搬到 y96 盖住卡片 → `.today`/`.apps`/`.appsUp` 由 `homeGridPairs()` 显式钉死。
 - **圆屏键盘**：`InputMethod.ux` 的 `circle` 分支几何全由 `IME` 令牌（`mode/rootH/top/ctlH/keyH/keyW/candidateW/controlW/expandedW/inset/canvasH/spaceY/spaceH`）经 circleGeo 运行期算，`ime.rowInsets`/`rowYs` 是生成产物（供门禁复核）。调用方**不再硬传 `screentype="pill-shaped"`**，该 prop 缺省取 `SCREEN.shape`。`rootTop` 不再手工校准，由生成器按 `canvasH − rootH` 产出（root 底贴满屏底：watch466 138 / 41mm 132 / watch480 146）；三行主键之后**底部独立一条宽空格键**（`IME.spaceY/spaceH`，贴底后圆屏底部窄带只剩 ~110px 宽，watch466 旧口径约 167px），键面延伸到 y≈458（watch480 472）。**不要把空格塞回第三行末尾**（那会让整块键面抬高、第三行键宽变窄）。
@@ -286,7 +286,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 - 配色：单色 `#5AC8FA`（浅天蓝，`C=BLUE`），`DIM`/`RED` 不再用于图标。
 - 显示尺寸：首页网格 **36×36**（rw 48×48 不变，格子 126 宽等比）；首页列表/分类行 **44×44**（band9 40×40）；toolcat/toolact/toolfav/toolhide 行 **52×52**（band9 48×48）；**只缩不放**（显示尺寸不得大于源图）。首页网格图标缩小时 `.cell`/`.cell2` 的 `padding-top` 同步加大保持卡内上下居中（36 图标 = padding 10）。
 - 答案之书封面用专用 `answerBig.png`（88×88 源图按 66 显示，fit 到 80 主体）；**禁把 52 源图拉到 66**。
-- 改图标后先跑 `python3 tools/gen-assets/gen.py --icon-preview`（52/48/44 三档铺 #262626），确认再打包。生成器 `gen.py`（35 个 icon_* 含 answerBig）/ `gen_cats.py`（9 分类）/ 12 个单图脚本共享 `@icon_asset` 装饰器与线宽常量。
+- 改图标后先跑 `python3 tools/gen-assets/gen.py --icon-preview`（52/48/44 三档铺 #262626），确认再打包。生成器 `gen.py`（38 个 icon_* 含 answerBig）/ `gen_cats.py`（10 分类）/ 12 个单图脚本共享 `@icon_asset` 装饰器与线宽常量。
 
 ## 内存与重启缓解
 
@@ -312,16 +312,26 @@ Vela 部分系统接口隐性内存泄漏且无内存/fps 查询 API；必须压
 - 提交/打包前源码树必须 band10 基线态（`apply-profile.mjs --check band10` 通过），不得把物化态提交进仓库。
 - 合规红线：无激活/付费/引流、无第三方闭源依赖、无内置字库、数据全部自建或公共领域改写。
 
+## 手机联动（阶段 2）
+
+手环端三个工具经 AstroBox 插件 / Android 伴侣与手机互通，登记与实现口径如下。
+
+- **app id 清单**：`remote`（翻页器 `/pages/remote`）、`clipboard`（剪贴板同步 `/pages/clipboard` + 详情 `/pages/clipboard/show`）、`backup`（数据备份 `/pages/backup`）。工具数唯一口径仍是 `src/data/apps.js` 条目数（当前 47）；路由必须三处同步：`manifest.json` 的 `router.pages`、`src/utils/qaRoute.js` 的 `ROUTES`、`tools/circle-routes.json`（`node tools/circle-routes.mjs --check` 对账），新增页面文件缺失会被拦下。
+- **分类**：第 10 类 `{ id: 'phone', name: '手机联动', icon: '/common/icons/catPhone.png' }`，成员 `['remote','clipboard','backup']`；`cats.js` 是唯一真源，`apps.js` 一律不加 `cat` 字段（R16 硬约束）。
+- **clip 桶**：`pushInbox` buckets 增加 `clip`，`classify()` 先按 `'"bandbox-clip"'` 字面量过滤再 JSON.parse；只进缓冲层，**不进启动路径**（`app.ux` 禁 import 协议栈）。回执帧只由 `clipProtocol.ackMessage`/`errMessage` 构造并经 `interconnectUtil.send`；重复 id 在正文校验前命中即只回 ack（幂等重发），reason 仅 `empty`/`too-large`。历史 KV `'clipHistory'` 上限 10 条、新条在前。
+- **restoreBoot 顺序与 3KB 预算**：`app.ux` onCreate 用 `restoreBoot.begin()` 包裹原有 `layoutFlag.read`/`g.kv.init`；顺序 = 读 pending → CRC/schema 校验 → 旧 store 备份 → 写新 store → `layoutFlag.write(新 kv.home)` → 清空并重写 notes/lyrics → 删 flag/pending/bak → 置 `__bbJustRestored`。**任何一步写盘失败 = store 回滚到备份，flag/pending 故意保留供下次启动重试**（目录是整清重写、幂等）；只有校验不过 / pending 缺失才清 flag/pending 放弃恢复。两条路径都保证回调且不卡启动。`src/utils/restoreBoot.js` 源码 **≤3072B**（实测 3062B，纯协议 `backupProtocol`，不 import `docs.js`）；超限须把 CRC/校验内联或抽极小纯函数。
+- **备份包不含 qa/暂存文件**：快照只含用户数据（store/layout/notes/lyrics），不得打包 `internal://files/bandbox/qa/` 标记（route.json / last.txt）与恢复用 pending/bak 暂存文件；恢复方向按 seq 乱序聚合，每片回 `chunk_ack`。
+
 ## Android 伴侣 App（android-companion/）
 
 - `android-companion/` 是同仓子目录（Android 伴侣 App，Kotlin + Compose + Material3），与手环端 `src/` 快应用**不共用构建**，改动不参与快应用门禁。
 - `applicationId` 与 `namespace` 必须等于 `src/manifest.json` 的 `package`（`com.lkjhg.bandbox`）；改包名两处一起改。
 - 构建/测试：`cd android-companion && ./gradlew assembleDebug` / `./gradlew testDebugUnitTest`；本机 SDK 路径写在被忽略的 `local.properties`（`sdk.dir=…`）。
-- `versionName` 跟随手环端 `src/manifest.json`（当前 `0.2.0`）；`versionCode` 独立维护（当前 `1`），不参与手环端 `versionCode` 取号线。
+- `versionName` 跟随手环端 `src/manifest.json`（当前 `0.2.1`），可用 `scripts/package.sh --version-name` 显式覆盖（打伴侣单发的老主版本时用）；`versionCode` 独立维护（当前 `4`），由 `--version-code` 显式传入，不参与手环端 `versionCode` 取号线。
 - **首页 Hero 设备样式图按设备名匹配**：`app/src/main/assets/device_art/<asset>.webp`（当前 52 台机型，600px 高 WebP）+ `core/device/DeviceArtCatalog` 规范化匹配（中文名 / 英文蓝牙名 / 型号代码 / 变体，别名最长优先）。机型表唯一真源是 `android-companion/scripts/prepare-device-art.py` 的 `DEVICES`，改完重跑脚本生成 assets 与 `DeviceArtData.kt`，**不要手写别名或图片**；未匹配（含用户自定义蓝牙名）回退 `BandIllustration` 矢量插画，禁止拿基础图硬套未知机型。`DeviceArtCatalogTest` 校验别名唯一、展示名自匹配、资源齐全。
 - `local.properties`、`keystore.properties`、`*.jks` 一律不入库（`.gitignore` 已忽略）；release 签名只在本地 `keystore.properties` 存在时启用，仓库不含私钥/JKS。
 - **打包工具**：统一入口 `android-companion/scripts/package.sh`。`--debug` = mock 通道，不需要 AAR，debug 包**不打包 AAR**，产物 `builds/debug/`；`--release` = 真实小米穿戴通道，必须本地有 AAR + 发行 JKS，产物 `builds/release/BandBox-Companion-<version>-<code>.release.apk`（各目录含 SHA256SUMS/说明.md，`builds/` 不入库）。首次准备：`scripts/fetch-wear-sdk.sh`（从 Vela 官方 demo 下载并校验 AAR 到 `app/libs/`）、`scripts/make-keystore.sh`（`sign/release` PEM → 本地 JKS，随机口令、CN 必须 `com.lkjhg.bandbox`）。
 - **通信通道**：debug 默认 `mock`（模拟设备，演示/自动化）；release 默认 `xiaomi`（`AndroidXiaomiWearBridge` 反射接入 AAR：`getNodeApi` / `MessageApi.sendMessage` / `addListener` / `AuthApi` 权限）。无 AAR 或无小米运动健康时分别落 `SDK_UNAVAILABLE` / `APP_NOT_INSTALLED`，首页给安装/打开小米运动健康的引导；**禁用 mock 通道冒充真机结论**，真实互通须真机签收。
 - **双向心跳与同步完成判定（`bandbox-hb`）**：伴侣每 5 秒发一轮 `bandbox-hb` ping（同一 id 同时发 `bandbox-lyrics`/`bandbox-otp` hello，兼容旧手环包），等任意一方回同 id `pong`；收到记 RTT，连续 3 轮无 pong 降级 `SILENT` 但**不触发重连**（手环应用没运行 ≠ 蓝牙断开）。手环端 `src/utils/pushInbox.js` 在 app 层直接回 pong（任意页面都生效，不进 OTP/QR/便签桶，不引协议栈进启动路径）。四项同步发送前必须 `client.probeLink()` 真往返探活，无应答直接失败不发数据；等待 ack 期间监听断连；窗口到期再探活一次——**ack = 已确认保存；在线无 ack = 未确认；探活失败 = 失败**。OTP `sync_delta` 只在 ack 后 `commitSuccess`，无回执保留 pending（重发幂等），不得乐观推进 baseline。手环端应答器与伴侣同版本发布；旧手环包只有歌词/OTP 页面级 pong 兼容，QR/便签需升级手环包。
 - **闭源 SDK 例外（2026-12-11 用户明确要求保留 AAR 真机通道）**：小米穿戴 SDK AAR 是闭源厂商库，只允许本地 `app/libs/`（已 gitignore）且只进 release 包；仓库源码与 debug/开源构建保持无 AAR、MIT 可编译。任何情况下不得把 AAR / JKS / 口令提交入库。若未来要求正式包也零闭源，只能删除 release 通道改为 mock-only，不能悄悄入库。
-- 本阶段只实现插件四项能力（LRC 歌词 / TOTP 双向同步 / 二维码文本导入 / 闪传便签）+ 连接诊断 + 后台保活开关；剪贴板传入、五键翻页器、全量备份、信息流为**预留页**，界面可达但功能未实现，禁宣称可用。
+- 本阶段已实现插件四项能力（LRC 歌词 / TOTP 双向同步 / 二维码文本导入 / 闪传便签）+ 连接诊断 + 后台保活开关，以及**阶段 2 三项**：剪贴板传入（`bandbox-clip`，含控制中心磁贴与系统分享入口）、五键翻页器（无障碍服务只声明 `canPerformGestures`，不读窗口内容）、全量备份（含手环端 `restoreBoot` 冷启动原子恢复）。**信息流仍为预留页**（界面可达、功能未实现），禁宣称可用。

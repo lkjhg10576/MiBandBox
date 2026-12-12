@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,15 +22,14 @@ import com.lkjhg.bandbox.ui.Routes
 import com.lkjhg.bandbox.ui.components.BandBoxCard
 import com.lkjhg.bandbox.ui.components.IconTile
 import com.lkjhg.bandbox.ui.components.PageScaffold
-import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
 
 /**
  * 传输枢纽（Tab 根页，无返回）。
  *
- * 本阶段只开放插件能力（歌词 / 动态口令 / 二维码 / 闪传便签），
- * 剪贴板传入等能力以灰色预留卡标注为第二阶段，不可用。
+ * 插件能力（歌词 / 动态口令 / 二维码 / 闪传便签）与剪贴板传入均已开放，
+ * 全部为可点击的真实功能入口。
  */
 @Composable
 fun TransferHubScreen(onNavigate: (String) -> Unit) {
@@ -41,7 +38,7 @@ fun TransferHubScreen(onNavigate: (String) -> Unit) {
 
     PageScaffold(title = "传输") {
         Text(
-            text = "插件能力 · 本阶段可用",
+            text = "能力总览 · 均可用",
             style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
             color = palette.textSecondary,
         )
@@ -75,7 +72,13 @@ fun TransferHubScreen(onNavigate: (String) -> Unit) {
             onClick = { onNavigate(Routes.NOTE) },
         )
 
-        ReservedTransferCard()
+        TransferFeatureRow(
+            title = "剪贴板传入",
+            subtitle = "读取手机剪贴板 · 推送至手环",
+            iconRes = R.drawable.ic_clipboard,
+            colors = features.clipboard,
+            onClick = { onNavigate(Routes.CLIPBOARD) },
+        )
     }
 }
 
@@ -129,48 +132,3 @@ private fun TransferFeatureRow(
     }
 }
 
-/**
- * 灰色预留卡：剪贴板传入属于第二阶段，当前不可用（无点击）。
- */
-@Composable
-private fun ReservedTransferCard() {
-    val palette = BandBoxTheme.palette
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = palette.surfaceSubtle,
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .heightIn(min = 64.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconTile(
-                iconRes = R.drawable.ic_clipboard,
-                contentDescription = null,
-                container = palette.surfaceCard,
-                tint = palette.textSecondary,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "剪贴板传入 · 第二阶段",
-                    style = BandBoxTheme.typography.cardTitle,
-                    color = palette.textPrimary,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "本阶段不可用",
-                    style = BandBoxTheme.typography.bodySecondary,
-                    color = palette.textSecondary,
-                )
-            }
-            StatusChip(
-                text = "预留",
-                color = palette.textSecondary,
-                container = palette.surfaceCard,
-            )
-        }
-    }
-}

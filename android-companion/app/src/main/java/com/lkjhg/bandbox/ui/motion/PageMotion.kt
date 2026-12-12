@@ -16,7 +16,7 @@ enum class NavTransitionKind {
     /** 预见式返回被取消：把 POP 从手势停下的位置倒放回起点。 */
     POP_REVERSE,
 
-    /** 底部 Tab 切换：旧页先淡出，新页再淡入并轻微放大（fade through）。 */
+    /** 底部 Tab 切换：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放。 */
     TAB,
 }
 
@@ -68,15 +68,6 @@ object PageMotion {
     /** 上层页边缘阴影的最大不透明度。 */
     const val SHADOW = 0.16f
 
-    /** Tab 切换：旧页在进度到这个比例时已完全淡出。 */
-    const val TAB_OUT_END = 0.35f
-
-    /** Tab 切换：新页从这个比例开始淡入。 */
-    const val TAB_IN_START = 0.25f
-
-    /** Tab 切换：新页淡入时的起始缩放。 */
-    const val TAB_SCALE_FROM = 0.96f
-
     /**
      * @param kind 当前过渡种类；null = 没有过渡，各层保持原位。
      * @param role 本层角色。
@@ -118,14 +109,12 @@ object PageMotion {
             }
 
             NavTransitionKind.TAB -> if (role == NavLayerRole.UPPER) {
-                LayerPose(translationX = 0f, alpha = 1f - (p / TAB_OUT_END).coerceAtMost(1f))
+                // 旧页在上层按进度线性淡出，新页在下层保持不透明、被它揭出来。
+                // 两层不透明度互补（旧 1-p / 新 p），合成后任意像素 = 旧页 ×(1-p) + 新页 ×p：
+                // 干净的交叉淡化。若两层同时半透明，中段会透出底色（覆盖率掉到 75%）。
+                LayerPose(translationX = 0f, alpha = 1f - p)
             } else {
-                val fade = ((p - TAB_IN_START) / (1f - TAB_IN_START)).coerceIn(0f, 1f)
-                LayerPose(
-                    translationX = 0f,
-                    alpha = fade,
-                    scale = TAB_SCALE_FROM + (1f - TAB_SCALE_FROM) * fade,
-                )
+                LayerPose.Identity
             }
         }
     }

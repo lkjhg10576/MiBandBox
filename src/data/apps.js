@@ -45,7 +45,10 @@ const apps = [
   { id: 'timezone', name: '时区换算', route: '/pages/timezone', icon: '/common/icons/timezone.png', desc: '全球城市 · 夏令时' },
   { id: 'habit', name: '日常打卡', route: '/pages/habit/list', icon: '/common/icons/habit.png', desc: '习惯打卡 · 连击' },
   { id: 'reaction', name: '反应测验', route: '/pages/reaction', icon: '/common/icons/reaction.png', desc: '视觉/触觉反应测速' },
-  { id: 'kinship', name: '亲戚称呼', route: '/pages/kinship', icon: '/common/icons/kinship.png', desc: '三姑六婆 · 称呼计算' }
+  { id: 'kinship', name: '亲戚称呼', route: '/pages/kinship', icon: '/common/icons/kinship.png', desc: '三姑六婆 · 称呼计算' },
+  { id: 'remote', name: '翻页器', route: '/pages/remote', icon: '/common/icons/remote.png', desc: '五键 · 手机翻页' },
+  { id: 'clipboard', name: '剪贴板同步', route: '/pages/clipboard', icon: '/common/icons/clipboard.png', desc: '手机推送 · 一键转存' },
+  { id: 'backup', name: '数据备份', route: '/pages/backup', icon: '/common/icons/backup.png', desc: '全量备份 · 冷启动恢复' }
 ]
 
 export default apps

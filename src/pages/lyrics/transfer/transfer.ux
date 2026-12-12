@@ -459,10 +459,12 @@ export default life({
   },
 
   /**
-   * 回一条消息给手机。
+   * 回一条消息给手机。延迟一拍再发：部分固件不允许在 onmessage 回调内重入 send。
    */
   reply(msg) {
-    interconnectUtil.send(msg, () => {}, () => {})
+    setTimeout(() => {
+      interconnectUtil.send(msg, () => {}, () => {})
+    }, 0)
   },
 
   onRow(item) {

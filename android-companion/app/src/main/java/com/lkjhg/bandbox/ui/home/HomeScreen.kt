@@ -227,7 +227,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 )
                 FeatureCard(
                     title = "五键翻页器",
-                    subtitle = "第二阶段预留",
+                    subtitle = "手势遥控 · 上下左右中",
                     iconRes = R.drawable.ic_remote,
                     colors = features.remote,
                     modifier = Modifier.weight(1f),
@@ -237,7 +237,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FeatureCard(
                     title = "全量备份",
-                    subtitle = "第二阶段预留",
+                    subtitle = "手环数据备份与恢复",
                     iconRes = R.drawable.ic_backup,
                     colors = features.backup,
                     modifier = Modifier.weight(1f),

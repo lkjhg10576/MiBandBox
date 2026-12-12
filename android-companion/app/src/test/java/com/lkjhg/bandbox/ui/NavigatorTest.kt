@@ -28,6 +28,31 @@ class NavigatorTest {
     private fun navigator(motion: BandBoxMotion = BandBoxMotion()): Navigator =
         Navigator(Routes.HOME, motion, TestScope())
 
+    /** 动画不推进的 scope（launch 出来的协程直接是 cancelled）：停在过渡起点，便于检查叠放顺序。 */
+    private fun frozenNavigator(motion: BandBoxMotion = BandBoxMotion()): Navigator =
+        Navigator(Routes.HOME, motion, CoroutineScope(Job().apply { cancel() }))
+
+    @Test
+    fun `切 Tab 时旧页在上层淡出、新页在下层被揭出`() {
+        val nav = frozenNavigator()
+
+        nav.selectTab(Routes.FEEDS)
+
+        assertEquals(NavTransitionKind.TAB, nav.kind)
+        assertEquals(Routes.HOME, nav.fromRoute)
+        assertEquals(Routes.FEEDS, nav.toRoute)
+        // 交叉淡化靠这个叠放顺序：旧页在上层淡出，新页在下层保持不透明。
+        assertEquals(
+            listOf(
+                NavLayer(Routes.FEEDS, NavLayerRole.LOWER),
+                NavLayer(Routes.HOME, NavLayerRole.UPPER),
+            ),
+            nav.layers,
+        )
+        // 两端都是 Tab 页：底栏盖在最上面保持不动。
+        assertNull(nav.barRole)
+    }
+
     @Test
     fun `系统手势建立 POP 过渡并跟手`() {
         val nav = navigator()

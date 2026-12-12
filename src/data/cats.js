@@ -20,7 +20,8 @@ const CATS = [
   { id: 'code',   name: '编码安全', icon: '/common/icons/catCode.png',   tools: ['qrcode', 'otp', 'password'] },
   { id: 'test',   name: '检测测量', icon: '/common/icons/catTest.png',   tools: ['level', 'cpsTest', 'reaction', 'performance', 'display', 'storage', 'system'] },
   { id: 'play',   name: '趣味计数', icon: '/common/icons/catPlay.png',   tools: ['fish', 'motion', 'cubeTimer', 'scoreboard', 'counter'] },
-  { id: 'read',   name: '记录查询', icon: '/common/icons/catRead.png',   tools: ['notebook', 'habit', 'lylist', 'sentence', 'history', 'dailytip', 'wasteSorting', 'kinship'] }
+  { id: 'read',   name: '记录查询', icon: '/common/icons/catRead.png',   tools: ['notebook', 'habit', 'lylist', 'sentence', 'history', 'dailytip', 'wasteSorting', 'kinship'] },
+  { id: 'phone',  name: '手机联动', icon: '/common/icons/catPhone.png',  tools: ['remote', 'clipboard', 'backup'] }
 ]
 
 /** 首页分类行：desc 用工具数，永远与成员表一致，不会随工具增减而说错 */

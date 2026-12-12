@@ -1,5 +1,6 @@
 package com.lkjhg.bandbox.ui
 
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -169,7 +170,8 @@ class Navigator(
         stack.clear()
         stack.add(route)
         begin(NavTransitionKind.TAB, from, route)
-        animateTo(1f, motion.tab, route)
+        // 交叉淡化不带位移，用 [BandBoxMotion.easing]：emphasized 起步太猛，淡化会在前 60ms 走完一半。
+        animateTo(1f, motion.tab, route, easing = motion.easing)
     }
 
     /**
@@ -289,7 +291,12 @@ class Navigator(
         progress.floatValue = 0f
     }
 
-    private fun animateTo(target: Float, durationMillis: Int, landing: String) {
+    private fun animateTo(
+        target: Float,
+        durationMillis: Int,
+        landing: String,
+        easing: Easing = motion.emphasized,
+    ) {
         job?.cancel()
         this.landing = landing
         if (!motion.enabled || durationMillis <= 0) {
@@ -301,7 +308,7 @@ class Navigator(
             animate(
                 initialValue = progress.floatValue,
                 targetValue = target,
-                animationSpec = tween(durationMillis, easing = motion.emphasized),
+                animationSpec = tween(durationMillis, easing = easing),
             ) { value, _ ->
                 progress.floatValue = value
             }

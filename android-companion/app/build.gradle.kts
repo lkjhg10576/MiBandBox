@@ -24,16 +24,19 @@ val libsDir = file("libs")
 val bundledLibs = fileTree(libsDir) { include("*.aar", "*.jar") }
 val hasWearSdk = bundledLibs.files.any { it.name.contains("xms-wearable") }
 
-// versionName follows the watch quick app; versionCode is Android-side and can be
-// overridden by scripts/package.sh via -PbandboxVersionCode=N.
+// versionName follows the watch quick app; both versionName and versionCode can be
+// overridden by scripts/package.sh via -PbandboxVersionName=... / -PbandboxVersionCode=N
+// (e.g. shipping a companion-only package at an older major version).
 val watchManifest = rootProject.file("../src/manifest.json")
-val watchVersionName = if (watchManifest.exists()) {
+val manifestVersionName = if (watchManifest.exists()) {
     @Suppress("UNCHECKED_CAST")
     val parsed = groovy.json.JsonSlurper().parseText(watchManifest.readText()) as Map<String, Any?>
     (parsed["versionName"] as? String) ?: "0.2.0"
 } else {
     "0.2.0"
 }
+val watchVersionName =
+    (findProperty("bandboxVersionName") as String?)?.takeIf { it.isNotBlank() } ?: manifestVersionName
 val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 1
 
 // Debug defaults to the mock channel; release defaults to the real Xiaomi Wear

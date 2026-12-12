@@ -16,11 +16,22 @@ object TransportSanitizer {
     /** 单条日志摘要最多保留的字符数（掩码后）。 */
     private const val MAX_SUMMARY_CHARS = 160
 
-    /** JSON 中的密钥字段（含常见变体），值整体掩码。 */
-    private val SECRET_FIELD = Regex(
-        """("(?:secret|secretKey|otpSecret)"\s*:\s*")((?:[^"\\]|\\.)*)(")""",
-        RegexOption.IGNORE_CASE
-    )
+    /** 最多解开的 JSON 转义层数（内层 JSON 嵌套通常 ≤2 层）。 */
+    private const val MAX_DECODE_DEPTH = 4
+
+    /** 密钥字段名（含常见变体）。 */
+    private val SECRET_KEYS = setOf("secret", "secretkey", "otpsecret")
+
+    /**
+     * 用户正文类字段：剪贴板 `text`、便签 `body` / `title`、歌词行正文等。
+     *
+     * 这些不是密钥，但属于用户隐私文本（剪贴板可能含密码/验证码）。日志里不能留原文，
+     * 也不能留可拼回的拼串，统一替换为定长占位符，只保留「有这段载荷」这一信息。
+     */
+    private val BODY_KEYS = setOf("text", "body", "title", "lines", "content")
+
+    /** 正文载荷的占位符（带上原长度，便于排查体积异常）。 */
+    private const val BODY_PLACEHOLDER = "<正文已脱敏>"
 
     /** otpauth:// URI 的 secret 查询参数。 */
     private val OTPAUTH_SECRET = Regex(
@@ -39,15 +50,78 @@ object TransportSanitizer {
 
     /**
      * 对任意文本（通常是协议 JSON）做脱敏：掩码 secret 字段与 otpauth URI 参数。
-     * 非 JSON 输入也能处理 URI 形式；解析失败不会抛异常。
+     *
+     * 备份 `chunk` 的 `data` 是**转义** JSON（`\"secret\":\"…\"`），正则覆盖不了任意层
+     * 转义形式，故用 Gson 解析后**递归**处理：字符串字段先脱敏、再尝试当 JSON 解一层，
+     * 直到不是对象/数组为止；非字符串字段原样保留。这样无论转义多少层都能命中键名，
+     * 且输出仍是合法 JSON（只改值、不改结构）。
      */
     fun redact(text: String): String {
         if (text.isEmpty()) return text
-        val maskedFields = SECRET_FIELD.replace(text) { match ->
-            match.groupValues[1] + maskSecret(match.groupValues[2]) + match.groupValues[3]
+        val parsed = try {
+            JsonParser.parseString(text)
+        } catch (_: Exception) {
+            // 非 JSON（如裸 otpauth:// URI）：只做 URI 参数掩码。
+            return OTPAUTH_SECRET.replace(text) { m -> m.groupValues[1] + maskSecret(m.groupValues[2]) }
         }
-        return OTPAUTH_SECRET.replace(maskedFields) { match ->
+        val out = redactValue(parsed)
+        return OTPAUTH_SECRET.replace(out) { match ->
             match.groupValues[1] + maskSecret(match.groupValues[2])
+        }
+    }
+
+    /** 递归脱敏一个 JSON 值；解析异常时回退原始文本。 */
+    private fun redactValue(element: com.google.gson.JsonElement): String {
+        return when {
+            element.isJsonObject -> {
+                val obj = element.asJsonObject
+                val out = com.google.gson.JsonObject()
+                for ((key, value) in obj.entrySet()) {
+                    val lower = key.lowercase()
+                    when {
+                        SECRET_KEYS.contains(lower) && value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+                            out.addProperty(key, maskSecret(value.asString))
+
+                        // 用户正文（剪贴板 / 便签 / 歌词）一律不留原文，只留长度提示
+                        BODY_KEYS.contains(lower) ->
+                            out.addProperty(
+                                key,
+                                if (value.isJsonArray) "$BODY_PLACEHOLDER ×${value.asJsonArray.size()}"
+                                else BODY_PLACEHOLDER
+                            )
+
+                        value.isJsonPrimitive && value.asJsonPrimitive.isString ->
+                            out.addProperty(key, redactString(value.asString))
+
+                        else -> out.add(key, JsonParser.parseString(redactValue(value)))
+                    }
+                }
+                out.toString()
+            }
+
+            element.isJsonArray -> {
+                val arr = element.asJsonArray
+                val out = com.google.gson.JsonArray()
+                for (item in arr) {
+                    out.add(JsonParser.parseString(redactValue(item)))
+                }
+                out.toString()
+            }
+
+            element.isJsonPrimitive && element.asJsonPrimitive.isString -> redactString(element.asString)
+
+            else -> element.toString()
+        }
+    }
+
+    /** 字符串值：掩码后若仍是 JSON，解一层继续脱敏（备份 chunk 的 data 即此形态）。 */
+    private fun redactString(s: String): String {
+        val masked = OTPAUTH_SECRET.replace(s) { m -> m.groupValues[1] + maskSecret(m.groupValues[2]) }
+        return try {
+            val el = JsonParser.parseString(masked)
+            if (el.isJsonObject || el.isJsonArray) redactValue(el) else masked
+        } catch (_: Exception) {
+            masked
         }
     }
 

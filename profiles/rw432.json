@@ -2984,6 +2984,166 @@
         "left: 21px; top: 448px; width: 170px;",
         "left: 36px; top: 442px; width: 360px;"
       ]
+    ],
+    "src/pages/remote/remote.ux": [
+      [
+        ".keyUp { left: 74px;",
+        ".keyUp { left: 184px;"
+      ],
+      [
+        ".keyLeft { left: 2px;",
+        ".keyLeft { left: 112px;"
+      ],
+      [
+        ".keyMid { left: 74px;",
+        ".keyMid { left: 184px;"
+      ],
+      [
+        ".keyRight { left: 148px;",
+        ".keyRight { left: 258px;"
+      ],
+      [
+        ".keyDown { left: 74px;",
+        ".keyDown { left: 184px;"
+      ],
+      [
+        ".status { position: absolute; left: 0px; top: 412px; width: 212px;",
+        ".status { position: absolute; left: 0px; top: 416px; width: 432px;"
+      ],
+      [
+        ".notice { position: absolute; left: 0px; top: 436px; width: 212px;",
+        ".notice { position: absolute; left: 0px; top: 440px; width: 432px;"
+      ],
+      [
+        ".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px;",
+        ".keepBtn { position: absolute; left: 156px; top: 464px; width: 120px;"
+      ]
+    ],
+    "src/pages/clipboard/clipboard.ux": [
+      [
+        ".pager { position: absolute; left: 3px; width: 206px;",
+        ".pager { position: absolute; left: 8px; width: 416px;"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 456px; }"
+      ],
+      [
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 196px;",
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 416px;"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }",
+        ".body { position: absolute; left: 0px; top: 152px; width: 432px; height: 302px; }"
+      ],
+      [
+        ".inner { width: 212px;",
+        ".inner { width: 432px;"
+      ],
+      [
+        ".clipRow { width: 206px; height: 48px; margin: 0px 3px 6px 3px;",
+        ".clipRow { width: 416px; height: 48px; margin: 0px 8px 6px 8px;"
+      ],
+      [
+        ".clipText { width: 178px;",
+        ".clipText { width: 388px;"
+      ],
+      [
+        ".clipMeta { width: 178px;",
+        ".clipMeta { width: 388px;"
+      ],
+      [
+        ".empty { width: 212px;",
+        ".empty { width: 432px;"
+      ],
+      [
+        ".pad { width: 212px;",
+        ".pad { width: 432px;"
+      ]
+    ],
+    "src/pages/clipboard/show/show.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px;",
+        ".body { position: absolute; left: 0px; top: 82px; width: 432px; height: 254px;"
+      ],
+      [
+        ".inner { width: 188px;",
+        ".inner { width: 408px;"
+      ],
+      [
+        ".content { width: 188px;",
+        ".content { width: 408px;"
+      ],
+      [
+        ".pad { width: 188px;",
+        ".pad { width: 408px;"
+      ],
+      [
+        ".actCol { position: absolute; left: 3px; top: 312px; width: 206px; height: 148px;",
+        ".actCol { position: absolute; left: 8px; top: 344px; width: 416px; height: 148px;"
+      ],
+      [
+        ".actBtn { width: 206px;",
+        ".actBtn { width: 416px;"
+      ],
+      [
+        "const TEXT_W = 188",
+        "const TEXT_W = 408"
+      ]
+    ],
+    "src/pages/backup/backup.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }",
+        ".body { position: absolute; left: 0px; top: 82px; width: 432px; height: 348px; }"
+      ],
+      [
+        ".inner { width: 212px;",
+        ".inner { width: 432px;"
+      ],
+      [
+        ".infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px;",
+        ".infoCard { width: 416px; height: 72px; margin: 0px 8px 8px 8px;"
+      ],
+      [
+        ".infoMeta { width: 174px;",
+        ".infoMeta { width: 384px;"
+      ],
+      [
+        ".infoName { width: 174px;",
+        ".infoName { width: 384px;"
+      ],
+      [
+        ".infoDesc { width: 174px;",
+        ".infoDesc { width: 384px;"
+      ],
+      [
+        ".card { width: 206px; height: 76px; margin: 0px 3px 8px 3px;",
+        ".card { width: 416px; height: 76px; margin: 0px 8px 8px 8px;"
+      ],
+      [
+        ".cardTop { width: 174px;",
+        ".cardTop { width: 384px;"
+      ],
+      [
+        ".cSub { width: 174px;",
+        ".cSub { width: 384px;"
+      ],
+      [
+        ".bar { width: 174px;",
+        ".bar { width: 384px;"
+      ],
+      [
+        ".pad { width: 212px;",
+        ".pad { width: 432px;"
+      ],
+      [
+        "this.barW = Math.round(174 * p / 100)",
+        "this.barW = Math.round(384 * p / 100)"
+      ],
+      [
+        "this.barW = 174",
+        "this.barW = 384"
+      ]
     ]
   }
 }

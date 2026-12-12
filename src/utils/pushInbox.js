@@ -43,7 +43,7 @@ function makeBucket() {
 
 if (!g[KEY]) {
   g[KEY] = {
-    buckets: { otp: makeBucket(), qr: makeBucket(), note: makeBucket() },
+    buckets: { otp: makeBucket(), qr: makeBucket(), note: makeBucket(), clip: makeBucket() },
     linkStatus: 0,
     inited: false
   }
@@ -57,7 +57,12 @@ const st = g[KEY]
  */
 function classify(text) {
   if (typeof text !== 'string') return null
-  if (text.indexOf('"bandbox-otp"') < 0 && text.indexOf('"bandbox-qr"') < 0 && text.indexOf('"bandbox-note"') < 0) {
+  if (
+    text.indexOf('"bandbox-otp"') < 0 &&
+    text.indexOf('"bandbox-qr"') < 0 &&
+    text.indexOf('"bandbox-note"') < 0 &&
+    text.indexOf('"bandbox-clip"') < 0
+  ) {
     return null
   }
   let obj = null
@@ -70,6 +75,7 @@ function classify(text) {
   if (obj.app === 'bandbox-otp') return { key: 'otp', chunk: obj.type === 'chunk' }
   if (obj.app === 'bandbox-qr') return { key: 'qr', chunk: false }
   if (obj.app === 'bandbox-note') return { key: 'note', chunk: false }
+  if (obj.app === 'bandbox-clip') return { key: 'clip', chunk: false }
   return null
 }
 
@@ -105,7 +111,10 @@ function handleHeartbeat(text) {
     } catch (e) {
       return false
     }
-    interconnectUtil.send(pong, () => {}, () => {})
+    // 延迟一拍再发：部分固件不允许在 onmessage 回调内重入调用 send。
+    setTimeout(function () {
+      interconnectUtil.send(pong, () => {}, () => {})
+    }, 0)
   }
   return true
 }
@@ -146,7 +155,7 @@ function init() {
 
 /**
  * 认领某个协议的缓冲消息并回放。
- * @param {'otp'|'qr'} key 协议桶
+ * @param {'otp'|'qr'|'note'|'clip'} key 协议桶
  * @param {function(string):void} handler 桥接层的 handle
  * @returns {number} 回放条数
  */

@@ -1,0 +1,176 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="剪贴板同步" clock="{{ clock }}"></pagehead>
+
+    <!-- 上翻页条：几何照长列表页惯例（pagerTop y88），页头命中区 y0..74 不压 -->
+    <div class="pager pagerTop">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <!-- 连接/等待状态行 -->
+    <text class="f statusLine">{{ statusText }}</text>
+
+    <scroll class="body" scroll-y="true" bounces="true">
+      <div class="inner" style="height: {{ innerH }}px;">
+        <div class="clipRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
+          <text class="f clipText">{{ $item.preview }}</text>
+          <text class="f clipMeta">{{ $item.meta }}</text>
+        </div>
+        <div class="empty" if="{{ items.length === 0 }}">
+          <text class="f emptyT">等待手机发送…</text>
+          <text class="f emptyS">在手机伴侣「剪贴板传入」点发送</text>
+        </div>
+        <div class="pad"></div>
+      </div>
+    </scroll>
+
+    <div class="pager pagerBot">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+
+/* 每页固定 5 条，只物化当前页；翻页条正文上下各一条 */
+.pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pagerTop { top: 88px; }
+.pagerBot { top: 422px; }
+.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+
+.statusLine { position: absolute; left: 8px; top: 128px; width: 196px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+
+.body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }
+.inner { width: 212px; flex-direction: column; flex-shrink: 0; }
+/* 卡片高 48 + 间距 6；5 条 + 底部留白 = INNER_H */
+.clipRow { width: 206px; height: 48px; margin: 0px 3px 6px 3px; border-radius: 24px; flex-direction: column; justify-content: center; padding: 0px 14px; flex-shrink: 0; }
+.clipText { width: 178px; height: 22px; line-height: 22px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.clipMeta { width: 178px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.empty { width: 212px; height: 200px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }
+.emptyT { font-size: 17px; color: rgba(255,255,255,0.72); }
+.emptyS { margin-top: 10px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.pad { width: 212px; height: 16px; flex-shrink: 0; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import pager from '../../utils/pager'
+import clipBridge from '../../utils/clipBridge'
+import life from '../../utils/pageLife'
+
+/* 与 CSS 常量一一对应：5 条卡 + 底部留白 */
+const CARD_H = 48
+const CARD_GAP = 6
+const CARD_COUNT = 5
+const PAD_H = 16
+const INNER_H = CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H
+
+function dateText(ms) {
+  if (!ms) return '—'
+  const d = new Date(ms)
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + g.time.formatClock(d)
+}
+
+function firstLine(text) {
+  const s = String(text == null ? '' : text)
+  const pos = s.indexOf('\n')
+  const line = pos >= 0 ? s.slice(0, pos) : s
+  // 首行为空（文本以换行开头）时回落到整段首行非空内容，避免卡片空白
+  return line || s.trim()
+}
+
+export default life({
+  protected: {},
+  private: {
+    _ck: null,
+    _clipUnsub: null,
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    all: [],
+    items: [],
+    page: 1,
+    pageCount: 1,
+    innerH: INNER_H,
+    statusText: '未连接手机 · 等待发送'
+  },
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    if (!this._clipUnsub) {
+      this._clipUnsub = clipBridge.subscribe(() => {
+        if (page.$valid) page.load()
+      })
+    }
+    clipBridge.init()
+    this.refreshStatus()
+    this.load()
+  },
+  onHide() {
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    if (this._clipUnsub) { this._clipUnsub(); this._clipUnsub = null }
+  },
+  onDestroy() {
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    if (this._clipUnsub) { this._clipUnsub(); this._clipUnsub = null }
+  },
+  refreshStatus() {
+    const link = clipBridge.lastStatus()
+    this.statusText = link === 1 ? '手机已连接 · 等待发送' : '未连接手机 · 等待发送'
+  },
+  load() {
+    clipBridge.list((list) => {
+      if (!this.$valid) return
+      this.all = list
+      this.pageCount = pager.count(this.all.length)
+      this.page = pager.clamp(this.page, this.pageCount)
+      this.renderPage()
+    })
+  },
+  renderPage() {
+    const start = pager.start(this.page)
+    const rows = this.all.slice(start, start + pager.SIZE)
+    this.items = rows.map((e) => {
+      let meta = dateText(e.ts)
+      if (e.savedNote) meta += ' · 已存笔记'
+      if (e.savedHabit) meta += ' · 已打卡'
+      return { id: e.id, preview: firstLine(e.text), meta }
+    })
+  },
+  prevPage() {
+    this.turn(-1)
+  },
+  nextPage() {
+    this.turn(1)
+  },
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.page = next
+    this.renderPage()
+  },
+  open(item) {
+    if (!item || !item.id) return
+    g.haptic.short()
+    g.router.push('/pages/clipboard/show', { id: item.id })
+  }
+})
+</script>

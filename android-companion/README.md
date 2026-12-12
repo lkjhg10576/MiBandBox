@@ -49,17 +49,23 @@ Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
      （`foregroundServiceType="connectedDevice"`，`app/src/main/AndroidManifest.xml:29-32`）。
    - Android 13+ 先申请 `POST_NOTIFICATIONS` 再拉起（`ui/settings/SettingsScreen.kt` 的 `rememberKeepAliveHandler`）。
 
+## 第二阶段能力（已实现）
+
+- **剪贴板传入**（`bandbox-clip`）：`feature/clipboard/`。页面进入后（已获焦）读一次剪贴板填入文本框，可编辑后发送；
+  双限 1000 字 / 3072 UTF-8 字节，超限拦截。手机侧入口另有控制中心磁贴（`ClipTileService`，校验连接后拉起透明页
+  `ClipSendActivity`，获焦才读剪贴板）与系统分享（`ClipShareActivity`，`ACTION_SEND text/plain`）。
+- **五键翻页器**：`feature/remote/`。无障碍服务 `RemoteAccessibilityService` 只声明 `canPerformGestures` +
+  `typeWindowStateChanged`，`canRetrieveWindowContent=false`（不读窗口内容，只注入手势）；手势内核
+  `GestureEngine`，按键下发经 `bandbox-remote` 协议。
+- **全量备份**：`feature/backup/`。快照采集 / 校验 / 恢复（`BackupStore`、`BackupProtocol`），恢复方向按
+  `seq` 乱序聚合、每片回 `chunk_ack`；手环端冷启动由 `src/utils/restoreBoot.js` 原子落盘。
+
+传输枢纽四项插件能力 + 剪贴板传入全部为可点击的真实功能入口（`ui/transfer/TransferHubScreen.kt`）。
+
 ## 预留（界面已就位、功能未实现）
 
-这些页面已在导航中可达，但刻意只放占位说明，不执行任何真实动作：
-
-- **剪贴板传入**：`ui/clipboard/ClipboardScreen.kt` —— 不读剪贴板、不发送，发送按钮禁用（第二阶段）。
-- **五键翻页器**：`ui/remote/RemoteScreen.kt` —— 不申请无障碍权限、不注册服务（第二阶段）。
-- **全量备份**：`ui/backup/BackupScreen.kt` —— 空态历史快照，按钮只弹「第二阶段实现」Toast。
 - **信息流**（股指 / 汇率 / 热搜 / 快递 / RSS）：`ui/feeds/FeedsScreen.kt` —— 分类胶囊 + 五张占位卡，
   标注「第三阶段接入」，不渲染任何真实行情 / 快递单号 / 热搜数据。
-
-传输枢纽只开放四项插件能力，剪贴板以灰色预留卡标注（`ui/transfer/TransferHubScreen.kt:20-26,96-101`）。
 
 ## 首页设备样式图（按机型匹配）
 
@@ -95,7 +101,8 @@ Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
 
 - **PUSH**：新页从右侧滑入盖住旧页；旧页向左退 28% 并被遮罩压暗，上层页边缘带阴影。
 - **POP**：当前页向右滑出，下层页从左侧归位并变亮 —— 与 PUSH 严格镜像。
-- **TAB**：旧页先淡出，新页再淡入并从 96% 放大到位。
+- **TAB**：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放；底栏保持不动。
+  旧页在上层按进度线性淡出、新页在下层保持不透明被揭出来，两层不透明度互补，合成后不透出底色。
 - **底栏**：浮层，不改变页面布局（页面不会在过渡中被上下推动）。只有一端是 Tab 页时，
   它属于 Tab 那一页，由上层页自然盖住 / 揭开，不另做滑入滑出。
 - **预见式返回**（Android 14+ 边缘手势；`AndroidManifest.xml` 已开 `android:enableOnBackInvokedCallback`）：

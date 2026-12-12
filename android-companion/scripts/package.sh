@@ -11,6 +11,7 @@
 #   ./scripts/package.sh --release --fetch-sdk      # 缺 AAR 时先自动下载
 #   ./scripts/package.sh --debug --skip-tests
 #   ./scripts/package.sh --release --version-code 2 --out /tmp/bandbox-apk
+#   ./scripts/package.sh --debug --version-name 0.2.0 --version-code 2  # 显式指定版本（默认跟随手环端）
 #
 # 产物目录：android-companion/builds/
 #    BandBox-Companion-<versionName>-<versionCode>.debug.apk
@@ -25,11 +26,12 @@ ROOT_DIR="$(cd "$APP_DIR/.." && pwd)"
 MODE=""
 SKIP_TESTS=0
 FETCH_SDK=0
+VERSION_NAME=""
 VERSION_CODE=""
 OUT_DIR=""
 
 usage() {
-  sed -n '2,22p' "$0"
+  sed -n '2,23p' "$0"
   exit 0
 }
 
@@ -39,6 +41,9 @@ while [ $# -gt 0 ]; do
     --release) MODE="release"; shift ;;
     --skip-tests) SKIP_TESTS=1; shift ;;
     --fetch-sdk) FETCH_SDK=1; shift ;;
+    --version-name)
+      [ $# -ge 2 ] && [ -n "$2" ] || { echo "--version-name 需要一个版本号" >&2; exit 2; }
+      VERSION_NAME="$2"; shift 2 ;;
     --version-code)
       [ $# -ge 2 ] || { echo "--version-code 需要一个整数" >&2; exit 2; }
       VERSION_CODE="$2"; shift 2 ;;
@@ -79,6 +84,12 @@ WATCH_VERSION="$(node -e "process.stdout.write(require(process.argv[1]).versionN
 [ -n "$WATCH_VERSION" ] || WATCH_VERSION="$(sed -n 's/.*"versionName" *: *"\([^"]*\)".*/\1/p' "$ROOT_DIR/src/manifest.json" | sed -n '1p')"
 [ -n "$WATCH_VERSION" ] || die "无法从 src/manifest.json 读取 versionName"
 
+# 默认 versionName 跟随手环端；--version-name 可显式覆盖（例如伴侣单独出 0.2.0 维护包）。
+EFFECTIVE_VERSION="${VERSION_NAME:-$WATCH_VERSION}"
+case "$EFFECTIVE_VERSION" in
+  ''|*[!0-9A-Za-z._-]*) die "versionName 含非法字符：$EFFECTIVE_VERSION" ;;
+esac
+
 # ---------- release 前置检查 ----------
 if [ "$MODE" = "release" ]; then
   if [ "$FETCH_SDK" -eq 1 ] && ! ls "$APP_DIR"/app/libs/*.aar >/dev/null 2>&1; then
@@ -110,6 +121,9 @@ if [ "$MODE" = "debug" ]; then
 else
   GRADLE_ARGS=(":app:assembleRelease" "-PbandboxTransport=xiaomi")
 fi
+if [ -n "$VERSION_NAME" ]; then
+  GRADLE_ARGS+=("-PbandboxVersionName=$VERSION_NAME")
+fi
 if [ -n "$VERSION_CODE" ]; then
   case "$VERSION_CODE" in
     ''|*[!0-9]*) die "--version-code 必须是整数" ;;
@@ -138,7 +152,7 @@ PKG_NAME="$(printf '%s' "$BADGING" | sed -n "s/.*package: name='\([^']*\)'.*/\1/
 VER_CODE="$(printf '%s' "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
 VER_NAME="$(printf '%s' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
 [ "$PKG_NAME" = "com.lkjhg.bandbox" ] || die "包名不符：$PKG_NAME（必须是 com.lkjhg.bandbox）"
-[ "$VER_NAME" = "$WATCH_VERSION" ] || die "versionName 与手环端不一致：APK=$VER_NAME，手环=$WATCH_VERSION"
+[ "$VER_NAME" = "$EFFECTIVE_VERSION" ] || die "versionName 与预期不一致：APK=$VER_NAME，预期=$EFFECTIVE_VERSION"
 
 SIGN_INFO="$("$APKSIGNER" verify --print-certs "$APK" 2>&1 || true)"
 if [ "$MODE" = "release" ]; then
@@ -185,11 +199,17 @@ else
   TRANSPORT="MockWearTransport（模拟设备）"
 fi
 
+if [ -n "$VERSION_NAME" ]; then
+  VERSION_SOURCE="显式指定；手环端当前 ${WATCH_VERSION}"
+else
+  VERSION_SOURCE="与手环端 src/manifest.json 对齐"
+fi
+
 cat > "$OUT_DIR/说明.md" <<EOF
 # BandBox 伴侣 · ${VER_NAME}（versionCode ${VER_CODE}）· ${MODE}
 
 - 包名：com.lkjhg.bandbox
-- versionName：${VER_NAME}（与手环端 src/manifest.json 对齐）
+- versionName：${VER_NAME}（${VERSION_SOURCE}）
 - 打包模式：${MODE}
 - 通信通道：${TRANSPORT}
 - 签名：${SIGN_MODE}

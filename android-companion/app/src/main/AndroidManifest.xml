@@ -50,6 +50,68 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="bandbox_companion_keepalive" />
         </service>
+
+        <!--
+          五键翻页器无障碍服务：只声明「可注入手势」+「窗口状态变化」，
+          canRetrieveWindowContent=false（不读取任何窗口内容）。
+          exported=true + BIND_ACCESSIBILITY_SERVICE，intent-filter 用系统约定 action，
+          meta-data 指向 @xml/remote_accessibility_config。
+        -->
+        <service
+            android:name=".feature.remote.RemoteAccessibilityService"
+            android:description="@string/remote_service_description"
+            android:exported="true"
+            android:label="@string/remote_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/remote_accessibility_config" />
+        </service>
+
+        <!--
+          控制中心快捷磁贴：磁贴自身不读剪贴板，只在校验连接后拉起透明页 ClipSendActivity。
+          exported=true + BIND_QUICK_SETTINGS_TILE + QS_TILE intent-filter。
+        -->
+        <service
+            android:name=".feature.clipboard.ClipTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_clipboard"
+            android:label="@string/clip_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!--
+          磁贴拉起的一次性透明页：无布局、无 intent-filter，仅由 ClipTileService 内部拉起；
+          获焦后才读剪贴板并发送，空内容直接 finish。
+        -->
+        <activity
+            android:name=".feature.clipboard.ClipSendActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!--
+          系统分享入口（ACTION_SEND text/plain）：从 EXTRA_TEXT 静默推送后 Toast + finish。
+          必须导出才能被外部应用调用。
+        -->
+        <activity
+            android:name=".feature.clipboard.ClipShareActivity"
+            android:exported="true"
+            android:label="@string/clip_share_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

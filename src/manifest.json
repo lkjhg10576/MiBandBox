@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.1",
-  "versionCode": 354,
+  "versionCode": 371,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -329,6 +329,18 @@
       },
       "pages/kinship": {
         "component": "kinship"
+      },
+      "pages/remote": {
+        "component": "remote"
+      },
+      "pages/clipboard": {
+        "component": "clipboard"
+      },
+      "pages/clipboard/show": {
+        "component": "show"
+      },
+      "pages/backup": {
+        "component": "backup"
       }
     }
   }

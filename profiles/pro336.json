@@ -789,6 +789,52 @@
       ["width: 206px", "width: 330px"],
       ["width: 170px", "width: 294px"],
       ["width: 140px", "width: 274px"]
+    ],
+    "src/pages/remote/remote.ux": [
+      [".keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }", ".keyUp { left: 136px; top: 94px; width: 64px; height: 80px; }"],
+      [".keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }", ".keyLeft { left: 64px; top: 194px; width: 62px; height: 80px; }"],
+      [".keyMid { left: 74px; top: 228px; width: 64px; height: 64px;", ".keyMid { left: 136px; top: 202px; width: 64px; height: 64px;"],
+      [".keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }", ".keyRight { left: 210px; top: 194px; width: 62px; height: 80px; }"],
+      [".keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }", ".keyDown { left: 136px; top: 294px; width: 64px; height: 80px; }"],
+      [".status { position: absolute; left: 0px; top: 412px; width: 212px;", ".status { position: absolute; left: 0px; top: 386px; width: 336px;"],
+      [".notice { position: absolute; left: 0px; top: 436px; width: 212px;", ".notice { position: absolute; left: 0px; top: 410px; width: 336px;"],
+      [".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px;", ".keepBtn { position: absolute; left: 120px; top: 440px; width: 96px;"]
+    ],
+    "src/pages/clipboard/clipboard.ux": [
+      [".pager { position: absolute; left: 3px; width: 206px; height: 36px;", ".pager { position: absolute; left: 3px; width: 330px; height: 36px;"],
+      [".pagerBot { top: 422px; }", ".pagerBot { top: 400px; }"],
+      [".statusLine { position: absolute; left: 8px; top: 128px; width: 196px;", ".statusLine { position: absolute; left: 8px; top: 128px; width: 320px;"],
+      [".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }", ".body { position: absolute; left: 0px; top: 152px; width: 336px; height: 244px; }"],
+      [".inner { width: 212px; flex-direction: column; flex-shrink: 0; }", ".inner { width: 336px; flex-direction: column; flex-shrink: 0; }"],
+      [".clipRow { width: 206px; height: 48px;", ".clipRow { width: 330px; height: 48px;"],
+      [".clipText { width: 178px;", ".clipText { width: 302px;"],
+      [".clipMeta { width: 178px;", ".clipMeta { width: 302px;"],
+      [".empty { width: 212px; height: 200px;", ".empty { width: 336px; height: 200px;"],
+      [".pad { width: 212px; height: 16px; flex-shrink: 0; }", ".pad { width: 336px; height: 16px; flex-shrink: 0; }"]
+    ],
+    "src/pages/clipboard/show/show.ux": [
+      [".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }", ".body { position: absolute; left: 0px; top: 82px; width: 336px; height: 222px; padding: 0px 12px; align-items: flex-start; }"],
+      [".inner { width: 188px; flex-direction: column; flex-shrink: 0; }", ".inner { width: 312px; flex-direction: column; flex-shrink: 0; }"],
+      [".content { width: 188px; font-size: 16px;", ".content { width: 312px; font-size: 16px;"],
+      [".pad { width: 188px; height: 20px; }", ".pad { width: 312px; height: 20px; }"],
+      [".actCol { position: absolute; left: 3px; top: 312px; width: 206px; height: 148px;", ".actCol { position: absolute; left: 3px; top: 312px; width: 330px; height: 148px;"],
+      [".actBtn { width: 206px; height: 44px;", ".actBtn { width: 330px; height: 44px;"],
+      ["const TEXT_W = 188", "const TEXT_W = 312"]
+    ],
+    "src/pages/backup/backup.ux": [
+      [".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }", ".body { position: absolute; left: 0px; top: 82px; width: 336px; height: 266px; }"],
+      [".inner { width: 212px; flex-direction: column; }", ".inner { width: 336px; flex-direction: column; }"],
+      [".infoCard { width: 206px; height: 72px;", ".infoCard { width: 330px; height: 72px;"],
+      [".infoMeta { width: 174px; height: 52px;", ".infoMeta { width: 298px; height: 52px;"],
+      [".infoName { width: 174px; height: 28px;", ".infoName { width: 298px; height: 28px;"],
+      [".infoDesc { width: 174px; height: 21px;", ".infoDesc { width: 298px; height: 21px;"],
+      [".card { width: 206px; height: 76px;", ".card { width: 330px; height: 76px;"],
+      [".cardTop { width: 174px; height: 30px;", ".cardTop { width: 298px; height: 30px;"],
+      [".cSub { width: 174px; height: 22px;", ".cSub { width: 298px; height: 22px;"],
+      [".bar { width: 174px; height: 10px;", ".bar { width: 298px; height: 10px;"],
+      [".pad { width: 212px; height: 16px; flex-shrink: 0; }", ".pad { width: 336px; height: 16px; flex-shrink: 0; }"],
+      ["this.barW = Math.round(174 * p / 100)", "this.barW = Math.round(298 * p / 100)"],
+      ["this.barW = 174", "this.barW = 298"]
     ]
   },
   "manifest": {}

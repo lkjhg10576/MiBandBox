@@ -1,0 +1,224 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <pagehead title="翻页器" clock="{{ clock }}" noback="{{ true }}"></pagehead>
+
+    <!-- 十字五键：上键居中；第二排左/中/右三键（212 宽均分，每键 ≥60px，键间 10px）；下键居中。
+         键面落在 y120..400，全部在页头命中区（y0..74）之下，不滚屏。 -->
+    <!-- 圆屏上五键作为整体按 (屏宽−212)/2 平移（tools/gen-watch-profile.mjs 的 remoteKeysPairs）：
+         逐键只修越界会被 prune 掉，十字会歪，所以手写整组平移。 -->
+    <div class="key keyUp" @click="press('up')"><text class="f keyT">上</text></div>
+
+    <div class="key keyLeft" @click="press('left')"><text class="f keyT">左</text></div>
+    <div class="key keyMid" @click="press('tap')"><text class="f keyT">中</text></div>
+    <div class="key keyRight" @click="press('right')"><text class="f keyT">右</text></div>
+
+    <div class="key keyDown" @click="press('down')"><text class="f keyT">下</text></div>
+
+    <text class="f status">{{ statusText }}</text>
+    <text class="f notice">{{ notice }}</text>
+
+    <div class="keepBtn" @click="toggleKeep"><text class="f keepT">常亮 {{ keepOn ? '开' : '关' }}</text></div>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+/* 键帽：绝对定位、整数几何；中键圆形高亮（蓝底），其余深灰。 */
+.key { position: absolute; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }
+.keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }
+.keyMid { left: 74px; top: 228px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }
+.keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }
+.keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }
+.keyT { font-size: 26px; color: #FFFFFF; }
+/* 状态行三态：等待手机连接 / 已连接 / 手机未响应 */
+.status { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+/* 回执提示行：成功「已执行」，失败按 reason 显示中文原因 */
+.notice { position: absolute; left: 0px; top: 436px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.keepBtn { position: absolute; left: 58px; top: 466px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }
+.keepT { font-size: 15px; color: #FFFFFF; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import life from '../../utils/pageLife'
+import interconnectUtil from '../../utils/interconnect'
+import remoteProtocol from '../../utils/remoteProtocol'
+
+/** 发指令后等回执的超时：2s 无 ack 判「手机未响应」。 */
+const ACK_TIMEOUT = 2000
+
+/**
+ * 页面内部状态：定时器与订阅句柄放模块闭包，不进 data 响应式代理。
+ * seq 每次发送 +1、id 每次新生成，规避 interconnectCore 的 80ms 同文本去重。
+ */
+const state = {
+  msgUnsub: null,
+  statusUnsub: null,
+  ackTimer: null
+}
+
+/** 连接状态三态 → 中文。 */
+function linkText(link) {
+  if (link === 'connected') return '已连接'
+  if (link === 'silent') return '手机未响应'
+  return '等待手机连接'
+}
+
+/** 回执原因 → 中文提示（与协议 ERROR_TEXT 口径一致，按验收要求的简写）。 */
+function reasonText(reason) {
+  if (reason === remoteProtocol.ACK_REASONS.A11Y_DISABLED) return '请在手机开启无障碍'
+  if (reason === remoteProtocol.ACK_REASONS.SCREEN_OFF) return '手机已锁屏'
+  if (reason === remoteProtocol.ACK_REASONS.GESTURE_FAILED) return '手势注入失败'
+  return '已执行'
+}
+
+export default life({
+  data: {
+    _ck: null,
+    clock: '--:--',
+    link: 'waiting',
+    statusText: '等待手机连接',
+    notice: '',
+    keepOn: true,
+    seq: 0,
+    pendingId: ''
+  },
+
+  onShow() {
+    this.clock = g.time.formatClock(new Date())
+    this.statusText = linkText(this.link)
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+    this.arm()
+    // 进页默认保持常亮：bright:false 只开常亮、不动亮度；离开时 leave() 释放
+    if (this.keepOn) g.screen.enter({ bright: false, keepOn: true })
+  },
+
+  onHide() {
+    this.teardown()
+  },
+
+  onDestroy() {
+    this.teardown()
+  },
+
+  teardown() {
+    this.disarm()
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    g.screen.leave()
+  },
+
+  /** 订阅手机消息与连接状态（幂等）。 */
+  arm() {
+    if (!interconnectUtil.isReady()) interconnectUtil.init()
+    if (state.msgUnsub) return
+    state.msgUnsub = interconnectUtil.onMessage((text) => {
+      this.onMsg(text)
+    })
+    state.statusUnsub = interconnectUtil.onStatus((s) => {
+      if (s === 1 && this.link === 'waiting') this.setLink('connected')
+    })
+  },
+
+  disarm() {
+    if (state.msgUnsub) {
+      try { state.msgUnsub() } catch (e) {}
+      state.msgUnsub = null
+    }
+    if (state.statusUnsub) {
+      try { state.statusUnsub() } catch (e) {}
+      state.statusUnsub = null
+    }
+    this.clearAckTimer()
+    interconnectUtil.clearLastMessage()
+  },
+
+  setLink(link) {
+    this.link = link
+    this.statusText = linkText(link)
+  },
+
+  /** 收到手机消息：先认「已连接」，再按协议校验回执。 */
+  onMsg(text) {
+    if (!text) return
+    if (this.link === 'waiting') this.setLink('connected')
+    const p = remoteProtocol.parse(text)
+    if (!p.ok) return
+    const ack = remoteProtocol.validateAck(p.msg)
+    if (!ack.ok) return
+    if (ack.id !== this.pendingId) return
+    this.clearAckTimer()
+    this.pendingId = ''
+    this.setLink('connected')
+    if (ack.passed) {
+      this.notice = '已执行'
+      return
+    }
+    this.notice = reasonText(ack.reason)
+    if (ack.reason === remoteProtocol.ACK_REASONS.A11Y_DISABLED) {
+      // 无障碍未开：双短振 + 顶部提示，比单次短振更明确
+      g.haptic.pattern(2, 160)
+    }
+  },
+
+  /** 按下五键之一：短振 + 编码 cmd + 发送 + 武装回执超时。 */
+  press(action) {
+    g.haptic.short()
+    if (!interconnectUtil.isReady()) interconnectUtil.init()
+    if (!interconnectUtil.isReady()) {
+      this.notice = '手机未连接'
+      return
+    }
+    this.seq = remoteProtocol.nextSeq(this.seq)
+    const id = remoteProtocol.makeId()
+    const frame = remoteProtocol.encodeCmd(action, this.seq, { id: id })
+    if (!frame) {
+      this.notice = '指令编码失败'
+      return
+    }
+    const page = this
+    const sent = interconnectUtil.send(frame, () => {}, () => {
+      if (page.$valid) page.notice = '发送失败'
+    })
+    if (!sent) {
+      this.notice = '发送失败'
+      return
+    }
+    this.pendingId = id
+    this.armAckTimer()
+  },
+
+  armAckTimer() {
+    this.clearAckTimer()
+    state.ackTimer = setTimeout(() => {
+      state.ackTimer = null
+      if (!this.$valid) return
+      this.pendingId = ''
+      this.notice = ''
+      this.setLink('silent')
+    }, ACK_TIMEOUT)
+  },
+
+  clearAckTimer() {
+    if (state.ackTimer) {
+      clearTimeout(state.ackTimer)
+      state.ackTimer = null
+    }
+  },
+
+  /** 常亮开关：开 = 只开常亮不动亮度；关 = 释放会话。 */
+  toggleKeep() {
+    g.haptic.short()
+    this.keepOn = !this.keepOn
+    if (this.keepOn) g.screen.enter({ bright: false, keepOn: true })
+    else g.screen.leave()
+  }
+})
+</script>

@@ -112,7 +112,11 @@ const ROUTES = [
   'pages/habit/list',
   'pages/habit/edit',
   'pages/reaction',
-  'pages/kinship'
+  'pages/kinship',
+  'pages/remote',
+  'pages/clipboard',
+  'pages/clipboard/show',
+  'pages/backup'
 ]
 
 function parse(text) {

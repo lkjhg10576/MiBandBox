@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BandBox 伴侣</string>
+
+    <!-- 五键翻页器无障碍服务：系统设置里展示的名称与用途说明。 -->
+    <string name="remote_service_label">BandBox 五键翻页器</string>
+    <string name="remote_service_description">为手环端五键翻页器执行上、下、左、右滑动与中心点按手势。仅注入手势，不读取屏幕内容。</string>
+
+    <!-- 控制中心快捷磁贴。 -->
+    <string name="clip_tile_label">传剪贴板到 BandBox</string>
+
+    <!-- 系统分享入口（ACTION_SEND text/plain）的标题。 -->
+    <string name="clip_share_label">发送到 BandBox 剪贴板</string>
 </resources>

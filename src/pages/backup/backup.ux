@@ -1,0 +1,221 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <pagehead title="数据备份" clock="{{ clock }}"></pagehead>
+
+    <scroll class="body" scroll-y="true" bounces="true">
+      <div class="inner" style="height: {{ innerH }}px;">
+        <div class="infoCard {{ lowPerf ? 'solidHero' : 'glassHero' }}">
+          <div class="infoMeta">
+            <text class="f infoName">{{ statusText }}</text>
+            <text class="f infoDesc">{{ hintText }}</text>
+          </div>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
+          <div class="cardTop">
+            <text class="f cTitle">数据规模</text>
+            <text class="f cState">{{ directionText }}</text>
+          </div>
+          <text class="f cSub">{{ countsText }}</text>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
+          <div class="cardTop">
+            <text class="f cTitle">传输进度</text>
+            <text class="f cState">{{ percentText }}</text>
+          </div>
+          <div class="bar"><div class="barFill" style="width: {{ barW }}px;"></div></div>
+        </div>
+
+        <div class="pad"></div>
+      </div>
+    </scroll>
+
+    <div class="actRow" @click="startBackup">
+      <text class="f actRowT">{{ busy ? '传输中…' : '备份到手机' }}</text>
+    </div>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+@import '../../common/styles/actrow.css';
+
+/* 内容高必须显式给（R17）：Vela 的 scroll 不给子容器高就按视口高裁内容。
+   常量与 CSS 对齐：INNER_H = 信息卡 + 2 张卡 + 末尾留白。 */
+.body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }
+.inner { width: 212px; flex-direction: column; }
+.infoCard { width: 206px; height: 72px; margin: 0px 3px 8px 3px; border-radius: 30px; flex-direction: row; align-items: center; padding: 0px 16px; flex-shrink: 0; }
+.infoMeta { width: 174px; height: 52px; flex-direction: column; justify-content: center; }
+.infoName { width: 174px; height: 28px; line-height: 28px; font-size: 21px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.infoDesc { width: 174px; height: 21px; line-height: 21px; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.card { width: 206px; height: 76px; margin: 0px 3px 8px 3px; border-radius: 30px; padding: 11px 16px; flex-direction: column; flex-shrink: 0; }
+.cardTop { width: 174px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }
+.cTitle { font-size: 19px; color: #FFFFFF; }
+.cState { font-size: 15px; color: rgba(255,255,255,0.72); }
+.cSub { width: 174px; height: 22px; line-height: 22px; font-size: 15px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }
+.bar { width: 174px; height: 10px; margin-top: 6px; border-radius: 5px; background-color: #262626; }
+.barFill { height: 10px; border-radius: 5px; background-color: #0D6EFF; }
+.pad { width: 212px; height: 16px; flex-shrink: 0; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import docs from '../../utils/docs'
+import interconnectUtil from '../../utils/interconnect'
+import { createBackupBridge } from '../../utils/backupBridge'
+import prompt from '@system.prompt'
+import brightness from '@system.brightness'
+import device from '@system.device'
+import life from '../../utils/pageLife'
+
+/* 滚动内容高常量：必须与 CSS 的 .infoCard / .card / .pad 对齐，
+   CARD_COUNT == 模板里 .card 的个数（数据规模 / 传输进度）。 */
+const INFO_H = 72, INFO_GAP = 8, CARD_H = 76, CARD_GAP = 8, CARD_COUNT = 2, PAD_H = 16
+const INNER_H = INFO_H + INFO_GAP + CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H
+
+let pageRef = null
+
+/* 可用空间探测：@system.file 无 getUsage（Vela SDK 未提供），改走 @system.device。
+   查不到（无该 API / 调用失败）回 -1，桥接层按「放行」处理，不因查询失败卡恢复。 */
+function probeFreeBytes(cb) {
+  try {
+    if (typeof device.getAvailableStorage !== 'function') return cb(-1)
+    device.getAvailableStorage({
+      success: (a) => cb(a && typeof a.availableStorage === 'number' ? a.availableStorage : -1),
+      fail: () => cb(-1)
+    })
+  } catch (e) { cb(-1) }
+}
+
+const bridge = createBackupBridge({
+  g,
+  interconnect: interconnectUtil,
+  docs,
+  freeBytes: probeFreeBytes,
+  notify: (ev, data) => { if (pageRef) pageRef.onBridge(ev, data) }
+})
+
+function fmtBytes(n) {
+  const v = Number(n) || 0
+  if (v < 1024) return v + ' B'
+  if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB'
+  return (v / 1024 / 1024).toFixed(1) + ' MB'
+}
+
+export default life({
+  private: {
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    statusText: '正在统计…',
+    hintText: '打开页面即向手机广播就绪',
+    countsText: '',
+    directionText: '待机',
+    percentText: '0%',
+    barW: 0,
+    busy: false,
+    innerH: INNER_H,
+    _timer: null
+  },
+  onShow() {
+    pageRef = this
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    this.innerH = INNER_H
+    this.busy = false
+    this.statusText = '正在统计…'
+    this.hintText = '打开页面即向手机广播就绪'
+    this.directionText = '待机'
+    this.percentText = '0%'
+    this.barW = 0
+    bridge.arm()
+    bridge.sendReady()
+    brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
+    if (this._timer) clearInterval(this._timer)
+    this._timer = setInterval(() => {
+      if (this.$valid) this.clock = g.time.formatClock(new Date())
+    }, 5000)
+  },
+  onHide() {
+    bridge.disarm()
+    if (this._timer) { clearInterval(this._timer); this._timer = null }
+    brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
+    pageRef = null
+  },
+  onDestroy() {
+    bridge.disarm()
+    if (this._timer) { clearInterval(this._timer); this._timer = null }
+    brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
+    pageRef = null
+  },
+  /**
+   * 桥接层事件 → 界面状态。事件均为短文本，超出由 CSS ellipsis 截断。
+   */
+  onBridge(ev, data) {
+    if (this.$valid === false) return
+    if (ev === 'ready') {
+      this.countsText = 'KV ' + data.kvKeys.length + ' 项 · 笔记 ' + data.notesCount + ' 首 · 歌词 ' + data.lyricsCount + ' 首 · 约 ' + fmtBytes(data.estBytes)
+      if (!this.busy) {
+        this.statusText = '已就绪'
+        this.hintText = '可在手机端发起备份或恢复'
+        this.directionText = '待机'
+      }
+    } else if (ev === 'meta') {
+      this.busy = true
+      this.statusText = '正在备份…'
+      this.directionText = '备份 · 手环→手机'
+      this.hintText = '正在发送数据，请勿离开'
+    } else if (ev === 'progress') {
+      const p = Math.max(0, Math.min(100, data.percent || 0))
+      this.percentText = p + '%'
+      this.barW = Math.round(174 * p / 100)
+    } else if (ev === 'transferred') {
+      this.statusText = '已发送，等待手机确认'
+      this.hintText = '请在手机上确认备份'
+    } else if (ev === 'backup-done') {
+      this.busy = false
+      if (data.ok) {
+        this.statusText = '备份成功'
+        this.hintText = data.fileName ? ('已保存：' + data.fileName) : '手机已保存备份'
+        prompt.showToast({ message: '备份成功' })
+      } else {
+        this.statusText = '备份失败'
+        this.hintText = data.reason || '手机未确认'
+      }
+      g.haptic.short()
+    } else if (ev === 'backup-error') {
+      this.busy = false
+      this.statusText = '备份失败'
+      this.hintText = '错误：' + (data.reason || '')
+      g.haptic.short()
+    } else if (ev === 'restore-start') {
+      this.busy = true
+      this.statusText = '接收中…'
+      this.directionText = '恢复 · 手机→手环'
+      this.hintText = '正在接收恢复包'
+    } else if (ev === 'restore-staged') {
+      this.busy = false
+      this.statusText = '恢复包已就绪'
+      this.hintText = '退出并重新打开 BandBox 后自动恢复'
+      this.percentText = '100%'
+      this.barW = 174
+      prompt.showToast({ message: '恢复包已就绪，重启后自动恢复' })
+      g.haptic.short()
+    } else if (ev === 'restore-failed') {
+      this.busy = false
+      this.statusText = '恢复失败'
+      this.hintText = '错误：' + (data.reason || '')
+      g.haptic.short()
+    } else if (ev === 'peer-err') {
+      this.hintText = '对端错误：' + (data.reason || '')
+    }
+  },
+  startBackup() {
+    if (this.busy) return
+    g.haptic.short()
+    bridge.startBackup()
+  }
+})
+</script>

@@ -4,6 +4,8 @@ import android.content.Context
 import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.log.InMemoryLogBus
 import com.lkjhg.bandbox.core.log.LogBus
+import com.lkjhg.bandbox.feature.remote.RemoteCommandRouter
+import com.lkjhg.bandbox.feature.remote.RemotePrefs
 import com.lkjhg.bandbox.core.service.AndroidKeepAliveController
 import com.lkjhg.bandbox.core.service.KeepAliveController
 import com.lkjhg.bandbox.core.settings.PrefsSettingsStore
@@ -29,6 +31,12 @@ object AppContainer {
     lateinit var logs: LogBus
         private set
     lateinit var keepAlive: KeepAliveController
+        private set
+
+    /** 五键翻页器参数与指令路由器（应用级常驻，随进程存活）。 */
+    lateinit var remotePrefs: RemotePrefs
+        private set
+    lateinit var remoteRouter: RemoteCommandRouter
         private set
 
     fun init(context: Context) {
@@ -60,9 +68,12 @@ object AppContainer {
             },
         )
         keepAlive = AndroidKeepAliveController(appContext)
+        remotePrefs = RemotePrefs(appContext)
+        remoteRouter = RemoteCommandRouter.create(appContext, client, remotePrefs)
 
         // 通信客户端随应用启动；用户上次打开了保活开关才拉起前台服务。
         client.start()
+        remoteRouter.start()
         if (settings.keepAlive.value) keepAlive.start()
     }
 }

@@ -9,9 +9,7 @@
 
     <div class="stage" if="{{ !showMenu }}" style="top: {{ stageTop }}px; width: {{ scrW }}px; height: {{ stageH }}px;">
       <text class="f emptyT" if="{{ isEmpty }}" style="top: {{ emptyTop }}px; width: {{ scrW }}px;">（空歌词）</text>
-      <text class="f dimT" for="{{ d in dimTiles }}" style="left: {{ d.x }}px; top: {{ d.y }}px; width: {{ d.w }}px; height: {{ d.h }}px; font-size: {{ d.fs }}px; line-height: {{ d.lh }}px;">{{ d.ch }}</text>
-      <text class="f curT" for="{{ t in curTiles }}" style="left: {{ t.x }}px; top: {{ t.y }}px; width: {{ t.w }}px; height: {{ t.h }}px; font-size: {{ t.fs }}px; line-height: {{ t.lh }}px; color: {{ t.i < lit ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ t.ch }}</text>
-      <text class="f trT" for="{{ tr in trRows }}" style="left: {{ tr.x }}px; top: {{ tr.y }}px; width: {{ tr.w }}px; height: {{ tr.h }}px; font-size: {{ tr.fs }}px; line-height: {{ tr.lh }}px; color: {{ tr.color }};">{{ tr.text }}</text>
+      <text class="f lyT" for="{{ t in tiles }}" style="left: {{ t.x }}px; top: {{ t.y }}px; width: {{ t.w }}px; height: {{ t.h }}px; font-size: {{ t.fs }}px; line-height: {{ t.lh }}px; color: {{ t.c }};">{{ t.ch }}</text>
     </div>
 
     <div class="bar" if="{{ !showMenu }}" style="left: {{ barLeft }}px; top: {{ barTop }}px; width: {{ barW }}px;">
@@ -36,9 +34,7 @@
 .timeBar { position: absolute; left: 0px; top: 76px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .stage { position: absolute; left: 0px; top: 100px; width: 212px; height: 310px; overflow: hidden; }
 .emptyT { position: absolute; left: 0px; top: 120px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.55); }
-.dimT { position: absolute; text-align: center; font-size: 14px; color: rgba(255,255,255,0.42); }
-.curT { position: absolute; text-align: center; font-size: 18px; }
-.trT { position: absolute; text-align: center; font-size: 14px; }
+.lyT { position: absolute; text-align: center; }
 .bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }
 .btn { width: 84px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .btn.on { background-color: #00A846; }
@@ -111,8 +107,23 @@ const MAX_TR_W = MAX_LINE_W
 const TR_LEFT = Math.round((SCR_W - MAX_TR_W) / 2)
 const BLOCK_GAP = 10
 
+// 逐字动画：整块歌词滑动 + 当前行放大/淡入 + 逐字点亮弹跳。
+// 全部用 JS 定时器逐帧改数据（Vela 真机不跑 @keyframes，transform 也不可靠），
+// 每帧只重算数据数组，几何量取整避免亚像素抖动。
+const ANIM_MS = 320
+const ANIM_STEP = 50
+const POP_MS = 130
+const POP_FS = 3
+const DIM_A = 0.55
+const UNLIT_A = 0.6
+const TR_CUR_A = 0.7
+const TR_DIM_A = 0.5
+const ENTER_DY = 14
+const EXIT_DY = 10
+
 const pb = {
   timer: null,
+  animTimer: null,
   display: [],
   lt: [],
   totalMs: 0,
@@ -120,10 +131,17 @@ const pb = {
   elapsed: 0,
   curIdx: -2,
   lastLit: -1,
+  lit: 0,
   timeKey: '',
   ended: false,
   sig: '',
-  resumeElapsed: 0
+  resumeElapsed: 0,
+  // 动画状态：show = 当前帧渲染用的原始瓦片；anim = 正在进行的布局过渡
+  show: [],
+  anim: null,
+  layout: null,
+  popKey: '',
+  popUntil: 0
 }
 
 function wrapTextChars(text, maxW, fs) {
@@ -192,46 +210,163 @@ function measureBlock(item, isCur) {
   }
 }
 
-function emitBlock(blk, topY, isCur, curTiles, dimTiles, trRows) {
-  for (let r = 0; r < blk.rows.length; r++) {
-    const row = blk.rows[r]
-    let rowW = 0
-    for (let k = 0; k < row.length; k++) rowW += row[k].adv
-    let x = Math.round((SCR_W - rowW) / 2)
-    const y = topY + r * blk.lh
-    for (let k = 0; k < row.length; k++) {
-      const it = row[k]
-      if (!it.isSpace) {
-        const boxW = Math.max(it.adv + 4, blk.fs)
-        const boxX = Math.max(0, Math.min(SCR_W - boxW, x + Math.round((it.adv - boxW) / 2)))
-        const tile = {
-          ch: it.ch,
-          i: it.i,
-          x: boxX,
-          y,
-          w: boxW,
-          h: blk.lh,
-          fs: blk.fs,
-          lh: blk.lh
+function easeOut(p) {
+  const q = 1 - p
+  return 1 - q * q * q
+}
+
+function mix(a, b, e) {
+  return a + (b - a) * e
+}
+
+/**
+ * 构建某一时刻的完整舞台布局（单数组 + 按 key 索引）。
+ * key = `<显示行下标>:<行内字符码点下标>`（翻译行用 `:t`），
+ * 行间过渡靠同一 key 的几何插值实现「整块上滑」。
+ */
+function buildLayout(curIdx) {
+  const tiles = []
+  const map = Object.create(null)
+  function add(t) {
+    tiles.push(t)
+    map[t.k] = t
+  }
+  function emit(blk, topY, li, isCur) {
+    for (let r = 0; r < blk.rows.length; r++) {
+      const row = blk.rows[r]
+      let rowW = 0
+      for (let k = 0; k < row.length; k++) rowW += row[k].adv
+      let x = Math.round((SCR_W - rowW) / 2)
+      const y = topY + r * blk.lh
+      for (let k = 0; k < row.length; k++) {
+        const it = row[k]
+        if (!it.isSpace) {
+          const boxW = Math.max(it.adv + 4, blk.fs)
+          const boxX = Math.max(0, Math.min(SCR_W - boxW, x + Math.round((it.adv - boxW) / 2)))
+          add({
+            k: li + ':' + it.i,
+            li: li,
+            ci: it.i,
+            tr: false,
+            ch: it.ch,
+            x: boxX,
+            y: y,
+            w: boxW,
+            h: blk.lh,
+            fs: blk.fs,
+            lh: blk.lh,
+            a: isCur ? UNLIT_A : DIM_A,
+            cur: isCur
+          })
         }
-        if (isCur) curTiles.push(tile)
-        else dimTiles.push(tile)
+        x += it.adv
       }
-      x += it.adv
+    }
+    if (blk.tr) {
+      add({
+        k: li + ':t',
+        li: li,
+        ci: -1,
+        tr: true,
+        ch: blk.tr,
+        x: TR_LEFT,
+        y: topY + blk.mainH + 2,
+        w: MAX_TR_W,
+        h: blk.trH,
+        fs: FS_TR,
+        lh: LH_TR,
+        a: isCur ? TR_CUR_A : TR_DIM_A,
+        cur: isCur
+      })
     }
   }
-  if (blk.tr) {
-    trRows.push({
-      x: TR_LEFT,
-      y: topY + blk.mainH + 2,
-      w: MAX_TR_W,
-      h: blk.trH,
-      fs: FS_TR,
-      lh: LH_TR,
-      color: isCur ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.42)',
-      text: blk.tr
-    })
+
+  const display = pb.display
+  if (curIdx < 0) {
+    // 前奏阶段：从屏幕中部偏上起依次展示即将唱到的首 2 句（暗色预览）
+    let y = Math.round(STAGE_H * 0.34)
+    for (let i = 0; i < display.length && i < 2; i++) {
+      const blk = measureBlock(display[i], false)
+      if (y + blk.blockH > STAGE_H) break
+      emit(blk, y, i, false)
+      y += blk.blockH + BLOCK_GAP
+    }
+    return { tiles, map }
   }
+
+  const curBlk = measureBlock(display[curIdx], true)
+  const curTop = Math.max(0, Math.round((STAGE_H - curBlk.blockH) / 2))
+  const curBottom = curTop + curBlk.blockH
+  emit(curBlk, curTop, curIdx, true)
+
+  // 向上最多摆 2 句，放不下从外侧裁掉
+  let upBottom = curTop - BLOCK_GAP
+  for (let step = 1; step <= 2; step++) {
+    const idx = curIdx - step
+    if (idx < 0) break
+    const blk = measureBlock(display[idx], false)
+    const top = upBottom - blk.blockH
+    if (top < 0) break
+    emit(blk, top, idx, false)
+    upBottom = top - BLOCK_GAP
+  }
+
+  // 向下最多摆 2 句，放不下从外侧裁掉
+  let downTop = curBottom + BLOCK_GAP
+  for (let step = 1; step <= 2; step++) {
+    const idx = curIdx + step
+    if (idx >= display.length) break
+    const blk = measureBlock(display[idx], false)
+    if (downTop + blk.blockH > STAGE_H) break
+    emit(blk, downTop, idx, false)
+    downTop += blk.blockH + BLOCK_GAP
+  }
+
+  return { tiles, map }
+}
+
+/** 当前行按已点亮字数刷新透明度（未唱 = 0.6，已唱 = 1.0；翻译行固定值）。 */
+function applyLit(layout, curIdx, lit) {
+  if (!layout) return
+  for (let i = 0; i < layout.tiles.length; i++) {
+    const t = layout.tiles[i]
+    if (t.li !== curIdx) continue
+    if (t.tr) {
+      t.a = TR_CUR_A
+    } else {
+      t.a = t.ci < lit ? 1 : UNLIT_A
+    }
+  }
+}
+
+/** 把原始瓦片映射成模板渲染数据；逐字 pop（放大 3px）在此叠加，不污染动画几何。 */
+function renderTiles(list) {
+  const now = Date.now()
+  const pop = pb.popKey && now < pb.popUntil
+  const out = []
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i]
+    let a = Math.round(t.a * 100) / 100
+    if (a <= 0.01) continue
+    let x = t.x
+    let y = t.y
+    let w = t.w
+    let h = t.h
+    let fs = t.fs
+    let lh = t.lh
+    if (pop && t.k === pb.popKey) {
+      // 新点亮的字弹一下：字号 +3px，盒宽高同步放大并保中心
+      fs += POP_FS
+      lh += POP_FS
+      w += POP_FS + 2
+      h += POP_FS
+      x -= 2
+      y -= 1
+      if (a < 1) a = 1
+    }
+    out.push({ x: x, y: y, w: w, h: h, fs: fs, lh: lh, ch: t.ch, c: 'rgba(255,255,255,' + a + ')' })
+  }
+  return out
 }
 
 export default life({
@@ -255,10 +390,7 @@ export default life({
     showMenu: false,
     playing: false,
     isEmpty: false,
-    curTiles: [],
-    dimTiles: [],
-    trRows: [],
-    lit: 0
+    tiles: []
   },
 
   onShow() {
@@ -291,6 +423,7 @@ export default life({
       pb.resumeElapsed = pb.elapsed
     }
     this.stopTimer()
+    this.snapAnim()
     this.playing = false
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
@@ -298,9 +431,11 @@ export default life({
 
   onDestroy() {
     this.stopTimer()
+    this.snapAnim()
     this.playing = false
     pb.display = []
     pb.lt = []
+    pb.show = []
     pb.sig = ''
     pb.resumeElapsed = 0
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
@@ -322,6 +457,114 @@ export default life({
     }
   },
 
+  stopAnimTimer() {
+    if (pb.animTimer) {
+      clearInterval(pb.animTimer)
+      pb.animTimer = null
+    }
+  },
+
+  /** 中途退出时把过渡直接落到终点，避免下次回来看到半截位置。 */
+  snapAnim() {
+    if (!pb.anim) return
+    this.stopAnimTimer()
+    pb.show = pb.anim.order
+    pb.anim = null
+    pb.popKey = ''
+    this.tiles = renderTiles(pb.show)
+  },
+
+  beginLayout(idx) {
+    const layout = buildLayout(idx)
+    let lit = 0
+    if (idx >= 0 && idx < pb.display.length) {
+      lit = litCount(pb.display[idx].ct, pb.elapsed)
+    }
+    pb.lit = lit
+    applyLit(layout, idx, lit)
+    const from = Object.create(null)
+    const cur = pb.show || []
+    for (let i = 0; i < cur.length; i++) from[cur[i].k] = cur[i]
+    pb.curIdx = idx
+    pb.layout = layout
+    pb.popKey = ''
+    pb.anim = { t0: Date.now(), from: from, to: layout.map, order: layout.tiles }
+    this.stopAnimTimer()
+    pb.animTimer = setInterval(() => { this.stepAnim() }, ANIM_STEP)
+    this.stepAnim()
+  },
+
+  stepAnim() {
+    const an = pb.anim
+    if (!an) return
+    const now = Date.now()
+    let p = (now - an.t0) / ANIM_MS
+    if (p > 1) p = 1
+    if (p < 0) p = 0
+    const e = easeOut(p)
+    const out = []
+    const order = an.order
+    for (let i = 0; i < order.length; i++) {
+      const t = order[i]
+      const f = an.from[t.k]
+      if (f) {
+        out.push({
+          k: t.k, li: t.li, ci: t.ci, tr: t.tr, ch: t.ch, cur: t.cur,
+          x: Math.round(mix(f.x, t.x, e)),
+          y: Math.round(mix(f.y, t.y, e)),
+          w: Math.round(mix(f.w, t.w, e)),
+          h: Math.round(mix(f.h, t.h, e)),
+          fs: Math.round(mix(f.fs, t.fs, e)),
+          lh: Math.round(mix(f.lh, t.lh, e)),
+          a: Math.round(mix(f.a, t.a, e) * 1000) / 1000
+        })
+      } else {
+        // 新进入的句子：从下方 14px 处淡入，跟随整块一起上移
+        out.push({
+          k: t.k, li: t.li, ci: t.ci, tr: t.tr, ch: t.ch, cur: t.cur,
+          x: t.x,
+          y: Math.round(t.y + ENTER_DY * (1 - e)),
+          w: t.w,
+          h: t.h,
+          fs: t.fs,
+          lh: t.lh,
+          a: Math.round(t.a * e * 1000) / 1000
+        })
+      }
+    }
+    // 离开视口的句子：向上 10px 并淡出
+    for (const k in an.from) {
+      if (an.to[k]) continue
+      const f = an.from[k]
+      out.push({
+        k: f.k, li: f.li, ci: f.ci, tr: f.tr, ch: f.ch, cur: f.cur,
+        x: f.x,
+        y: Math.round(f.y - EXIT_DY * e),
+        w: f.w,
+        h: f.h,
+        fs: f.fs,
+        lh: f.lh,
+        a: Math.round(f.a * (1 - e) * 1000) / 1000
+      })
+    }
+    pb.show = out
+    this.tiles = renderTiles(out)
+    if (p >= 1) {
+      this.stopAnimTimer()
+      pb.anim = null
+      pb.show = order
+      this.tiles = renderTiles(order)
+    }
+  },
+
+  emitNow() {
+    if (pb.anim) {
+      this.stepAnim()
+    } else {
+      this.tiles = renderTiles(pb.show || [])
+    }
+  },
+
   load() {
     if (!this.name) {
       this.isEmpty = true
@@ -333,9 +576,7 @@ export default life({
         this.docTitle = this.name || '歌词'
         this.title = this.showMenu ? '歌词操作' : this.docTitle
         this.isEmpty = true
-        this.curTiles = []
-        this.dimTiles = []
-        this.trRows = []
+        this.tiles = []
         prompt.showToast({ message: '歌词读取失败', duration: 1500 })
         return
       }
@@ -349,6 +590,11 @@ export default life({
         const sig = this.name + '\u0000' + rawText + '\u0000' + (rawTimes || '')
         const sameSong = pb.sig === sig && pb.resumeElapsed > 0 && !pb.ended
         const startAt = sameSong ? pb.resumeElapsed : 0
+        if (!sameSong) {
+          // 换歌/重进：旧瓦片不能参与新歌的过渡（key 会撞上但字符不同）
+          this.snapAnim()
+          pb.show = []
+        }
         pb.sig = sig
         pb.resumeElapsed = 0
 
@@ -367,11 +613,12 @@ export default life({
           this.isEmpty = true
           pb.totalMs = 0
           this.timeText = '00:00 / 00:00'
-          this.curTiles = []
-          this.dimTiles = []
-          this.trRows = []
-          this.lit = 0
+          this.tiles = []
+          pb.show = []
+          pb.lit = 0
           this.stopTimer()
+          this.stopAnimTimer()
+          pb.anim = null
           this.playing = false
           return
         }
@@ -428,12 +675,12 @@ export default life({
   renderAt(elapsed) {
     const display = pb.display
     if (!display.length) return
+    pb.elapsed = elapsed
 
     const idx = lineIndexAt(pb.lt, elapsed)
     if (idx !== pb.curIdx) {
-      pb.curIdx = idx
       pb.lastLit = -1
-      this.layoutStage(idx)
+      this.beginLayout(idx)
     }
 
     let nextLit = 0
@@ -441,8 +688,29 @@ export default life({
       nextLit = litCount(display[idx].ct, elapsed)
     }
     if (nextLit !== pb.lastLit) {
+      const grew = nextLit > pb.lastLit
       pb.lastLit = nextLit
-      this.lit = nextLit
+      pb.lit = nextLit
+      applyLit(pb.layout, idx, nextLit)
+      const show = pb.show || []
+      for (let i = 0; i < show.length; i++) {
+        const t = show[i]
+        if (t.li !== idx) continue
+        if (t.tr) {
+          t.a = TR_CUR_A
+        } else {
+          t.a = t.ci < nextLit ? 1 : UNLIT_A
+        }
+      }
+      if (grew && nextLit > 0) {
+        // 刚唱到的字弹一下（会被下一个 100ms tick 收回）
+        pb.popKey = idx + ':' + (nextLit - 1)
+        pb.popUntil = Date.now() + POP_MS
+      }
+      this.emitNow()
+    } else if (pb.popKey && Date.now() >= pb.popUntil) {
+      pb.popKey = ''
+      this.emitNow()
     }
 
     let tk
@@ -463,66 +731,13 @@ export default life({
     }
   },
 
-  layoutStage(curIdx) {
-    const display = pb.display
-    const curTiles = []
-    const dimTiles = []
-    const trRows = []
-
-    if (curIdx < 0) {
-      // 前奏阶段：从屏幕中部偏上起依次展示即将唱到的首 2 句（暗色预览）
-      let y = Math.round(STAGE_H * 0.34)
-      for (let i = 0; i < display.length && i < 2; i++) {
-        const blk = measureBlock(display[i], false)
-        if (y + blk.blockH > STAGE_H) break
-        emitBlock(blk, y, false, curTiles, dimTiles, trRows)
-        y += blk.blockH + BLOCK_GAP
-      }
-      this.curTiles = curTiles
-      this.dimTiles = dimTiles
-      this.trRows = trRows
-      return
-    }
-
-    const curBlk = measureBlock(display[curIdx], true)
-    const curTop = Math.max(0, Math.round((STAGE_H - curBlk.blockH) / 2))
-    const curBottom = curTop + curBlk.blockH
-    emitBlock(curBlk, curTop, true, curTiles, dimTiles, trRows)
-
-    // 向上最多摆 2 句，放不下从外侧裁掉
-    let upBottom = curTop - BLOCK_GAP
-    for (let step = 1; step <= 2; step++) {
-      const idx = curIdx - step
-      if (idx < 0) break
-      const blk = measureBlock(display[idx], false)
-      const top = upBottom - blk.blockH
-      if (top < 0) break
-      emitBlock(blk, top, false, curTiles, dimTiles, trRows)
-      upBottom = top - BLOCK_GAP
-    }
-
-    // 向下最多摆 2 句，放不下从外侧裁掉
-    let downTop = curBottom + BLOCK_GAP
-    for (let step = 1; step <= 2; step++) {
-      const idx = curIdx + step
-      if (idx >= display.length) break
-      const blk = measureBlock(display[idx], false)
-      if (downTop + blk.blockH > STAGE_H) break
-      emitBlock(blk, downTop, false, curTiles, dimTiles, trRows)
-      downTop += blk.blockH + BLOCK_GAP
-    }
-
-    this.curTiles = curTiles
-    this.dimTiles = dimTiles
-    this.trRows = trRows
-  },
-
   togglePlay() {
     g.haptic.short()
     if (!pb.display.length) return
     if (this.playing) {
       this.stopTimer()
       this.playing = false
+      pb.popKey = ''
       return
     }
     if (pb.ended || pb.elapsed >= pb.totalMs) {
