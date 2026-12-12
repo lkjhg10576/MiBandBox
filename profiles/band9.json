@@ -43,6 +43,15 @@
     ]
   },
   "files": {
+    "src/pages/ledger/ledger.ux": [
+      [".pager { position: absolute; left: 8px; width: 196px;", ".pager { position: absolute; left: 3px; width: 186px;"],
+      ["width: 206px", "width: 186px"],
+      [".tile { width: 100px;", ".tile { width: 90px;"],
+      [".tab { width: 100px;", ".tab { width: 90px;"],
+      ["padding: 8px 14px", "padding: 8px 10px"],
+      [".step { width: 54px;", ".step { width: 51px;"],
+      [".amount { font-size: 16px;", ".amount { font-size: 15px;"]
+    ],
     "src/common/styles/theme.css": [
       [
         "width: 212px",

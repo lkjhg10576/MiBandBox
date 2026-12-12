@@ -48,7 +48,8 @@ const apps = [
   { id: 'kinship', name: '亲戚称呼', route: '/pages/kinship', icon: '/common/icons/kinship.png', desc: '三姑六婆 · 称呼计算' },
   { id: 'remote', name: '翻页器', route: '/pages/remote', icon: '/common/icons/remote.png', desc: '五键 · 手机翻页' },
   { id: 'clipboard', name: '剪贴板同步', route: '/pages/clipboard', icon: '/common/icons/clipboard.png', desc: '手机推送 · 一键转存' },
-  { id: 'backup', name: '数据备份', route: '/pages/backup', icon: '/common/icons/backup.png', desc: '全量备份 · 冷启动恢复' }
+  { id: 'backup', name: '数据备份', route: '/pages/backup', icon: '/common/icons/backup.png', desc: '全量备份 · 冷启动恢复' },
+  { id: 'ledger', name: '记账', route: '/pages/ledger', icon: '/common/icons/ledger.png', desc: '收支 · 预算 · 月报' }
 ]
 
 export default apps

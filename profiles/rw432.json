@@ -37,6 +37,25 @@
   },
   "manifest": {},
   "files": {
+    "src/pages/ledger/ledger.ux": [
+      [".pager { position: absolute; left: 8px; width: 196px;", ".pager { position: absolute; left: 8px; width: 416px;"],
+      ["width: 206px", "width: 416px"],
+      ["width: 100px", "width: 205px"],
+      ["height: 366px", "height: 400px"],
+      ["top: 418px", "top: 452px"],
+      ["height: 242px", "height: 276px"],
+      ["height: 282px", "height: 316px"],
+      ["width: 54px", "width: 120px"],
+      [".panel { position: absolute; left: 3px;", ".panel { position: absolute; left: 8px;"],
+      [".switcher { position: absolute; left: 3px;", ".switcher { position: absolute; left: 8px;"],
+      [".switcherMain { position: absolute; left: 3px;", ".switcherMain { position: absolute; left: 8px;"],
+      [".entries { position: absolute; left: 3px;", ".entries { position: absolute; left: 8px;"],
+      ["height: 200px", "height: 224px"],
+      ["height: 45px; margin-bottom: 5px", "height: 50px; margin-bottom: 6px"],
+      ["height: 46px; margin-bottom: 3px", "height: 52px; margin-bottom: 4px"],
+      ["height: 29px", "height: 35px"],
+      ["height: 54px", "height: 60px"]
+    ],
     "src/common/styles/theme.css": [
       [
         "width: 212px",

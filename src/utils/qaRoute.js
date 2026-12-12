@@ -116,7 +116,8 @@ const ROUTES = [
   'pages/remote',
   'pages/clipboard',
   'pages/clipboard/show',
-  'pages/backup'
+  'pages/backup',
+  'pages/ledger'
 ]
 
 function parse(text) {

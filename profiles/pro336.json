@@ -13,6 +13,21 @@
   },
   "assets": { "shadow": [336, 84] },
   "files": {
+    "src/pages/ledger/ledger.ux": [
+      [".pager { position: absolute; left: 8px; width: 196px;", ".pager { position: absolute; left: 3px; width: 330px;"],
+      ["width: 206px", "width: 330px"],
+      ["width: 100px", "width: 162px"],
+      ["height: 366px", "height: 344px"],
+      ["top: 418px", "top: 396px"],
+      ["height: 242px", "height: 220px"],
+      ["height: 282px", "height: 260px"],
+      [".step { width: 54px;", ".step { width: 90px;"],
+      ["height: 108px; padding: 8px 14px", "height: 100px; padding: 5px 16px"],
+      ["height: 200px", "height: 188px"],
+      ["height: 45px; margin-bottom: 5px", "height: 42px; margin-bottom: 5px"],
+      ["height: 46px; margin-bottom: 3px", "height: 42px; margin-bottom: 2px"],
+      ["height: 29px", "height: 25px"]
+    ],
     "src/common/styles/theme.css": [
       ["width: 212px", "width: 336px"],
       ["height: 520px", "height: 480px"],

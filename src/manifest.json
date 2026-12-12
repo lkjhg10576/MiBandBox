@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.1",
-  "versionCode": 371,
+  "versionCode": 373,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -341,6 +341,9 @@
       },
       "pages/backup": {
         "component": "backup"
+      },
+      "pages/ledger": {
+        "component": "ledger"
       }
     }
   }
