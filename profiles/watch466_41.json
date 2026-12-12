@@ -295,6 +295,44 @@
         ".keepBtn { position: absolute; left: 185px; top: 362px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }"
       ]
     ],
+    "src/pages/lyrics/word/word.ux": [
+      [
+        ".timeBar { position: absolute; left: 0px; top: 76px; width: 212px;",
+        ".timeBar { position: absolute; left: 0px; top: 76px; width: 466px;"
+      ],
+      [
+        ".stage { position: absolute; left: 0px; top: 100px; width: 212px; height: 310px;",
+        ".stage { position: absolute; left: 0px; top: 100px; width: 466px; height: 246px;"
+      ],
+      [
+        ".emptyT { position: absolute; left: 0px; top: 120px; width: 212px;",
+        ".emptyT { position: absolute; left: 0px; top: 120px; width: 466px;"
+      ],
+      [
+        ".bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px;",
+        ".bar { position: absolute; left: 91px; top: 354px; width: 284px; height: 44px;"
+      ],
+      [
+        ".btn { width: 84px; height: 44px; border-radius: 22px;",
+        ".btn { width: 138px; height: 44px; border-radius: 22px;"
+      ],
+      [
+        ".menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }",
+        ".menuWrap { position: absolute; left: 0px; top: 0px; width: 466px; height: 466px; }"
+      ],
+      [
+        ".mRow { position: absolute; left: 3px; top: 92px; width: 206px;",
+        ".mRow { position: absolute; left: 91px; top: 92px; width: 284px;"
+      ],
+      [
+        ".mTip { position: absolute; left: 0px; top: 326px; width: 212px;",
+        ".mTip { position: absolute; left: 0px; top: 326px; width: 466px;"
+      ],
+      [
+        ".mCancel { position: absolute; left: 3px; top: 420px; width: 206px; height: 44px;",
+        ".mCancel { position: absolute; left: 91px; top: 354px; width: 284px; height: 44px;"
+      ]
+    ],
     "src/pages/input/input.ux": [
       [
         ".editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }",

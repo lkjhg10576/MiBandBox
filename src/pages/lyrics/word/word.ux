@@ -89,9 +89,11 @@ const SCR_W = SCREEN.w
 const SCR_H = SCREEN.h
 const CARD_W = SAFE.cardW
 const CARD_LEFT = Math.round((SCR_W - CARD_W) / 2)
-const BAR_TOP = SCR_H - 100
+// 底部按键行贴安全区底（圆屏下沿的弦宽会收窄：用 SCR_H−100 会让 480 的按钮四角出圆），
+// 舞台高度随之收到按键行上方 8px。
+const BAR_TOP = SAFE.contentBottom - 44
 const STAGE_TOP = 100
-const STAGE_H = Math.max(120, SCR_H - 110 - STAGE_TOP)
+const STAGE_H = Math.max(120, BAR_TOP - 8 - STAGE_TOP)
 const BAR_W = Math.min(CARD_W, Math.max(156, SCR_W - 36))
 const BAR_LEFT = Math.round((SCR_W - BAR_W) / 2)
 const BTN_W = Math.floor((BAR_W - 8) / 2)
