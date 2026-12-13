@@ -1,8 +1,2 @@
-fd59713fbc4637ab9fe1dc6112db2e4aec0ae9af2a36a53a0d1b4101d99e4866  com.lkjhg.bandbox.S3_4_4S.release.0.2.1.rpk
-4a78b8368e009fb3d38e28aacffca5a56d11c48c65fffbe4d526a829d35f1786  com.lkjhg.bandbox.S4_5-41.release.0.2.1.rpk
-6f4f504e807cf7e81e90ea87e9f8e7824e017efc0cb52c13fb6b506715cc6535  com.lkjhg.bandbox.S5.release.0.2.1.rpk
-c037de83ae81c3b4284d75c74c367051ee338fa553481ff6eec4cf2869283dbf  com.lkjhg.bandbox.band9.release.0.2.1.rpk
-1346c61f5e866642f2709e5562e08bf672a3e4b98d3cdc41212a004dc675c365  com.lkjhg.bandbox.pro.release.0.2.1.rpk
-6e356d8da0e6c72a082657d1c85246b4b180a3ddac2b406bfeedd4cbd08ff7cc  com.lkjhg.bandbox.release.0.2.1.rpk
-b43ab1b977ecc18b0a573175aeb09b72f02c30e3cc09700f7e7e538523ff349f  com.lkjhg.bandbox.rw.release.0.2.1.rpk
-5fc11aeaa3755fa3a2700ab6b7cefc8d28053547db9c73dbe709685238d95a64  BandBox辅助.abp
+6aef7b3c0fba9b4a8e2d72dfce2b5273fd07dc1b4461fcbec7ba74fe740d2fc1  com.lkjhg.bandbox.band9.release.0.2.1.rpk
+4275f73ae8395f576c46bbd4279021cd66237bc27cff51b40127e5501ca3cffc  BandBox辅助.abp

@@ -280,7 +280,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 
 ### 图标规格
 
-- **桌面应用图标 `src/common/icon.png` 恒 192×192 RGBA 满幅圆形**（快应用官方推荐尺寸）：band9 的 Vela 4 应用选择器按原始尺寸渲染源图，>192 屏宽会显示成巨方块；改图标从现图 LANCZOS 缩放重出，禁 PNG8。
+- **桌面应用图标源图 `src/common/icon.png` 恒 192×192 RGBA 满幅圆形**。手环 9 真机应用列表显示 192×192 图标时出现裁切和花屏，打包时由 `profiles/band9.json` 的 `assets.icon` 单独缩至 96×96 RGBA（参考 [Physium 的手环 9 构建](https://github.com/asahiqin/physium-aiot/blob/main/build.py#L50)）。其他机型沿用源图。改源图从现图 LANCZOS 缩放重出，禁 PNG8。
 - **52×52 RGBA8、8× 超采样 + 光学 fit 到 48/52 + LANCZOS 一次缩放；禁 PNG8 / 调色板**。
 - 线宽：主描边 ≈6px（两遍绘制按 `6/(INK_W·k)` 归一）、圆头线帽（`line` / 开放 polyline / `arc` 端点补圆）；**禁 2~3px DIM 辅助线**。
 - 配色：单色 `#5AC8FA`（浅天蓝，`C=BLUE`），`DIM`/`RED` 不再用于图标。

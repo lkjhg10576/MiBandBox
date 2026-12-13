@@ -715,6 +715,10 @@ for (const f of walk('src', '.ux')) {
       }
     }
     const [icW, icH] = (prof.assets && prof.assets.icon) || []
+    // 手环 9 真机应用列表会裁切 192px 源图，防止 profile 回退或漏配。
+    if (want === 'band9' && (icW !== 96 || icH !== 96)) {
+      fail('R9', 'profiles/band9.json', '手环 9 桌面图标须单独缩至 96×96')
+    }
     if (icW && icH) {
       const buf = fs.readFileSync(path.join(ROOT, 'src/common/icon.png'))
       const iw = buf.readUInt32BE(16)
