@@ -76,7 +76,7 @@ class Navigator(
     var kind by mutableStateOf<NavTransitionKind?>(null)
         private set
 
-    /** 位移方向：+1 往右（默认），-1 往左（从右边缘发起的返回手势）。 */
+    /** 位移方向：+1 往右（默认），-1 往左（从右边缘发起的返回手势 / 切到更靠右的 Tab）。 */
     var direction by mutableFloatStateOf(1f)
         private set
 
@@ -106,7 +106,7 @@ class Navigator(
         get() {
             val from = fromRoute ?: return listOf(NavLayer(toRoute, NavLayerRole.LOWER))
             return when (kind) {
-                // PUSH / TAB：新页在上层。TAB 是新页不透明地直接盖住旧页（不做整页淡出）。
+                // PUSH / TAB：新页在上层。TAB 是两页同速横向平移（旧页同时滑出），不做整页淡出。
                 NavTransitionKind.PUSH, NavTransitionKind.TAB ->
                     listOf(NavLayer(from, NavLayerRole.LOWER), NavLayer(toRoute, NavLayerRole.UPPER))
                 // POP / POP_REVERSE：当前页在上层滑出，下面那页在下层归位。
@@ -132,7 +132,7 @@ class Navigator(
     val barRole: NavLayerRole?
         get() {
             if (fromRoute == null || fromIsTab == toIsTab) return null
-            // Tab 切换时新页不透明盖住旧页，底栏直接盖在最上面，不参与页面几何。
+            // Tab 切换时底栏直接盖在最上面，不参与页面几何。
             if (kind == NavTransitionKind.TAB) return null
             val push = kind == NavTransitionKind.PUSH
             return if (toIsTab) {
@@ -173,10 +173,19 @@ class Navigator(
         val from = current
         stack.clear()
         stack.add(route)
-        begin(NavTransitionKind.TAB, from, route)
-        // 垂直落定不带横向位移，用 [BandBoxMotion.easing]：emphasized 起步太猛，落定会在前 60ms 走完一半。
-        animateTo(1f, motion.tab, route, easing = motion.easing)
+        begin(NavTransitionKind.TAB, from, route, direction = tabDirection(from, route))
+        // 横向平移是页面级位移，与 PUSH / POP 用同一套缓动 [BandBoxMotion.emphasized]。
+        animateTo(1f, motion.tab, route)
     }
+
+    /**
+     * Tab 切换的平移方向（+1 往右 / -1 往左）：按底栏从左到右的次序，
+     * 目标 Tab 在当前页右边 → 界面往左平移（新页从右侧滑入），在左边 → 往右平移。
+     *
+     * 起点不是 Tab 页（详情页推入途中点了底栏）时没有左右可言，按「往左」处理。
+     */
+    private fun tabDirection(from: String, to: String): Float =
+        if (Routes.bottomTabs.indexOf(to) < Routes.bottomTabs.indexOf(from)) 1f else -1f
 
     /**
      * 系统返回手势事件（起点 / 进度）：第一次事件建立「当前页在上、上级页在下」的过渡，
