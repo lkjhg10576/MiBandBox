@@ -85,6 +85,17 @@ class BackupStoreTest {
     }
 
     @Test
+    fun `接收备份记录已连接设备名并持久化`() {
+        val (store, _) = newStore()
+        val entry = store.saveSnapshot(snapshot(), sourceDeviceName = " 小米手环 10 ").getOrThrow()
+
+        assertEquals("band10", entry.deviceProfile)
+        assertEquals("小米手环 10", entry.deviceName)
+        val listed = store.list().single()
+        assertEquals("小米手环 10", listed.deviceName)
+    }
+
+    @Test
     fun `索引按时间倒序且同秒文件名不撞名`() {
         val (store, _) = newStore()
         val older = store.saveSnapshot(snapshot(exportedAt = 1_000L)).getOrThrow()
@@ -146,6 +157,7 @@ class BackupStoreTest {
 
         val entry = store.importFrom("content://test/import.json").getOrThrow()
         assertEquals("watch480", entry.deviceProfile)
+        assertEquals("", entry.deviceName)
         assertEquals(1, entry.notesCount)
         assertEquals(1, entry.lyricsCount)
         assertEquals(1, entry.otpCount)
@@ -155,6 +167,22 @@ class BackupStoreTest {
         assertArrayEquals(bytes, storage.uris["content://test/export.json"])
 
         assertTrue(store.importFrom("content://test/missing.json").isFailure)
+    }
+
+    @Test
+    fun `旧索引缺 deviceName 字段仍可读取`() {
+        val (store, storage) = newStore()
+        val old = """
+            {"entries":[{"id":"bk-old","fileName":"bandbox_backup_20240101_000000.json",
+            "exportedAt":1,"deviceProfile":"band10","appVersion":"0.1.0",
+            "totalBytes":10,"notesCount":0,"lyricsCount":0,"otpCount":0}]}
+        """.trimIndent()
+        storage.write("backups/index.json", old.toByteArray(Charsets.UTF_8))
+        storage.write("backups/bandbox_backup_20240101_000000.json", "{}".toByteArray(Charsets.UTF_8))
+
+        val entry = store.list().single()
+        assertEquals("", entry.deviceName)
+        assertEquals("band10", entry.deviceProfile)
     }
 
     @Test

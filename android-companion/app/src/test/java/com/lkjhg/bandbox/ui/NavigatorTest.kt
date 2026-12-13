@@ -33,7 +33,7 @@ class NavigatorTest {
         Navigator(Routes.HOME, motion, CoroutineScope(Job().apply { cancel() }))
 
     @Test
-    fun `切 Tab 时旧页在上层淡出、新页在下层被揭出`() {
+    fun `切 Tab 时新页在上层直接盖住旧页`() {
         val nav = frozenNavigator()
 
         nav.selectTab(Routes.FEEDS)
@@ -41,16 +41,36 @@ class NavigatorTest {
         assertEquals(NavTransitionKind.TAB, nav.kind)
         assertEquals(Routes.HOME, nav.fromRoute)
         assertEquals(Routes.FEEDS, nav.toRoute)
-        // 交叉淡化靠这个叠放顺序：旧页在上层淡出，新页在下层保持不透明。
+        // 新页（上层）不透明地盖住旧页（下层），不做整页淡出。
         assertEquals(
             listOf(
-                NavLayer(Routes.FEEDS, NavLayerRole.LOWER),
-                NavLayer(Routes.HOME, NavLayerRole.UPPER),
+                NavLayer(Routes.HOME, NavLayerRole.LOWER),
+                NavLayer(Routes.FEEDS, NavLayerRole.UPPER),
             ),
             nav.layers,
         )
         // 两端都是 Tab 页：底栏盖在最上面保持不动。
         assertNull(nav.barRole)
+    }
+
+    @Test
+    fun `从详情页切 Tab 时底栏也固定在最上面`() {
+        val nav = frozenNavigator()
+        nav.navigate(Routes.SETTINGS)
+
+        nav.selectTab(Routes.FEEDS)
+
+        assertEquals(NavTransitionKind.TAB, nav.kind)
+        assertEquals(
+            listOf(
+                NavLayer(Routes.SETTINGS, NavLayerRole.LOWER),
+                NavLayer(Routes.FEEDS, NavLayerRole.UPPER),
+            ),
+            nav.layers,
+        )
+        // Tab 切换不参与底栏的夹层 / 跟随几何。
+        assertNull(nav.barRole)
+        assertTrue(nav.barVisible)
     }
 
     @Test

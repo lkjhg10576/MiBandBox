@@ -48,9 +48,13 @@ class AndroidKeepAliveController(
                 CompanionKeepAliveService.KEY_LAST_ERROR -> {
                     val message = sp.getString(CompanionKeepAliveService.KEY_LAST_ERROR, null)
                     _error.value = message
-                    // 服务内 startForeground 异步失败时也要回滚用户意图态，
-                    // 否则下次冷启动会再次拉起并失败。
-                    if (message != null) settings.setKeepAlive(false)
+                    // 服务内 startForeground 异步失败时也要回滚用户意图态与运行态：
+                    // 失败路径的 KEY_RUNNING=false 往往是一次「同值写入」（服务从未写 true），
+                    // 不会触发上面的 KEY_RUNNING 分支，只能在这里一并落定。
+                    if (message != null) {
+                        _running.value = false
+                        settings.setKeepAlive(false)
+                    }
                 }
                 else -> Unit
             }
@@ -63,11 +67,8 @@ class AndroidKeepAliveController(
     override fun start(): Boolean {
         // 清掉上一次的失败原因，成功路径由服务再清一次，失败则写新值。
         prefs.edit().remove(CompanionKeepAliveService.KEY_LAST_ERROR).apply()
+        // 设备名不再写死进 Intent：服务的通知会订阅连接状态实时刷新（冷启动时通常还没连上）。
         val intent = Intent(context, CompanionKeepAliveService::class.java)
-            .putExtra(
-                CompanionKeepAliveService.EXTRA_DEVICE_NAME,
-                AppContainer.client.device.value?.name
-            )
         return try {
             ContextCompat.startForegroundService(context, intent)
             // 运行态不能只依赖 listener：进程死亡 / START_STICKY 重启后服务会再次
@@ -91,6 +92,20 @@ class AndroidKeepAliveController(
             .remove(CompanionKeepAliveService.KEY_LAST_ERROR)
             .apply()
         settings.setKeepAlive(false)
+    }
+
+    /**
+     * 校准保活服务与悬浮窗：
+     * - 运行中：投递一次同步，让服务按最新悬浮窗授权挂上 / 撤下 1px 视图；
+     * - 意图开但没跑（进程被回收、服务被系统停止）：重新拉起前台服务。
+     */
+    override fun sync() {
+        val intent = Intent(context, CompanionKeepAliveService::class.java)
+        if (_running.value) {
+            runCatching { context.startService(intent) }
+        } else if (settings.keepAlive.value) {
+            start()
+        }
     }
 
     /** 统一失败收口：清运行态、记原因、回滚用户意图态。 */

@@ -43,11 +43,22 @@ Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
 5. **连接诊断**
    - 诊断页 `ui/diagnostics/DiagnosticsScreen.kt`：`hello`/`pong` Ping（超时 3s，`DiagnosticsScreen.kt:65-68`）、
      RTT、实时收发日志（`LogBus`）、当前签名 SHA-256 指纹与调试构建标记（`ui/diagnostics/SignatureInfo.kt`）。
+     入口只在底栏「诊断」Tab，设置页不再重复放（点不到的空入口已移除）。
 
 6. **后台保活开关**
-   - 设置页开关 → `core/service/AndroidKeepAliveController.kt` → `CompanionKeepAliveService` 前台服务
-     （`foregroundServiceType="connectedDevice"`，`app/src/main/AndroidManifest.xml:29-32`）。
-   - Android 13+ 先申请 `POST_NOTIFICATIONS` 再拉起（`ui/settings/SettingsScreen.kt` 的 `rememberKeepAliveHandler`）。
+   - 设置页 / 首页开关 → `core/service/AndroidKeepAliveController.kt` → `CompanionKeepAliveService` 前台服务
+     （`foregroundServiceType="specialUse"`，`app/src/main/AndroidManifest.xml`）。
+   - 开启时弹保活指引：① 最近任务中给 BandBox 上锁；② 应用设置里允许「后台高耗电 / 无限制」；
+     ③ 未授权悬浮窗时自动跳转系统「显示在其他应用上层」设置页（`core/service/KeepAlivePermissions.kt`）。
+   - 悬浮窗授权后，服务挂 1×1 像素、不可点不可聚焦的透明 View（`SYSTEM_ALERT_WINDOW`）辅助保活；
+     `MainActivity.onResume` 与开关组件 `ON_RESUME` 都会调 `KeepAliveController.sync()`，
+     从系统设置返回立即校准服务与悬浮窗。
+   - Android 13+ 先申请 `POST_NOTIFICATIONS` 再拉起（`ui/components/KeepAliveSwitch.kt` 的 `rememberKeepAliveHandler`）。
+   - 常驻通知正文随后台连接状态实时刷新（`core/service/KeepAliveNotificationText.kt`）：服务内订阅
+     `client.connection` / `client.device`，冷启动时先显示「正在连接…」/「未连接设备」，手环连上后
+     立即变成「已连接：<设备名>」，断线再回到「未连接设备」——不会把启动瞬间的状态写死一路。
+     服务启动失败的 `KEY_RUNNING=false` 是同值写入、不触发 prefs 监听，控制器在 `KEY_LAST_ERROR`
+     回调里一并把运行态回滚为关。
 
 ## 第二阶段能力（已实现）
 
@@ -59,6 +70,8 @@ Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
   `GestureEngine`，按键下发经 `bandbox-remote` 协议。
 - **全量备份**：`feature/backup/`。快照采集 / 校验 / 恢复（`BackupStore`、`BackupProtocol`），恢复方向按
   `seq` 乱序聚合、每片回 `chunk_ack`；手环端冷启动由 `src/utils/restoreBoot.js` 原子落盘。
+  历史快照显示来源机型：接收时记录小米穿戴上报的设备名，导入时回退快照里的手环 profile id
+  （`BackupDeviceCatalog`），已知机型在条目左侧显示对应 `device_art` 外观图。
 
 传输枢纽四项插件能力 + 剪贴板传入全部为可点击的真实功能入口（`ui/transfer/TransferHubScreen.kt`）。
 
@@ -101,10 +114,11 @@ Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
 
 - **PUSH**：新页从右侧滑入盖住旧页；旧页向左退 28% 并被遮罩压暗，上层页边缘带阴影。
 - **POP**：当前页向右滑出，下层页从左侧归位并变亮 —— 与 PUSH 严格镜像。
-- **TAB**：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放；底栏保持不动。
-  旧页在上层按进度线性淡出、新页在下层保持不透明被揭出来，两层不透明度互补，合成后不透出底色。
-- **底栏**：浮层，不改变页面布局（页面不会在过渡中被上下推动）。只有一端是 Tab 页时，
-  它属于 Tab 那一页，由上层页自然盖住 / 揭开，不另做滑入滑出。
+- **TAB**：新页在上层不透明地直接盖住旧页，只做约 1.2% 屏高的垂直落定（不横向位移、不缩放）；
+  底栏保持不动。**刻意不做整页交叉淡化**：华为 / 鸿蒙（EMUI）上两层整页 alpha 合层会闪屏；
+  现在任意一帧都不会透出窗口底色，旧页在下层保持不透明。
+- **底栏**：浮层，不改变页面布局（页面不会在过渡中被上下推动）。Tab 切换时直接盖在最上面；
+  从详情页推入 / 退回 Tab 页时，它属于 Tab 那一页，由上层页自然盖住 / 揭开，不另做滑入滑出。
 - **预见式返回**（Android 14+ 边缘手势；`AndroidManifest.xml` 已开 `android:enableOnBackInvokedCallback`）：
   手势进行中当前页跟手滑出、下层页同步露出；提交后补完剩余路程，取消后从停下的位置回弹。
   左右两条边缘都支持，方向镜像。不支持预见式返回的系统 / 三键导航下走普通 POP 动画。
@@ -173,6 +187,7 @@ cd android-companion
   收消息、`sendMessage` 发消息。生产签名包必须与手环端同包名、同证书，否则小米穿戴拒绝互通。
 - **无 AAR / 无小米运动健康时**：状态分别落到 `SDK_UNAVAILABLE` / `APP_NOT_INSTALLED`；
   首页给「安装 / 打开小米运动健康」引导，四项功能的本地部分仍可打开，发送按钮会明确报未连接。
+- **通道切换只在 debug 设置页出现**：正式包启动时强制 `xiaomi`，设置界面不保留通道切换栏。
 - **真实互通尚未验证**：本环境没有真机与小米运动健康，release 包只验证了打包、签名、SDK 类进入 APK
   与无宿主时的引导路径；真机四项功能需在装有小米运动健康的手环环境签收。
 

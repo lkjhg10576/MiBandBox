@@ -108,21 +108,40 @@ class PageMotionTest {
     }
 
     @Test
-    fun `tab switch crossfades the old page out over the new one`() {
-        // 旧页（上层）不透明度随进度线性降到 0。
+    fun `tab switch drops the incoming page in without animating page alpha`() {
+        // 新页（上层）全程不透明，只做垂直落定：上方 1.2% 屏高 → 原位。
         for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
-            val old = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, p)
-            assertEquals("alpha p=$p", 1f - p, old.alpha, eps)
-            // Tab 切换不产生位移 / 缩放 / 遮罩 / 阴影。
-            assertEquals("translationX p=$p", 0f, old.translationX, eps)
-            assertEquals("scale p=$p", 1f, old.scale, eps)
-            assertEquals("scrim p=$p", 0f, old.scrim, eps)
-            assertEquals("shadow p=$p", 0f, old.shadow, eps)
+            val incoming = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, p)
+            assertEquals("alpha p=$p", 1f, incoming.alpha, eps)
+            // Tab 切换不做横向位移 / 缩放 / 遮罩 / 阴影。
+            assertEquals("translationX p=$p", 0f, incoming.translationX, eps)
+            assertEquals(
+                "translationY p=$p",
+                -PageMotion.TAB_SETTLE * (1f - p),
+                incoming.translationY,
+                eps,
+            )
+            assertEquals("scale p=$p", 1f, incoming.scale, eps)
+            assertEquals("scrim p=$p", 0f, incoming.scrim, eps)
+            assertEquals("shadow p=$p", 0f, incoming.shadow, eps)
         }
 
-        // 新页（下层）全程不透明、被旧页揭出来：与旧页互补，合成后就是交叉淡化。
+        // 旧页（下层）全程原位不透明，被新页盖住。
         for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
             assertEquals("p=$p", LayerPose.Identity, PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, p))
+        }
+    }
+
+    @Test
+    fun `no transition animates full page alpha`() {
+        // 回归：华为 / 鸿蒙（EMUI）上整页 alpha 合层会闪屏，任何过渡都不许再动整页透明度。
+        for (kind in NavTransitionKind.entries) {
+            for (role in NavLayerRole.entries) {
+                for (step in 0..20) {
+                    val pose = PageMotion.pose(kind, role, step / 20f, hold = 0.5f)
+                    assertEquals("kind=$kind role=$role p=$step", 1f, pose.alpha, eps)
+                }
+            }
         }
     }
 
@@ -149,6 +168,7 @@ class PageMotionTest {
                 for (step in 0..20) {
                     val pose = PageMotion.pose(kind, role, step / 20f, hold = 0.5f)
                     assertTrue("tx kind=$kind role=$role", pose.translationX in -1f..1f)
+                    assertTrue("ty kind=$kind role=$role", pose.translationY in -1f..1f)
                     assertTrue("alpha kind=$kind role=$role", pose.alpha in 0f..1f)
                     assertTrue("scrim kind=$kind role=$role", pose.scrim in 0f..1f)
                     assertTrue("scale kind=$kind role=$role", pose.scale in 0f..1f)

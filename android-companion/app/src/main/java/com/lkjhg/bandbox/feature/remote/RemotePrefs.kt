@@ -28,6 +28,10 @@ data class RemotePrefsState(
         const val MAX_AMPLITUDE_PERCENT = 70
         const val MIN_DURATION_MS = 120
         const val MAX_DURATION_MS = 400
+
+        /** UI 展示用的默认定时长（竖 / 横，ms）：与引擎常量同源，避免文案漂移。 */
+        val DEFAULT_VERTICAL_UI_MS: Int = GestureEngine.DEFAULT_VERTICAL_DURATION_MS.toInt()
+        val DEFAULT_HORIZONTAL_UI_MS: Int = GestureEngine.DEFAULT_HORIZONTAL_DURATION_MS.toInt()
     }
 }
 

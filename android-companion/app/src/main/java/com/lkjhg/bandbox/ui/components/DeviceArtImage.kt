@@ -23,16 +23,25 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun rememberDeviceArtImage(deviceName: String?): ImageBitmap? {
-    val context = LocalContext.current
     val art = remember(deviceName) { DeviceArtCatalog.match(deviceName) }
+    return rememberDeviceArtByAsset(art?.asset)
+}
+
+/**
+ * 直接按资源名加载 `assets/device_art/<asset>.webp`（备份来源机型等已知资源场景），
+ * 不走设备名匹配；null / 资源缺失 / 解码失败返回 null。
+ */
+@Composable
+fun rememberDeviceArtByAsset(asset: String?): ImageBitmap? {
+    val context = LocalContext.current
     val state by produceState<ImageBitmap?>(
-        initialValue = art?.let { DeviceArtCache.get(it.asset) },
-        key1 = art?.asset,
+        initialValue = asset?.let { DeviceArtCache.get(it) },
+        key1 = asset,
     ) {
-        value = if (art == null) {
+        value = if (asset == null) {
             null
         } else {
-            DeviceArtCache.load(context.applicationContext, art.asset)
+            DeviceArtCache.load(context.applicationContext, asset)
         }
     }
     return state

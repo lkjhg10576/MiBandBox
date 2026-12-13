@@ -28,6 +28,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 从系统设置（悬浮窗 / 省电策略）返回、或进程被系统回收后重建：
+        // 校准保活服务（该跑没跑就拉起）与 1px 悬浮窗（新授权立即挂上）。
+        AppContainer.keepAlive.sync()
+    }
+
     companion object {
         const val EXTRA_START_ROUTE = "startRoute"
     }

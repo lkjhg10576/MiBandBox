@@ -29,34 +29,36 @@ function dispatch(ret) {
 export function ensureSubscribed() {
   const g = globalThis
   if (g[SUBBED]) return true
-  let ok = false
+  // 关闭体感或离页后，旧订阅迟到的失败回调不能重新打开传感器。
+  const token = {}
+  g[SUBBED] = token
   let triedUi = false
+  const failed = () => {
+    if (g[SUBBED] === token) g[SUBBED] = false
+  }
   const onFail = () => {
-    if (triedUi) return
+    if (triedUi || g[SUBBED] !== token) return
     triedUi = true
     try {
-      sensor.subscribeAccelerometer({ interval: 'ui', callback: dispatch, fail: () => {} })
-      ok = true
+      sensor.subscribeAccelerometer({ interval: 'ui', callback: dispatch, fail: failed })
     } catch (e) {
-      ok = false
+      failed()
     }
   }
   try {
     sensor.subscribeAccelerometer({ interval: 'game', callback: dispatch, fail: onFail })
-    ok = true
   } catch (e) {
     onFail()
   }
-  g[SUBBED] = ok
-  return ok
+  return g[SUBBED] === token
 }
 
 /** 全局退订（只在持有订阅的页面 onDestroy 里调用） */
 export function unsubscribe() {
+  globalThis[SUBBED] = false
   try {
     sensor.unsubscribeAccelerometer()
   } catch (e) {}
-  globalThis[SUBBED] = false
 }
 
 /**
@@ -67,9 +69,11 @@ export function setConsumer(fn) {
   globalThis[CONSUMER] = fn || null
 }
 
-/** 摘除消费者：只摘自己的（引用比较）——转场两个页面的 onShow/onHide 任何顺序都安全 */
+/** 只摘自己的消费者。返回 false 表示槽已移交，叶子页此时不可全局退订。 */
 export function clearConsumer(fn) {
-  if (fn && globalThis[CONSUMER] === fn) globalThis[CONSUMER] = null
+  if (!fn || globalThis[CONSUMER] !== fn) return false
+  globalThis[CONSUMER] = null
+  return true
 }
 
 export default { ensureSubscribed, unsubscribe, setConsumer, clearConsumer }

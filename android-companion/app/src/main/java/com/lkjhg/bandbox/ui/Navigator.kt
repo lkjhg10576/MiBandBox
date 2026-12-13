@@ -105,10 +105,12 @@ class Navigator(
     val layers: List<NavLayer>
         get() {
             val from = fromRoute ?: return listOf(NavLayer(toRoute, NavLayerRole.LOWER))
-            return if (kind == NavTransitionKind.PUSH) {
-                listOf(NavLayer(from, NavLayerRole.LOWER), NavLayer(toRoute, NavLayerRole.UPPER))
-            } else {
-                listOf(NavLayer(toRoute, NavLayerRole.LOWER), NavLayer(from, NavLayerRole.UPPER))
+            return when (kind) {
+                // PUSH / TAB：新页在上层。TAB 是新页不透明地直接盖住旧页（不做整页淡出）。
+                NavTransitionKind.PUSH, NavTransitionKind.TAB ->
+                    listOf(NavLayer(from, NavLayerRole.LOWER), NavLayer(toRoute, NavLayerRole.UPPER))
+                // POP / POP_REVERSE：当前页在上层滑出，下面那页在下层归位。
+                else -> listOf(NavLayer(toRoute, NavLayerRole.LOWER), NavLayer(from, NavLayerRole.UPPER))
             }
         }
 
@@ -123,13 +125,15 @@ class Navigator(
 
     /**
      * 底栏属于哪一层：
-     * - null：盖在最上面、保持不动（空闲，或两端同为 Tab 页 / 同为详情页）；
+     * - null：盖在最上面、保持不动（空闲，或两端同为 Tab 页 / 同为详情页 / Tab 切换）；
      * - [NavLayerRole.LOWER]：夹在两层之间，跟着下层页一起退场 / 归位，由上层页盖住 / 揭开；
      * - [NavLayerRole.UPPER]：盖在上层页上面，跟着上层页一起滑入（从详情页推入 Tab 页）。
      */
     val barRole: NavLayerRole?
         get() {
             if (fromRoute == null || fromIsTab == toIsTab) return null
+            // Tab 切换时新页不透明盖住旧页，底栏直接盖在最上面，不参与页面几何。
+            if (kind == NavTransitionKind.TAB) return null
             val push = kind == NavTransitionKind.PUSH
             return if (toIsTab) {
                 if (push) NavLayerRole.UPPER else NavLayerRole.LOWER
@@ -170,7 +174,7 @@ class Navigator(
         stack.clear()
         stack.add(route)
         begin(NavTransitionKind.TAB, from, route)
-        // 交叉淡化不带位移，用 [BandBoxMotion.easing]：emphasized 起步太猛，淡化会在前 60ms 走完一半。
+        // 垂直落定不带横向位移，用 [BandBoxMotion.easing]：emphasized 起步太猛，落定会在前 60ms 走完一半。
         animateTo(1f, motion.tab, route, easing = motion.easing)
     }
 

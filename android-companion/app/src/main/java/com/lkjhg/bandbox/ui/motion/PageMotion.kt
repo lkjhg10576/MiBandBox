@@ -16,7 +16,10 @@ enum class NavTransitionKind {
     /** 预见式返回被取消：把 POP 从手势停下的位置倒放回起点。 */
     POP_REVERSE,
 
-    /** 底部 Tab 切换：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放。 */
+    /**
+     * 底部 Tab 切换：新页在上层不透明地盖住旧页，只做一点垂直落定（不横向位移、不缩放）。
+     * **刻意不做整页透明度动画**：华为 / 鸿蒙（EMUI）上两层整页 alpha 合层会闪屏。
+     */
     TAB,
 }
 
@@ -33,13 +36,15 @@ enum class NavLayerRole {
  * 一层在某一帧的几何结果。
  *
  * @param translationX 横向位移，以容器宽度为 1 归一（调用方乘以实际宽度换算成 px）。
- * @param alpha 本层不透明度。
+ * @param translationY 纵向位移，以容器高度为 1 归一（仅 Tab 切换的新页落定用）。
+ * @param alpha 本层不透明度（整页过渡不使用，恒 1；华为 / 鸿蒙整页 alpha 合层会闪屏）。
  * @param scale 本层缩放（绕中心）。
  * @param scrim 盖在本层上面的黑色遮罩不透明度（把下层页压暗）。
  * @param shadow 本层朝向另一侧边缘的阴影强度 0..1（上层页才有）。
  */
 data class LayerPose(
     val translationX: Float,
+    val translationY: Float = 0f,
     val alpha: Float = 1f,
     val scale: Float = 1f,
     val scrim: Float = 0f,
@@ -67,6 +72,12 @@ object PageMotion {
 
     /** 上层页边缘阴影的最大不透明度。 */
     const val SHADOW = 0.16f
+
+    /**
+     * Tab 切换时新页的垂直落定距离（以容器高度为 1 归一，≈ 8~10dp）。
+     * 从上方一点点落回原位，代替旧的整页交叉淡化。
+     */
+    const val TAB_SETTLE = 0.012f
 
     /**
      * @param kind 当前过渡种类；null = 没有过渡，各层保持原位。
@@ -109,10 +120,10 @@ object PageMotion {
             }
 
             NavTransitionKind.TAB -> if (role == NavLayerRole.UPPER) {
-                // 旧页在上层按进度线性淡出，新页在下层保持不透明、被它揭出来。
-                // 两层不透明度互补（旧 1-p / 新 p），合成后任意像素 = 旧页 ×(1-p) + 新页 ×p：
-                // 干净的交叉淡化。若两层同时半透明，中段会透出底色（覆盖率掉到 75%）。
-                LayerPose(translationX = 0f, alpha = 1f - p)
+                // 新页在上层、旧页在下层：新页全程不透明，只做一点垂直落定（上方 → 原位）。
+                // 不用整页 alpha：华为 / 鸿蒙（EMUI）上两层整页透明度合成会闪屏；
+                // 旧页在下层保持不透明，任意一帧都不会透出窗口底色。
+                LayerPose(translationX = 0f, translationY = -TAB_SETTLE * (1f - p))
             } else {
                 LayerPose.Identity
             }

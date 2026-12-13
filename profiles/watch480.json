@@ -595,36 +595,40 @@
     ],
     "src/pages/remote/remote.ux": [
       [
-        ".keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }",
+        ".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }",
         ".keyUp { left: 208px; top: 92px; width: 64px; height: 60px; }"
       ],
       [
-        ".keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }",
+        ".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }",
         ".keyLeft { left: 136px; top: 164px; width: 62px; height: 60px; }"
       ],
       [
-        ".keyMid { left: 74px; top: 228px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
+        ".keyMid { left: 74px; top: 188px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
         ".keyMid { left: 208px; top: 172px; width: 64px; height: 44px; border-radius: 22px; background-color: #0D6EFF; }"
       ],
       [
-        ".keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }",
+        ".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }",
         ".keyRight { left: 282px; top: 164px; width: 62px; height: 60px; }"
       ],
       [
-        ".keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }",
+        ".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }",
         ".keyDown { left: 208px; top: 236px; width: 64px; height: 60px; }"
       ],
       [
-        ".status { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }",
+        ".status { position: absolute; left: 0px; top: 354px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }",
         ".status { position: absolute; left: 134px; top: 302px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }"
       ],
       [
-        ".notice { position: absolute; left: 0px; top: 436px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".notice { position: absolute; left: 134px; top: 330px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+        ".notice { position: absolute; left: 0px; top: 378px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".notice { position: absolute; left: 134px; top: 326px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ],
       [
-        ".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }",
-        ".keepBtn { position: absolute; left: 192px; top: 358px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }"
+        ".keepBtn { left: 7px; top: 410px; width: 80px; }",
+        ".keepBtn { left: 124px; top: 350px; width: 96px; }"
+      ],
+      [
+        ".motionBtn { left: 93px; top: 410px; width: 112px; }",
+        ".motionBtn { left: 228px; top: 350px; width: 128px; }"
       ]
     ],
     "src/pages/PFinfo/PFinfo.ux": [
