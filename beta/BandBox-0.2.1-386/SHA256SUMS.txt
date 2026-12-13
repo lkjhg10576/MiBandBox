@@ -1,0 +1,5 @@
+a6026197d490f1861d89c951780aa2b948696e9ab89ff40cabacae5e0476b343  com.lkjhg.bandbox.band9.debug.0.2.1.rpk
+4d9cbc60e1978a32250ba6e019369af81dffeb5a55b11d893150cdd85ac3e4ac  com.lkjhg.bandbox.debug.0.2.1.rpk
+aae29058f98f73cf4e2044ae40b00609722e8aa7764015bc4f264a6e68c7df34  com.lkjhg.bandbox.pro.debug.0.2.1.rpk
+0dde5588eee441455eb6c6cf3932ed636b78d30ed7dcbdac19b83c4de4fc5f3e  com.lkjhg.bandbox.rw.debug.0.2.1.rpk
+d6071fd4299462e3378148b24951a2411e3b84754bd83e2f5faa16f93c9450f1  BandBox辅助.abp
