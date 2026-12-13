@@ -99,7 +99,11 @@
 .mqText { height: 200px; line-height: 200px; font-weight: bold; color: #FFFFFF; }
 /* 横屏：520x212 的内容条旋转 90° / 270°，旋转后正好落在 (0,0)-(212,520)。
    旋转中心取左上角（transform-origin: 0 0）+ left/top 对齐；
-   沿用歌词页坐标，不要自行改 left/top/width/height。 */
+   沿用歌词页坐标，不要自行改 left/top/width/height。
+   圆屏（watch466 / watch466_41 / watch480）的条带几何由 tools/gen-watch-profile.mjs 物化：
+   竖屏带竖直居中于实测圆心、宽度取该竖带弦宽（约 400px，手环基线只有 212）；
+   横屏旋转帧里的裁切窗口竖直居中（top=(canvasH−200)/2），旋转后才落在屏幕 x 方向的圆心带。
+   基线里下面这组 212/520 数值只对手环跑道屏有效，别据此推断圆屏。 */
 .landWrap { position: absolute; left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); z-index: 1; }
 .landWrap270 { position: absolute; left: 0px; top: 520px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(270deg); z-index: 1; }
 .mqScrollH { width: 520px; height: 212px; }
