@@ -128,9 +128,14 @@
 <script>
 import g from '../../utils/g'
 import marqueeState from '../../utils/marqueeState'
-import { SCREEN } from '../../common/layout.js'
+import { SCREEN, SHAPE } from '../../common/layout.js'
 import brightness from '@system.brightness'
 import life from '../../utils/pageLife'
+
+// 圆屏不区分横竖屏：入口页只有「播放」键，播放页一律从竖屏（0°）开始，
+// 方向由用户进页后双击转屏（0→90→180→270）或转手腕自己决定。
+// 非圆屏保持原行为（mode 'h' 从 90° 起）。
+const IS_CIRCLE = SHAPE === 'circle'
 
 // 滚动步进：每 TICK_MS 走 step 像素，step 由速度档换算（3→2 / 6→4 / 12→8）
 const TICK_MS = 50
@@ -227,7 +232,8 @@ export default life({
     this.speed = Number(c.speed) || 6
     this.color = c.color || '#FFFFFF'
     this.bg = c.bg || '#0D6EFF'
-    this.mode = c.mode === 'h' ? 'h' : 'v'
+    // 圆屏不读 mode：统一竖屏起播（入口页也没有横屏键），之后靠双击转屏
+    this.mode = IS_CIRCLE ? 'v' : c.mode === 'h' ? 'h' : 'v'
     this.fillW = SCREEN.w
     this.fillH = SCREEN.h
     this.deg = this.mode === 'h' ? 90 : 0

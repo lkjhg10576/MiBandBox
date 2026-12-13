@@ -513,6 +513,36 @@
         ".hint { position: absolute; left: 148px; top: 372px; width: 170px;"
       ]
     ],
+    "src/pages/marquee/marquee.ux": [
+      [
+        ".preview { position: absolute; left: 3px; top: 78px; width: 206px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }",
+        ".preview { position: absolute; left: 91px; top: 125px; width: 284px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".card { position: absolute; left: 3px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }",
+        ".card { position: absolute; left: 91px; width: 284px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }"
+      ],
+      [
+        ".card2 { top: 178px; }",
+        ".card2 { top: 217px; }"
+      ],
+      [
+        ".card3 { top: 258px; }",
+        ".card3 { top: 297px; }"
+      ],
+      [
+        ".card4 { top: 338px; }",
+        ".card4 { top: 377px; }"
+      ],
+      [
+        ".cTitle { width: 160px;",
+        ".cTitle { width: 238px;"
+      ],
+      [
+        ".pv { width: 190px;",
+        ".pv { width: 268px;"
+      ]
+    ],
     "src/pages/companion/companion.ux": [
       [
         ".label { position: absolute; left: 12px; top: 76px; width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }",
@@ -1561,20 +1591,6 @@
       [
         ".tip { position: absolute; left: 0px; top: 372px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
         ".tip { position: absolute; left: 127px; top: 372px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
-      ]
-    ],
-    "src/pages/marquee/marquee.ux": [
-      [
-        ".preview { position: absolute; left: 3px; top: 78px; width: 206px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }",
-        ".preview { position: absolute; left: 130px; top: 78px; width: 206px; height: 84px; border-radius: 26px; align-items: center; justify-content: center; }"
-      ],
-      [
-        ".card { position: absolute; left: 3px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }",
-        ".card { position: absolute; left: 130px; width: 206px; height: 72px; border-radius: 26px; background-color: #262626; flex-direction: row; align-items: center; padding: 0px 16px; }"
-      ],
-      [
-        ".card4 { top: 338px; }",
-        ".card4 { top: 320px; }"
       ]
     ],
     "src/pages/metronome/metronome.ux": [

@@ -5,7 +5,8 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="跑马灯" clock="{{ clock }}"></pagehead>
     <!-- 预览用静态文字（与设置页一致）：播放页用的是横向滚动实现，
-         这里不滚动才不会让人误以为播放效果是静止的。 -->
+         这里不滚动才不会让人误以为播放效果是静止的。
+         圆屏几何（卡列居中）由 profiles/*.json 替换对物化，模板保持基线。 -->
     <div class="preview" style="background-color: {{ bg }};">
       <text class="f pv" style="color: {{ color }}; font-size: {{ size }}px;">{{ text }}</text>
     </div>
@@ -15,10 +16,13 @@
       <text class="f arrow">></text>
     </div>
     <div class="card card3" @click="play('v')">
-      <text class="f cTitle">竖屏播放</text>
+      <text class="f cTitle">{{ playLabel }}</text>
       <text class="f arrow">></text>
     </div>
-    <div class="card card4" @click="play('h')">
+    <!-- 横屏播放入口只在非圆屏提供：圆盘上横屏条带只能铺一条 200 宽的窄带、
+         两侧必然留黑（竖屏带才是贴弦长的版式）。圆屏统一进竖屏播放，
+         进播放页后用户双击转屏 / 自己转手腕决定方向。 -->
+    <div class="card card4" if="{{ !isCircle }}" @click="play('h')">
       <text class="f cTitle">横屏播放</text>
       <text class="f arrow">></text>
     </div>
@@ -42,7 +46,12 @@
 <script>
 import g from '../../utils/g'
 import marqueeState from '../../utils/marqueeState'
+import { SHAPE } from '../../common/layout.js'
 import life from '../../utils/pageLife'
+
+// 圆屏只给一个播放入口（统一走竖屏策略）：圆盘上横屏条带只能铺一条 200 宽窄带、
+// 两侧必然留黑，竖屏带才是贴弦长的版式。进播放页后仍可双击转屏 / 转手腕看方向。
+const IS_CIRCLE = SHAPE === 'circle'
 
 export default life({
   data: {
@@ -53,7 +62,9 @@ export default life({
     speed: 6,
     color: '#FFFFFF',
     bg: '#0D6EFF',
-    timer: null
+    timer: null,
+    isCircle: IS_CIRCLE,
+    playLabel: IS_CIRCLE ? '播放' : '竖屏播放'
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())

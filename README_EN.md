@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-<p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.1</code> (versionCode 379) · Built with Vela JS Quick Apps</p>
+<p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.1</code> (versionCode 380) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 48 local tools for Xiaomi Band" />
@@ -127,7 +127,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | Red light | Red / warm orange / white / cool light at full brightness, lights up on entry |
 | Color card | Enter a colour as HEX or RGB with a live preview in both formats; tap "View" for a full-screen look, tap the screen or swipe back to exit; max brightness and keep-screen-on can be enabled while viewing (remembered) |
 | Desktop companion | Use the band as a desk clock: day of the month and weekday (in red) on the left, big HH:MM with seconds on the right; the setup page offers ten brightness levels, keep-screen-on, and an optional "exquisite" watchface-style layout (large self-drawn clock digits plus a date / countdown / battery column, HH:MM only). On round-screen watches the exquisite layout becomes a vertical stack — date on top, time across the circle's diameter, battery below — and a double tap rotates the whole face by 90°. The screen stays bright while it runs |
-| Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape |
+| Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape. Round-screen watches get a single "Play" entry (portrait playback); rotate the display by double-tapping once on the playback page |
 | Lyrics | Local lyrics with auto-scroll in portrait and landscape, plus "transfer from phone" |
 | Level | Dual-axis tilt dot with a crosshair, calibratable; four tiers (green / blue / orange / red) follow the tilt |
 | Motion games | Accelerometer mini-games: Motion pistol (hold the screen sideways and steady to aim, flick to fire, 5-round magazine with optional reload) and Air basketball (flip your wrist palm-up and steady to prepare, throw up, automatic scoring); vibration feedback for ready and score, screen stays on while playing. Sensitivity has three levels (low/mid/high), set at the bottom of the game picker and remembered; it sets how strict the ready pose must be and how big a motion is needed to trigger |
