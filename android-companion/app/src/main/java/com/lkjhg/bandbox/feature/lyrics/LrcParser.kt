@@ -49,7 +49,7 @@ object LrcParser {
     data class DecodedText(val text: String, val encoding: String)
 
     /** 逐词时间切片。 */
-    data class WordTiming(val t: Long, val text: String)
+    data class WordTiming(val t: Long, val text: String, val durationMs: Long? = null)
 
     /** 单行时间信息（`t < 0` 表示无时间戳）。 */
     data class LineTiming(val t: Long, val words: List<WordTiming> = emptyList())
@@ -380,8 +380,12 @@ object LrcParser {
         return pairs
     }
 
-    /** 为每行歌词构建逐字毫秒时间戳（长度与每行 Unicode 码点数一致）。 */
-    fun buildCharTiming(lines: List<String>, timing: List<LineTiming>): List<List<Long>> {
+    /** 逐词时间按 Unicode 码点展开，只有行时间时返回空行，供手环整句点亮。 */
+    fun buildCharTiming(
+        lines: List<String>,
+        timing: List<LineTiming>,
+        useDurations: Boolean = true,
+    ): List<List<Long>> {
         if (lines.size != timing.size) return emptyList()
         val lt = timing.map { it.t }
         val pairs = buildPairs(lines, lt)
@@ -441,16 +445,20 @@ object LrcParser {
                 continue
             }
 
-            val lineEnd = findLineEnd(i, lineT, n)
             val words = timing[i].words
             if (words.isNotEmpty()) {
+                val lineEnd = findLineEnd(i, lineT, n)
                 val chars = ArrayList<Long>(n)
                 for (w in words.indices) {
                     val wCps = splitCodePoints(words[w].text)
                     val m = wCps.size
                     if (m == 0) continue
                     val wStart = if (words[w].t >= 0L) words[w].t else lineT
-                    val wEnd = if (w + 1 < words.size && words[w + 1].t >= 0L) {
+                    // YRC / QRC 给出词长，增强模式不把词后的停顿均摊到词内。
+                    val duration = words[w].durationMs
+                    val wEnd = if (useDurations && duration != null && duration > 0L) {
+                        minOf(wStart + duration, words.getOrNull(w + 1)?.t ?: Long.MAX_VALUE)
+                    } else if (w + 1 < words.size && words[w + 1].t >= 0L) {
                         words[w + 1].t
                     } else {
                         if (lineEnd > wStart) lineEnd else wStart + maxOf(2000L, m.toLong() * 400L)
@@ -466,12 +474,7 @@ object LrcParser {
                 }
             }
 
-            val span = maxOf(0L, lineEnd - lineT)
-            val chars = ArrayList<Long>(n)
-            for (k in 0 until n) {
-                chars.add(lineT + (k.toLong() * span) / n.toLong())
-            }
-            out.add(chars)
+            out.add(emptyList())
         }
         return out
     }

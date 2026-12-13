@@ -160,10 +160,10 @@ export function buildPairs(lines, lt) {
 }
 
 /**
- * 为每行歌词构建逐字毫秒时间戳 `number[][]`（长度与每行 Unicode 码点数一致）。
+ * 逐词标签展开为与 Unicode 码点对齐的毫秒时间。
  * - 无时间戳行（t < 0）：该行每个字给 -1
  * - 有逐词标签：词内按码点数均分到下一词起点
- * - 只有行级：按 `[lt[i], nextNonPartnerT)` 均分；末行给 `max(2000, 字数 * 400)`
+ * - 只有行时间或词与正文不匹配：空数组表示整行点亮
  *
  * @param {string[]} lines
  * @param {Array<{t: number, words?: Array<{t: number, text: string}>}>} timing
@@ -236,10 +236,10 @@ export function buildCharTiming(lines, timing) {
       continue
     }
 
-    const lineEnd = findLineEnd(i, lineT, n)
     const words = Array.isArray(tInfo.words) ? tInfo.words : []
 
     if (words.length > 0) {
+      const lineEnd = findLineEnd(i, lineT, n)
       const chars = []
       for (let w = 0; w < words.length; w++) {
         const wCps = splitCodePoints(words[w].text)
@@ -263,12 +263,7 @@ export function buildCharTiming(lines, timing) {
       }
     }
 
-    const span = Math.max(0, lineEnd - lineT)
-    const chars = []
-    for (let k = 0; k < n; k++) {
-      chars.push(lineT + Math.floor((k * span) / n))
-    }
-    out.push(chars)
+    out.push([])
   }
   return out
 }

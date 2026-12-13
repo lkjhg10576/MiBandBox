@@ -405,7 +405,7 @@ private fun QuickPushCard(
         }
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
-            QuickPushItem(R.drawable.ic_lyrics, "LRC歌词", features.lyrics) { onOpen(Routes.LYRICS) }
+            QuickPushItem(R.drawable.ic_lyrics, "歌词本", features.lyrics) { onOpen(Routes.LYRICS) }
             QuickPushItem(R.drawable.ic_totp, "动态口令", features.totp) { onOpen(Routes.OTP) }
             QuickPushItem(R.drawable.ic_qrcode, "二维码", features.qrcode) { onOpen(Routes.QR) }
             QuickPushItem(R.drawable.ic_note, "闪传便签", features.note) { onOpen(Routes.NOTE) }

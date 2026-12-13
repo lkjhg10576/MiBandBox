@@ -351,8 +351,20 @@ object LyricsProtocol {
         lt: List<Long>,
         ct: List<List<Long>>?,
         pairs: List<Pair<Int, Int>>?,
-    ): String? {
-        if (lt.isEmpty()) return null
+    ): String? =
+        planTimes(id, title, fmt, lt, ct, pairs).json
+
+    internal data class TimesPlan(val json: String?, val includesChars: Boolean)
+
+    internal fun planTimes(
+        id: String,
+        title: String,
+        fmt: String,
+        lt: List<Long>,
+        ct: List<List<Long>>?,
+        pairs: List<Pair<Int, Int>>?,
+    ): TimesPlan {
+        if (lt.isEmpty()) return TimesPlan(null, false)
         val limit = CHUNK_LIMIT - ENVELOPE_RESERVE
         val pairArr = (pairs ?: emptyList()).map { listOf(it.first, it.second) }
         val normFmt = fmt.ifEmpty { "line" }
@@ -370,7 +382,7 @@ object LyricsProtocol {
                     "pair" to pairArr,
                 ),
             )
-            if (byteLength(withCt) <= limit) return withCt
+            if (byteLength(withCt) <= limit) return TimesPlan(withCt, true)
         }
 
         val withoutCt = encode(
@@ -383,7 +395,7 @@ object LyricsProtocol {
                 "pair" to pairArr,
             ),
         )
-        return if (byteLength(withoutCt) <= limit) withoutCt else null
+        return TimesPlan(withoutCt.takeIf { byteLength(it) <= limit }, false)
     }
 
     // ---------------------------------------------------------------------

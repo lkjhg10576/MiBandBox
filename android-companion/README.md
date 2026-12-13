@@ -1,8 +1,6 @@
 # BandBox 伴侣（android-companion）
 
-BandBox 伴侣 · Phase 1。Android 8.0（API 26）及以上，Kotlin + Jetpack Compose + Material3。
-它是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的手机配套 App，本阶段只落地
-「BandBox辅助」插件已有的四项能力，其余能力保留界面、不实现功能。
+BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的手机配套 App，支持 Android 8.0（API 26）及以上，使用 Kotlin + Jetpack Compose + Material3。
 
 - 应用名：`BandBox 伴侣`（`app/src/main/res/values/strings.xml:5`）
 - `applicationId` / `namespace`：`com.lkjhg.bandbox`（`app/build.gradle.kts:22,26`）
@@ -11,10 +9,13 @@ BandBox 伴侣 · Phase 1。Android 8.0（API 26）及以上，Kotlin + Jetpack 
 
 ## 已实现（可用）
 
-以下能力与「BandBox辅助」插件一致，协议真源为 `spec/PROTOCOL_CONTRACT.md`，
-Kotlin 实现逐条对齐插件侧 / 手环端 JS 文件：
+手机与手环的通信协议见 `spec/PROTOCOL_CONTRACT.md`。
 
-1. **LRC 歌词推送**（`bandbox-lyrics`）
+1. **歌词本同步**（`bandbox-lyrics`）
+   - 在「传输 → 歌词」按歌名或歌手搜索，选择歌曲预览。手环打开「歌词本 → 从手机传输」后，点「导入手环」。只有收到保存回执才显示已确认。
+   - 在线请求通过 HTTPS 直连所选平台。搜索时发送关键词，点选歌曲后发送歌曲编号及平台所需的曲目信息。无需登录，搜索结果和在线歌词只保留在当前应用内存中。本地文件无需联网。
+   - 取词流程参考 [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins/tree/8a8f2fd3ec0713221ef9b4b1e4b7bbc4b7f15493)。网易云使用 `/api/cloudsearch/pc` 搜歌、`/api/song/lyric/v1` 取词，优先解析 YRC，缺失时读 LRC。QQ 音乐优先用网页搜索，失败或无结果时依次尝试 MusicU Lite 和 Desktop，再按歌曲 ID 调用 `GetPlayLyricInfo`，解码 QRC、Base64 或明文 LRC。QRC 解码器的来源与许可证见 [assets/licenses](app/src/main/assets/licenses/)。
+   - 逐行只发送行起点。逐字根据相邻词起点分配字符时间。增强型逐字还会使用源提供的词长，避免将停顿算进前一个词。只有行时间时直接逐行导入。混合歌词中缺少词时间的句子也整行亮起。时间轴超过 12032 字节时按协议先省略字符时间，仍超限则省略时间轴并提示。
    - 解析 `.lrc` / `.txt`：编码探测（UTF-8 BOM → 严格 UTF-8 → GBK/GB18030 → 非严格 UTF-8）、
      行时间 / 逐字 / 增强逐字时间轴、`[ti:]` 标题优先（`feature/lyrics/LrcParser.kt:1-18`）。
    - 分片推送：单条 JSON 超 `CHUNK_LIMIT = 12 KiB` 时按 `seq/total` 分片，手环回 `progress`/`ack`

@@ -388,4 +388,147 @@ class LyricsViewModelTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun `online preview sends each selected format with matching text and timeline`() = runBlocking {
+        val song = OnlineSong(LyricsSource.QQ, 81, "测试歌", "甲", "例", 5)
+        val online = object : OnlineLyrics {
+            var requests = 0
+            override suspend fun search(source: LyricsSource, query: String) = listOf(song)
+            override suspend fun fetch(song: OnlineSong): LrcParser.Parsed? {
+                requests++
+                return OnlineLyricsParser.parse(song, "[1000,2000]甲乙(1000,300)丙(2000,400)")
+            }
+        }
+        val client = FakeCompanionClient()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = LyricsViewModel(client, scope, online = online)
+        try {
+            vm.editSearch("测试", song.source)
+            vm.searchSongs()
+            vm.selectSong(vm.state.value.search.results.single())
+            assertEquals(song, vm.state.value.song)
+            assertTrue(vm.state.value.nativeWordTiming)
+            assertEquals(listOf("甲乙丙"), vm.state.value.lines)
+            assertEquals(LyricsStatus.LOADED, vm.state.value.status)
+            assertFalse(client.sent.any { it.second.contains("\"type\":\"lyrics\"") })
+            for (format in LyricsFormat.entries) {
+                client.sent.clear()
+                vm.selectFormat(format)
+                assertFalse(vm.state.value.ackConfirmed)
+                vm.send()
+                vm.selectFormat(LyricsFormat.LINE)
+                vm.closePreview()
+                assertEquals(format.wireName, vm.state.value.format)
+                val frames = client.sent.map { JsonParser.parseString(it.second).asJsonObject }
+                assertEquals(listOf("times", "lyrics"), frames.map { it.get("type").asString })
+                val times = frames[0]
+                assertEquals(format.wireName, times.get("fmt").asString)
+                assertEquals(listOf(1000L), times.getAsJsonArray("lt").map { it.asLong })
+                when (format) {
+                    LyricsFormat.LINE -> assertFalse(times.has("ct"))
+                    LyricsFormat.WORD -> assertEquals("[[1000,1500,2000]]", times.get("ct").toString())
+                    LyricsFormat.ENHANCED -> assertEquals("[[1000,1150,2000]]", times.get("ct").toString())
+                }
+                val id = times.get("id").asString
+                assertEquals(id, frames[1].get("id").asString)
+                assertEquals(song.title, frames[1].get("title").asString)
+                assertEquals("甲乙丙", frames[1].getAsJsonArray("lines").single().asString)
+                client.emitIncoming(LyricsProtocol.APP_ID, "ack", LyricsProtocol.encode("ack", mapOf("id" to id)))
+                assertTrue(vm.state.value.ackConfirmed)
+            }
+            assertEquals(1, online.requests)
+            vm.closePreview()
+            assertEquals(listOf(song), vm.state.value.search.results)
+            assertTrue(vm.state.value.lines.isEmpty())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `source change and local import cancel stale searches and lyric downloads`() = runBlocking {
+        val song = OnlineSong(LyricsSource.QQ, 8, "示例", "", "", 0)
+        val pending = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val online = object : OnlineLyrics {
+            override suspend fun search(source: LyricsSource, query: String): List<OnlineSong> {
+                if (source == LyricsSource.NETEASE) pending.await()
+                return listOf(song)
+            }
+            override suspend fun fetch(song: OnlineSong): LrcParser.Parsed {
+                pending.await()
+                return LrcParser.parseLrc("[00:01]旧请求", null)
+            }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = LyricsViewModel(FakeCompanionClient(), scope, online = online)
+        try {
+            vm.editSearch("示例")
+            vm.searchSongs()
+            assertTrue(vm.state.value.search.searching)
+            vm.editSearch("示例", LyricsSource.QQ)
+            vm.searchSongs()
+            vm.selectSong(song)
+            assertEquals(song.id, vm.state.value.search.fetchingId)
+            vm.loadFile("本地.lrc", "[00:01]本地歌词".toByteArray())
+            pending.complete(Unit)
+            assertEquals(listOf("本地歌词"), vm.state.value.lines)
+            assertEquals(LyricsSource.QQ, vm.state.value.search.source)
+            assertNull(vm.state.value.search.fetchingId)
+            assertFalse(vm.state.value.nativeWordTiming)
+            vm.selectFormat(LyricsFormat.WORD)
+            assertEquals("line", vm.state.value.format)
+            assertNull(vm.state.value.charTimes)
+            vm.selectFormat(LyricsFormat.ENHANCED)
+            assertNull(vm.state.value.charTimes)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `no lyrics and failed requests do not create a sendable preview`() {
+        val song = OnlineSong(LyricsSource.NETEASE, 7, "示例", "", "", 0)
+        val online = object : OnlineLyrics {
+            override suspend fun search(source: LyricsSource, query: String): List<OnlineSong> =
+                when (query) {
+                    "空" -> emptyList()
+                    "失败" -> throw java.io.IOException()
+                    else -> listOf(song)
+                }
+            override suspend fun fetch(song: OnlineSong): LrcParser.Parsed? = null
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = LyricsViewModel(FakeCompanionClient(), scope, online = online)
+        try {
+            vm.editSearch("失败")
+            vm.searchSongs()
+            assertTrue(vm.state.value.search.message!!.contains("搜索失败"))
+            vm.editSearch("空")
+            vm.searchSongs()
+            assertTrue(vm.state.value.search.message!!.contains("没有找到"))
+            vm.editSearch("示例")
+            vm.searchSongs()
+            vm.selectSong(song)
+            assertTrue(vm.state.value.search.message!!.contains("暂无可用歌词"))
+            assertTrue(vm.state.value.lines.isEmpty())
+            assertNull(vm.state.value.song)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `oversized character times are disclosed when protocol falls back to line times`() {
+        val (vm, scope) = newVm(FakeCompanionClient())
+        try {
+            vm.loadText("[03:00.000]<03:00.000>" + "字".repeat(950) + "<03:05.000>" + "字".repeat(950))
+            vm.selectFormat(LyricsFormat.ENHANCED)
+            assertTrue(vm.state.value.timesNote!!.contains("将只导入行时间"))
+            vm.send()
+            assertTrue(vm.state.value.timesNote!!.contains("仅发送了行时间轴"))
+        } finally {
+            scope.cancel()
+        }
+    }
 }
