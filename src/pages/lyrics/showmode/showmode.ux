@@ -16,7 +16,7 @@
     </div>
     <div class="opt optC {{ mode === 'k' ? 'on' : '' }}" @click="pick('k')">
       <text class="f oT">逐字</text>
-      <text class="f oS">逐字点亮与翻译</text>
+      <text class="f oS">逐行或逐字点亮</text>
       <text class="f chk" if="{{ mode === 'k' }}">✓</text>
     </div>
 

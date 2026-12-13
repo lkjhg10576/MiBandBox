@@ -43,7 +43,7 @@ export function parseTimingText(text) {
     lt.push(obj.lt[i])
   }
 
-  const fmt = typeof obj.fmt === 'string' && VALID_FMTS[obj.fmt] ? obj.fmt : 'line'
+  const fmt = typeof obj.fmt === 'string' && VALID_FMTS[obj.fmt] ? obj.fmt : (obj.ct ? 'word' : 'line')
 
   let ct = null
   if (obj.ct != null) {
@@ -75,46 +75,9 @@ export function parseTimingText(text) {
   return { ok: true, fmt, lt, ct, pair }
 }
 
-/** 根据行级时间戳补算单行逐字时间（跳过配对搭档行，末行给 max(2000, 字数*400)）。 */
-function synthesizeCharRow(idx, lt, partnerOf, sortedTimes, isMonotonic, charCount) {
-  if (charCount === 0) return []
-  const startT = lt[idx]
-  let nextT = -1
-  for (let j = idx + 1; j < lt.length; j++) {
-    if (partnerOf[idx] === j) continue
-    if (lt[j] > startT) {
-      nextT = lt[j]
-      break
-    }
-  }
-  if (!isMonotonic) {
-    for (let k = 0; k < sortedTimes.length; k++) {
-      if (sortedTimes[k] > startT) {
-        if (nextT < 0 || sortedTimes[k] < nextT) {
-          const pIdx = partnerOf[idx]
-          if (pIdx !== undefined && sortedTimes[k] === lt[pIdx]) continue
-          nextT = sortedTimes[k]
-        }
-        break
-      }
-    }
-  }
-  const endT = nextT > startT ? nextT : startT + Math.max(2000, charCount * 400)
-  const span = Math.max(0, endT - startT)
-  const row = []
-  for (let k = 0; k < charCount; k++) {
-    row.push(startT + Math.floor((k * span) / charCount))
-  }
-  return row
-}
-
 /**
- * 校验并归一侧车时间轴。
- * 任一项与正文不匹配（行数不等、ct 码点数不符、pair 下标越界或全无有效时间戳）→ 判废返回 null。
- *
- * @param {string[]} lines
- * @param {object} timing parseTimingText 的结果
- * @returns {{ lt: number[], ct: number[][], pair: Array<[number, number]> } | null}
+ * 行时间和配对决定播放顺序。仅使用和正文码点一一对应、单调的字时。
+ * 混合歌词的空数组、旧数据的 -1 和损坏的字时只让该句整行亮起。
  */
 export function normalizeTiming(lines, timing) {
   if (!Array.isArray(lines) || lines.length === 0) return null
@@ -140,59 +103,25 @@ export function normalizeTiming(lines, timing) {
     pair.push([m, s])
   }
 
-  const counts = new Array(lines.length)
+  const lt = []
+  const ct = []
+  const useWords = timing.fmt === 'word' || timing.fmt === 'enhanced'
   for (let i = 0; i < lines.length; i++) {
-    counts[i] = codePoints(lines[i]).length
-  }
-
-  if (timing.ct != null) {
-    if (!Array.isArray(timing.ct) || timing.ct.length !== lines.length) return null
-    for (let i = 0; i < lines.length; i++) {
-      const row = timing.ct[i]
-      if (!Array.isArray(row) || row.length !== counts[i]) return null
-      for (let k = 0; k < row.length; k++) {
-        if (!isIntAtLeast(row[k], -1)) return null
-      }
+    const t = timing.lt[i]
+    lt.push(t < 0 ? (i ? lt[i - 1] : 0) : t)
+    const row = useWords && timing.ct && timing.ct[i]
+    let valid = t >= 0 && Array.isArray(row) && row.length > 0 && row.length === codePoints(lines[i]).length
+    for (let k = 0; valid && k < row.length; k++) {
+      if (!isIntAtLeast(row[k], 0) || (k && row[k] < row[k - 1])) valid = false
     }
-  }
-
-  // 将混合在有时间轴歌词里的 -1 行归一成非递减时刻
-  const lt = new Array(lines.length)
-  for (let i = 0; i < lines.length; i++) {
-    if (timing.lt[i] >= 0) lt[i] = timing.lt[i]
-    else lt[i] = i === 0 ? 0 : lt[i - 1]
-  }
-
-  const partnerOf = Object.create(null)
-  for (let i = 0; i < pair.length; i++) {
-    partnerOf[pair[i][0]] = pair[i][1]
-    partnerOf[pair[i][1]] = pair[i][0]
-  }
-
-  let isMonotonic = true
-  let prev = -1
-  const sortedTimes = []
-  for (let i = 0; i < lt.length; i++) {
-    if (lt[i] < prev) isMonotonic = false
-    prev = lt[i]
-    sortedTimes.push(lt[i])
-  }
-  sortedTimes.sort((a, b) => a - b)
-
-  const ct = new Array(lines.length)
-  for (let i = 0; i < lines.length; i++) {
-    if (timing.ct && timing.lt[i] >= 0) {
-      ct[i] = timing.ct[i].slice()
-    } else {
-      ct[i] = synthesizeCharRow(i, lt, partnerOf, sortedTimes, isMonotonic, counts[i])
-    }
+    ct.push(valid ? row : [])
   }
 
   return { lt, ct, pair }
 }
 
 /**
- * 无时间轴时的自走节奏兜底（pair 为空）。
+ * 纯文本仅按字数安排每行停留时间，不生成逐字进度。
  */
 export function uniformTiming(lines, charMs, gapMs) {
   if (!Array.isArray(lines) || lines.length === 0) {
@@ -207,11 +136,7 @@ export function uniformTiming(lines, charMs, gapMs) {
     const n = codePoints(lines[i]).length
     const dur = Math.max(1200, n * cMs)
     lt[i] = t
-    const row = new Array(n)
-    for (let k = 0; k < n; k++) {
-      row[k] = t + Math.floor((k * dur) / n)
-    }
-    ct[i] = row
+    ct[i] = []
     t += dur + gMs
   }
   return { lt, ct, pair: [] }

@@ -45,11 +45,13 @@ import com.lkjhg.bandbox.core.log.LogEntry
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.HeartbeatState
 import com.lkjhg.bandbox.core.transport.IncomingMessage
+import com.lkjhg.bandbox.core.transport.TransportErrorText
 import com.lkjhg.bandbox.ui.components.BandBoxCard
 import com.lkjhg.bandbox.ui.components.BandBoxDivider
 import com.lkjhg.bandbox.ui.components.ConnectionStatusUi
 import com.lkjhg.bandbox.ui.components.PageScaffold
 import com.lkjhg.bandbox.ui.components.PrimaryButton
+import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import kotlinx.coroutines.launch
@@ -130,6 +132,23 @@ fun pingStatusText(state: PingState): String? = when (state) {
         if (state.reason.isNullOrBlank()) "Ping 失败 · 超时" else "Ping 失败 · ${state.reason}"
 }
 
+/** 手动唤醒并打开手环端 BandBox 的界面状态。 */
+sealed interface LaunchState {
+    data object Idle : LaunchState
+    data object Running : LaunchState
+    data object Success : LaunchState
+    data class Failed(val reason: String?) : LaunchState
+}
+
+/** 唤醒状态文案；[LaunchState.Idle] 返回 null（不展示）。 */
+fun launchStatusText(state: LaunchState): String? = when (state) {
+    LaunchState.Idle -> null
+    LaunchState.Running -> "正在唤醒手环…"
+    LaunchState.Success -> "已唤醒手环并打开 BandBox"
+    is LaunchState.Failed ->
+        if (state.reason.isNullOrBlank()) "唤醒失败" else "唤醒失败 · ${state.reason}"
+}
+
 // ------------------------------------------------------------------
 // 视觉常量
 // ------------------------------------------------------------------
@@ -186,6 +205,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
     val scope = rememberCoroutineScope()
     var pingState by remember { mutableStateOf<PingState>(PingState.Idle) }
+    var launchState by remember { mutableStateOf<LaunchState>(LaunchState.Idle) }
 
     fun startPing() {
         if (pingState is PingState.Running) return
@@ -206,6 +226,19 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                         "未连接"
                     }
                 )
+            }
+        }
+    }
+
+    fun startLaunch() {
+        if (launchState is LaunchState.Running) return
+        launchState = LaunchState.Running
+        scope.launch {
+            val result = AppContainer.watchAutoLauncher.launchNow()
+            launchState = if (result.ok) {
+                LaunchState.Success
+            } else {
+                LaunchState.Failed(TransportErrorText.text(result.error))
             }
         }
     }
@@ -339,6 +372,25 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             onClick = { startPing() },
             enabled = pingState !is PingState.Running,
             iconRes = R.drawable.ic_ping,
+        )
+
+        val launchText = launchStatusText(launchState)
+        if (launchText != null) {
+            Text(
+                text = launchText,
+                style = BandBoxTheme.typography.body,
+                color = when (launchState) {
+                    LaunchState.Success -> palette.statusConnected
+                    is LaunchState.Failed -> palette.statusWarning
+                    else -> palette.textSecondary
+                },
+            )
+        }
+        SecondaryButton(
+            text = if (launchState is LaunchState.Running) "正在唤醒…" else "唤醒并打开手环端",
+            onClick = { startLaunch() },
+            enabled = launchState !is LaunchState.Running,
+            iconRes = R.drawable.ic_remote,
         )
     }
 }

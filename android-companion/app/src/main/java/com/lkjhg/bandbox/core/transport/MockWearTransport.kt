@@ -53,6 +53,12 @@ class MockWearTransport(
     private val noteStore = MockNoteStore()
     private var otpOffsetSec = 0
 
+    /** 模拟通道下记录的拉起次数与最近一次目标 URI，供单测核验。 */
+    var launchCount: Int = 0
+        private set
+    var lastLaunchedUri: String? = null
+        private set
+
     override suspend fun start() {
         _connection.value = ConnectionState.CONNECTING
         _device.value = ConnectedDevice(name = "小米手环 10（模拟）", versionName = versionName)
@@ -80,6 +86,22 @@ class MockWearTransport(
         }
         val at = clock() + latency
         handle(app, json, at).forEach { _incoming.emit(it) }
+        return SendResult(ok = true)
+    }
+
+    override suspend fun launchApp(uri: String): SendResult {
+        if (_connection.value != ConnectionState.CONNECTED) {
+            return SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+        }
+        val latency = nextLatency()
+        if (latency > 0L) {
+            latencyDelay(latency)
+        }
+        if (_connection.value != ConnectionState.CONNECTED) {
+            return SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+        }
+        launchCount++
+        lastLaunchedUri = uri
         return SendResult(ok = true)
     }
 

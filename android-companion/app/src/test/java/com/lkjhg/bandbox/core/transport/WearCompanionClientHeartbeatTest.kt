@@ -71,8 +71,10 @@ class WearCompanionClientHeartbeatTest {
     private class FakeSettingsStore : SettingsStore {
         override val keepAlive: StateFlow<Boolean> = MutableStateFlow(false)
         override val transportMode: StateFlow<String> = MutableStateFlow(WearCompanionClient.MODE_MOCK)
+        override val autoLaunchWatch: StateFlow<Boolean> = MutableStateFlow(true)
         override fun setKeepAlive(value: Boolean) = Unit
         override fun setTransportMode(mode: String) = Unit
+        override fun setAutoLaunchWatch(value: Boolean) = Unit
     }
 
     private fun newClient(

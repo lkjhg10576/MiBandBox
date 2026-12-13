@@ -249,36 +249,40 @@
     ],
     "src/pages/remote/remote.ux": [
       [
-        ".keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }",
+        ".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }",
         ".keyUp { left: 201px; top: 92px; width: 64px; height: 60px; }"
       ],
       [
-        ".keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }",
+        ".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }",
         ".keyLeft { left: 129px; top: 164px; width: 62px; height: 60px; }"
       ],
       [
-        ".keyMid { left: 74px; top: 228px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
+        ".keyMid { left: 74px; top: 188px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
         ".keyMid { left: 201px; top: 172px; width: 64px; height: 44px; border-radius: 22px; background-color: #0D6EFF; }"
       ],
       [
-        ".keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }",
+        ".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }",
         ".keyRight { left: 275px; top: 164px; width: 62px; height: 60px; }"
       ],
       [
-        ".keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }",
+        ".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }",
         ".keyDown { left: 201px; top: 236px; width: 64px; height: 60px; }"
       ],
       [
-        ".status { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }",
+        ".status { position: absolute; left: 0px; top: 354px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }",
         ".status { position: absolute; left: 127px; top: 302px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }"
       ],
       [
-        ".notice { position: absolute; left: 0px; top: 436px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".notice { position: absolute; left: 127px; top: 330px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
+        ".notice { position: absolute; left: 0px; top: 378px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".notice { position: absolute; left: 127px; top: 326px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ],
       [
-        ".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }",
-        ".keepBtn { position: absolute; left: 185px; top: 358px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }"
+        ".keepBtn { left: 7px; top: 410px; width: 80px; }",
+        ".keepBtn { left: 117px; top: 350px; width: 96px; }"
+      ],
+      [
+        ".motionBtn { left: 93px; top: 410px; width: 112px; }",
+        ".motionBtn { left: 221px; top: 350px; width: 128px; }"
       ]
     ],
     "src/pages/lyrics/word/word.ux": [
@@ -975,28 +979,8 @@
     ],
     "src/pages/lyrics/show/show.ux": [
       [
-        ".lyScroll { position: absolute; left: 0px; top: 80px; width: 212px; height: 336px; padding: 0px 12px; align-items: flex-start; }",
-        ".lyScroll { position: absolute; left: 0px; top: 92px; width: 466px; height: 258px; padding: 0px 12px; align-items: flex-start; }"
-      ],
-      [
-        ".bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }",
-        ".bar { position: absolute; left: 145px; top: 356px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }"
-      ],
-      [
         ".menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }",
         ".menuWrap { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
-      ],
-      [
-        ".mTip { position: absolute; left: 0px; top: 340px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".mTip { position: absolute; left: 127px; top: 288px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
-      ],
-      [
-        ".lyric { width: 188px; font-size: 18px; line-height: 28px; color: rgba(255,255,255,0.9); }",
-        ".lyric { width: 291px; font-size: 18px; line-height: 28px; color: rgba(255,255,255,0.9);   margin-left: 88px;\n}"
-      ],
-      [
-        ".pad { width: 188px; height: 40px; }",
-        ".pad { width: 291px; height: 40px;   margin-left: 88px;\n}"
       ],
       [
         "left: 212px; top: 0px; width: 520px; height: 212px",
@@ -1007,8 +991,20 @@
         ".mRow { position: absolute; left: 88px; top: 6px; width: 291px; height: 56px;"
       ],
       [
+        ".mRow2 { top: 164px; }",
+        ".mRow2 { top: 70px; }"
+      ],
+      [
+        ".mRow3 { top: 244px; }",
+        ".mRow3 { top: 134px; }"
+      ],
+      [
+        ".mTip { position: absolute; left: 0px; top: 340px; width: 212px;",
+        ".mTip { position: absolute; left: 127px; top: 198px; width: 212px;"
+      ],
+      [
         ".mCancel { position: absolute; left: 3px; top: 420px; width: 206px; height: 44px;",
-        ".mCancel { position: absolute; left: 88px; top: 250px; width: 291px; height: 44px;"
+        ".mCancel { position: absolute; left: 88px; top: 222px; width: 291px; height: 44px;"
       ]
     ],
     "src/pages/about/about.ux": [

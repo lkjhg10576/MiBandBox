@@ -91,11 +91,13 @@ private const val Z_BAR_TOP = 3f
  * - PUSH：新页从右侧滑入盖住旧页，旧页向左退 28% 并被遮罩压暗；
  * - POP：当前页向右滑出，下层页从左侧归位并变亮 —— 与 PUSH 严格镜像；
  * - 预见式返回：POP 过渡直接由手指进度驱动（页面跟手），提交后补完、取消后回弹；
- * - TAB：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放；底栏保持不动。
+ * - TAB：整屏横向平移 —— 目标 Tab 在底栏上更靠右 → 界面往左平移（新页从右侧滑入），更靠左 → 往右平移；
+ *   旧页与新页同速并排滑动、首尾相接，底栏保持不动。
+ *   不做整页透明度动画 —— 华为 / 鸿蒙（EMUI）上两层整页 alpha 合层会闪屏。
  *
  * 底栏是浮层，**不改变页面布局**，所以页面不会在过渡中被上下推动：
- * - 两端都是 Tab 页（或空闲）时盖在最上面，位置不动；
- * - 只有一端是 Tab 页时，它属于 Tab 那一页：Tab 页在下层就夹在两层之间，
+ * - 两端都是 Tab 页（或空闲 / Tab 切换）时盖在最上面，位置不动；
+ * - 从详情页推入 / 退回 Tab 页时，它属于 Tab 那一页：Tab 页在下层就夹在两层之间，
  *   跟着下层页一起退场 / 归位，由上层页自然盖住 / 揭开；Tab 页在上层就跟着它一起滑入。
  *   两种情况都不另做滑入滑出。
  *
@@ -209,6 +211,7 @@ private fun NavPage(
 private fun Modifier.applyPose(pose: () -> LayerPose): Modifier = graphicsLayer {
     val current = pose()
     translationX = current.translationX * size.width
+    translationY = current.translationY * size.height
     alpha = current.alpha
     scaleX = current.scale
     scaleY = current.scale

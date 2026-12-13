@@ -14,9 +14,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * - PUSH：新页从右侧滑入盖住旧页，旧页向左退一段并被压暗；
  * - POP：当前页向右滑出，下层页从左侧归位并变亮（与 PUSH 镜像）；
  * - POP_REVERSE：预见式返回被取消时，把 POP 倒放回手势起点；
- * - TAB：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放。
+ * - TAB：整屏横向平移 —— 目标 Tab 在底栏上更靠右 → 界面往左平移（新页从右侧滑入），更靠左 → 往右平移；
+ *   旧页与新页同速并排滑动，两页全程不透明（不做整页 alpha）。
  *
- * 页面级位移统一用 [emphasized]（起步快、收尾缓）；不带位移的过渡（Tab 交叉淡化 / 小状态过渡）用 [easing]。
+ * 页面级位移统一用 [emphasized]（起步快、收尾缓）；不带位移的小状态过渡（颜色 / 缩放 / 指示条 / 展开 / 淡入淡出）用 [easing]。
  */
 object BandBoxMotionDefaults {
     /** 页面 push/pop 全程时长（ms）。 */
@@ -25,7 +26,7 @@ object BandBoxMotionDefaults {
     /** 手势提交 / 取消后收尾动画的最短时长（ms），避免手一松页面瞬移。 */
     const val PAGE_SETTLE_MIN = 140
 
-    /** 底部 Tab 切换（交叉淡化）全程时长（ms）。 */
+    /** 底部 Tab 切换（横向平移）全程时长（ms）。 */
     const val TAB = 300
 
     /** 页面内卡片展开 / 收起时长（ms）。 */
@@ -49,7 +50,7 @@ object BandBoxMotionDefaults {
     /** 页面级位移统一缓动：Material 3 emphasized（起步快、收尾缓，无回弹）。 */
     val emphasized: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-    /** 不带位移的过渡（Tab 交叉淡化 / 颜色 / 缩放 / 指示条 / 展开）缓动：FastOutSlowIn。 */
+    /** 不带位移的小状态过渡（颜色 / 缩放 / 指示条 / 展开 / 淡入淡出）缓动：FastOutSlowIn。 */
     val easing: Easing = FastOutSlowInEasing
 }
 

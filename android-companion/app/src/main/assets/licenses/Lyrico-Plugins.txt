@@ -1,0 +1,9 @@
+Lyrico-Plugins (Replica0110 and contributors)
+Copyright 2026 Replica0110
+https://github.com/Replica0110/Lyrico-Plugins/tree/8a8f2fd3ec0713221ef9b4b1e4b7bbc4b7f15493
+Apache License 2.0 (see Apache-2.0.txt)
+
+BandBox uses the NetEase and QQ Music request and lyric formats documented by
+these plugins. The QQ QRC decoder in QrcDecoder.kt is a modified, independently
+structured Kotlin implementation of the variant in qq/source.js, including
+the protocol's nonstandard substitution tables and key schedule.

@@ -874,24 +874,8 @@
     ],
     "src/pages/lyrics/show/show.ux": [
       [
-        "width: 212px; height: 336px",
-        "width: 432px; height: 334px"
-      ],
-      [
         "left: 212px; top: 0px; width: 520px; height: 212px",
         "left: 432px; top: 0px; width: 466px; height: 432px"
-      ],
-      [
-        "width: 520px; height: 212px",
-        "width: 466px; height: 432px"
-      ],
-      [
-        "width: 188px",
-        "width: 408px"
-      ],
-      [
-        "width: 412px",
-        "width: 366px"
       ],
       [
         "left: 18px",
@@ -3006,36 +2990,40 @@
     ],
     "src/pages/remote/remote.ux": [
       [
-        ".keyUp { left: 74px;",
-        ".keyUp { left: 184px;"
+        ".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }",
+        ".keyUp { left: 184px; top: 120px; width: 64px; height: 80px; }"
       ],
       [
-        ".keyLeft { left: 2px;",
-        ".keyLeft { left: 112px;"
+        ".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }",
+        ".keyLeft { left: 112px; top: 220px; width: 62px; height: 80px; }"
       ],
       [
-        ".keyMid { left: 74px;",
-        ".keyMid { left: 184px;"
+        ".keyMid { left: 74px; top: 188px; width: 64px; height: 64px;",
+        ".keyMid { left: 184px; top: 228px; width: 64px; height: 64px;"
       ],
       [
-        ".keyRight { left: 148px;",
-        ".keyRight { left: 258px;"
+        ".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }",
+        ".keyRight { left: 258px; top: 220px; width: 62px; height: 80px; }"
       ],
       [
-        ".keyDown { left: 74px;",
-        ".keyDown { left: 184px;"
+        ".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }",
+        ".keyDown { left: 184px; top: 320px; width: 64px; height: 80px; }"
       ],
       [
-        ".status { position: absolute; left: 0px; top: 412px; width: 212px;",
-        ".status { position: absolute; left: 0px; top: 416px; width: 432px;"
+        ".status { position: absolute; left: 0px; top: 354px; width: 212px;",
+        ".status { position: absolute; left: 0px; top: 404px; width: 432px;"
       ],
       [
-        ".notice { position: absolute; left: 0px; top: 436px; width: 212px;",
-        ".notice { position: absolute; left: 0px; top: 440px; width: 432px;"
+        ".notice { position: absolute; left: 0px; top: 378px; width: 212px;",
+        ".notice { position: absolute; left: 0px; top: 428px; width: 432px;"
       ],
       [
-        ".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px;",
-        ".keepBtn { position: absolute; left: 156px; top: 464px; width: 120px;"
+        ".keepBtn { left: 7px; top: 410px; width: 80px; }",
+        ".keepBtn { left: 82px; top: 456px; width: 112px; }"
+      ],
+      [
+        ".motionBtn { left: 93px; top: 410px; width: 112px; }",
+        ".motionBtn { left: 206px; top: 456px; width: 144px; }"
       ]
     ],
     "src/pages/clipboard/clipboard.ux": [

@@ -3,9 +3,12 @@ package com.lkjhg.bandbox.feature.lyrics
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,65 +18,76 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.ui.components.BandBoxCard
+import com.lkjhg.bandbox.ui.components.BandBoxDivider
 import com.lkjhg.bandbox.ui.components.IconTile
 import com.lkjhg.bandbox.ui.components.PageScaffold
 import com.lkjhg.bandbox.ui.components.PrimaryButton
 import com.lkjhg.bandbox.ui.components.SecondaryButton
-import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * LRC 歌词推送：选文件（SAF）→ 编码探测 + 时间轴提取与双语配对 + 预览 → 分片推送至手环。
- *
- * 版式照参考图 `docs/new-plan/assets/mockups/02_plugin_sync_lyrics_otp.jpg` 左屏。
- */
 @Composable
 fun LyricsScreen(onBack: () -> Unit) {
-    val palette = BandBoxTheme.palette
-    val features = BandBoxTheme.features
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val vm: LyricsViewModel = viewModel()
     val state by vm.state.collectAsState()
+    val preview = state.lines.isNotEmpty()
+    val resultsScroll = key(state.search.results) { rememberLazyListState() }
+    val sending = state.status == LyricsStatus.SENDING
+    var infoOpen by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.onScreenOpened() }
-
-    var menuOpen by remember { mutableStateOf(false) }
-    var infoOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = preview && !sending) { vm.closePreview() }
 
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            reading = true
             scope.launch {
                 val loaded = withContext(Dispatchers.IO) { readPickedFile(context, uri) }
+                reading = false
                 loaded.fold(
                     onSuccess = { (name, bytes) -> vm.loadFile(name, bytes) },
                     onFailure = { e -> vm.reportError("读取文件失败：${e.message ?: "未知错误"}") },
@@ -82,87 +96,40 @@ fun LyricsScreen(onBack: () -> Unit) {
         }
     }
 
-    PageScaffold(
-        title = "LRC 歌词推送",
-        onBack = onBack,
-        actions = {
-            Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more),
-                        contentDescription = "更多",
-                        tint = palette.textPrimary,
+    key(preview) {
+        PageScaffold(
+            title = if (preview) "歌词预览" else "歌词本同步",
+            onBack = { if (preview && !sending) vm.closePreview() else onBack() },
+            actions = { TextButton(onClick = { infoOpen = true }) { Text("使用说明") } },
+            bottomBar = if (preview) {
+                {
+                    TransferStatus(state)
+                    PrimaryButton(
+                        text = buttonText(state),
+                        onClick = vm::send,
+                        enabled = !sending,
+                        iconRes = R.drawable.ic_send,
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("使用说明") },
-                        onClick = {
-                            menuOpen = false
-                            infoOpen = true
-                        },
-                    )
-                }
-            }
-        },
-        bottomBar = if (state.lines.isNotEmpty()) {
-            {
-                PrimaryButton(
-                    text = buttonText(state),
-                    onClick = { vm.send() },
-                    enabled = state.status != LyricsStatus.SENDING,
-                    iconRes = R.drawable.ic_send,
-                )
-            }
-        } else null,
-    ) {
-        SecondaryButton(
-            text = "选择 .lrc / .txt 文件",
-            onClick = { pickFile.launch(arrayOf("text/plain", "*/*")) },
-            iconRes = R.drawable.ic_lyrics,
-            neutral = true,
-        )
-
-        if (state.fileName == null) {
-            Text(
-                text = "支持 .lrc / .txt：自动识别编码、保留逐字时间轴与双语翻译配对，按 12 KB 分片推送至手环歌词本。",
-                style = BandBoxTheme.typography.bodySecondary,
-                color = palette.textSecondary,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        } else {
-            FileCard(state = state, container = features.lyrics.container, tint = features.lyrics.primary)
-
-            if (state.lines.isNotEmpty()) {
-                PreviewCard(state = state)
-            }
-
-            when (state.status) {
-                LyricsStatus.SENDING -> StatusLine(
-                    text = when {
-                        state.sendDispatched -> "已发往手环，等待手环确认…"
-                        state.progressReceived > 0 -> "正在传输 ${state.progressReceived}/${state.progressTotal}…"
-                        else -> "正在发送至手环（共 ${state.progressTotal} 包）…"
+            } else null,
+        ) {
+            if (preview) {
+                PreviewCard(state, vm::selectFormat, vm::setIncludeTranslation, vm::searchTranslation)
+            } else if (reading) {
+                Hint("正在读取文件…")
+            } else {
+                SearchCard(state.search, vm)
+                state.error?.let { Hint(it, warning = true) }
+                if (state.search.results.isNotEmpty()) ResultsCard(state.search, resultsScroll, vm::selectSong)
+                SecondaryButton(
+                    text = "选择本地 .lrc / .txt 文件",
+                    onClick = {
+                        vm.cancelLookup()
+                        pickFile.launch(arrayOf("text/plain", "*/*"))
                     },
-                    color = palette.brandPrimary,
+                    iconRes = R.drawable.ic_lyrics,
+                    neutral = true,
                 )
-                LyricsStatus.SENT -> StatusLine(
-                    text = buildString {
-                        if (state.ackConfirmed) {
-                            append("手环已确认保存：${state.savedName ?: state.title}")
-                        } else {
-                            append("已发出，但未收到保存回执；请在手环「歌词本 → 从手机传输」查看，未显示可重新发送")
-                        }
-                        state.timesNote?.let { append("（$it）") }
-                    },
-                    color = if (state.ackConfirmed) palette.statusConnected else palette.statusWarning,
-                )
-                LyricsStatus.FAILED -> if (state.error != null) {
-                    StatusLine(text = state.error!!, color = palette.statusWarning)
-                } else {
-                    Spacer(Modifier.height(0.dp))
-                }
-                else -> Spacer(Modifier.height(0.dp))
             }
         }
     }
@@ -173,88 +140,261 @@ fun LyricsScreen(onBack: () -> Unit) {
             title = { Text("使用说明") },
             text = {
                 Text(
-                    "在手环上打开「歌词本 → 从手机传输」后，回到这里选择 .lrc / .txt 文件并推送。" +
-                        "编码自动识别（UTF-8 / GB18030），保留行级/逐字时间轴并自动配对双语翻译；" +
-                        "超过 12 KB 的歌词按行分片发送。"
+                    "选择歌词源，输入歌名或歌手搜索，点选歌曲预览。搜索词和所选歌曲信息只发送给所选平台；若外语歌词附带翻译，可选择「含翻译」或「仅原文」导入，当前平台暂无翻译时也可手动从另一平台补充搜索。也可读取本地 .lrc / .txt 文件。\n\n" +
+                        "选好导入格式与翻译选项后，在手环打开「歌词本 → 从手机传输」，再点「导入手环」。请以手环保存回执为准。"
                 )
             },
-            confirmButton = {
-                TextButton(onClick = { infoOpen = false }) { Text("知道了") }
-            },
+            confirmButton = { TextButton(onClick = { infoOpen = false }) { Text("知道了") } },
         )
     }
 }
 
 @Composable
-private fun FileCard(state: LyricsUiState, container: androidx.compose.ui.graphics.Color, tint: androidx.compose.ui.graphics.Color) {
-    val palette = BandBoxTheme.palette
-    BandBoxCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(
-                iconRes = R.drawable.ic_lyrics,
-                contentDescription = null,
-                container = container,
-                tint = tint,
+private fun SearchCard(search: SongSearchState, vm: LyricsViewModel) {
+    val focus = LocalFocusManager.current
+    val submit = {
+        focus.clearFocus()
+        vm.searchSongs()
+    }
+    BandBoxCard(Modifier.fillMaxWidth()) {
+        Text("在线获取歌词", style = BandBoxTheme.typography.cardTitle)
+        Spacer(Modifier.height(12.dp))
+        ChoiceRow(LyricsSource.entries.map { it.label }, search.source.ordinal) { index ->
+            vm.editSearch(search.query, LyricsSource.entries[index])
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                value = search.query,
+                onValueChange = { vm.editSearch(it) },
+                singleLine = true,
+                placeholder = { Text("歌名或歌手") },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
             )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = state.fileName ?: "",
-                    style = BandBoxTheme.typography.cardTitle,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(6.dp))
-                val timeLabel = when {
-                    state.format == "word" || state.format == "enhanced" -> "含逐字时间轴"
-                    state.hasTimestamp -> "仅行级时间轴"
-                    else -> "无时间轴"
-                }
-                val pairLabel = if (state.pairCount > 0) " · 已识别 ${state.pairCount} 句翻译" else ""
-                StatusChip(
-                    text = "${state.encodingLabel} · $timeLabel$pairLabel",
-                    color = palette.brandPrimary,
-                    container = palette.surfaceSubtle,
-                )
-            }
+            PrimaryButton(
+                text = if (search.searching) "搜索中" else "搜索",
+                onClick = submit,
+                enabled = search.query.isNotBlank() && !search.searching,
+                modifier = Modifier.width(80.dp),
+                fillMaxWidth = false,
+                compact = true,
+            )
+        }
+        search.message?.let {
+            Spacer(Modifier.height(10.dp))
+            Hint(it, warning = true)
         }
     }
 }
 
 @Composable
-private fun PreviewCard(state: LyricsUiState) {
+private fun ChoiceRow(labels: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
     val palette = BandBoxTheme.palette
-    BandBoxCard {
-        Text(
-            text = "歌词预览",
-            style = BandBoxTheme.typography.cardTitle,
-            color = palette.textPrimary,
-        )
-        Spacer(Modifier.height(8.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 320.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            state.lines.forEach { line ->
-                Text(
-                    text = line,
-                    style = BandBoxTheme.typography.body,
-                    color = palette.textPrimary,
-                    modifier = Modifier.padding(vertical = 3.dp),
-                )
+    Row(
+        Modifier.fillMaxWidth().selectableGroup()
+            .background(palette.surfaceSubtle, RoundedCornerShape(14.dp)).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        labels.forEachIndexed { index, label ->
+            val active = selected == index
+            Text(
+                text = label,
+                style = BandBoxTheme.typography.body,
+                color = if (active) palette.brandPrimary else palette.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                    .background(if (active) palette.surfaceCard else Color.Transparent)
+                    .selectable(active, enabled, Role.RadioButton) { onSelect(index) }
+                    .padding(vertical = 11.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultsCard(search: SongSearchState, scroll: LazyListState, onPick: (OnlineSong) -> Unit) {
+    val palette = BandBoxTheme.palette
+    BandBoxCard(Modifier.fillMaxWidth()) {
+        Text("${search.results.size} 首歌曲", style = BandBoxTheme.typography.cardTitle)
+        Spacer(Modifier.height(4.dp))
+        LazyColumn(Modifier.heightIn(max = 440.dp), state = scroll) {
+            itemsIndexed(search.results, key = { _, song -> song.id }) { index, song ->
+                if (index > 0) BandBoxDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { onPick(song) }.padding(vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            song.title, style = BandBoxTheme.typography.body, color = palette.textPrimary,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        val detail = listOf(song.artist, song.album).filter { it.isNotBlank() }.joinToString(" · ")
+                        if (detail.isNotEmpty()) {
+                            Text(
+                                detail, style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (song.seconds > 0) Hint(clock(song.seconds))
+                    if (song.id == search.fetchingId) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(painterResource(R.drawable.ic_chevron), "预览", Modifier.size(18.dp), tint = palette.textSecondary)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun StatusLine(text: String, color: androidx.compose.ui.graphics.Color) {
-    BandBoxCard {
-        Text(text = text, style = BandBoxTheme.typography.body, color = color)
+private fun PreviewCard(
+    state: LyricsUiState,
+    onFormat: (LyricsFormat) -> Unit,
+    onTranslationChoice: (Boolean) -> Unit,
+    onSearchTranslation: () -> Unit,
+) {
+    val palette = BandBoxTheme.palette
+    val colors = BandBoxTheme.features.lyrics
+    BandBoxCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(R.drawable.ic_lyrics, null, colors.container, colors.primary)
+            Column(Modifier.weight(1f)) {
+                Text(state.title, style = BandBoxTheme.typography.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val details = state.song?.let { listOf(it.artist, it.source.label) }
+                    ?: listOf(state.fileName.orEmpty(), state.encodingLabel)
+                Hint(details.filter { it.isNotBlank() }.joinToString(" · "))
+            }
+        }
+        if (state.hasTimestamp && state.nativeWordTiming) {
+            Spacer(Modifier.height(16.dp))
+            Text("导入格式", style = BandBoxTheme.typography.cardTitle)
+            Spacer(Modifier.height(8.dp))
+            ChoiceRow(
+                labels = LyricsFormat.entries.map { it.label },
+                selected = LyricsFormat.entries.indexOfFirst { it.wireName == state.format },
+                enabled = state.status != LyricsStatus.SENDING,
+            ) { onFormat(LyricsFormat.entries[it]) }
+            Spacer(Modifier.height(6.dp))
+            Hint(when {
+                state.format == "line" -> "保留每行的开始时间"
+                state.format == "word" -> "按词的开始时间分配逐字进度"
+                else -> "按原始词时间细化逐字进度，保留可用的停顿"
+            })
+        } else if (state.hasTimestamp) {
+            Spacer(Modifier.height(10.dp))
+            Hint("此版本只有行时间，播放时整行亮起")
+        } else {
+            Spacer(Modifier.height(10.dp))
+            Hint("纯文本歌词，将按默认节奏逐行播放")
+        }
+        if (state.hasTranslation) {
+            Spacer(Modifier.height(16.dp))
+            Text("歌词翻译", style = BandBoxTheme.typography.cardTitle)
+            Spacer(Modifier.height(8.dp))
+            ChoiceRow(
+                labels = listOf("含翻译", "仅原文"),
+                selected = if (state.includeTranslation) 0 else 1,
+                enabled = state.status != LyricsStatus.SENDING,
+            ) { onTranslationChoice(it == 0) }
+            Spacer(Modifier.height(6.dp))
+            val trSource = state.translationSource?.let { "（来自${it.label}）" }.orEmpty()
+            Hint(
+                if (state.includeTranslation) {
+                    "已匹配 ${state.translationCount} 句翻译$trSource，手环将双语对照显示"
+                } else {
+                    "已保留 ${state.translationCount} 句可用翻译，当前仅导入原文"
+                },
+            )
+        } else if (state.isForeign && state.song != null) {
+            val other = if (state.song.source == LyricsSource.NETEASE) LyricsSource.QQ else LyricsSource.NETEASE
+            Spacer(Modifier.height(16.dp))
+            Text("歌词翻译", style = BandBoxTheme.typography.cardTitle)
+            Spacer(Modifier.height(6.dp))
+            Hint(
+                state.translationMessage ?: "当前歌词在${state.song.source.label}未附带翻译",
+                warning = state.translationMessage != null,
+            )
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton(
+                text = if (state.searchingTranslation) "正在从${other.label}搜索翻译…" else "从${other.label}搜索翻译",
+                onClick = onSearchTranslation,
+                enabled = !state.searchingTranslation && state.status != LyricsStatus.SENDING,
+                neutral = true,
+                compact = true,
+            )
+        }
     }
+    BandBoxCard(Modifier.fillMaxWidth()) {
+        val pairs = if (state.pairCount > 0) " · ${state.pairCount} 句翻译" else ""
+        Text("歌词 · ${state.lines.size} 行$pairs", style = BandBoxTheme.typography.cardTitle)
+        Spacer(Modifier.height(8.dp))
+        val subIndices = remember(state.pairs) { state.pairs.map { it.second }.toSet() }
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+            itemsIndexed(state.lines) { index, line ->
+                val isSub = index in subIndices
+                Row(
+                    Modifier.fillMaxWidth().padding(
+                        top = if (isSub) 0.dp else 5.dp,
+                        bottom = 5.dp,
+                    ),
+                ) {
+                    if (state.hasTimestamp) {
+                        val t = state.lineTimes[index]
+                        Text(
+                            if (isSub) "" else if (t >= 0) clock((t / 1000).toInt()) else "—",
+                            modifier = Modifier.width(55.dp), color = palette.textSecondary,
+                            style = BandBoxTheme.typography.numeric,
+                        )
+                    }
+                    Text(
+                        line,
+                        style = if (isSub) BandBoxTheme.typography.bodySecondary else BandBoxTheme.typography.body,
+                        color = if (isSub) palette.textSecondary else palette.textPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun clock(seconds: Int) =
+    (seconds / 60).toString().padStart(2, '0') + ":" + (seconds % 60).toString().padStart(2, '0')
+
+@Composable
+private fun Hint(text: String, warning: Boolean = false) {
+    val palette = BandBoxTheme.palette
+    Text(text, style = BandBoxTheme.typography.bodySecondary, color = if (warning) palette.statusWarning else palette.textSecondary)
+}
+
+@Composable
+private fun TransferStatus(state: LyricsUiState) {
+    val palette = BandBoxTheme.palette
+    val text = when (state.status) {
+        LyricsStatus.SENDING -> if (state.sendDispatched) "已发往手环，等待手环确认…" else "正在发送至手环（共 ${state.progressTotal} 包）…"
+        LyricsStatus.SENT -> {
+            val result = if (state.ackConfirmed) "手环已确认保存：${state.savedName ?: state.title}"
+                else "未收到保存回执，请在手环「歌词本 → 从手机传输」查看"
+            result + state.timesNote?.let { "（$it）" }.orEmpty()
+        }
+        LyricsStatus.FAILED -> state.error.orEmpty()
+        else -> state.timesNote ?: "请在手环打开「歌词本 → 从手机传输」"
+    }
+    Text(
+        text, style = BandBoxTheme.typography.bodySecondary, modifier = Modifier.padding(vertical = 8.dp),
+        color = when {
+            state.status == LyricsStatus.FAILED || state.timesNote != null -> palette.statusWarning
+            state.status != LyricsStatus.SENT -> palette.textSecondary
+            state.ackConfirmed -> palette.statusConnected
+            else -> palette.statusWarning
+        },
+    )
 }
 
 private fun buttonText(state: LyricsUiState): String = when (state.status) {
@@ -263,8 +403,8 @@ private fun buttonText(state: LyricsUiState): String = when (state.status) {
         state.progressReceived > 0 -> "传输中 ${state.progressReceived}/${state.progressTotal}"
         else -> "发送中…"
     }
-    LyricsStatus.SENT -> "再次推送至手环"
-    else -> "分片推送至手环"
+    LyricsStatus.SENT -> "再次导入手环"
+    else -> "导入手环"
 }
 
 /** 读取 SAF 选中的文件：文件名走 OpenableColumns.DISPLAY_NAME，正文走 openInputStream。 */

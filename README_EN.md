@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-<p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.1</code> (versionCode 380) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.1</code> (versionCode 386) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 48 local tools for Xiaomi Band" />
@@ -30,18 +30,18 @@ BandBox is a **fully local** toolbox built for the **Xiaomi Band 10 / 10 NFC / 1
 
 A band screen is narrow and tiny — usually it only shows the time and your steps. BandBox squeezes 48 small tools into that space: a calculator, a notebook, countdowns, a lunar calendar, QR codes, Morse code, a wooden fish, a marquee, local lyrics, TOTP codes…
 
-Everything stays on the band. **No network calls, no fees, no sign-up, no uploads.**
+The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online.
 
 | Highlights | Details |
 | --- | --- |
 | Tools | **48**, covering everyday, notes, fun and system-information use cases |
-| Network requests | **0** (no third-party APIs, no telemetry, no ads) |
+| Network requests on the band | **0** (no third-party APIs, no telemetry, no ads) |
 | Accounts / payments | **0** (no login, no subscription, no activation) |
 | Closed-source dependencies | **0** (nothing but the optional official AstroBox plugin) |
 | Bundled fonts | **0** (uses the Band 10/11 system fonts, MiSans / MiLan Pro) |
 | License | **MIT** |
 
-> The phone side is a single **optional** AstroBox plugin, *BandBox辅助* ("BandBox Helper"), used to push LRC lyrics, sync TOTP accounts, import QR codes and send quick notes to the band. Without it, all 48 tools work exactly the same.
+> The optional [Android companion](android-companion/README.md) and AstroBox plugin *BandBox辅助* ("BandBox Helper") can both send lyrics, sync TOTP accounts, import QR codes and send quick notes to the band.
 
 ---
 
@@ -178,7 +178,11 @@ Long press any tool in any layout to open the management menu:
 
 ### 📱 Transfer lyrics from your phone
 
-The lyrics page has a "transfer from phone" card at the top. Tap it to reach the receiving page:
+In the **Android companion**, open Transfer → Lyrics. Pick NetEase Cloud Music or QQ Music, search by song or artist and tap a result to preview it. You can also choose a local `.lrc` or `.txt` file. When word timestamps are available, choose line, word or enhanced word timing. Open Lyrics → Transfer from phone on the band, then tap Import to band on your phone.
+
+On the band, choose More → Display mode → Word. Timed words light up as they are sung. Lines with only a start time light up all at once, and plain text advances one line at a time at the default pace. Pause to scroll freely. Resume returns to the paused position.
+
+The **AstroBox plugin** supports local LRC files.
 
 1. Install the AstroBox plugin **BandBox辅助** on the phone (source lives in `plugin/bandbox-helper/`)
 2. Leave the band on the receiving page (screen stays awake)
@@ -327,8 +331,8 @@ You can reproduce the package size yourself: run `npm run build:jsc` and check `
 ## Known limitations
 
 - Text input uses the bundled `Vela_input_method` component (MIT), supporting Chinese pinyin, English and digits. Short fields are typed inline; long text (notebook bodies, lyrics) is typed in a dedicated editor page.
-- The lyrics app is completely offline — there is no online search, by design, to avoid third-party API dependencies.
-- "Transfer from phone" requires the AstroBox plugin *BandBox辅助* on the phone and the band sitting on the receiving page. If the plugin is missing or not loaded, the page shows "Phone not connected" plus diagnostic hints.
+- Lyrics play offline on the band. Online search runs in the Android companion. Lyrics and timing availability vary by platform and recording.
+- "Transfer from phone" requires the Android companion or the AstroBox plugin *BandBox辅助*. Keep the receiving page open on the band during transfer.
 - TOTP secrets are stored in plaintext (Vela has no encrypted storage API); use it for low-sensitivity accounts or as a backup second factor only. Time calibration relies on manual offset / phone hints, with no network time sync.
 - Performance scores are relative reference values and depend on temperature, background tasks and the emulator.
 - The fluorescent stick and marquee are driven by native `@keyframes` (full-frame software repaints); long-running bright pages warm the device. The animations live in `play.ux` / `textShow.ux` and can be moved back to a JS timer if a real device cannot hit the frame rate.

@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!--
+      保活辅助：用户授权后在屏幕上挂一个 1×1 像素的透明悬浮窗，让系统把进程
+      视为「前台可见」，降低后台被清理的概率（MIUI 上尤其明显）。必须由用户
+      在系统设置里手动授权，应用只负责引导跳转，不静默申请。
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!--
       保活服务改用 specialUse 类型：connectedDevice 在 API 34+ 要求额外持有
       蓝牙 / NFC / USB / UWB 等前置权限（任一），本应用并不使用这些硬件能力，

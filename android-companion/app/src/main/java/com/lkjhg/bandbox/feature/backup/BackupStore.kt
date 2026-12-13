@@ -23,7 +23,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * @param id 索引内唯一 id（删除 / 导出 / 恢复都用它定位）。
  * @param fileName 私有目录下的快照文件名（`bandbox_backup_<yyyyMMdd_HHmmss>.json`）。
  * @param exportedAt 快照时间戳（毫秒，来自快照 `exportedAt`）。
- * @param deviceProfile 来源机型（如 `band10`）。
+ * @param deviceProfile 来源机型 profile id（如 `band10`），快照字段。
+ * @param deviceName 接收备份时小米穿戴 SDK 上报的设备名（如「小米手环 10」）；
+ *   导入的文件没有运行期设备名，留空由 profile id 回退展示。
  * @param appVersion 手环端快应用版本名。
  * @param totalBytes 快照 JSON 的 UTF-8 字节数。
  * @param notesCount / lyricsCount 笔记本 / 歌词本条目数。
@@ -34,6 +36,7 @@ data class BackupEntry(
     val fileName: String = "",
     val exportedAt: Long = 0L,
     val deviceProfile: String = "",
+    val deviceName: String = "",
     val appVersion: String = "",
     val totalBytes: Long = 0L,
     val notesCount: Int = 0,
@@ -204,10 +207,11 @@ class BackupStore(
     /**
      * 保存一份已校验的快照 JSON，返回索引条目。
      *
-     * 校验失败（坏 schema / 坏结构）不会落盘；写盘失败返回 [Result.failure]。
+     * [sourceDeviceName] 是接收备份时小米穿戴上报的设备名（可为空），只进索引展示，
+     * 不改快照字节。校验失败（坏 schema / 坏结构）不会落盘；写盘失败返回 [Result.failure]。
      */
     @Synchronized
-    fun saveSnapshot(json: String): Result<BackupEntry> {
+    fun saveSnapshot(json: String, sourceDeviceName: String = ""): Result<BackupEntry> {
         val parsed = parseObject(json)
             ?: return Result.failure(IllegalArgumentException(BackupProtocol.ERRORS.BAD_SNAPSHOT))
         when (val v = BackupProtocol.validateSnapshot(parsed)) {
@@ -220,14 +224,14 @@ class BackupStore(
         if (!io.write(pathOf(fileName), bytes)) {
             return Result.failure(IllegalStateException(BackupProtocol.ERRORS.WRITE_FAILED))
         }
-        val entry = entryOf(parsed, fileName, bytes.size.toLong(), clock())
+        val entry = entryOf(parsed, fileName, bytes.size.toLong(), clock(), sourceDeviceName)
         appendIndex(entry)
         return Result.success(entry)
     }
 
     /** 从 SAF Uri 导入：读取 → 校验 → 复制进私有目录并登记索引。 */
     @Synchronized
-    fun importFrom(uri: String): Result<BackupEntry> {
+    fun importFrom(uri: String, sourceDeviceName: String = ""): Result<BackupEntry> {
         val bytes = io.readUri(uri)
             ?: return Result.failure(IllegalStateException("读取所选备份失败"))
         val json = String(bytes, Charsets.UTF_8)
@@ -242,7 +246,7 @@ class BackupStore(
         if (!io.write(pathOf(fileName), bytes)) {
             return Result.failure(IllegalStateException(BackupProtocol.ERRORS.WRITE_FAILED))
         }
-        val entry = entryOf(parsed, fileName, bytes.size.toLong(), clock())
+        val entry = entryOf(parsed, fileName, bytes.size.toLong(), clock(), sourceDeviceName)
         appendIndex(entry)
         return Result.success(entry)
     }
@@ -321,7 +325,13 @@ class BackupStore(
     // 快照 → 索引条目
     // ------------------------------------------------------------------
 
-    private fun entryOf(snapshot: JsonObject, fileName: String, totalBytes: Long, fallbackNow: Long): BackupEntry {
+    private fun entryOf(
+        snapshot: JsonObject,
+        fileName: String,
+        totalBytes: Long,
+        fallbackNow: Long,
+        sourceDeviceName: String,
+    ): BackupEntry {
         val exportedAt = snapshot.get("exportedAt")?.takeIf { it.isJsonPrimitive }?.asLong ?: fallbackNow
         val appVersion = snapshot.get("appVersion")?.takeIf { it.isJsonPrimitive }?.asString ?: ""
         val deviceProfile = snapshot.get("deviceProfile")?.takeIf { it.isJsonPrimitive }?.asString ?: ""
@@ -330,6 +340,7 @@ class BackupStore(
             fileName = fileName,
             exportedAt = exportedAt,
             deviceProfile = deviceProfile,
+            deviceName = sourceDeviceName.trim(),
             appVersion = appVersion,
             totalBytes = totalBytes,
             notesCount = arraySize(snapshot, "notes"),

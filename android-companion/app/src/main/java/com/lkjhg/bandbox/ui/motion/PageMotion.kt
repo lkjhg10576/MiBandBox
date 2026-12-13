@@ -16,7 +16,11 @@ enum class NavTransitionKind {
     /** 预见式返回被取消：把 POP 从手势停下的位置倒放回起点。 */
     POP_REVERSE,
 
-    /** 底部 Tab 切换：旧页淡出的同时新页淡入（交叉淡化），不位移、不缩放。 */
+    /**
+     * 底部 Tab 切换：整屏横向平移 —— 旧页与新页同速并排滑动，
+     * 目标 Tab 在底栏上更靠右 → 界面往左平移（新页从右侧滑入），更靠左 → 往右平移。
+     * **刻意不做整页透明度动画**：华为 / 鸿蒙（EMUI）上两层整页 alpha 合层会闪屏。
+     */
     TAB,
 }
 
@@ -33,13 +37,15 @@ enum class NavLayerRole {
  * 一层在某一帧的几何结果。
  *
  * @param translationX 横向位移，以容器宽度为 1 归一（调用方乘以实际宽度换算成 px）。
- * @param alpha 本层不透明度。
+ * @param translationY 纵向位移，以容器高度为 1 归一（当前没有过渡使用，恒 0）。
+ * @param alpha 本层不透明度（整页过渡不使用，恒 1；华为 / 鸿蒙整页 alpha 合层会闪屏）。
  * @param scale 本层缩放（绕中心）。
  * @param scrim 盖在本层上面的黑色遮罩不透明度（把下层页压暗）。
  * @param shadow 本层朝向另一侧边缘的阴影强度 0..1（上层页才有）。
  */
 data class LayerPose(
     val translationX: Float,
+    val translationY: Float = 0f,
     val alpha: Float = 1f,
     val scale: Float = 1f,
     val scrim: Float = 0f,
@@ -72,7 +78,7 @@ object PageMotion {
      * @param kind 当前过渡种类；null = 没有过渡，各层保持原位。
      * @param role 本层角色。
      * @param progress 过渡进度 0..1（线性）。
-     * @param direction +1 = 页面往右走（默认）；-1 = 镜像（从右边缘发起的返回手势）。
+     * @param direction +1 = 页面往右走（默认）；-1 = 镜像（从右边缘发起的返回手势 / 切到更靠右的 Tab）。
      * @param hold 仅 [NavTransitionKind.POP_REVERSE] 用：手势取消时已经拖到的 POP 进度。
      */
     fun pose(
@@ -109,12 +115,13 @@ object PageMotion {
             }
 
             NavTransitionKind.TAB -> if (role == NavLayerRole.UPPER) {
-                // 旧页在上层按进度线性淡出，新页在下层保持不透明、被它揭出来。
-                // 两层不透明度互补（旧 1-p / 新 p），合成后任意像素 = 旧页 ×(1-p) + 新页 ×p：
-                // 干净的交叉淡化。若两层同时半透明，中段会透出底色（覆盖率掉到 75%）。
-                LayerPose(translationX = 0f, alpha = 1f - p)
+                // 新页：整页不透明地从「来的那一侧」滑到原位（界面往左走 → 从右侧滑入）。
+                LayerPose(translationX = -d * (1f - p))
             } else {
-                LayerPose.Identity
+                // 旧页：与新页同速向另一侧滑出。两页始终相隔恰好一屏宽、首尾相接，
+                // 任意一帧都不留缝、不透出窗口底色；两层全程不透明
+                // （不用整页 alpha：华为 / 鸿蒙（EMUI）上两层整页透明度合成会闪屏）。
+                LayerPose(translationX = d * p)
             }
         }
     }

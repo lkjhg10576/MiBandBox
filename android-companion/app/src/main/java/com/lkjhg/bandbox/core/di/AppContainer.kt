@@ -13,6 +13,7 @@ import com.lkjhg.bandbox.core.settings.SettingsStore
 import com.lkjhg.bandbox.core.transport.AndroidXiaomiWearBridge
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.MockWearTransport
+import com.lkjhg.bandbox.core.transport.WatchAutoLauncher
 import com.lkjhg.bandbox.core.transport.WearCompanionClient
 import com.lkjhg.bandbox.core.transport.XiaomiWearTransport
 
@@ -31,6 +32,8 @@ object AppContainer {
     lateinit var logs: LogBus
         private set
     lateinit var keepAlive: KeepAliveController
+        private set
+    lateinit var watchAutoLauncher: WatchAutoLauncher
         private set
 
     /** 五键翻页器参数与指令路由器（应用级常驻，随进程存活）。 */
@@ -68,6 +71,7 @@ object AppContainer {
             },
         )
         keepAlive = AndroidKeepAliveController(appContext)
+        watchAutoLauncher = WatchAutoLauncher(client, settings)
         remotePrefs = RemotePrefs(appContext)
         remoteRouter = RemoteCommandRouter.create(appContext, client, remotePrefs)
 

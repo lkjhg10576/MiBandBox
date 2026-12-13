@@ -16,6 +16,7 @@ import {
   validateSnapshot, parse, backupReadyMessage, backupMetaMessage, chunkMessage,
   chunkAckMessage, restoreAcceptMessage, restoreStagedMessage, errMessage, buildReadyFlag
 } from './backupProtocol'
+import { PROFILE } from '../common/layout.js'
 
 /** 仓库当前版本号：与 src/manifest.json 的 versionName 同步（改版本号时一起改）。 */
 export const APP_VERSION = '0.2.1'
@@ -43,7 +44,8 @@ export function buildBackup(opts) {
     notes: Array.isArray(o.notes) ? o.notes : [],
     lyrics: Array.isArray(o.lyrics) ? o.lyrics : [],
     appVersion: APP_VERSION,
-    deviceProfile: o.deviceProfile || ''
+    // 来源机型（构建期 profile id）：伴侣端据此显示来源机型与外观图；调用方可显式覆盖。
+    deviceProfile: o.deviceProfile || PROFILE
   })
   const json = JSON.stringify(snap)
   const split = splitChunks(json, MAX_PAYLOAD_BYTES)

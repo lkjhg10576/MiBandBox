@@ -3,13 +3,15 @@ package com.lkjhg.bandbox.ui.motion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /**
  * 纯 JVM 单测：页面过渡几何（[PageMotion]）。
  *
- * 重点守住两条「不变量」：
+ * 重点守住三条「不变量」：
  * 1. POP 与 PUSH 严格镜像（返回时页面往回走，而不是继续往左滑）；
- * 2. 预见式返回取消（POP_REVERSE）的起点 = 手势停下的位置（不跳变）。
+ * 2. 预见式返回取消（POP_REVERSE）的起点 = 手势停下的位置（不跳变）；
+ * 3. Tab 切换是纯横向平移：两页首尾相接、不留缝，全程不动整页 alpha。
  */
 class PageMotionTest {
 
@@ -108,21 +110,55 @@ class PageMotionTest {
     }
 
     @Test
-    fun `tab switch crossfades the old page out over the new one`() {
-        // 旧页（上层）不透明度随进度线性降到 0。
-        for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
-            val old = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, p)
-            assertEquals("alpha p=$p", 1f - p, old.alpha, eps)
-            // Tab 切换不产生位移 / 缩放 / 遮罩 / 阴影。
-            assertEquals("translationX p=$p", 0f, old.translationX, eps)
-            assertEquals("scale p=$p", 1f, old.scale, eps)
-            assertEquals("scrim p=$p", 0f, old.scrim, eps)
-            assertEquals("shadow p=$p", 0f, old.shadow, eps)
-        }
+    fun `tab switch pans both pages sideways without animating page alpha`() {
+        // 切到更靠右的 Tab（direction = -1）：界面往左平移 —— 旧页向左滑出，新页从右侧滑入。
+        val leftIncomingStart = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, 0f, direction = -1f)
+        val leftIncomingEnd = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, 1f, direction = -1f)
+        val leftOutgoingStart = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, 0f, direction = -1f)
+        val leftOutgoingEnd = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, 1f, direction = -1f)
+        assertEquals(1f, leftIncomingStart.translationX, eps)
+        assertEquals(0f, leftIncomingEnd.translationX, eps)
+        assertEquals(0f, leftOutgoingStart.translationX, eps)
+        assertEquals(-1f, leftOutgoingEnd.translationX, eps)
 
-        // 新页（下层）全程不透明、被旧页揭出来：与旧页互补，合成后就是交叉淡化。
-        for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
-            assertEquals("p=$p", LayerPose.Identity, PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, p))
+        // 切到更靠左的 Tab（direction = +1）：界面往右平移 —— 旧页向右滑出，新页从左侧滑入。
+        val rightIncomingStart = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, 0f, direction = 1f)
+        val rightIncomingEnd = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, 1f, direction = 1f)
+        val rightOutgoingStart = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, 0f, direction = 1f)
+        val rightOutgoingEnd = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, 1f, direction = 1f)
+        assertEquals(-1f, rightIncomingStart.translationX, eps)
+        assertEquals(0f, rightIncomingEnd.translationX, eps)
+        assertEquals(0f, rightOutgoingStart.translationX, eps)
+        assertEquals(1f, rightOutgoingEnd.translationX, eps)
+
+        for (direction in listOf(1f, -1f)) {
+            for (p in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
+                val incoming = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.UPPER, p, direction)
+                val outgoing = PageMotion.pose(NavTransitionKind.TAB, NavLayerRole.LOWER, p, direction)
+                // 两页始终相隔恰好一屏宽：首尾相接，不留缝、不透出窗口底色。
+                assertEquals("direction=$direction p=$p", 1f, abs(incoming.translationX - outgoing.translationX), eps)
+                for (pose in listOf(incoming, outgoing)) {
+                    assertEquals("alpha direction=$direction p=$p", 1f, pose.alpha, eps)
+                    // 不再有从上往下的落定；也不缩放、不压暗、不投影。
+                    assertEquals("translationY direction=$direction p=$p", 0f, pose.translationY, eps)
+                    assertEquals("scale direction=$direction p=$p", 1f, pose.scale, eps)
+                    assertEquals("scrim direction=$direction p=$p", 0f, pose.scrim, eps)
+                    assertEquals("shadow direction=$direction p=$p", 0f, pose.shadow, eps)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `no transition animates full page alpha`() {
+        // 回归：华为 / 鸿蒙（EMUI）上整页 alpha 合层会闪屏，任何过渡都不许再动整页透明度。
+        for (kind in NavTransitionKind.entries) {
+            for (role in NavLayerRole.entries) {
+                for (step in 0..20) {
+                    val pose = PageMotion.pose(kind, role, step / 20f, hold = 0.5f)
+                    assertEquals("kind=$kind role=$role p=$step", 1f, pose.alpha, eps)
+                }
+            }
         }
     }
 
@@ -149,6 +185,7 @@ class PageMotionTest {
                 for (step in 0..20) {
                     val pose = PageMotion.pose(kind, role, step / 20f, hold = 0.5f)
                     assertTrue("tx kind=$kind role=$role", pose.translationX in -1f..1f)
+                    assertTrue("ty kind=$kind role=$role", pose.translationY in -1f..1f)
                     assertTrue("alpha kind=$kind role=$role", pose.alpha in 0f..1f)
                     assertTrue("scrim kind=$kind role=$role", pose.scrim in 0f..1f)
                     assertTrue("scale kind=$kind role=$role", pose.scale in 0f..1f)

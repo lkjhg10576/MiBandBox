@@ -29,11 +29,13 @@ class NavigatorTest {
         Navigator(Routes.HOME, motion, TestScope())
 
     /** 动画不推进的 scope（launch 出来的协程直接是 cancelled）：停在过渡起点，便于检查叠放顺序。 */
-    private fun frozenNavigator(motion: BandBoxMotion = BandBoxMotion()): Navigator =
-        Navigator(Routes.HOME, motion, CoroutineScope(Job().apply { cancel() }))
+    private fun frozenNavigator(
+        startRoute: String = Routes.HOME,
+        motion: BandBoxMotion = BandBoxMotion(),
+    ): Navigator = Navigator(startRoute, motion, CoroutineScope(Job().apply { cancel() }))
 
     @Test
-    fun `切 Tab 时旧页在上层淡出、新页在下层被揭出`() {
+    fun `切 Tab 时新页在上层并与旧页同速平移`() {
         val nav = frozenNavigator()
 
         nav.selectTab(Routes.FEEDS)
@@ -41,16 +43,86 @@ class NavigatorTest {
         assertEquals(NavTransitionKind.TAB, nav.kind)
         assertEquals(Routes.HOME, nav.fromRoute)
         assertEquals(Routes.FEEDS, nav.toRoute)
-        // 交叉淡化靠这个叠放顺序：旧页在上层淡出，新页在下层保持不透明。
+        // 新页（上层）从一侧滑入，旧页（下层）同时滑出；不做整页淡出。
         assertEquals(
             listOf(
-                NavLayer(Routes.FEEDS, NavLayerRole.LOWER),
-                NavLayer(Routes.HOME, NavLayerRole.UPPER),
+                NavLayer(Routes.HOME, NavLayerRole.LOWER),
+                NavLayer(Routes.FEEDS, NavLayerRole.UPPER),
             ),
             nav.layers,
         )
         // 两端都是 Tab 页：底栏盖在最上面保持不动。
         assertNull(nav.barRole)
+    }
+
+    @Test
+    fun `切到更靠右的 Tab 时界面往左平移`() {
+        val nav = frozenNavigator(Routes.HOME)
+
+        nav.selectTab(Routes.TRANSFER)
+
+        assertEquals(-1f, nav.direction, eps)
+        // 起点：新页整页停在右侧屏外，旧页原位。
+        assertEquals(1f, nav.poseOf(NavLayerRole.UPPER).translationX, eps)
+        assertEquals(0f, nav.poseOf(NavLayerRole.LOWER).translationX, eps)
+    }
+
+    @Test
+    fun `切到更靠左的 Tab 时界面往右平移`() {
+        val nav = frozenNavigator(Routes.TRANSFER)
+
+        nav.selectTab(Routes.HOME)
+
+        assertEquals(1f, nav.direction, eps)
+        // 起点：新页整页停在左侧屏外，旧页原位。
+        assertEquals(-1f, nav.poseOf(NavLayerRole.UPPER).translationX, eps)
+        assertEquals(0f, nav.poseOf(NavLayerRole.LOWER).translationX, eps)
+    }
+
+    @Test
+    fun `Tab 切换的平移方向只看底栏次序`() {
+        // 跨多个 Tab 与相邻 Tab 同向：首页 → 诊断往左，诊断 → 首页往右。
+        assertEquals(-1f, frozenNavigator(Routes.HOME).apply { selectTab(Routes.DIAGNOSTICS) }.direction, eps)
+        assertEquals(1f, frozenNavigator(Routes.DIAGNOSTICS).apply { selectTab(Routes.HOME) }.direction, eps)
+        // 详情页推入途中点底栏：起点没有左右次序，按往左处理。
+        val fromDetail = frozenNavigator().apply {
+            navigate(Routes.SETTINGS)
+            selectTab(Routes.TRANSFER)
+        }
+        assertEquals(-1f, fromDetail.direction, eps)
+    }
+
+    @Test
+    fun `切 Tab 动画结束后只留下新页`() {
+        val nav = navigator()
+
+        nav.selectTab(Routes.TRANSFER)
+
+        assertNull(nav.kind)
+        assertNull(nav.fromRoute)
+        assertEquals(Routes.TRANSFER, nav.toRoute)
+        assertEquals(listOf(NavLayer(Routes.TRANSFER, NavLayerRole.LOWER)), nav.layers)
+        assertEquals(1f, nav.direction, eps)
+    }
+
+    @Test
+    fun `从详情页切 Tab 时底栏也固定在最上面`() {
+        val nav = frozenNavigator()
+        nav.navigate(Routes.SETTINGS)
+
+        nav.selectTab(Routes.FEEDS)
+
+        assertEquals(NavTransitionKind.TAB, nav.kind)
+        assertEquals(
+            listOf(
+                NavLayer(Routes.SETTINGS, NavLayerRole.LOWER),
+                NavLayer(Routes.FEEDS, NavLayerRole.UPPER),
+            ),
+            nav.layers,
+        )
+        // Tab 切换不参与底栏的夹层 / 跟随几何。
+        assertNull(nav.barRole)
+        assertTrue(nav.barVisible)
     }
 
     @Test

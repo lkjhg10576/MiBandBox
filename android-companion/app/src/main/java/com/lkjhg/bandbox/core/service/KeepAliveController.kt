@@ -19,6 +19,12 @@ interface KeepAliveController {
     fun start(): Boolean
 
     fun stop()
+
+    /**
+     * 校准：意图态为开但服务没跑（进程被回收 / 服务被杀）就重新拉起；
+     * 服务在跑则投递一次刷新，让 1px 悬浮窗与最新授权状态对齐。
+     */
+    fun sync()
 }
 
 /**
@@ -29,4 +35,5 @@ class NoopKeepAliveController : KeepAliveController {
     override val error: StateFlow<String?> = MutableStateFlow(null)
     override fun start(): Boolean = false
     override fun stop() = Unit
+    override fun sync() = Unit
 }

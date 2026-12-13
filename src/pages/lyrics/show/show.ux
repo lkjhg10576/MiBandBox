@@ -8,33 +8,34 @@
     <!-- 竖屏正文：菜单打开时整段让位。
          Vela 4：同一父容器里动态插入/翻转显示的节点会沉到静态兄弟之下，
          菜单不能做成浮层压在正文上，只能用互斥 if 切视图。 -->
-    <scroll id="lyScroll" class="lyScroll {{ isCircle ? 'lyScrollCircle' : '' }}" if="{{ !showMenu && mode !== 'h' }}" scroll-y="true">
-      <text class="f lyric" style="width: {{ lyricW }}px;">{{ body || '（空歌词）' }}</text>
-      <div class="pad"></div>
+    <scroll id="lyScroll" class="lyScroll" if="{{ !showMenu && mode !== 'h' }}" scroll-y="true"
+      style="left: {{ view.left }}px; top: {{ view.top }}px; width: {{ view.width }}px; height: {{ view.height }}px;">
+      <div class="reader" style="width: {{ view.width }}px; height: {{ innerH }}px;">
+        <text class="lyric" style="width: {{ view.width }}px; font-size: {{ view.font }}px; line-height: {{ view.pitch }}px;">{{ body || '（空歌词）' }}</text>
+      </div>
     </scroll>
 
-    <!-- 横屏正文：整块旋转 90°。注意旋转容器与内部滚动容器都用显式像素。 -->
     <div class="lyLandWrap" if="{{ !showMenu && mode === 'h' }}">
-      <scroll id="lyScrollLand" class="lyScrollLand" scroll-y="true">
-        <text class="f lyricLand">{{ body || '（空歌词）' }}</text>
-        <div class="padLand"></div>
+      <scroll id="lyScrollLand" class="lyScroll" scroll-y="true"
+        style="left: {{ view.left }}px; top: {{ view.top }}px; width: {{ view.width }}px; height: {{ view.height }}px;">
+        <div class="reader" style="width: {{ view.width }}px; height: {{ innerH }}px;">
+          <text class="lyric" style="width: {{ view.width }}px; font-size: {{ view.font }}px; line-height: {{ view.pitch }}px;">{{ body || '（空歌词）' }}</text>
+        </div>
       </scroll>
     </div>
 
-    <div class="bar" if="{{ !showMenu }}">
-      <div class="btn {{ auto ? 'on' : '' }}" @click="toggleAuto"><text class="f btnT">{{ auto ? '自动滚动中' : '自动滚动' }}</text></div>
-      <div class="btn dark" @click="toggleMenu"><text class="f btnT">更多</text></div>
+    <div class="bar" if="{{ !showMenu }}" style="left: {{ view.barLeft }}px; top: {{ view.controls }}px; width: {{ view.barW }}px;">
+      <div class="btn {{ auto ? 'on' : '' }}" style="width: {{ view.btnW }}px;" @click="toggleAuto"><text class="f btnT">{{ auto ? '暂停滚动' : '自动滚动' }}</text></div>
+      <div class="btn dark" style="width: {{ view.btnW }}px;" @click="toggleMenu"><text class="f btnT">更多</text></div>
     </div>
 
-    <!-- 菜单视图：原 lyrics/more 子页的 3 个动作（与正文互斥，不叠层）。
-         圆屏行高被构建期改小（72→56）但第 2/3 行仍是 band10 的 top，
-         会把「取消」键压住（§6.1 同位压盖）；圆屏用 menuC 类族重排行距。 -->
+    <!-- 菜单视图：原 lyrics/more 子页的 3 个动作（与正文互斥，不叠层） -->
     <div class="menuWrap" if="{{ showMenu }}">
       <div class="mRow" @click="editLyrics"><text class="f mT">编辑歌词</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow2 {{ isCircle ? 'menuC2' : '' }}" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow3 {{ isCircle ? 'menuC3' : '' }}" @click="del"><text class="f mT" style="color: #FF6B6B;">{{ delStep === 0 ? '删除歌词' : '再次点击确认删除' }}</text><text class="f mArrow" style="color: #FF6B6B;">></text></div>
-      <text class="f mTip {{ isCircle ? 'menuCTip' : '' }}">歌词全部保存在本机</text>
-      <div class="mCancel {{ isCircle ? 'menuCCancel' : '' }}" @click="closeMenu"><text class="f mCancelT">取消</text></div>
+      <div class="mRow mRow2" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow3" @click="del"><text class="f mT" style="color: #FF6B6B;">{{ delStep === 0 ? '删除歌词' : '再次点击确认删除' }}</text><text class="f mArrow" style="color: #FF6B6B;">></text></div>
+      <text class="f mTip">歌词全部保存在本机</text>
+      <div class="mCancel" @click="closeMenu"><text class="f mCancelT">取消</text></div>
     </div>
 
     <backbtn></backbtn>
@@ -43,29 +44,16 @@
 
 <style>
 @import '../../../common/styles/theme.css';
-/* 竖屏：绝对定位 + 显式像素 + align-items: flex-start（与 notebook/show / history / morseCode 同款） */
-.lyScroll { position: absolute; left: 0px; top: 80px; width: 212px; height: 336px; padding: 0px 12px; align-items: flex-start; }
-/* 圆屏：.lyric/.pad 由构建期替换对给 margin-left 居中；.lyScroll 的 12px 横向内边距
-   会让歌词再右移 12px（双重水平位移）。用 padding 简写整条覆盖（Vela 里前置简写
-   之后的 padding-left 长写法不生效）。 */
-.lyScrollCircle { padding: 0px; }
-.lyric { width: 188px; font-size: 18px; line-height: 28px; color: rgba(255,255,255,0.9); }
-.pad { width: 188px; height: 40px; }
-/* 横屏：520x212 的内容条旋转 90°，铺满 212x520 屏幕。
-   旋转中心取左上角（transform-origin: 0 0）+ left:212px：
-   旋转后正好落在 (0,0)-(212,520)。若沿用原来的 left:-154px（绕中心旋转），
-   元素框会向左溢出页面，被裁剪掉 → 整块不渲染（实测）。 */
+.lyScroll { position: absolute; overflow: hidden; }
+.reader { flex-shrink: 0; flex-direction: column; }
+.lyric { flex-shrink: 0; font-family: MiSans-Demibold; color: #FFFFFF; }
+/* 绕屏幕左上角旋转后，横屏视口的 left 对应竖屏页头下沿。 */
 .lyLandWrap { position: absolute; left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); }
-.lyScrollLand { width: 520px; height: 212px; padding: 0px 12px; align-items: flex-start; }
-/* 正文宽 412px + 左内边距 80px = 492px，正好落在滚动容器 496px 的内容宽度内，
-   既给页头让出 80px（旋转后即屏幕顶部），又不会把长句的尾巴裁掉。 */
-.lyricLand { width: 412px; padding-left: 80px; font-size: 20px; line-height: 30px; color: rgba(255,255,255,0.9); }
-.padLand { width: 412px; height: 40px; padding-left: 80px; }
 .bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }
 .btn { width: 84px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .btn.on { background-color: #00A846; }
 .btn.dark { background-color: #262626; }
-.btnT { font-size: 14px; color: #FFFFFF; }
+.btnT { font-size: 15px; color: #FFFFFF; }
 /* 菜单视图（并入原 lyrics/more 子页）：包裹层必须是带完整几何的类，
    否则 Vela 不给里面的绝对定位子元素做布局；left/top 钉在页面原点，子元素坐标即页面坐标。 */
 .menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }
@@ -79,29 +67,26 @@
    （band10 y420..464；band9 由 profiles/band9.json 里现成的 top: 420px 替换对改到 y390..434）。 */
 .mCancel { position: absolute; left: 3px; top: 420px; width: 206px; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
 .mCancelT { font-size: 14px; color: #FFFFFF; }
-/* 圆屏菜单行距（坐标相对 .menuWrap，圆屏包裹层 top 92/96）：三行 56 高 + 8 间距，
-   从 6 起排，取消键落在第三行下方，提示行插在行尾与取消键之间。
-   构建期只改了 .mRow 高度与首行 top，第 2/3 行仍是 band10 的 164/244 +
-   取消键 250，会把第三行压住（§6.1 同位压盖）。必须写在 .mTip/.mCancel
-   之后，同优先级下后者才生效。band10 不挂这些类，零像素影响。 */
-.menuC2 { top: 70px; }
-.menuC3 { top: 134px; }
-.menuCTip { top: 198px; }
-.menuCCancel { top: 222px; }
 </style>
 
 <script>
 import g from '../../../utils/g'
 import docs from '../../../utils/docs'
 import { parseLyricsDoc } from '../../../utils/lyricsDoc'
+import { SCREEN, SAFE } from '../../../common/layout.js'
+import { readerMetrics } from '../../../utils/lyricMetrics'
+import { textHeight } from '../../../utils/textMetrics'
 import brightness from '@system.brightness'
 import prompt from '@system.prompt'
 import life from '../../../utils/pageLife'
-import { SHAPE, SAFE } from '../../../common/layout.js'
 
 export default life({
   protected: { name: '' },
-  private: { clock: '--:--', title: '歌词', docTitle: '歌词', body: '', mode: 'v', auto: false, timer: null, scrollTimer: null, showMenu: false, delStep: 0, isCircle: SHAPE === 'circle', lyricW: SHAPE === 'circle' ? SAFE.cardW : 188 },
+  private: {
+    clock: '--:--', title: '歌词', docTitle: '歌词', body: '', mode: 'v',
+    view: readerMetrics(SCREEN, SAFE, false), innerH: 60,
+    auto: false, scrollTimer: null, showMenu: false, delStep: 0
+  },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     this.showMenu = false
@@ -117,10 +102,11 @@ export default life({
         g.router.replace('/pages/lyrics/word', { name: this.name })
         return
       }
+      this.view = readerMetrics(SCREEN, SAFE, m === 'h')
       this.mode = m === 'h' ? 'h' : 'v'
+      this.load()
     })
     if (redirected) return
-    this.load()
     brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
@@ -139,6 +125,7 @@ export default life({
   load() {
     if (!this.name) return
     docs.read('lyrics', this.name, (text) => {
+      if (!this.$valid) return
       // 读失败：docs.read 回调收到 null；此时给出显式提示，不静默空白
       if (text === null || text === undefined) {
         this.docTitle = this.name || '歌词'
@@ -151,6 +138,8 @@ export default life({
       const doc = parseLyricsDoc(text, this.name)
       this.docTitle = doc.title || this.name || '歌词'
       this.title = this.showMenu ? '歌词操作' : this.docTitle
+      const v = this.view
+      this.innerH = textHeight(doc.body || '（空歌词）', v.width, v.font, v.pitch) + 16
       this.body = doc.body
     })
   },

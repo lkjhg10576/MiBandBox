@@ -143,6 +143,21 @@ fun RemoteScreen(onBack: () -> Unit) {
                 onValue = { vm.setAmplitudePercent(it.roundToInt()) },
             )
             BandBoxDivider()
+            // 自动时长是显式开关：被拖动过的时长只能从这里恢复「自动」。
+            SettingRow(
+                title = "自动时长",
+                subtitle = "竖滑 ${RemotePrefsState.DEFAULT_VERTICAL_UI_MS}ms · " +
+                    "横滑 ${RemotePrefsState.DEFAULT_HORIZONTAL_UI_MS}ms",
+                trailing = {
+                    Switch(
+                        checked = prefs.durationMs == null,
+                        onCheckedChange = { auto ->
+                            vm.setDurationMs(if (auto) null else DEFAULT_DURATION_UI)
+                        },
+                    )
+                },
+            )
+            BandBoxDivider()
             StepSliderRow(
                 title = "滑动时长",
                 valueText = durationText(prefs),
@@ -210,9 +225,10 @@ private fun StepSliderRow(
     }
 }
 
-/** 时长显示：未设定用自动默认；UI 滑杆默认落在 220ms。 */
+/** 时长显示：未设定用自动默认；UI 滑杆默认落在竖滑默认值。 */
 private fun durationText(prefs: RemotePrefsState): String =
-    prefs.durationMs?.let { "${it}ms" } ?: "自动（竖 220 / 横 200）"
+    prefs.durationMs?.let { "${it}ms" } ?: "自动（竖 ${RemotePrefsState.DEFAULT_VERTICAL_UI_MS} / " +
+        "横 ${RemotePrefsState.DEFAULT_HORIZONTAL_UI_MS}）"
 
 /** 时长滑杆的默认显示值（竖屏滑动默认时长）。 */
-private const val DEFAULT_DURATION_UI = 220
+private val DEFAULT_DURATION_UI = RemotePrefsState.DEFAULT_VERTICAL_UI_MS

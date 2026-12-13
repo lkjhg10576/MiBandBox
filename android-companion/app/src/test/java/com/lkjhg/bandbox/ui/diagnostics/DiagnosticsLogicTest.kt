@@ -97,6 +97,15 @@ class DiagnosticsLogicTest {
         assertEquals("Ping 失败 · 未连接", pingStatusText(PingState.Failed("未连接")))
     }
 
+    @Test
+    fun launchStatusTextPerState() {
+        assertNull(launchStatusText(LaunchState.Idle))
+        assertEquals("正在唤醒手环…", launchStatusText(LaunchState.Running))
+        assertEquals("已唤醒手环并打开 BandBox", launchStatusText(LaunchState.Success))
+        assertEquals("唤醒失败", launchStatusText(LaunchState.Failed(null)))
+        assertEquals("唤醒失败 · 手环未连接", launchStatusText(LaunchState.Failed("手环未连接")))
+    }
+
     // ---- 签名 SHA-256 ----
 
     @Test

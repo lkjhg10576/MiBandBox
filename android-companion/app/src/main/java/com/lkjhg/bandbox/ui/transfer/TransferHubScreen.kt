@@ -45,7 +45,7 @@ fun TransferHubScreen(onNavigate: (String) -> Unit) {
 
         TransferFeatureRow(
             title = "歌词",
-            subtitle = "LRC 文件 · 分片推送",
+            subtitle = "在线搜歌词 · 本地文件",
             iconRes = R.drawable.ic_lyrics,
             colors = features.lyrics,
             onClick = { onNavigate(Routes.LYRICS) },

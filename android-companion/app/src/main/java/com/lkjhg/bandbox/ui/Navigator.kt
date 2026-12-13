@@ -76,7 +76,7 @@ class Navigator(
     var kind by mutableStateOf<NavTransitionKind?>(null)
         private set
 
-    /** 位移方向：+1 往右（默认），-1 往左（从右边缘发起的返回手势）。 */
+    /** 位移方向：+1 往右（默认），-1 往左（从右边缘发起的返回手势 / 切到更靠右的 Tab）。 */
     var direction by mutableFloatStateOf(1f)
         private set
 
@@ -105,10 +105,12 @@ class Navigator(
     val layers: List<NavLayer>
         get() {
             val from = fromRoute ?: return listOf(NavLayer(toRoute, NavLayerRole.LOWER))
-            return if (kind == NavTransitionKind.PUSH) {
-                listOf(NavLayer(from, NavLayerRole.LOWER), NavLayer(toRoute, NavLayerRole.UPPER))
-            } else {
-                listOf(NavLayer(toRoute, NavLayerRole.LOWER), NavLayer(from, NavLayerRole.UPPER))
+            return when (kind) {
+                // PUSH / TAB：新页在上层。TAB 是两页同速横向平移（旧页同时滑出），不做整页淡出。
+                NavTransitionKind.PUSH, NavTransitionKind.TAB ->
+                    listOf(NavLayer(from, NavLayerRole.LOWER), NavLayer(toRoute, NavLayerRole.UPPER))
+                // POP / POP_REVERSE：当前页在上层滑出，下面那页在下层归位。
+                else -> listOf(NavLayer(toRoute, NavLayerRole.LOWER), NavLayer(from, NavLayerRole.UPPER))
             }
         }
 
@@ -123,13 +125,15 @@ class Navigator(
 
     /**
      * 底栏属于哪一层：
-     * - null：盖在最上面、保持不动（空闲，或两端同为 Tab 页 / 同为详情页）；
+     * - null：盖在最上面、保持不动（空闲，或两端同为 Tab 页 / 同为详情页 / Tab 切换）；
      * - [NavLayerRole.LOWER]：夹在两层之间，跟着下层页一起退场 / 归位，由上层页盖住 / 揭开；
      * - [NavLayerRole.UPPER]：盖在上层页上面，跟着上层页一起滑入（从详情页推入 Tab 页）。
      */
     val barRole: NavLayerRole?
         get() {
             if (fromRoute == null || fromIsTab == toIsTab) return null
+            // Tab 切换时底栏直接盖在最上面，不参与页面几何。
+            if (kind == NavTransitionKind.TAB) return null
             val push = kind == NavTransitionKind.PUSH
             return if (toIsTab) {
                 if (push) NavLayerRole.UPPER else NavLayerRole.LOWER
@@ -169,10 +173,19 @@ class Navigator(
         val from = current
         stack.clear()
         stack.add(route)
-        begin(NavTransitionKind.TAB, from, route)
-        // 交叉淡化不带位移，用 [BandBoxMotion.easing]：emphasized 起步太猛，淡化会在前 60ms 走完一半。
-        animateTo(1f, motion.tab, route, easing = motion.easing)
+        begin(NavTransitionKind.TAB, from, route, direction = tabDirection(from, route))
+        // 横向平移是页面级位移，与 PUSH / POP 用同一套缓动 [BandBoxMotion.emphasized]。
+        animateTo(1f, motion.tab, route)
     }
+
+    /**
+     * Tab 切换的平移方向（+1 往右 / -1 往左）：按底栏从左到右的次序，
+     * 目标 Tab 在当前页右边 → 界面往左平移（新页从右侧滑入），在左边 → 往右平移。
+     *
+     * 起点不是 Tab 页（详情页推入途中点了底栏）时没有左右可言，按「往左」处理。
+     */
+    private fun tabDirection(from: String, to: String): Float =
+        if (Routes.bottomTabs.indexOf(to) < Routes.bottomTabs.indexOf(from)) 1f else -1f
 
     /**
      * 系统返回手势事件（起点 / 进度）：第一次事件建立「当前页在上、上级页在下」的过渡，

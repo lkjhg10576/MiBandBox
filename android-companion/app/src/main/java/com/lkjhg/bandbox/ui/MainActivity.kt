@@ -28,6 +28,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppContainer.watchAutoLauncher.onAppForegrounded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 从系统设置（悬浮窗 / 省电策略）返回、或进程被系统回收后重建：
+        // 校准保活服务（该跑没跑就拉起）与 1px 悬浮窗（新授权立即挂上）。
+        AppContainer.keepAlive.sync()
+    }
+
+    override fun onStop() {
+        // 屏幕旋转等配置重建不算退出到后台，避免重复唤醒手环。
+        if (!isChangingConfigurations) {
+            AppContainer.watchAutoLauncher.onAppBackgrounded()
+        }
+        super.onStop()
+    }
+
     companion object {
         const val EXTRA_START_ROUTE = "startRoute"
     }

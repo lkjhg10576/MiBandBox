@@ -206,6 +206,20 @@ class AndroidXiaomiWearBridge(
         }
     }
 
+    override suspend fun launchApp(uri: String): SendResult {
+        val id = nodeId ?: return SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+        return try {
+            XiaomiWearSdkBridge.launchWearApp(context, id, uri)
+            SendResult(ok = true)
+        } catch (e: WearSdkError) {
+            logs?.add(LogDirection.SYS, APP_DIAG, "唤醒手环失败：${e.message ?: "未知"}")
+            SendResult(ok = false, error = sdkErrorToCode(e))
+        } catch (e: Exception) {
+            logs?.add(LogDirection.SYS, APP_DIAG, "唤醒手环失败：${e.message ?: "未知"}")
+            SendResult(ok = false, error = TransportErrorText.SEND_FAILED)
+        }
+    }
+
     override fun disconnect() {
         releaseConnectionResources()
         XiaomiWearSdkBridge.unregisterServiceListener(context)

@@ -268,7 +268,10 @@ class BackupViewModel(
             is BackupProtocol.Validation.Ok -> Unit
         }
 
-        val saved = withContext(Dispatchers.IO) { store.saveSnapshot(text) }
+        // 备份只能在手环应用停留在备份页时发起，当前连接设备就是来源机型；
+        // 记下 SDK 上报的设备名，快照里的 profile id 作为导入场景的回退。
+        val sourceDeviceName = client.device.value?.name ?: ""
+        val saved = withContext(Dispatchers.IO) { store.saveSnapshot(text, sourceDeviceName) }
         receiveSession = null
         chunkSession = null
         saved.fold(

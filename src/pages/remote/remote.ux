@@ -5,22 +5,22 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="翻页器" clock="{{ clock }}" noback="{{ true }}"></pagehead>
 
-    <!-- 十字五键：上键居中；第二排左/中/右三键（212 宽均分，每键 ≥60px，键间 10px）；下键居中。
-         键面落在 y120..400，全部在页头命中区（y0..74）之下，不滚屏。 -->
-    <!-- 圆屏上五键作为整体按 (屏宽−212)/2 平移（tools/gen-watch-profile.mjs 的
-         remote.ux shell 对：五个键一起钉死；只让审计修越界会把中轴三键漏掉、十字歪斜）。 -->
-    <div class="key keyUp" @click="press('up')"><text class="f keyT">上</text></div>
+    <!-- 十字五键与底部开关同屏，圆屏由 remoteCirclePairs 整组居中。 -->
+    <div class="key keyUp" style="background-color: {{ litKey === 'up' ? '#0D6EFF' : '#262626' }};" @click="press('up')"><text class="f keyT">上</text></div>
 
-    <div class="key keyLeft" @click="press('left')"><text class="f keyT">左</text></div>
+    <div class="key keyLeft" style="background-color: {{ litKey === 'left' ? '#0D6EFF' : '#262626' }};" @click="press('left')"><text class="f keyT">左</text></div>
     <div class="key keyMid" @click="press('tap')"><text class="f keyT">中</text></div>
-    <div class="key keyRight" @click="press('right')"><text class="f keyT">右</text></div>
+    <div class="key keyRight" style="background-color: {{ litKey === 'right' ? '#0D6EFF' : '#262626' }};" @click="press('right')"><text class="f keyT">右</text></div>
 
-    <div class="key keyDown" @click="press('down')"><text class="f keyT">下</text></div>
+    <div class="key keyDown" style="background-color: {{ litKey === 'down' ? '#0D6EFF' : '#262626' }};" @click="press('down')"><text class="f keyT">下</text></div>
 
     <text class="f status">{{ statusText }}</text>
-    <text class="f notice">{{ notice }}</text>
+    <text class="f notice">{{ notice || (motionOn ? '手环侧立，稍停后挥手' : '') }}</text>
 
-    <div class="keepBtn" @click="toggleKeep"><text class="f keepT">常亮 {{ keepOn ? '开' : '关' }}</text></div>
+    <div class="toggle keepBtn" @click="toggleKeep"><text class="f toggleT">常亮 {{ keepOn ? '开' : '关' }}</text></div>
+    <div class="toggle motionBtn" style="background-color: {{ motionOn ? '#0D6EFF' : '#262626' }};" @click="toggleMotion">
+      <text class="f toggleT">体感模式 {{ motionOn ? '开' : '关' }}</text>
+    </div>
 
     <backbtn></backbtn>
   </div></div>
@@ -30,18 +30,20 @@
 @import '../../common/styles/theme.css';
 /* 键帽：绝对定位、整数几何；中键圆形高亮（蓝底），其余深灰。 */
 .key { position: absolute; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
-.keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }
-.keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }
-.keyMid { left: 74px; top: 228px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }
-.keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }
-.keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }
+.keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }
+.keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }
+.keyMid { left: 74px; top: 188px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }
+.keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }
+.keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }
 .keyT { font-size: 26px; color: #FFFFFF; }
 /* 状态行三态：等待手机连接 / 已连接 / 手机未响应 */
-.status { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+.status { position: absolute; left: 0px; top: 354px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
 /* 回执提示行：成功「已执行」，失败按 reason 显示中文原因 */
-.notice { position: absolute; left: 0px; top: 436px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
-.keepBtn { position: absolute; left: 58px; top: 466px; width: 96px; height: 36px; border-radius: 18px; background-color: #262626; align-items: center; justify-content: center; }
-.keepT { font-size: 15px; color: #FFFFFF; }
+.notice { position: absolute; left: 0px; top: 378px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.toggle { position: absolute; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
+.keepBtn { left: 7px; top: 410px; width: 80px; }
+.motionBtn { left: 93px; top: 410px; width: 112px; }
+.toggleT { font-size: 16px; color: #FFFFFF; }
 </style>
 
 <script>
@@ -49,6 +51,8 @@ import g from '../../utils/g'
 import life from '../../utils/pageLife'
 import interconnectUtil from '../../utils/interconnect'
 import remoteProtocol from '../../utils/remoteProtocol'
+import accelHub from '../../utils/accelHub'
+import { createRemoteMotion } from '../../utils/remoteMotion'
 
 /** 发指令后等回执的超时：2s 无 ack 判「手机未响应」。 */
 const ACK_TIMEOUT = 2000
@@ -60,7 +64,11 @@ const ACK_TIMEOUT = 2000
 const state = {
   msgUnsub: null,
   statusUnsub: null,
-  ackTimer: null
+  ackTimer: null,
+  motion: null,
+  consumer: null,
+  sensorTimer: null,
+  lightTimer: null
 }
 
 /** 连接状态三态 → 中文。 */
@@ -86,6 +94,8 @@ export default life({
     statusText: '等待手机连接',
     notice: '',
     keepOn: true,
+    motionOn: false,
+    litKey: '',
     seq: 0,
     pendingId: ''
   },
@@ -110,6 +120,7 @@ export default life({
   },
 
   teardown() {
+    this.stopMotion()
     this.disarm()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     g.screen.leave()
@@ -164,12 +175,14 @@ export default life({
     this.notice = reasonText(ack.reason)
     if (ack.reason === remoteProtocol.ACK_REASONS.A11Y_DISABLED) {
       // 无障碍未开：双短振 + 顶部提示，比单次短振更明确
+      if (state.motion) state.motion.mute(Date.now(), 600)
       g.haptic.pattern(2, 160)
     }
   },
 
   /** 按下五键之一：短振 + 编码 cmd + 发送 + 武装回执超时。 */
   press(action) {
+    if (state.motion) state.motion.mute(Date.now(), 400)
     g.haptic.short()
     if (!interconnectUtil.isReady()) interconnectUtil.init()
     if (!interconnectUtil.isReady()) {
@@ -213,8 +226,57 @@ export default life({
     }
   },
 
+  toggleMotion() {
+    g.haptic.short()
+    if (this.motionOn) {
+      this.stopMotion()
+      return
+    }
+    this.notice = ''
+    const motion = createRemoteMotion()
+    state.motion = motion
+    this.motionOn = true
+    state.consumer = (sample) => {
+      if (state.motion !== motion || !sample || !Number.isFinite(sample.x) ||
+          !Number.isFinite(sample.y) || !Number.isFinite(sample.z)) return
+      if (state.sensorTimer) {
+        clearTimeout(state.sensorTimer)
+        state.sensorTimer = null
+      }
+      const action = motion.feed(sample, Date.now())
+      if (!action || !this.$valid) return
+      this.litKey = action
+      state.lightTimer = setTimeout(() => {
+        state.lightTimer = null
+        if (this.$valid) this.litKey = ''
+      }, 280)
+      this.press(action)
+    }
+    accelHub.setConsumer(state.consumer)
+    // 部分固件不报订阅失败也不送帧，等不到首帧就退回点按。
+    state.sensorTimer = setTimeout(() => this.sensorUnavailable(), 1800)
+    if (!accelHub.ensureSubscribed()) this.sensorUnavailable()
+  },
+
+  sensorUnavailable() {
+    this.stopMotion()
+    this.notice = '体感不可用，请点按'
+  },
+
+  stopMotion() {
+    if (state.sensorTimer) clearTimeout(state.sensorTimer)
+    if (state.lightTimer) clearTimeout(state.lightTimer)
+    state.sensorTimer = state.lightTimer = null
+    // 翻页器为独立叶子页，关闭后释放自己持有的传感器。
+    if (accelHub.clearConsumer(state.consumer)) accelHub.unsubscribe()
+    state.consumer = state.motion = null
+    this.motionOn = false
+    this.litKey = ''
+  },
+
   /** 常亮开关：开 = 只开常亮不动亮度；关 = 释放会话。 */
   toggleKeep() {
+    if (state.motion) state.motion.mute(Date.now(), 400)
     g.haptic.short()
     this.keepOn = !this.keepOn
     if (this.keepOn) g.screen.enter({ bright: false, keepOn: true })

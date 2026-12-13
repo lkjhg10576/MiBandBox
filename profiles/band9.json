@@ -504,14 +504,6 @@
         "width: 192px"
       ],
       [
-        "height: 336px",
-        "height: 306px"
-      ],
-      [
-        "width: 188px",
-        "width: 168px"
-      ],
-      [
         "left: 212px",
         "left: 192px"
       ],
@@ -522,10 +514,6 @@
       [
         "height: 212px",
         "height: 192px"
-      ],
-      [
-        "width: 412px",
-        "width: 382px"
       ],
       [
         "width: 176px",
@@ -2764,40 +2752,40 @@
     ],
     "src/pages/remote/remote.ux": [
       [
-        "    <!-- 十字五键：上键居中；第二排左/中/右三键（212 宽均分，每键 ≥60px，键间 10px）；下键居中。\n         键面落在 y120..400，全部在页头命中区（y0..74）之下，不滚屏。 -->",
-        "    <!-- 十字五键：上键居中；第二排左/中/右三键（192 宽均分，每键 56px，键间 10px）；下键居中。\n         键面落在 y96..344，全部在页头命中区（y0..74）之下，不滚屏。 -->"
-      ],
-      [
-        ".keyUp { left: 74px; top: 120px; width: 64px; height: 80px; }",
+        ".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }",
         ".keyUp { left: 68px; top: 96px; width: 56px; height: 72px; }"
       ],
       [
-        ".keyLeft { left: 2px; top: 220px; width: 62px; height: 80px; }",
+        ".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }",
         ".keyLeft { left: 2px; top: 184px; width: 56px; height: 72px; }"
       ],
       [
-        ".keyMid { left: 74px; top: 228px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
+        ".keyMid { left: 74px; top: 188px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }",
         ".keyMid { left: 68px; top: 192px; width: 56px; height: 60px; border-radius: 28px; background-color: #0D6EFF; }"
       ],
       [
-        ".keyRight { left: 148px; top: 220px; width: 62px; height: 80px; }",
+        ".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }",
         ".keyRight { left: 134px; top: 184px; width: 56px; height: 72px; }"
       ],
       [
-        ".keyDown { left: 74px; top: 320px; width: 64px; height: 80px; }",
+        ".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }",
         ".keyDown { left: 68px; top: 272px; width: 56px; height: 72px; }"
       ],
       [
-        ".status { position: absolute; left: 0px; top: 412px; width: 212px;",
+        ".status { position: absolute; left: 0px; top: 354px; width: 212px;",
         ".status { position: absolute; left: 0px; top: 354px; width: 192px;"
       ],
       [
-        ".notice { position: absolute; left: 0px; top: 436px; width: 212px;",
+        ".notice { position: absolute; left: 0px; top: 378px; width: 212px;",
         ".notice { position: absolute; left: 0px; top: 378px; width: 192px;"
       ],
       [
-        ".keepBtn { position: absolute; left: 58px; top: 466px; width: 96px;",
-        ".keepBtn { position: absolute; left: 48px; top: 406px; width: 96px;"
+        ".keepBtn { left: 7px; top: 410px; width: 80px; }",
+        ".keepBtn { left: 5px; top: 410px; width: 72px; }"
+      ],
+      [
+        ".motionBtn { left: 93px; top: 410px; width: 112px; }",
+        ".motionBtn { left: 83px; top: 410px; width: 104px; }"
       ]
     ],
     "src/pages/clipboard/clipboard.ux": [

@@ -2,6 +2,7 @@ package com.lkjhg.bandbox.ui.backup
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lkjhg.bandbox.R
+import com.lkjhg.bandbox.feature.backup.BackupDeviceCatalog
 import com.lkjhg.bandbox.feature.backup.BackupEntry
 import com.lkjhg.bandbox.feature.backup.BackupStatus
 import com.lkjhg.bandbox.feature.backup.BackupViewModel
@@ -45,6 +48,7 @@ import com.lkjhg.bandbox.ui.components.PageScaffold
 import com.lkjhg.bandbox.ui.components.PrimaryButton
 import com.lkjhg.bandbox.ui.components.SectionTitle
 import com.lkjhg.bandbox.ui.components.StatusChip
+import com.lkjhg.bandbox.ui.components.rememberDeviceArtByAsset
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -273,15 +277,30 @@ private fun SnapshotCard(
 ) {
     val palette = BandBoxTheme.palette
     val features = BandBoxTheme.features
+    // 来源机型：优先接收备份时记录的实际设备名，其次快照里的 profile id。
+    val source = remember(entry.deviceProfile, entry.deviceName) {
+        BackupDeviceCatalog.resolve(entry.deviceProfile, entry.deviceName)
+    }
+    val deviceArt = rememberDeviceArtByAsset(source?.artAsset)
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CircleBadge(
-                iconRes = R.drawable.ic_backup,
-                container = features.backup.container,
-                tint = features.backup.primary,
-                size = 44.dp,
-                iconSize = 24.dp,
-            )
+            // 来源机型已知时在左侧显示对应机型外观图；未知才回退通用备份图标。
+            if (deviceArt != null) {
+                Image(
+                    bitmap = deviceArt,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(width = 52.dp, height = 78.dp),
+                )
+            } else {
+                CircleBadge(
+                    iconRes = R.drawable.ic_backup,
+                    container = features.backup.container,
+                    tint = features.backup.primary,
+                    size = 44.dp,
+                    iconSize = 24.dp,
+                )
+            }
             Spacer(Modifier.size(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -294,7 +313,7 @@ private fun SnapshotCard(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = formatSize(entry.totalBytes) + " · " +
-                        (entry.deviceProfile.ifEmpty { "未知机型" }) +
+                        (source?.displayName ?: "未知机型") +
                         (if (entry.appVersion.isNotEmpty()) " · ${entry.appVersion}" else ""),
                     style = BandBoxTheme.typography.bodySecondary,
                     color = palette.textSecondary,

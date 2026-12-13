@@ -107,9 +107,19 @@ interface CompanionClient {
      */
     suspend fun ensureConnected(timeoutMillis: Long): Boolean
 
+    /**
+     * 唤醒手环并打开手环端 BandBox 指定页面（默认首页 `/pages/home`）。
+     */
+    suspend fun launchWatchApp(uri: String = DEFAULT_WATCH_URI): SendResult =
+        SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+
     fun start()
     fun stop()
     fun restart()
+
+    companion object {
+        const val DEFAULT_WATCH_URI = "/pages/home"
+    }
 }
 
 /**
