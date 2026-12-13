@@ -599,14 +599,6 @@
     ],
     "src/pages/lyrics/show/show.ux": [
       [
-        ".lyScroll { position: absolute; left: 0px; top: 80px; width: 212px; height: 336px; padding: 0px 12px; align-items: flex-start; }",
-        ".lyScroll { position: absolute; left: 0px; top: 96px; width: 466px; height: 296px; padding: 0px 12px; align-items: flex-start; }"
-      ],
-      [
-        ".bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }",
-        ".bar { position: absolute; left: 145px; top: 348px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }"
-      ],
-      [
         ".menuWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 466px; }",
         ".menuWrap { position: absolute; left: 0px; top: 96px; width: 466px; height: 296px; }"
       ],

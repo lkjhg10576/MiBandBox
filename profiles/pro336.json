@@ -486,11 +486,7 @@
       ["width: 212px", "width: 336px"]
     ],
     "src/pages/lyrics/show/show.ux": [
-      ["width: 212px; height: 336px", "width: 336px; height: 352px"],
       ["left: 212px; top: 0px; width: 520px; height: 212px", "left: 336px; top: 0px; width: 480px; height: 338px"],
-      ["width: 520px; height: 212px", "width: 480px; height: 338px"],
-      ["width: 188px", "width: 312px"],
-      ["width: 412px", "width: 372px"],
       ["left: 18px", "left: 61px"],
       ["width: 176px", "width: 214px"],
       ["width: 206px", "width: 330px"],

@@ -1261,8 +1261,6 @@ function MODE_TAG_FOR_CHECK() { return process.env.BANDBOX_MODE_TAG || 'debug' }
   // 键 = 页面相对路径 + '|' + 内容容器的 class，长文本页与列表页都记在这儿。
   const R17_EXEMPT = {
     'src/pages/lyrics/edit/edit.ux|fBody': '歌词正文长文本：内容高待按字数估算（需按 profile 补文本框宽令牌）',
-    'src/pages/lyrics/show/show.ux|lyric': '歌词正文长文本：内容高待按字数估算（需按 profile 补文本框宽令牌）',
-    'src/pages/lyrics/show/show.ux|lyricLand': '横屏歌词正文长文本：同上',
     'src/pages/notebook/edit/edit.ux|fBody': '笔记正文长文本：内容高待按字数估算（需按 profile 补文本框宽令牌）',
     'src/pages/notebook/show/show.ux|content': '笔记正文长文本：同上',
     'src/pages/otp/settings/settings.ux|inner': '卡片高度随提示文案行数变化，内容高待收口',

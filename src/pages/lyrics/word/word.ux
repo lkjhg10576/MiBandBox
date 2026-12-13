@@ -3,7 +3,10 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <div class="sky" style="width: {{ scrW }}px; height: {{ scrH }}px;"></div>
+    <div class="sky" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+      <img class="mist" if="{{ glow }}" src="/common/images/lyricMist.png"
+        style="top: {{ stageTop }}px; width: {{ scrW }}px; height: {{ stageH }}px;" />
+    </div>
     <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
 
     <text class="f timeBar" if="{{ !showMenu }}" style="width: {{ scrW }}px;">{{ timeText }}</text>
@@ -13,8 +16,11 @@
       <div class="sheet" style="width: {{ scrW }}px; height: {{ contentH }}px;">
         <text class="f emptyT" if="{{ isEmpty }}" style="top: {{ emptyTop }}px; width: {{ scrW }}px;">（空歌词）</text>
         <text class="lyT" for="{{ r in rows }}" tid="id"
-          style="left: {{ inset }}px; top: {{ r.y }}px; width: {{ textW }}px; height: {{ r.tr ? trPitch : pitch }}px; line-height: {{ r.tr ? trPitch : pitch }}px; font-size: {{ r.tr ? trFont : (focus === r.line ? font : dim) }}px; color: {{ focus === r.line ? (r.tr ? '#D9E6FF' : (r.id <= bright ? '#FFFFFF' : '#9AAAC6')) : (r.tr ? '#909EB6' : '#A4B3CF') }};">{{ r.text }}</text>
-        <text class="lyT ink" style="left: {{ inset }}px; top: {{ inkY }}px; width: {{ textW }}px; height: {{ pitch }}px; line-height: {{ pitch }}px; font-size: {{ font }}px;">{{ ink }}</text>
+          style="left: {{ inset }}px; top: {{ r.y }}px; width: {{ textW }}px; height: {{ r.tr ? trPitch : pitch }}px; line-height: {{ r.tr ? trPitch : pitch }}px; font-size: {{ r.tr ? trFont : font }}px; color: {{ focus === r.line ? (r.tr ? '#DCE6F7' : (r.id <= bright ? '#FFFFFF' : '#B2BBCA')) : (r.tr || r.line > focus + 1 || r.line < focus - 1 ? '#8C99AE' : '#9EAABE') }};">{{ r.text }}</text>
+        <!-- 单层亮字前缀。只改变裁剪宽度，内部文字始终按整行宽排版。 -->
+        <div class="inkClip" style="left: {{ inset }}px; top: {{ inkY }}px; width: {{ inkW }}px; height: {{ pitch }}px;">
+          <text class="lyT ink" style="width: {{ textW }}px; height: {{ pitch }}px; line-height: {{ pitch }}px; font-size: {{ font }}px;">{{ ink }}</text>
+        </div>
       </div>
     </scroll>
     <img class="fade" if="{{ !showMenu }}" src="/common/images/lyricTop.png" style="top: {{ stageTop }}px; width: {{ scrW }}px;" />
@@ -41,12 +47,14 @@
 @import '../../../common/styles/theme.css';
 .sky { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; background-color: #101B32; }
 .timeBar { position: absolute; left: 0px; top: 76px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.mist { position: absolute; left: 0px; }
 .stage { position: absolute; left: 0px; top: 100px; width: 212px; height: 310px; overflow: hidden; }
 .emptyT { position: absolute; left: 0px; top: 120px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.55); }
-.sheet { width: 212px; height: 310px; flex-shrink: 0; }
+.sheet { flex-shrink: 0; }
 .lyT { position: absolute; text-align: left; font-family: MiSans-Demibold; lines: 1; }
 .fade { position: absolute; left: 0px; width: 212px; height: 22px; }
-.ink { color: #FFFFFF; }
+.inkClip { position: absolute; overflow: hidden; }
+.ink { left: 0px; top: 0px; color: #FFFFFF; }
 .bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }
 .btn { width: 84px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .btn.on { background-color: #2A456D; }
@@ -90,9 +98,6 @@ const SCR_H = SCREEN.h
 const CARD_W = SAFE.cardW
 const CARD_LEFT = Math.round((SCR_W - CARD_W) / 2)
 const M = lyricMetrics(SCREEN, SAFE)
-const BAR_W = Math.min(CARD_W, SCR_W - 36)
-const BAR_LEFT = Math.round((SCR_W - BAR_W) / 2)
-const BTN_W = Math.floor((BAR_W - 8) / 2)
 
 export default life({
   protected: { name: '' },
@@ -110,14 +115,14 @@ export default life({
     contentH: M.height,
     emptyTop: Math.round((M.height - 28) / 2),
     barTop: M.controls,
-    barW: BAR_W,
-    barLeft: BAR_LEFT,
-    btnW: BTN_W,
+    barW: M.barW,
+    barLeft: M.barLeft,
+    btnW: M.btnW,
     inset: M.side,
     textW: M.width,
     pitch: M.pitch,
     font: M.font,
-    dim: M.dim,
+    glow: false,
     trFont: M.trFont,
     trPitch: M.trPitch,
     showMenu: false,
@@ -128,6 +133,7 @@ export default life({
     focus: -1,
     bright: -1,
     inkY: 0,
+    inkW: M.width,
     ink: ''
   },
 
@@ -152,6 +158,9 @@ export default life({
         g.router.replace('/pages/lyrics/show', { name: this.name })
         return
       }
+      const low = g.lowPerf && g.lowPerf.peek()
+      this.glow = !low && SCREEN.shape !== 'circle'
+      p.stepMs = low ? 80 : 40
       brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
       this._ck = (s) => { if (this.$valid) this.clock = s }
       g.clock.sub(this._ck)
@@ -269,11 +278,12 @@ export default life({
   renderAt(ms, snap) {
     const p = this._player
     const old = p.frame
-    const f = lyricFrame(p.sheet, ms)
+    const f = lyricFrame(p.sheet, ms, p.stepMs)
     p.frame = f
     p.elapsed = ms
     if (!old || f.idx !== old.idx) this.focus = f.idx
     if (!old || f.brightThrough !== old.brightThrough) this.bright = f.brightThrough
+    if (!old || f.clip !== old.clip) this.inkW = f.clip || M.width
     if (!old || f.inkRow !== old.inkRow || f.count !== old.count) {
       if (f.inkRow < 0) {
         this.ink = ''

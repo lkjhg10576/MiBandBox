@@ -1,36 +1,34 @@
-/** 逐字页排版。播放时只切换焦点和亮字前缀，字号切换不改变换行点。 */
-import { charWidthEm } from './textMetrics.js'
+/** 歌词排版。前后句沿用同一字号和断行点，换句只动位置和颜色。 */
 import { codePoints, lineIndexAt, litCount } from './lyricsTiming.js'
 
-export function lyricMetrics(screen, safe) {
-  const circle = screen.shape === 'circle'
-  const side = circle ? Math.ceil((screen.w - safe.cardW) / 2) : Math.round(screen.w * 0.068)
-  const font = Math.max(20, Math.min(31, Math.round(screen.w / 12)))
-  const trFont = Math.max(15, Math.round(font * 0.67))
-  const controls = circle ? safe.contentBottom - 44 : screen.h - 100
-  const top = 100
-  return {
-    side, width: screen.w - 2 * side, top, height: controls - top - 10, controls,
-    font, dim: Math.round(font * 0.84), pitch: font + 8,
-    trFont, trPitch: trFont + 6, gap: Math.round(font * 0.78)
-  }
-}
+export { lyricMetrics } from './lyricMetrics.js'
 
 function space(ch) {
   return ch === ' ' || ch === '\t' || ch === '　'
+}
+
+// 折行取字体的常见字宽，比 textMetrics 的防低估上限更接近实际字形。
+// 中文仍按 1em，因此跑道屏每行稳定为 7 字。英文只在词界换行。
+function advanceEm(ch) {
+  const code = ch.codePointAt(0)
+  if (code === 9) return 2
+  if (code === 32 || code === 0x3000) return 0.34
+  if (code < 128) {
+    if (/[ijlI]/.test(ch)) return 0.3
+    if (/[frt]/.test(ch)) return 0.42
+    if (/[mwMW@]/.test(ch)) return 0.88
+    if (code >= 65 && code <= 90) return 0.72
+    if (code >= 48 && code <= 57) return 0.6
+    if (code < 65 || code > 122) return 0.36
+    return 0.6
+  }
+  return 1
 }
 
 // 保留码点偏移，跳过折行空格也不改变后续字时。英文先尝试在词界换行。
 export function wrapLyric(text, width, font) {
   const chars = codePoints(text)
   const rows = []
-  // 短中文句尽量均衡折行，避免手环上一整行之后只剩一个字。
-  const columns = Math.max(1, Math.floor((width - 2) / font))
-  if (chars.length > columns && chars.length <= columns * 2 && /^[\u4e00-\u9fff]+$/.test(text)) {
-    const cut = Math.ceil(chars.length / 2)
-    return [{ text: text.slice(0, cut), start: 0, end: cut },
-      { text: text.slice(cut), start: cut, end: chars.length }]
-  }
   let start = 0
   while (start < chars.length) {
     while (start < chars.length && space(chars[start])) start++
@@ -40,17 +38,17 @@ export function wrapLyric(text, width, font) {
     let used = 0
     while (end < chars.length) {
       const ch = chars[end]
-      const em = charWidthEm(ch.codePointAt(0))
-      const advance = ch === '\t' ? font * 2 : /[mMWw@]/.test(ch) ? font : font * em
-      if (used + advance > width - 2 && end > start) break
+      const em = advanceEm(ch)
+      const advance = font * em
+      if (used + advance > width && end > start) break
       used += advance
       if (space(ch) || em === 1) boundary = end + 1
       end++
     }
-    if (end < chars.length && !space(chars[end]) && charWidthEm(chars[end].codePointAt(0)) < 1 && boundary > start) {
+    if (end < chars.length && !space(chars[end]) && advanceEm(chars[end]) < 1 && boundary > start) {
       end = boundary
     }
-    if (end > start + 1 && end < chars.length && /[。，、！？：；”）]/.test(chars[end])) end--
+    if (end > start + 1 && end < chars.length && /[。，、！？：；”）,.!?]/.test(chars[end])) end--
     let last = end
     while (last > start && space(chars[last - 1])) last--
     rows.push({ text: chars.slice(start, last).join(''), start, end: last })
@@ -73,13 +71,14 @@ export function layoutLyrics(lines, metrics) {
     const main = wrapLyric(line.text, m.width, m.font)
     const tr = line.tr ? wrapLyric(line.tr, m.width, m.trFont) : []
     const h = main.length * m.pitch + (tr.length ? 3 + tr.length * m.trPitch : 0)
-    const center = Math.min(focus, Math.round(h / 2))
+    const center = Math.min(focus - 22, Math.round(h / 2))
     if (i === 0) y -= center
     times.push(line.t)
-    starts.push({ first: rows.length, count: main.length, target: y + center - focus })
+    starts.push({ first: rows.length, count: main.length, target: y + center - focus, bottom: y + h })
     for (let k = 0; k < main.length; k++) {
       const r = main[k]
-      rows.push({ id: rows.length, line: i, y, tr: false, text: r.text, start: r.start, end: r.end })
+      rows.push({ id: rows.length, line: i, y, tr: false, text: r.text, start: r.start, end: r.end,
+        sweep: line.ct.length > 0 && /^[\u3400-\u9fff\u3000-\u303f\uff01-\uff60 ]+$/.test(r.text) })
       y += m.pitch
     }
     if (tr.length) y += 3
@@ -92,7 +91,7 @@ export function layoutLyrics(lines, metrics) {
   const last = lines[lines.length - 1]
   const lastChar = last && last.ct.length ? last.ct[last.ct.length - 1] : 0
   const duration = last ? Math.max(last.t + Math.max(2000, codePoints(last.text).length * 400), lastChar + 800) : 0
-  return { rows, starts, times, charTimes: lines.map(line => line.ct), duration, height: m.height, focus,
+  return { rows, starts, times, charTimes: lines.map(line => line.ct), duration, height: m.height, focus, font: m.font,
     contentH: Math.max(m.height, y - m.gap + m.height - focus) }
 }
 
@@ -117,21 +116,31 @@ export function lyricWindow(sheet, top, old) {
     bottom: rows[end] ? rows[end].y : sheet.contentH, rows: rows.slice(first, end) }
 }
 
-/** 到下一个字、句或时钟边界才唤醒。用绝对播放时间查询，延迟回调直接追上真实进度。 */
-export function lyricFrame(sheet, ms) {
+/** 用绝对时间追帧。仅在全角字扫亮期间加密刷新，停顿、行时歌词及前奏均按事件唤醒。 */
+export function lyricFrame(sheet, ms, stepMs) {
   const idx = lineIndexAt(sheet.times, ms)
   const next = sheet.times[idx + 1]
   const intro = idx < 0
   const second = intro ? Math.ceil((next - ms) / 1000) : Math.floor(ms / 1000)
   const clock = intro ? next - (second - 1) * 1000 : (second + 1) * 1000
   const wake = Math.min(clock, next == null ? sheet.duration : next)
-  const frame = { idx, second, wake, target: 0, brightThrough: -1, inkRow: -1, count: 0 }
+  const frame = { idx, second, wake, target: 0, brightThrough: -1, inkRow: -1, count: 0, clip: 0 }
   if (intro) return frame
   const block = sheet.starts[idx]
   const ct = sheet.charTimes[idx]
   frame.target = block.target
+  const stop = next == null ? sheet.duration : next
+  const overflow = block.bottom + 22 - block.target - sheet.height
   if (!ct.length) {
     frame.brightThrough = block.first + block.count - 1
+    // 无字时也要让超长句的尾部进入视口，保留上下文，不臆造字时。
+    if (overflow > 0 && stop > sheet.times[idx]) {
+      const steps = Math.ceil(overflow / (sheet.height * 0.55))
+      const span = (stop - sheet.times[idx]) / (steps + 1)
+      const part = Math.min(steps, Math.floor((ms - sheet.times[idx]) / span))
+      frame.target += Math.round(overflow * part / steps)
+      frame.wake = Math.min(frame.wake, Math.ceil(sheet.times[idx] + (part + 1) * span))
+    }
     return frame
   }
   const lit = litCount(ct, ms)
@@ -140,19 +149,35 @@ export function lyricFrame(sheet, ms) {
   let hi = lo + block.count
   while (lo < hi) {
     const mid = (lo + hi) >> 1
-    if (sheet.rows[mid].end <= lit) lo = mid + 1
+    if (sheet.rows[mid].end < lit) lo = mid + 1
     else hi = mid
   }
   frame.brightThrough = lo - 1
   const last = block.first + block.count - 1
-  if (lo <= last && lit > sheet.rows[lo].start) {
-    frame.inkRow = lo
-    frame.count = lit - sheet.rows[lo].start
+  const row = sheet.rows[lo]
+  if (lo <= last && lit > row.start) {
+    const count = lit - row.start
+    // 同一字时的多个字一起亮。不同宽度的拉丁字母让原生文字前缀精确定位。
+    if (stepMs && row.sweep && row.text[count - 1] !== ' ' && ct[lit - 2] !== ct[lit - 1]) {
+      const start = ct[lit - 1]
+      const span = Math.min(520, (lit < ct.length ? Math.min(ct[lit], stop) : stop) - start)
+      if (span >= 110 && ms < start + span) {
+        let em = count - 1
+        for (let i = 0; i < count - 1; i++) if (row.text[i] === ' ') em -= 0.75
+        frame.clip = Math.round((em + 0.12 + 0.88 * (ms - start) / span) * sheet.font)
+        frame.wake = Math.min(frame.wake, ms + stepMs, start + span)
+      }
+    }
+    if (!frame.clip && lit === row.end) frame.brightThrough = lo
+    else {
+      frame.inkRow = lo
+      frame.count = count
+    }
   }
   // 超长逐字句跟随正在唱的折行，普通句和译文始终作为一组移动。
-  if (sheet.rows[last].y - block.target > sheet.height * 0.8) {
+  if (overflow > 0) {
     const current = Math.min(last, lo)
-    frame.target = Math.max(block.target, sheet.rows[current].y - sheet.focus)
+    frame.target += Math.min(overflow, Math.max(0, sheet.rows[current].y - block.target - sheet.focus))
   }
   return frame
 }

@@ -7,6 +7,7 @@ import { timesMessage } from '../plugin/bandbox-helper/src/protocol.js'
 import transfer from '../src/utils/lyricsTransfer.js'
 import { parseTimingText, normalizeTiming, uniformTiming, buildDisplayLines } from '../src/utils/lyricsTiming.js'
 import { lyricMetrics, layoutLyrics, lyricWindow, lyricFrame, followAt, wrapLyric } from '../src/utils/lyricsLayout.js'
+import { readerMetrics } from '../src/utils/lyricMetrics.js'
 
 function metrics(id) {
   const profile = JSON.parse(readFileSync(new URL('../profiles/' + id + '.json', import.meta.url)))
@@ -74,14 +75,91 @@ test('双语、错序和失效字时相互独立，保留 Unicode 码点和同�
   assert.equal(lyricFrame(s, 4800).idx, 1)
 })
 
-test('折行保留词界和码点下标，短中文句避免单字孤行', () => {
+test('先用足行宽，保留词界、标点与原始码点下标', () => {
   const rows = wrapLyric('一束光穿过微亮的云层', band.width, band.font)
-  assert.deepEqual(rows.map(r => r.text.length), [5, 5])
+  assert.deepEqual(rows.map(r => r.text.length), [7, 3])
+  assert.deepEqual(wrapLyric('寄给山那边的你，晚安', band.width, band.font).map(r => r.text),
+    ['寄给山那边的', '你，晚安'])
+  assert.deepEqual(wrapLyric('Where the waves begin', band.width, band.font).map(r => r.text),
+    ['Where the', 'waves begin'])
   const text = '  Blue sky   新的旅程😀 moon'
   const parts = wrapLyric(text, 106, 20)
   assert.ok(parts.some(r => r.text.includes('moon')))
   for (const r of parts) assert.equal(r.text, Array.from(text).slice(r.start, r.end).join(''))
   assert.equal(parts.map(r => r.text).join('').replace(/ /g, ''), text.replace(/ /g, ''))
+})
+
+test('两款跑道屏竖屏和逐字模式同字号，每行七个汉字，旋转后避开页头和按钮', () => {
+  for (const [id, size] of [['band10', 28], ['band9', 26]]) {
+    const m = metrics(id)
+    const { screen } = JSON.parse(readFileSync(new URL('../profiles/' + id + '.json', import.meta.url)))
+    const v = readerMetrics(screen, null, false)
+    const h = readerMetrics(screen, null, true)
+    assert.equal(m.font, size)
+    assert.equal(v.font, size)
+    assert.equal(v.width, m.width)
+    assert.equal(v.left * 2 + v.width, screen.w)
+    assert.ok(size * 7 > screen.w * 0.92)
+    assert.ok(h.font > v.font && h.left >= 80 && h.left + h.width < m.controls)
+    assert.ok(v.top + v.height < m.controls && h.top + h.height < screen.w)
+    for (const n of [7, 8, 14, 15, 100]) {
+      const rows = wrapLyric('山'.repeat(n), m.width, m.font)
+      assert.equal(rows.length, Math.ceil(n / 7))
+      assert.ok(rows.every((r, i) => r.start === i * 7 && r.end === Math.min(i * 7 + 7, n)))
+    }
+  }
+})
+
+test('扫亮沿字时连续跨行，完成的折行保留白色，下一句不继承前缀', () => {
+  const ct = Array.from({ length: 9 }, (_, i) => 500 + i * 400)
+  const s = prepare(['把夏天写进一封信里', '下一句'], { fmt: 'word', lt: [0, 4200], ct: [ct, []] })
+  const at = ms => lyricFrame(s, ms, 40)
+  assert.equal(at(499).inkRow, -1)
+  assert.equal(at(499).wake, 500)
+  assert.equal(at(500).wake, 540)
+  assert.ok(at(500).clip < at(700).clip && at(700).clip < band.font)
+  const end = at(3100)
+  assert.equal(end.inkRow, 0)
+  assert.equal(end.brightThrough, -1)
+  assert.ok(end.clip > 6 * band.font && end.clip < 7 * band.font)
+  const start = at(3300)
+  assert.equal(start.inkRow, 1)
+  assert.equal(start.brightThrough, 0)
+  assert.equal(start.count, 1)
+  assert.ok(start.clip > 0 && start.clip < band.font)
+  assert.equal(start.target, end.target)
+  assert.equal(at(4200).inkRow, -1)
+  assert.equal(at(4200).clip, 0)
+  assert.equal(at(4200).brightThrough, 2)
+})
+
+test('停顿、同刻字、混排、密集字时不空转，折行空白不吃字时', () => {
+  const s = prepare(['一二三四五六七 八九', 'A😀B'], {
+    fmt: 'word', lt: [0, 4000], ct: [[0, 0, 250, 300, 450, 600, 800, 1400, 1600, 3000], [4000, 4200, 4500]]
+  })
+  assert.equal(lyricFrame(s, 0, 40).wake, 250)
+  assert.equal(lyricFrame(s, 250, 40).wake, 300)
+  assert.equal(lyricFrame(s, 1400, 40).inkRow, -1)
+  assert.equal(lyricFrame(s, 1600, 40).count, 1)
+  assert.equal(lyricFrame(s, 2200, 40).wake, 3000)
+  assert.equal(lyricFrame(s, 4200, 40).count, 2)
+  assert.equal(lyricFrame(s, 4200, 40).clip, 0)
+})
+
+test('没有字时的跨屏长句能读到最后一行，停留时不模拟扫字', () => {
+  const s = prepare(['山'.repeat(150), '尾声'], { fmt: 'line', lt: [0, 15000] })
+  const last = s.rows[s.starts[0].count - 1]
+  let prev = 0
+  for (let ms = 0; ms < 15000;) {
+    const f = lyricFrame(s, ms, 40)
+    assert.ok(f.target >= prev && f.target - prev < s.height)
+    assert.equal(f.brightThrough, last.id)
+    assert.equal(f.clip, 0)
+    assert.ok(f.wake > ms)
+    prev = f.target
+    ms = f.wake
+  }
+  assert.ok(last.y + band.pitch <= prev + band.height - 22)
 })
 
 test('七套屏幕几何，千句手动浏览仅渲染视口附近，回到原进度不丢焦点', () => {
