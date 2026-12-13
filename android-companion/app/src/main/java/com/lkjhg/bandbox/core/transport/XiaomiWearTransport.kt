@@ -52,6 +52,10 @@ interface XiaomiWearBridge {
     /** 发一帧；失败时 [SendResult.error] 必须是 [TransportErrorText] 里的错误码。 */
     suspend fun send(pkg: String, json: String): SendResult
 
+    /** 唤醒手环并在手环端打开指定页面。 */
+    suspend fun launchApp(uri: String): SendResult =
+        SendResult(ok = false, error = TransportErrorText.SDK_UNAVAILABLE)
+
     fun disconnect()
 }
 
@@ -166,6 +170,21 @@ class XiaomiWearTransport(
         // 错误码由桥接层穿透（含签名校验失败），不再统一压成 send-failed。
         return try {
             current.send(TARGET_PKG, json)
+        } catch (_: Exception) {
+            SendResult(ok = false, error = TransportErrorText.SEND_FAILED)
+        }
+    }
+
+    override suspend fun launchApp(uri: String): SendResult {
+        val current = bridge
+        if (current == null || !current.available) {
+            return SendResult(ok = false, error = TransportErrorText.SDK_UNAVAILABLE)
+        }
+        if (_connection.value != ConnectionState.CONNECTED) {
+            return SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+        }
+        return try {
+            current.launchApp(uri)
         } catch (_: Exception) {
             SendResult(ok = false, error = TransportErrorText.SEND_FAILED)
         }

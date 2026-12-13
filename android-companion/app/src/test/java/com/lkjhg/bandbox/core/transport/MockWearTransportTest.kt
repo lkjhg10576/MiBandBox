@@ -252,4 +252,20 @@ class MockWearTransportTest {
         val replies = mock().handle(MockWearTransport.APP_OTP, "not-json")
         assertTrue(replies.isEmpty())
     }
+
+    @Test
+    fun launchAppRequiresConnectedAndRecordsUri() = runBlocking {
+        val mock = MockWearTransport(versionName = "0.2.0", fixedLatencyMillis = 0L)
+        val offline = mock.launchApp("/pages/home")
+        assertFalse(offline.ok)
+        assertEquals(TransportErrorText.NOT_CONNECTED, offline.error)
+        assertEquals(0, mock.launchCount)
+
+        mock.start()
+        val online = mock.launchApp("/pages/home")
+        assertTrue(online.ok)
+        assertEquals(1, mock.launchCount)
+        assertEquals("/pages/home", mock.lastLaunchedUri)
+        mock.stop()
+    }
 }

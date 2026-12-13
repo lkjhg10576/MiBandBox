@@ -44,6 +44,7 @@ fun SettingsScreen(
     val palette = BandBoxTheme.palette
     // 显示真实运行态，而不是「用户意图」；启动失败时控制器回滚意图态，开关自动回弹。
     val keepAlive by AppContainer.keepAlive.running.collectAsStateWithLifecycle()
+    val autoLaunchWatch by AppContainer.settings.autoLaunchWatch.collectAsStateWithLifecycle()
     val transportMode by AppContainer.settings.transportMode.collectAsStateWithLifecycle()
     val connection by AppContainer.client.connection.collectAsStateWithLifecycle()
     val device by AppContainer.client.device.collectAsStateWithLifecycle()
@@ -105,6 +106,24 @@ fun SettingsScreen(
                 subtitle = if (keepAlive) "后台常驻运行中" else "已关闭",
                 trailing = {
                     Switch(checked = keepAlive, onCheckedChange = toggleKeepAlive)
+                },
+            )
+            BandBoxDivider()
+            SettingRow(
+                title = "打开时唤醒手环",
+                subtitle = if (autoLaunchWatch) {
+                    "打开伴侣 App 时自动唤醒手环并打开 BandBox"
+                } else {
+                    "已关闭"
+                },
+                trailing = {
+                    Switch(
+                        checked = autoLaunchWatch,
+                        onCheckedChange = { enabled ->
+                            AppContainer.settings.setAutoLaunchWatch(enabled)
+                            AppContainer.watchAutoLauncher.onAutoLaunchSettingChanged(enabled)
+                        },
+                    )
                 },
             )
             // 正式包固定走小米穿戴真机通道（AppContainer 启动时已强制纠正），

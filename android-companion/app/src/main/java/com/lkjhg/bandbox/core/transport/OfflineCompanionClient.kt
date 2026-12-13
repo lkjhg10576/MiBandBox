@@ -49,6 +49,9 @@ class OfflineCompanionClient : CompanionClient {
 
     override suspend fun ensureConnected(timeoutMillis: Long): Boolean = false
 
+    override suspend fun launchWatchApp(uri: String): SendResult =
+        SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+
     override fun start() {
         _connection.value = ConnectionState.DISCONNECTED
     }

@@ -356,4 +356,29 @@ class LrcParserTest {
             assertEquals("$name pair", wantPair, pairs)
         }
     }
+
+    @Test
+    fun `withoutTranslation 移除翻译行并保留逐字时间，explicitPairs 跳过配对行计算行尾`() {
+        val parsed = LrcParser.Parsed(
+            ok = true,
+            title = "Test",
+            lines = listOf("約束", "约定", "終わり"),
+            hasTimestamp = true,
+            format = "word",
+            timing = listOf(
+                LrcParser.LineTiming(1000L, listOf(LrcParser.WordTiming(1000L, "約"), LrcParser.WordTiming(1500L, "束"))),
+                LrcParser.LineTiming(1000L),
+                LrcParser.LineTiming(4000L, listOf(LrcParser.WordTiming(4000L, "終"), LrcParser.WordTiming(4500L, "わり"))),
+            ),
+            pairs = listOf(0 to 1),
+        )
+        val ct = LrcParser.buildCharTiming(parsed.lines, parsed.timing, useDurations = false, explicitPairs = parsed.pairs)
+        assertEquals(listOf(1000L, 1500L), ct[0])
+        assertTrue(ct[1].isEmpty())
+
+        val origOnly = LrcParser.withoutTranslation(parsed)
+        assertEquals(listOf("約束", "終わり"), origOnly.lines)
+        assertEquals(listOf(1000L, 4000L), origOnly.timing.map { it.t })
+        assertTrue(origOnly.pairs!!.isEmpty())
+    }
 }

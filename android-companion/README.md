@@ -14,7 +14,7 @@ BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的�
 1. **歌词本同步**（`bandbox-lyrics`）
    - 在「传输 → 歌词」按歌名或歌手搜索，选择歌曲预览。手环打开「歌词本 → 从手机传输」后，点「导入手环」。只有收到保存回执才显示已确认。
    - 在线请求通过 HTTPS 直连所选平台。搜索时发送关键词，点选歌曲后发送歌曲编号及平台所需的曲目信息。无需登录，搜索结果和在线歌词只保留在当前应用内存中。本地文件无需联网。
-   - 取词流程参考 [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins/tree/8a8f2fd3ec0713221ef9b4b1e4b7bbc4b7f15493)。网易云使用 `/api/cloudsearch/pc` 搜歌、`/api/song/lyric/v1` 取词，优先解析 YRC，缺失时读 LRC。QQ 音乐优先用网页搜索，失败或无结果时依次尝试 MusicU Lite 和 Desktop，再按歌曲 ID 调用 `GetPlayLyricInfo`，解码 QRC、Base64 或明文 LRC。QRC 解码器的来源与许可证见 [assets/licenses](app/src/main/assets/licenses/)。
+   - 取词流程参考 [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins/tree/8a8f2fd3ec0713221ef9b4b1e4b7bbc4b7f15493)。网易云使用 `/api/cloudsearch/pc` 搜歌、`/api/song/lyric/v1` 取词，优先解析 YRC（并自动匹配 `ytlrc` / `tlyric` 翻译），缺失时读 LRC 与 `tlyric`。QQ 音乐优先用网页搜索，失败或无结果时依次尝试 MusicU Lite 和 Desktop，再按歌曲 ID 调用 `GetPlayLyricInfo`（`trans=1`），解码 QRC、Base64 或明文 LRC 及翻译。外语歌词匹配到翻译时默认「含翻译」预览，用户可在导入前自由切换「含翻译」或「仅原文」；若当前平台未附带翻译，也可手动从另一平台补充搜索匹配。QRC 解码器的来源与许可证见 [assets/licenses](app/src/main/assets/licenses/)。
    - 逐行只发送行起点。逐字根据相邻词起点分配字符时间。增强型逐字还会使用源提供的词长，避免将停顿算进前一个词。只有行时间时直接逐行导入。混合歌词中缺少词时间的句子也整行亮起。时间轴超过 12032 字节时按协议先省略字符时间，仍超限则省略时间轴并提示。
    - 解析 `.lrc` / `.txt`：编码探测（UTF-8 BOM → 严格 UTF-8 → GBK/GB18030 → 非严格 UTF-8）、
      行时间 / 逐字 / 增强逐字时间轴、`[ti:]` 标题优先（`feature/lyrics/LrcParser.kt:1-18`）。
@@ -215,6 +215,12 @@ cd android-companion
 
 ## 版本
 
-- `versionName = "0.2.0"`，构建时读取手环端 `src/manifest.json` 的 `versionName`（当前 0.2.0）。
-- `versionCode = 1`，Android 侧独立维护，不参与手环端 `versionCode` 取号线；
-  `scripts/package.sh --version-code N` 可显式覆盖。
+- `versionName` 默认跟随手环端 `src/manifest.json`（当前 0.2.1）；
+  `scripts/package.sh --version-name <版本>` 可显式覆盖（打伴侣单发的老主版本时用）。
+- `versionCode` 默认**自动取号**：`scripts/package.sh` 扫全部 git worktree 的
+  `android-companion/builds/*/说明.md` 与 APK 文件名，并上 `app/build.gradle.kts` 的默认值，
+  取已用过的最大号 + 1（与手环端 `make-release.sh` 同一策略）；`--version-code N` 可显式覆盖
+  （低于已用过的最大号会告警）。打包成功后脚本把最大号回写进 `build.gradle.kts` 默认值（只升不降），
+  不带 `-P` 的 Android Studio 构建也不会拿到旧号。
+- `scripts/package.sh --dry-run` 只打印即将使用的 `versionName` / `versionCode`，不构建、不跑测试。
+- 伴侣取号线独立于手环端：手环产物在 `beta/` / `release/`（入库），伴侣产物在 `builds/`（不入库），两条线互不干扰。

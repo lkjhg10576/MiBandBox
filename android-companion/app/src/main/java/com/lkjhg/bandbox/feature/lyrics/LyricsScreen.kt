@@ -114,7 +114,7 @@ fun LyricsScreen(onBack: () -> Unit) {
             } else null,
         ) {
             if (preview) {
-                PreviewCard(state, vm::selectFormat)
+                PreviewCard(state, vm::selectFormat, vm::setIncludeTranslation, vm::searchTranslation)
             } else if (reading) {
                 Hint("正在读取文件…")
             } else {
@@ -140,8 +140,8 @@ fun LyricsScreen(onBack: () -> Unit) {
             title = { Text("使用说明") },
             text = {
                 Text(
-                    "选择歌词源，输入歌名或歌手搜索，点选歌曲预览。搜索词和所选歌曲信息只发送给所选平台。也可读取本地 .lrc / .txt 文件。\n\n" +
-                        "选好导入格式后，在手环打开「歌词本 → 从手机传输」，再点「导入手环」。请以手环保存回执为准。"
+                    "选择歌词源，输入歌名或歌手搜索，点选歌曲预览。搜索词和所选歌曲信息只发送给所选平台；若外语歌词附带翻译，可选择「含翻译」或「仅原文」导入，当前平台暂无翻译时也可手动从另一平台补充搜索。也可读取本地 .lrc / .txt 文件。\n\n" +
+                        "选好导入格式与翻译选项后，在手环打开「歌词本 → 从手机传输」，再点「导入手环」。请以手环保存回执为准。"
                 )
             },
             confirmButton = { TextButton(onClick = { infoOpen = false }) { Text("知道了") } },
@@ -254,7 +254,12 @@ private fun ResultsCard(search: SongSearchState, scroll: LazyListState, onPick: 
 }
 
 @Composable
-private fun PreviewCard(state: LyricsUiState, onFormat: (LyricsFormat) -> Unit) {
+private fun PreviewCard(
+    state: LyricsUiState,
+    onFormat: (LyricsFormat) -> Unit,
+    onTranslationChoice: (Boolean) -> Unit,
+    onSearchTranslation: () -> Unit,
+) {
     val palette = BandBoxTheme.palette
     val colors = BandBoxTheme.features.lyrics
     BandBoxCard(Modifier.fillMaxWidth()) {
@@ -283,27 +288,76 @@ private fun PreviewCard(state: LyricsUiState, onFormat: (LyricsFormat) -> Unit) 
                 else -> "按原始词时间细化逐字进度，保留可用的停顿"
             })
         } else if (state.hasTimestamp) {
+            Spacer(Modifier.height(10.dp))
             Hint("此版本只有行时间，播放时整行亮起")
         } else {
+            Spacer(Modifier.height(10.dp))
             Hint("纯文本歌词，将按默认节奏逐行播放")
+        }
+        if (state.hasTranslation) {
+            Spacer(Modifier.height(16.dp))
+            Text("歌词翻译", style = BandBoxTheme.typography.cardTitle)
+            Spacer(Modifier.height(8.dp))
+            ChoiceRow(
+                labels = listOf("含翻译", "仅原文"),
+                selected = if (state.includeTranslation) 0 else 1,
+                enabled = state.status != LyricsStatus.SENDING,
+            ) { onTranslationChoice(it == 0) }
+            Spacer(Modifier.height(6.dp))
+            val trSource = state.translationSource?.let { "（来自${it.label}）" }.orEmpty()
+            Hint(
+                if (state.includeTranslation) {
+                    "已匹配 ${state.translationCount} 句翻译$trSource，手环将双语对照显示"
+                } else {
+                    "已保留 ${state.translationCount} 句可用翻译，当前仅导入原文"
+                },
+            )
+        } else if (state.isForeign && state.song != null) {
+            val other = if (state.song.source == LyricsSource.NETEASE) LyricsSource.QQ else LyricsSource.NETEASE
+            Spacer(Modifier.height(16.dp))
+            Text("歌词翻译", style = BandBoxTheme.typography.cardTitle)
+            Spacer(Modifier.height(6.dp))
+            Hint(
+                state.translationMessage ?: "当前歌词在${state.song.source.label}未附带翻译",
+                warning = state.translationMessage != null,
+            )
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton(
+                text = if (state.searchingTranslation) "正在从${other.label}搜索翻译…" else "从${other.label}搜索翻译",
+                onClick = onSearchTranslation,
+                enabled = !state.searchingTranslation && state.status != LyricsStatus.SENDING,
+                neutral = true,
+                compact = true,
+            )
         }
     }
     BandBoxCard(Modifier.fillMaxWidth()) {
         val pairs = if (state.pairCount > 0) " · ${state.pairCount} 句翻译" else ""
         Text("歌词 · ${state.lines.size} 行$pairs", style = BandBoxTheme.typography.cardTitle)
         Spacer(Modifier.height(8.dp))
+        val subIndices = remember(state.pairs) { state.pairs.map { it.second }.toSet() }
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
             itemsIndexed(state.lines) { index, line ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                val isSub = index in subIndices
+                Row(
+                    Modifier.fillMaxWidth().padding(
+                        top = if (isSub) 0.dp else 5.dp,
+                        bottom = 5.dp,
+                    ),
+                ) {
                     if (state.hasTimestamp) {
                         val t = state.lineTimes[index]
                         Text(
-                            if (t >= 0) clock((t / 1000).toInt()) else "—",
+                            if (isSub) "" else if (t >= 0) clock((t / 1000).toInt()) else "—",
                             modifier = Modifier.width(55.dp), color = palette.textSecondary,
                             style = BandBoxTheme.typography.numeric,
                         )
                     }
-                    Text(line, style = BandBoxTheme.typography.body, color = palette.textPrimary)
+                    Text(
+                        line,
+                        style = if (isSub) BandBoxTheme.typography.bodySecondary else BandBoxTheme.typography.body,
+                        color = if (isSub) palette.textSecondary else palette.textPrimary,
+                    )
                 }
             }
         }

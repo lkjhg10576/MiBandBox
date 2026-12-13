@@ -50,6 +50,10 @@ interface WearTransport {
 
     /** 发送一帧 UTF-8 JSON；成功返回 [SendResult.ok]。 */
     suspend fun send(app: String, json: String): SendResult
+
+    /** 唤醒手环并打开手环端 BandBox 指定页面。 */
+    suspend fun launchApp(uri: String): SendResult =
+        SendResult(ok = false, error = TransportErrorText.SDK_UNAVAILABLE)
 }
 
 /**
@@ -150,30 +154,8 @@ class WearCompanionClient(
     }
 
     override suspend fun send(app: String, json: String): SendResult {
-        // 自动重连已达上限：不再等待、不再自动重试，直接给出「连接失败」让用户手动重试。
-        if (_reconnectExhausted.value) {
-            logs.add(LogDirection.SYS, app, "发送失败：${TransportErrorText.RECONNECT_EXHAUSTED}")
-            return SendResult(ok = false, error = TransportErrorText.RECONNECT_EXHAUSTED)
-        }
-        if (_connection.value != ConnectionState.CONNECTED) {
-            // 未连接：先等监督循环重连；彻底未连接与「正在重连」给出可区分的错误码。
-            val error = if (!started) {
-                TransportErrorText.NOT_CONNECTED
-            } else if (ensureConnected(sendConnectTimeoutMillis)) {
-                null
-            } else {
-                TransportErrorText.RECONNECTING
-            }
-            if (error != null) {
-                logs.add(LogDirection.SYS, app, "发送失败：$error")
-                return SendResult(ok = false, error = error)
-            }
-        }
-        // 重连可能刚换了传输实例，这里重新取当前 transport，避免拿到已 stop 的旧实例。
-        val current = transport
-        if (current == null || _connection.value != ConnectionState.CONNECTED) {
-            val error = if (started) TransportErrorText.RECONNECTING else TransportErrorText.NOT_CONNECTED
-            logs.add(LogDirection.SYS, app, "发送失败：$error")
+        val (current, error) = resolveTransportForAction(actionLabel = "发送", logApp = app)
+        if (current == null) {
             return SendResult(ok = false, error = error)
         }
         val result = current.send(app, json)
@@ -188,6 +170,54 @@ class WearCompanionClient(
             logs.add(LogDirection.SYS, app, "发送失败：${result.error ?: "unknown"}")
         }
         return result
+    }
+
+    override suspend fun launchWatchApp(uri: String): SendResult {
+        val (current, error) = resolveTransportForAction(actionLabel = "唤醒手环", logApp = APP_DIAG)
+        if (current == null) {
+            return SendResult(ok = false, error = error)
+        }
+        val result = current.launchApp(uri)
+        if (result.ok) {
+            logs.add(LogDirection.SYS, APP_DIAG, "已唤醒手环并打开 BandBox（$uri）")
+        } else {
+            logs.add(LogDirection.SYS, APP_DIAG, "唤醒手环失败：${result.error ?: "unknown"}")
+        }
+        return result
+    }
+
+    /** 发送 / 拉起前校验连接并等待重连窗口，区分未连接、正在重连与重连耗尽。 */
+    private suspend fun resolveTransportForAction(
+        actionLabel: String,
+        logApp: String,
+    ): Pair<WearTransport?, String?> {
+        // 自动重连已达上限：不再等待、不再自动重试，直接给出「连接失败」让用户手动重试。
+        if (_reconnectExhausted.value) {
+            logs.add(LogDirection.SYS, logApp, "${actionLabel}失败：${TransportErrorText.RECONNECT_EXHAUSTED}")
+            return null to TransportErrorText.RECONNECT_EXHAUSTED
+        }
+        if (_connection.value != ConnectionState.CONNECTED) {
+            // 未连接：先等监督循环重连；彻底未连接与「正在重连」给出可区分的错误码。
+            val error = if (!started) {
+                TransportErrorText.NOT_CONNECTED
+            } else if (ensureConnected(sendConnectTimeoutMillis)) {
+                null
+            } else {
+                TransportErrorText.RECONNECTING
+            }
+            if (error != null) {
+                logs.add(LogDirection.SYS, logApp, "${actionLabel}失败：$error")
+                return null to error
+            }
+        }
+        // 重连可能刚换了传输实例，这里重新取当前 transport，避免拿到已 stop 的旧实例。
+        val current = transport
+        if (current == null || _connection.value != ConnectionState.CONNECTED) {
+            val error = if (started) TransportErrorText.RECONNECTING else TransportErrorText.NOT_CONNECTED
+            logs.add(LogDirection.SYS, logApp, "${actionLabel}失败：$error")
+            return null to error
+        }
+        return current to null
     }
 
     override suspend fun ensureConnected(timeoutMillis: Long): Boolean {

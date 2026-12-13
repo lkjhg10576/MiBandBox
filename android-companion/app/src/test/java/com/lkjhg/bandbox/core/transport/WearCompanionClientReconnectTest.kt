@@ -47,6 +47,9 @@ class WearCompanionClientReconnectTest {
         var defaultSendResult: Boolean = true
         var startCount = 0
         var sendCount = 0
+        var launchCount = 0
+        var lastLaunchUri: String? = null
+        var defaultLaunchResult: Boolean = true
 
         override suspend fun start() {
             startCount++
@@ -72,15 +75,33 @@ class WearCompanionClientReconnectTest {
             val ok = if (sendResults.isNotEmpty()) sendResults.removeFirst() else defaultSendResult
             return if (ok) SendResult(ok = true) else SendResult(ok = false, error = TransportErrorText.SEND_FAILED)
         }
+
+        override suspend fun launchApp(uri: String): SendResult {
+            launchCount++
+            lastLaunchUri = uri
+            if (connection.value != ConnectionState.CONNECTED) {
+                return SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
+            }
+            return if (defaultLaunchResult) {
+                SendResult(ok = true)
+            } else {
+                SendResult(ok = false, error = TransportErrorText.APP_NOT_INSTALLED)
+            }
+        }
     }
 
     private class FakeSettingsStore(mode: String) : SettingsStore {
         private val _mode = MutableStateFlow(mode)
+        private val _autoLaunch = MutableStateFlow(true)
         override val keepAlive: StateFlow<Boolean> = MutableStateFlow(false)
         override val transportMode: StateFlow<String> = _mode
+        override val autoLaunchWatch: StateFlow<Boolean> = _autoLaunch
         override fun setKeepAlive(value: Boolean) = Unit
         override fun setTransportMode(mode: String) {
             _mode.value = mode
+        }
+        override fun setAutoLaunchWatch(value: Boolean) {
+            _autoLaunch.value = value
         }
     }
 
@@ -293,6 +314,38 @@ class WearCompanionClientReconnectTest {
             assertFalse(client.reconnectExhausted.value)
             assertEquals(0, client.reconnectAttempt.value)
             assertNull(client.failureReason.value)
+        } finally {
+            client.stop()
+        }
+    }
+
+    @Test
+    fun launchWatchAppDelegatesWhenConnected() = runBlocking {
+        val fake = FakeWearTransport()
+        val client = newClient(fake)
+        client.start()
+        try {
+            withTimeout(2_000) { client.connection.first { it == ConnectionState.CONNECTED } }
+            val result = client.launchWatchApp()
+            assertTrue(result.ok)
+            assertEquals(1, fake.launchCount)
+            assertEquals(CompanionClient.DEFAULT_WATCH_URI, fake.lastLaunchUri)
+        } finally {
+            client.stop()
+        }
+    }
+
+    @Test
+    fun launchWatchAppReturnsExhaustedWithoutWaiting() = runBlocking {
+        val fake = FakeWearTransport().apply { defaultStartResult = false }
+        val client = newClient(fake, reconnectDelayMillis = 10L, maxReconnectAttempts = 1)
+        client.start()
+        try {
+            withTimeout(2_000) { client.reconnectExhausted.first { it } }
+            val result = client.launchWatchApp()
+            assertFalse(result.ok)
+            assertEquals(TransportErrorText.RECONNECT_EXHAUSTED, result.error)
+            assertEquals(0, fake.launchCount)
         } finally {
             client.stop()
         }

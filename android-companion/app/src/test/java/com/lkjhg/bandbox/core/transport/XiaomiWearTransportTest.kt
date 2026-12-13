@@ -38,17 +38,22 @@ class XiaomiWearTransportTest {
         override val incomingMessages: Flow<IncomingMessage> = _incomingMessages
         override var failureState: ConnectionState? = null
         override var failureDetail: String? = null
-        override val connection: StateFlow<ConnectionState> =
-            MutableStateFlow(ConnectionState.DISCONNECTED)
+        private val _connection = MutableStateFlow(ConnectionState.DISCONNECTED)
+        override val connection: StateFlow<ConnectionState> = _connection
 
         var sentPkg: String? = null
         var sentJson: String? = null
         var sendCount = 0
+        var launchUri: String? = null
+        var launchCount = 0
+        var launchResult: Boolean = true
+        var launchError: String? = null
         var connected = false
 
         override suspend fun connect(): Boolean {
             onConnect?.invoke(_incomingMessages)
             connected = connectResult
+            _connection.value = if (connectResult) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
             return connectResult
         }
 
@@ -59,8 +64,15 @@ class XiaomiWearTransportTest {
             return if (sendResult) SendResult(ok = true) else SendResult(ok = false, error = sendError)
         }
 
+        override suspend fun launchApp(uri: String): SendResult {
+            launchUri = uri
+            launchCount++
+            return if (launchResult) SendResult(ok = true) else SendResult(ok = false, error = launchError)
+        }
+
         override fun disconnect() {
             connected = false
+            _connection.value = ConnectionState.DISCONNECTED
         }
     }
 
@@ -149,5 +161,42 @@ class XiaomiWearTransportTest {
         }
         collectJob.cancel()
         transport.stop()
+    }
+
+    @Test
+    fun launchAppDelegatesToBridgeWhenConnected() = runBlocking {
+        val bridge = RecordingBridge()
+        val transport = XiaomiWearTransport(logs = null, bridge = bridge)
+        transport.start()
+
+        val result = transport.launchApp("/pages/home")
+
+        assertTrue(result.ok)
+        assertEquals(1, bridge.launchCount)
+        assertEquals("/pages/home", bridge.launchUri)
+        transport.stop()
+    }
+
+    @Test
+    fun launchAppReportsDisconnectedOrUnavailableOrBridgeError() = runBlocking {
+        val noBridge = XiaomiWearTransport(logs = null, bridge = null)
+        noBridge.start()
+        assertEquals(TransportErrorText.SDK_UNAVAILABLE, noBridge.launchApp("/pages/home").error)
+
+        val disconnected = XiaomiWearTransport(logs = null, bridge = RecordingBridge())
+        assertEquals(TransportErrorText.NOT_CONNECTED, disconnected.launchApp("/pages/home").error)
+
+        val errored = XiaomiWearTransport(
+            logs = null,
+            bridge = RecordingBridge().apply {
+                launchResult = false
+                launchError = TransportErrorText.APP_NOT_INSTALLED
+            },
+        )
+        errored.start()
+        val result = errored.launchApp("/pages/home")
+        assertFalse(result.ok)
+        assertEquals(TransportErrorText.APP_NOT_INSTALLED, result.error)
+        errored.stop()
     }
 }

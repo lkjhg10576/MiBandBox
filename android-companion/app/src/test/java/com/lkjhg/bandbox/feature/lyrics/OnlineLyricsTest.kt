@@ -130,4 +130,127 @@ class OnlineLyricsTest {
         assertEquals(listOf(1000L), parsed.timing.map { it.t })
         assertNull(OnlineLyricsParser.parse(qq, "[0,400]纯音乐，请欣赏"))
     }
+
+    @Test
+    fun neteaseYrcMergesYtlrcAndFallsBackToTlyricWithoutStealingNextLine() = runBlocking {
+        val foreignNe = OnlineSong(LyricsSource.NETEASE, 77, "Faded", "Alan Walker", "Different World", 212)
+        val client = MusicLyricsClient { req ->
+            when {
+                req.url.endsWith("song/lyric/v1") -> """{
+                    "code": 200,
+                    "yrc": {"lyric": "{\"t\":0,\"c\":[{\"tx\":\"作词: Alan\"}]}\n[1000,1500](1000,400,0)Hello (1400,500,0)world\n[4000,2000](4000,500,0)Good (4500,500,0)night"},
+                    "ytlrc": {"lyric": "[by:Translator]\n[00:01.000]你好世界\n[00:04.000]晚安"},
+                    "lrc": {"lyric": "[00:01.000]Hello world\n[00:04.000]Good night"},
+                    "tlyric": {"lyric": "[00:01.000]旧译文"}
+                }"""
+                else -> throw AssertionError("Unexpected url: ${req.url}")
+            }
+        }
+        val parsed = client.fetch(foreignNe)!!
+        assertEquals(listOf("Hello world", "你好世界", "Good night", "晚安"), parsed.lines)
+        assertEquals(listOf(0 to 1, 2 to 3), parsed.pairs)
+        assertEquals("enhanced", parsed.format)
+        val ct = LrcParser.buildCharTiming(parsed.lines, parsed.timing, explicitPairs = parsed.pairs)
+        assertEquals(11, ct[0].size)
+        assertTrue(ct[1].isEmpty())
+        assertEquals(10, ct[2].size)
+        assertTrue(ct[3].isEmpty())
+
+        // ytlrc 缺失时回退 tlyric，且跳过未翻译行不误抢下一句翻译
+        val fallback = OnlineLyricsParser.parse(
+            foreignNe,
+            rich = "[1000,500](1000,500,0)Intro\n[1700,1500](1700,400,0)Dream (2100,500,0)on",
+            lrcTrans = "[00:02.300]继续追梦",
+        )!!
+        assertEquals(listOf("Intro", "Dream on", "继续追梦"), fallback.lines)
+        assertEquals(listOf(1 to 2), fallback.pairs)
+    }
+
+    @Test
+    fun neteaseLrcMergesMultiTimestampTlyricAndKeepsPureKanjiJapanesePair() {
+        val jpNe = OnlineSong(LyricsSource.NETEASE, 88, "Lemon", "米津玄師", "Lemon", 256)
+        val parsed = OnlineLyricsParser.parse(
+            jpNe,
+            rich = "",
+            lrc = "[00:01.00]夢ならば\n[00:05.00][00:15.00]約束",
+            lrcTrans = "[00:01.00]如果只是梦\n[00:05.00][00:15.00]约定",
+        )!!
+        assertEquals(listOf("夢ならば", "如果只是梦", "約束", "约定", "約束", "约定"), parsed.lines)
+        assertEquals(listOf(0 to 1, 2 to 3, 4 to 5), parsed.pairs)
+    }
+
+    @Test
+    fun qqFetchRequestsAndDecodesTransSkippingPlaceholdersAndKanaTags() = runBlocking {
+        val foreignQq = OnlineSong(LyricsSource.QQ, 99, "Shape of You", "Ed Sheeran", "÷", 233)
+        val qrcXml = """<Lyric_1 LyricType="1" LyricContent="[0,500]Shape(0,500)&#10;[9551,2000]The (9551,400)club(9951,600)"/>"""
+        val transLrc = "[ti:Shape of You]\n[kana:1xxx]\n[00:00.00]//\n[00:09.55]俱乐部不是最佳去处\n"
+        val encodedTrans = Base64.getEncoder().encodeToString(transLrc.toByteArray())
+        val client = MusicLyricsClient { req ->
+            val params = JsonParser.parseString(req.body).asJsonObject
+                .getAsJsonObject("req_0").getAsJsonObject("param")
+            assertEquals(1, params.get("trans").asInt)
+            assertEquals(0, params.get("trans_t").asInt)
+            """{"code":0,"req_0":{"code":0,"data":{"lyric":${JsonParser.parseString("\"" + qrcXml.replace("\"", "\\\"") + "\"")},"trans":"$encodedTrans"}}}"""
+        }
+        val parsed = client.fetch(foreignQq)!!
+        assertEquals(listOf("Shape", "The club", "俱乐部不是最佳去处"), parsed.lines)
+        assertEquals(listOf(1 to 2), parsed.pairs)
+
+        // 翻译载荷损坏时不阻断原歌词解析
+        val badTransClient = MusicLyricsClient {
+            """{"code":0,"req_0":{"code":0,"data":{"lyric":"[0,500]Hello(0,500)","trans":"abc123"}}}"""
+        }
+        val fallback = badTransClient.fetch(foreignQq)!!
+        assertEquals(listOf("Hello"), fallback.lines)
+        assertNull(fallback.pairs)
+    }
+
+    @Test
+    fun chineseLyricsDoNotAttachExtraneousTranslation() {
+        val cnSong = OnlineSong(LyricsSource.NETEASE, 12, "稻香", "周杰伦", "魔杰座", 223)
+        val parsed = OnlineLyricsParser.parse(
+            cnSong,
+            rich = "",
+            lrc = "[00:01.00]还记得你说家是唯一的城堡\n[00:05.00]随着稻香河流继续奔跑",
+            lrcTrans = "[00:01.00]Remember you said home is the only castle\n[00:05.00]Keep running with the rice fragrance",
+        )!!
+        assertEquals(listOf("还记得你说家是唯一的城堡", "随着稻香河流继续奔跑"), parsed.lines)
+        assertNull(parsed.pairs)
+    }
+
+    @Test
+    fun findTranslationSearchesOtherProviderRespectingDurationAndAligns() = runBlocking {
+        val neSong = OnlineSong(LyricsSource.NETEASE, 501, "Starlight", "Muse", "Black Holes", 240)
+        val original = OnlineLyricsParser.parse(
+            neSong,
+            rich = "[1000,1500](1000,500,0)Hold (1500,500,0)you\n[5000,1500](5000,500,0)Far (5500,500,0)away",
+        )!!
+        assertNull(original.pairs)
+
+        val client = MusicLyricsClient { req ->
+            when {
+                req.url.contains("search_for_qq_cp") -> {
+                    """{"code":0,"data":{"song":{"list":[
+                        {"songid":701,"songname":"Starlight (Extended Remix)","singer":[{"name":"Muse"}],"interval":360},
+                        {"songid":702,"songname":"Starlight","singer":[{"name":"Muse"}],"interval":241}
+                    ]}}}"""
+                }
+                req.url.contains("musicu.fcg") -> {
+                    val params = JsonParser.parseString(req.body).asJsonObject
+                        .getAsJsonObject("req_0").getAsJsonObject("param")
+                    assertEquals(702L, params.get("songID").asLong)
+                    val lrc = Base64.getEncoder().encodeToString("[00:01.20]Hold you\n[00:05.10]Far away".toByteArray())
+                    val tr = Base64.getEncoder().encodeToString("[00:01.20]拥抱你\n[00:05.10]在远方".toByteArray())
+                    """{"code":0,"req_0":{"code":0,"data":{"lyric":"$lrc","trans":"$tr"}}}"""
+                }
+                else -> throw AssertionError("Unexpected url: ${req.url}")
+            }
+        }
+
+        val match = client.findTranslation(neSong, original)!!
+        assertEquals(LyricsSource.QQ, match.source)
+        assertEquals(listOf("Hold you", "拥抱你", "Far away", "在远方"), match.parsed.lines)
+        assertEquals(listOf(0 to 1, 2 to 3), match.parsed.pairs)
+        assertEquals("enhanced", match.parsed.format)
+    }
 }

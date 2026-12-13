@@ -67,6 +67,13 @@ data class LyricsUiState(
     val charTimes: List<List<Long>>? = null,
     val pairs: List<Pair<Int, Int>> = emptyList(),
     val pairCount: Int = 0,
+    val isForeign: Boolean = false,
+    val hasTranslation: Boolean = false,
+    val includeTranslation: Boolean = true,
+    val translationCount: Int = 0,
+    val translationSource: LyricsSource? = null,
+    val searchingTranslation: Boolean = false,
+    val translationMessage: String? = null,
     val timesNote: String? = null,
     val status: LyricsStatus = LyricsStatus.IDLE,
     val progressReceived: Int = 0,
@@ -107,6 +114,7 @@ class LyricsViewModel(
     private var txId: String? = null
     private var ackJob: Job? = null
     private var lookupJob: Job? = null
+    private var translationJob: Job? = null
     private var original: LrcParser.Parsed? = null
 
     init {
@@ -246,7 +254,13 @@ class LyricsViewModel(
                 if (parsed == null || !parsed.ok || parsed.lines.isEmpty()) {
                     finishLookup("《${song.title}》暂无可用歌词，请尝试其他版本")
                 } else {
-                    applyParsed(parsed, null, song)
+                    val basePairs = parsed.pairs ?: LrcParser.buildPairs(parsed.lines, parsed.timing.map { it.t })
+                    applyParsed(
+                        parsed = parsed,
+                        displayName = null,
+                        song = song,
+                        translationSource = song.source.takeIf { basePairs.isNotEmpty() },
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -271,6 +285,7 @@ class LyricsViewModel(
     fun closePreview() {
         if (state.value.status == LyricsStatus.SENDING) return
         ackJob?.cancel()
+        translationJob?.cancel()
         txId = null
         original = null
         _state.update {
@@ -282,23 +297,87 @@ class LyricsViewModel(
         val current = state.value
         if (current.status == LyricsStatus.SENDING || current.format == format.wireName) return
         val parsed = original ?: return
-        if (current.nativeWordTiming && parsed.hasTimestamp) applyParsed(parsed, current.fileName, current.song, format.wireName)
+        if (current.nativeWordTiming && parsed.hasTimestamp) {
+            applyParsed(
+                parsed = parsed,
+                displayName = current.fileName,
+                song = current.song,
+                format = format.wireName,
+                includeTranslation = current.includeTranslation,
+                translationSource = current.translationSource,
+            )
+        }
+    }
+
+    fun setIncludeTranslation(include: Boolean) {
+        val current = state.value
+        if (current.status == LyricsStatus.SENDING || !current.hasTranslation || current.includeTranslation == include) return
+        val parsed = original ?: return
+        applyParsed(
+            parsed = parsed,
+            displayName = current.fileName,
+            song = current.song,
+            format = current.format,
+            includeTranslation = include,
+            translationSource = current.translationSource,
+        )
+    }
+
+    fun searchTranslation() {
+        val current = state.value
+        val song = current.song ?: return
+        val parsed = original ?: return
+        if (current.status == LyricsStatus.SENDING || current.searchingTranslation || current.hasTranslation || !current.isForeign) return
+        val other = if (song.source == LyricsSource.NETEASE) LyricsSource.QQ else LyricsSource.NETEASE
+        translationJob?.cancel()
+        _state.update { it.copy(searchingTranslation = true, translationMessage = null) }
+        translationJob = scope.launch {
+            val outcome = try {
+                online.findTranslation(song, parsed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ensureActive()
+                _state.update {
+                    it.copy(searchingTranslation = false, translationMessage = "从${other.label}搜索翻译失败，请检查网络")
+                }
+                return@launch
+            }
+            ensureActive()
+            if (outcome == null || (outcome.parsed.pairs ?: emptyList()).isEmpty()) {
+                _state.update {
+                    it.copy(searchingTranslation = false, translationMessage = "未在${other.label}找到匹配的翻译")
+                }
+            } else {
+                applyParsed(
+                    parsed = outcome.parsed,
+                    displayName = current.fileName,
+                    song = song,
+                    format = current.format,
+                    includeTranslation = true,
+                    translationSource = outcome.source,
+                )
+            }
+        }
     }
 
     fun loadFile(displayName: String?, bytes: ByteArray) {
         if (state.value.status == LyricsStatus.SENDING) return
         cancelLookup()
+        translationJob?.cancel()
         applyParsed(LrcParser.parseBytes(bytes, displayName), displayName)
     }
 
     fun loadText(text: String, displayName: String? = null) {
         if (state.value.status == LyricsStatus.SENDING) return
         cancelLookup()
+        translationJob?.cancel()
         applyParsed(LrcParser.parseLrc(text, displayName), displayName)
     }
 
     fun reportError(message: String) {
         cancelLookup()
+        translationJob?.cancel()
         fail(message)
     }
 
@@ -307,8 +386,11 @@ class LyricsViewModel(
         displayName: String?,
         song: OnlineSong? = null,
         format: String = parsed.format,
+        includeTranslation: Boolean = true,
+        translationSource: LyricsSource? = null,
     ) {
         ackJob?.cancel()
+        translationJob?.cancel()
         txId = null
         original = parsed.takeIf { it.ok }
         if (!parsed.ok) {
@@ -316,14 +398,25 @@ class LyricsViewModel(
             fail(parsed.reason ?: "解析失败")
             return
         }
-        val lt = parsed.timing.map { it.t }
+        val basePairs = parsed.pairs ?: LrcParser.buildPairs(parsed.lines, parsed.timing.map { it.t })
+        val hasTranslation = basePairs.isNotEmpty()
+        val effectiveInclude = hasTranslation && includeTranslation
+        val origOnly = if (hasTranslation) LrcParser.withoutTranslation(parsed, basePairs) else parsed
+        val isForeign = OnlineLyricsParser.isForeignLyrics(origOnly.lines)
+        val effective = if (hasTranslation && !effectiveInclude) origOnly else parsed
+        val pairs = if (effectiveInclude) basePairs else emptyList()
+        val lt = effective.timing.map { it.t }
         val ct = if (format == "word" || format == "enhanced") {
-            LrcParser.buildCharTiming(parsed.lines, parsed.timing, useDurations = format == "enhanced")
+            LrcParser.buildCharTiming(
+                effective.lines,
+                effective.timing,
+                useDurations = format == "enhanced",
+                explicitPairs = pairs,
+            )
         } else null
-        val pairs = LrcParser.buildPairs(parsed.lines, lt)
-        val title = song?.title ?: LrcParser.pickTitle(parsed, displayName)
+        val title = song?.title ?: LrcParser.pickTitle(effective, displayName)
         // Preview the same byte budget as the wire encoder, including a full-size transaction id.
-        val warning = if (parsed.hasTimestamp) {
+        val warning = if (effective.hasTimestamp) {
             val plan = LyricsProtocol.planTimes("ly-xxxxxxxx-xxxxxxxxxxxxx", title, format, lt, ct, pairs)
             when {
                 plan.json == null -> "时间轴超长，将只导入歌词正文"
@@ -338,18 +431,25 @@ class LyricsViewModel(
                 reconnecting = it.reconnecting,
                 ready = it.ready,
                 song = song,
-                nativeWordTiming = parsed.timing.any { line -> line.words.isNotEmpty() },
+                nativeWordTiming = effective.timing.any { line -> line.words.isNotEmpty() },
                 fileName = displayName,
                 title = title,
                 timesNote = warning,
-                lines = parsed.lines,
-                encodingLabel = parsed.encoding,
+                lines = effective.lines,
+                encodingLabel = effective.encoding,
                 format = format,
-                hasTimestamp = parsed.hasTimestamp,
+                hasTimestamp = effective.hasTimestamp,
                 lineTimes = lt,
                 charTimes = ct,
                 pairs = pairs,
                 pairCount = pairs.size,
+                isForeign = isForeign,
+                hasTranslation = hasTranslation,
+                includeTranslation = effectiveInclude,
+                translationCount = basePairs.size,
+                translationSource = if (hasTranslation) translationSource else null,
+                searchingTranslation = false,
+                translationMessage = null,
                 status = LyricsStatus.LOADED,
             )
         }
@@ -383,10 +483,12 @@ class LyricsViewModel(
 
         val plan = LyricsProtocol.planSend(current.title, current.lines)
         ackJob?.cancel()
+        translationJob?.cancel()
         txId = plan.id
         _state.update {
             it.copy(
                 status = LyricsStatus.SENDING,
+                searchingTranslation = false,
                 sendDispatched = false,
                 ackConfirmed = false,
                 progressReceived = 0,
@@ -554,6 +656,7 @@ class LyricsViewModel(
     override fun onCleared() {
         ackJob?.cancel()
         lookupJob?.cancel()
+        translationJob?.cancel()
         super.onCleared()
     }
 

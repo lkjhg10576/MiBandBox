@@ -31,9 +31,15 @@ data class OnlineSong(
     val seconds: Int,
 )
 
+data class TranslationMatch(
+    val source: LyricsSource,
+    val parsed: LrcParser.Parsed,
+)
+
 interface OnlineLyrics {
     suspend fun search(source: LyricsSource, query: String): List<OnlineSong>
     suspend fun fetch(song: OnlineSong): LrcParser.Parsed?
+    suspend fun findTranslation(song: OnlineSong, original: LrcParser.Parsed): TranslationMatch? = null
 }
 
 internal data class LyricsRequest(
@@ -195,6 +201,8 @@ internal class MusicLyricsClient(
                     song,
                     rich = root.obj("yrc")?.text("lyric").orEmpty(),
                     lrc = root.obj("lrc")?.text("lyric").orEmpty(),
+                    richTrans = root.obj("ytlrc")?.text("lyric").orEmpty(),
+                    lrcTrans = root.obj("tlyric")?.text("lyric").orEmpty(),
                 )
             }
             LyricsSource.QQ -> {
@@ -202,16 +210,96 @@ internal class MusicLyricsClient(
                 val params = mapOf(
                     "songID" to song.id, "songName" to encode(song.title), "singerName" to encode(song.artist),
                     "albumName" to encode(song.album), "interval" to song.seconds, "crypt" to 1,
-                    "qrc" to 1, "lrc_t" to 0, "qrc_t" to 0, "cv" to 2111, "ct" to 19, "type" to 0,
+                    "qrc" to 1, "trans" to 1, "lrc_t" to 0, "qrc_t" to 0, "trans_t" to 0,
+                    "cv" to 2111, "ct" to 19, "type" to 0,
                 )
                 val data = musicu("music.musichallSong.PlayLyricInfo", "GetPlayLyricInfo", params)
-                OnlineLyricsParser.parse(song, QrcDecoder.decode(data.text("lyric")))
+                val lyric = QrcDecoder.decode(data.text("lyric"))
+                val transRaw = data.text("trans")
+                val trans = if (transRaw.isNotEmpty()) {
+                    try {
+                        QrcDecoder.decode(transRaw)
+                    } catch (_: Exception) {
+                        ""
+                    }
+                } else ""
+                OnlineLyricsParser.parse(song, lyric, richTrans = trans, lrcTrans = trans)
             }
         }
     }
 
+    override suspend fun findTranslation(
+        song: OnlineSong,
+        original: LrcParser.Parsed,
+    ): TranslationMatch? = withContext(Dispatchers.IO) {
+        if (!original.hasTimestamp || !OnlineLyricsParser.isForeignLyrics(original.lines)) return@withContext null
+        val otherSource = if (song.source == LyricsSource.NETEASE) LyricsSource.QQ else LyricsSource.NETEASE
+        val cleanTitle = stripParens(song.title).ifBlank { song.title }
+        val primaryArtist = song.artist.substringBefore(" /").trim()
+        val query = listOf(cleanTitle, primaryArtist).filter { it.isNotBlank() }.joinToString(" ")
+        if (query.isBlank()) return@withContext null
+
+        val candidates = search(otherSource, query)
+        val ranked = rankCandidates(song, candidates)
+        val minRequired = minOf(3, maxOf(1, original.lines.size / 2))
+
+        for (candidate in ranked.take(2)) {
+            currentCoroutineContext().ensureActive()
+            val candidateParsed = try {
+                fetch(candidate) ?: continue
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                continue
+            }
+            val pairs = candidateParsed.pairs ?: LrcParser.buildPairs(
+                candidateParsed.lines,
+                candidateParsed.timing.map { it.t },
+            )
+            if (pairs.isEmpty()) continue
+            val entries = pairs.mapNotNull { (mainIdx, subIdx) ->
+                val t = candidateParsed.timing.getOrNull(mainIdx)?.t ?: -1L
+                val text = candidateParsed.lines.getOrNull(subIdx)?.trim().orEmpty()
+                if (t >= 0L && text.isNotEmpty()) t to text else null
+            }.sortedBy { it.first }
+            if (entries.isEmpty()) continue
+            val merged = OnlineLyricsParser.mergeTranslation(original, entries, toleranceMs = 1000L)
+            val matched = merged.pairs?.size ?: 0
+            if (matched >= minRequired) {
+                return@withContext TranslationMatch(otherSource, merged)
+            }
+        }
+        null
+    }
+
+    private fun rankCandidates(target: OnlineSong, candidates: List<OnlineSong>): List<OnlineSong> {
+        val targetTitle = normalizeName(stripParens(target.title).ifBlank { target.title })
+        val targetArtist = normalizeName(target.artist.substringBefore(" /"))
+        val targetSpecial = SPECIAL_VERSION.containsMatchIn(target.title)
+        return candidates
+            .filter { cand ->
+                target.seconds <= 0 || cand.seconds <= 0 || kotlin.math.abs(cand.seconds - target.seconds) <= 8
+            }
+            .sortedByDescending { cand ->
+                val candTitle = normalizeName(stripParens(cand.title).ifBlank { cand.title })
+                val candArtist = normalizeName(cand.artist)
+                var score = 0
+                if (candTitle == targetTitle) score += 100
+                else if (targetTitle.isNotEmpty() && (candTitle.contains(targetTitle) || targetTitle.contains(candTitle))) score += 40
+                if (targetArtist.isNotEmpty() && candArtist.contains(targetArtist)) score += 30
+                if (!targetSpecial && SPECIAL_VERSION.containsMatchIn(cand.title)) score -= 50
+                if (target.seconds > 0 && cand.seconds > 0) score -= kotlin.math.abs(cand.seconds - target.seconds)
+                score
+            }
+    }
+
     private companion object {
         const val QQ_REFERER = "https://y.qq.com/"
+        private val PARENS = Regex("""\s*[（(][^()（）]*[)）]""")
+        private val NON_ALNUM = Regex("""[\s\p{Punct}]""")
+        private val SPECIAL_VERSION = Regex("""\b(remix|live|cover|acoustic|instrumental|karaoke|ver\.?)\b|伴奏|纯音乐|现场""", RegexOption.IGNORE_CASE)
+        fun stripParens(s: String) = PARENS.replace(s, "").trim()
+        fun normalizeName(s: String) = NON_ALNUM.replace(s.lowercase(), "")
         fun JsonObject.obj(key: String) = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
         fun JsonObject.array(key: String) = get(key)?.takeIf { it.isJsonArray }?.asJsonArray
         fun JsonArray?.objects() = this?.asSequence()?.filter { it.isJsonObject }?.map { it.asJsonObject } ?: emptySequence()

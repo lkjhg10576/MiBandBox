@@ -64,6 +64,7 @@ object LrcParser {
         val encoding: String = "UTF-8",
         val reason: String? = null,
         val timing: List<LineTiming> = emptyList(),
+        val pairs: List<Pair<Int, Int>>? = null,
     )
 
     // ---------------------------------------------------------------------
@@ -385,10 +386,11 @@ object LrcParser {
         lines: List<String>,
         timing: List<LineTiming>,
         useDurations: Boolean = true,
+        explicitPairs: List<Pair<Int, Int>>? = null,
     ): List<List<Long>> {
         if (lines.size != timing.size) return emptyList()
         val lt = timing.map { it.t }
-        val pairs = buildPairs(lines, lt)
+        val pairs = explicitPairs ?: buildPairs(lines, lt)
         val partnerOf = HashMap<Int, Int>()
         for ((a, b) in pairs) {
             partnerOf[a] = b
@@ -477,6 +479,29 @@ object LrcParser {
             out.add(emptyList())
         }
         return out
+    }
+
+    /** 移除配对的翻译行，仅保留原文与对应时间轴。 */
+    fun withoutTranslation(
+        parsed: Parsed,
+        pairs: List<Pair<Int, Int>> = parsed.pairs ?: buildPairs(parsed.lines, parsed.timing.map { it.t }),
+    ): Parsed {
+        if (pairs.isEmpty()) return parsed.copy(pairs = emptyList())
+        val subIndices = pairs.map { it.second }.toSet()
+        val keptLines = ArrayList<String>(parsed.lines.size)
+        val keptTiming = ArrayList<LineTiming>(parsed.timing.size)
+        for (i in parsed.lines.indices) {
+            if (i !in subIndices) {
+                keptLines.add(parsed.lines[i])
+                if (i < parsed.timing.size) keptTiming.add(parsed.timing[i])
+            }
+        }
+        if (keptLines.isEmpty()) return parsed
+        return parsed.copy(
+            lines = keptLines,
+            timing = keptTiming,
+            pairs = emptyList(),
+        )
     }
 
     /** 解析选中的文件（字节 → 结果），并带上探测出的编码标签。 */
