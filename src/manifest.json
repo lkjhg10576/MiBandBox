@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.1",
-  "versionCode": 392,
+  "versionCode": 397,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -69,6 +69,9 @@
       "pages/set": {
         "component": "set"
       },
+      "pages/set/transfer": {
+        "component": "transfer"
+      },
       "pages/hset": {
         "component": "hset"
       },
@@ -101,9 +104,6 @@
       },
       "pages/notebook/rename": {
         "component": "rename"
-      },
-      "pages/notebook/import": {
-        "component": "import"
       },
       "pages/fluorescence": {
         "component": "fluorescence"
@@ -207,9 +207,6 @@
       "pages/qrcode/fav": {
         "component": "fav"
       },
-      "pages/qrcode/import": {
-        "component": "import"
-      },
       "pages/marquee": {
         "component": "marquee"
       },
@@ -234,9 +231,6 @@
       "pages/lyrics/showmode": {
         "component": "showmode"
       },
-      "pages/lyrics/transfer": {
-        "component": "transfer"
-      },
       "pages/lyrics/word": {
         "component": "word"
       },
@@ -257,9 +251,6 @@
       },
       "pages/otp/settings": {
         "component": "settings"
-      },
-      "pages/otp/sync": {
-        "component": "sync"
       },
       "pages/level": {
         "component": "level"

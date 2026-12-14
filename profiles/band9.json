@@ -1116,7 +1116,7 @@
         "top: 368px"
       ]
     ],
-    "src/pages/lyrics/transfer/transfer.ux": [
+    "src/pages/set/transfer/transfer.ux": [
       [
         "width: 212px",
         "width: 192px"
@@ -1670,36 +1670,6 @@
         ".note { width: 174px;"
       ]
     ],
-    "src/pages/otp/sync/sync.ux": [
-      [
-        "width: 212px",
-        "width: 192px"
-      ],
-      [
-        "height: 520px",
-        "height: 490px"
-      ],
-      [
-        "height: 408px",
-        "height: 378px"
-      ],
-      [
-        "width: 206px",
-        "width: 186px"
-      ],
-      [
-        "width: 140px",
-        "width: 130px"
-      ],
-      [
-        "width: 170px",
-        "width: 150px"
-      ],
-      [
-        "top: 410px",
-        "top: 380px"
-      ]
-    ],
     "src/pages/password/password.ux": [
       [
         "width: 212px",
@@ -1806,10 +1776,6 @@
       [
         ".favEntry { position: absolute; left: 26px; top: 372px;",
         ".favEntry { position: absolute; left: 16px; top: 372px;"
-      ],
-      [
-        ".importEntry { position: absolute; left: 26px; top: 418px;",
-        ".importEntry { position: absolute; left: 16px; top: 418px;"
       ],
       [
         "width: 206px",
@@ -1940,36 +1906,6 @@
       [
         "top: 390px",
         "top: 360px"
-      ]
-    ],
-    "src/pages/qrcode/import/import.ux": [
-      [
-        "width: 212px",
-        "width: 192px"
-      ],
-      [
-        "height: 520px",
-        "height: 490px"
-      ],
-      [
-        "height: 408px",
-        "height: 378px"
-      ],
-      [
-        "width: 206px",
-        "width: 186px"
-      ],
-      [
-        "width: 140px",
-        "width: 130px"
-      ],
-      [
-        "width: 170px",
-        "width: 150px"
-      ],
-      [
-        "top: 410px",
-        "top: 380px"
       ]
     ],
     "src/pages/random/random.ux": [
@@ -2718,36 +2654,6 @@
       [
         "height: 186px",
         "height: 174px"
-      ]
-    ],
-    "src/pages/notebook/import/import.ux": [
-      [
-        "width: 212px",
-        "width: 192px"
-      ],
-      [
-        "height: 520px",
-        "height: 490px"
-      ],
-      [
-        "height: 408px",
-        "height: 378px"
-      ],
-      [
-        "width: 206px",
-        "width: 186px"
-      ],
-      [
-        "width: 140px",
-        "width: 130px"
-      ],
-      [
-        "width: 170px",
-        "width: 150px"
-      ],
-      [
-        "top: 410px",
-        "top: 380px"
       ]
     ],
     "src/pages/remote/remote.ux": [

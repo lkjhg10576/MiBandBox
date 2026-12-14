@@ -108,7 +108,7 @@ interface CompanionClient {
     suspend fun ensureConnected(timeoutMillis: Long): Boolean
 
     /**
-     * 唤醒手环并打开手环端 BandBox 指定页面（默认首页 `/pages/home`）。
+     * 唤醒手环并打开手环端 BandBox 指定页面（默认「从手机传输」页 `/pages/set/transfer`）。
      */
     suspend fun launchWatchApp(uri: String = DEFAULT_WATCH_URI): SendResult =
         SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
@@ -118,7 +118,7 @@ interface CompanionClient {
     fun restart()
 
     companion object {
-        const val DEFAULT_WATCH_URI = "/pages/home"
+        const val DEFAULT_WATCH_URI = "/pages/set/transfer"
     }
 }
 

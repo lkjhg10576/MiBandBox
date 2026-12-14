@@ -48,6 +48,7 @@ class MockWearTransport(
     private val _incoming = MutableSharedFlow<IncomingMessage>(extraBufferCapacity = 64)
     override val incoming: SharedFlow<IncomingMessage> = _incoming.asSharedFlow()
 
+    private val lyricBackgrounds = linkedMapOf<String, String>()
     private val lyricsSessions = mutableMapOf<String, LyricsSession>()
     private val qrTexts = LinkedHashSet<String>()
     private val noteStore = MockNoteStore()
@@ -154,6 +155,21 @@ class MockWearTransport(
             "hello", "ping" -> listOf(
                 reply(APP_LYRICS, "pong", at, "id" to obj.string("id").orEmpty())
             )
+            "list" -> {
+                val offset = obj.int("offset") ?: 0
+                val names = lyricBackgrounds.keys.drop(offset.coerceAtLeast(0)).take(20)
+                listOf(reply(APP_LYRICS, "list_result", at, "id" to obj.string("id"),
+                    "names" to gson.toJsonTree(names).asJsonArray, "more" to (offset + names.size < lyricBackgrounds.size)))
+            }
+            "set_bg" -> {
+                val name = obj.string("name").orEmpty()
+                val id = obj.string("id").orEmpty()
+                if (name !in lyricBackgrounds) return listOf(err(APP_LYRICS, id, "missing-lyrics", at))
+                val colors = obj.get("colors")?.takeIf { it.isJsonArray }?.asJsonArray
+                if (colors?.size() != 3) return listOf(err(APP_LYRICS, id, "bad-json", at))
+                lyricBackgrounds[name] = colors.joinToString(",") { it.asString }
+                listOf(reply(APP_LYRICS, "ack", at, "id" to id, "ok" to true, "name" to name))
+            }
             "lyrics" -> listOf(
                 reply(
                     APP_LYRICS, "ack", at,
@@ -161,7 +177,7 @@ class MockWearTransport(
                     "ok" to true,
                     "name" to (obj.string("title").orEmpty())
                 )
-            )
+            ).also { obj.string("title")?.let { lyricBackgrounds.putIfAbsent(it, "") } }
             "chunk" -> handleLyricsChunk(obj, at)
             else -> unknownType(APP_LYRICS, at, obj.string("type") ?: "bad-type")
         }
@@ -204,6 +220,7 @@ class MockWearTransport(
             "total" to total
         )
         if (session.expectedSeq >= total) {
+            lyricBackgrounds.putIfAbsent(session.title, "")
             replies += reply(
                 APP_LYRICS, "ack", at,
                 "id" to id,

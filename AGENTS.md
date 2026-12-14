@@ -247,7 +247,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 ## 冷启动减负：协议栈不进启动路径
 
 - **`app.ux` 不得 import** `otpBridge`/`qrBridge`/`otpProtocol`/`otp`/`otpAccounts`/`otpStore`/`qrProtocol`/`qrFavStore`；启动路径只留 `src/utils/pushInbox.js` 薄缓冲层。
-- **推送链路**：app onCreate 调 `pushInbox.init()` 订阅 interconnect，消息按 `app` 字段分 `otp`/`qr` 桶（歌词协议 `bandbox-lyrics` 不进缓冲，歌词页自订阅）。用户进页时桥接层 `init()` 调 `pushInbox.claim('otp'|'qr', handle)` 认领并原样回放，落库与回执照旧，数据不丢。**认领触发点（onShow）**：`otp/sync`、`otp/list`、`qrcode/fav`、`qrcode/import`；**新增 OTP/二维码相关页要在 onShow 补对应 init**。
+- **推送链路**：app onCreate 调 `pushInbox.init()` 订阅 interconnect，消息按 `app` 字段分 `otp`/`qr`/`note`/`clip` 桶（歌词协议 `bandbox-lyrics` 不进缓冲，由统一接收页自订阅）。用户进页时桥接层 `init()` 调 `pushInbox.claim(...)` 认领并原样回放，落库与回执照旧，数据不丢。**认领触发点（onShow）**：`set/transfer`（统一接收页，claim 全部桶）、`otp/list`、`qrcode/fav`、`notebook/list`、`clipboard`；**新增 OTP/二维码/便签/剪贴板相关页要在 onShow 补对应 init**。手机端通过协议 `app` 字段决定数据存入哪项功能，手环统一接收页按功能分发，不再保留各功能页的独立「从手机传输」入口。
 - **状态挂 global**：页面独立 bundle、模块级变量不跨 bundle——`__bbPushInbox`/`__bbOtpBridge`/`__bbQrBridge`；otp 分片 `session` 必须全 app 只一份（挂法照 `global.js`/`perf.js` 先例）。
 - 已知可接受行为变化：插件侧「手环在线 · N 个账户」显示推迟到首次进 OTP/二维码页。
 - **别把 `announceReady` 节流单位改回毫秒**：`lastAnnounceAt` 统一用 `otp.epochSeconds()`（秒）；毫秒/秒混用会让自己的节流把就绪广播挡掉，插件侧永远等不到 ready。
@@ -294,7 +294,7 @@ Vela 部分系统接口隐性内存泄漏且无内存/fps 查询 API；必须压
 
 - **KV 一进程读一次盘（`utils/kv.js`）**：`init()` 只在 `!ready` 时读盘，就绪后走内存；`reload(cb)` 显式逃生口。读盘返回若 `dirty||writing||pending` 只把磁盘值合并进未写过的键（防启动早期页面先写被冲）。`set/remove/reset` 递增 `rev()` 供派生缓存失效。
 - **docs 跨 bundle 缓存（`utils/docs.js`）**：全局 `__bbDocsRev` 在 save/remove/rename 成功后递增；`list(dir)` 缓存 `{dir,rev,docs}`（命中返回 slice）、`read` 缓存最后一份 `{uri,rev,text}`。`pages/lyrics/**`、`pages/notebook/**` **禁直接调 g.fs.writeText/remove/rename**，一律走 docs。
-- **互联层单例（`interconnectCore.js` + `interconnect.js`）**：状态挂 `globalThis.__bbIC`；同一 connect 实例只绑一次 onmessage/subscribe/onopen/onclose/onerror（`boundConnect === connect` 守卫，1006 断连重建也只绑一次）。`otpBridge.disarm()` 在 otp/list、otp/sync 的 disarm()（onHide/onDestroy）中调用，防全局回调长期持有页面闭包。
+- **互联层单例（`interconnectCore.js` + `interconnect.js`）**：状态挂 `globalThis.__bbIC`；同一 connect 实例只绑一次 onmessage/subscribe/onopen/onclose/onerror（`boundConnect === connect` 守卫，1006 断连重建也只绑一次）。`otpBridge.disarm()` 在 otp/list、set/transfer 的 disarm()（onHide/onDestroy）中调用，防全局回调长期持有页面闭包。
 - **页面栈上限 5 层 + 溢出状态胶囊（`router.js` + `navStore.js`）**：`MAX_STACK=5`；第 6 页入栈时 `pageLife.currentFrame()` 抓 route/params、页面可选 `snapshot()` 抓状态，`navStore.freezeCurrent()` 写 RAM 热环再 `replace()` 销毁父页；`back()` 发现父帧冻结用 `replace(parent.route, parent.params)` 重建并 `restore()`。正常栈深仍走原生 push/back。
 - **页面小睡 Nap / preNap（`pageLife.js`）**：每页必须 `export default life({...})` 包装导出；模板根 `<div class="page">` **内部**必须有 `<div class="napWrap" if="{{ awake }}">`（theme.css 同尺寸几何；4 个不引 theme.css 的全屏叶子页豁免）。**`if="{{ awake }}"` 不能放页面根节点上**（Vela scene root 不能是 DomIfFragment，否则 `scene or root_ or app_ is null` 新页不显示）。Vela 不处理隐藏页的 awake 更新，所以 `router.push` 原生 push 前调 `preNap(len)` 卸当前页 UI 树；返回时 onShow 置 awake 重建（落在转场动画内）。**栈深 <3 不睡**（整树重建比返回转场慢，返回会先黑屏一瞬再亮起；首页与一级页 UI 树常驻、返回秒显），栈深 ≥3 才卸当前页，常驻 UI 上限 3 棵（深层栈越深睡得越多）；`memNap=0` 一键关闭 preNap。**小睡占位层**：napWrap 旁必须有反相门控的 `<div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div>`（同屏互斥，零新增替换对——`.napLoadT` 的 `width: 212px` 由 theme.css 裸字面量对自动物化成各机型宽），深路径返回重建期间显示「加载中…」而不是整屏空黑（防误以为重启）；R21 强制两者齐备。
 - **自动续页已整体移除**：手环正常退出经常不触发 onHide 或进程先于异步落盘被杀，靠「已进后台」标记区分崩溃不可靠 → **重开恒回首页**；navStore 是纯内存虚拟帧栈 + RAM 胶囊（无任何磁盘状态），R22 会拦续页接口复活。**页面不得直接 import navStore**（经 `globalThis.__bbNav` 访问）。

@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.1</code> (versionCode 392) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.1</code> (versionCode 397) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 48 local tools for Xiaomi Band" />
@@ -128,7 +128,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | Color card | Enter a colour as HEX or RGB with a live preview in both formats; tap "View" for a full-screen look, tap the screen or swipe back to exit; max brightness and keep-screen-on can be enabled while viewing (remembered) |
 | Desktop companion | Use the band as a desk clock: day of the month and weekday (in red) on the left, big HH:MM with seconds on the right; the setup page offers ten brightness levels, keep-screen-on, and an optional "exquisite" watchface-style layout (large self-drawn clock digits plus a date / countdown / battery column, HH:MM only), and the screen stays bright while it runs |
 | Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape |
-| Lyrics | Local lyrics with auto-scroll in portrait and landscape, plus "transfer from phone" |
+| Lyrics | Local lyrics with auto-scroll in portrait and landscape, plus "transfer from phone" via Settings → Transfer from phone |
 | Level | Dual-axis tilt dot with a crosshair, calibratable; four tiers (green / blue / orange / red) follow the tilt |
 | Motion games | Accelerometer mini-games: Motion pistol (hold the screen sideways and steady to aim, flick to fire, 5-round magazine with optional reload) and Air basketball (flip your wrist palm-up and steady to prepare, throw up, automatic scoring); vibration feedback for ready and score, screen stays on while playing. Sensitivity has three levels (low/mid/high), set at the bottom of the game picker and remembered; it sets how strict the ready pose must be and how big a motion is needed to trigger |
 | Cube timer | Motion-triggered timer: tap Ready with your hand flat, flip your wrist to start, lay it flat again to stop; millisecond precision, short vibration on Ready and long vibrations on start/stop; swipe up for the last 5 times and the average of the last 30 |
@@ -176,11 +176,15 @@ Long press any tool in any layout to open the management menu:
 - **Favourite**: Save favourite tools with no count limit; creates a quick "Favourites" tile on the home screen;
 - **Hide**: Hide unused tools from the home screen and category lists; restore them at any time in *Settings → Hidden tools* (automatically unpins and unfavourites when hidden).
 
-### 📱 Transfer lyrics from your phone
+### 📱 Transfer from your phone
 
-In the **Android companion**, open Transfer → Lyrics. Pick NetEase Cloud Music or QQ Music, search by song or artist and tap a result to preview it. You can also choose a local `.lrc` or `.txt` file. When word timestamps are available, choose line, word or enhanced word timing. Open Lyrics → Transfer from phone on the band, then tap Import to band on your phone.
+All phone-to-band receiving is unified in the band's **Settings → Transfer from phone** page: the phone decides which feature the incoming data belongs to, and the band stores it under the matching feature (lyrics, TOTP, QR favourites, notes, clipboard). The companion can wake the band and open this page automatically when launched.
 
-On the band, choose More → Display mode → Word. Timed words light up as they are sung. Lines with only a start time light up all at once, and plain text advances one line at a time at the default pace. Pause to scroll freely. Resume returns to the paused position.
+In the **Android companion**, open Transfer → Lyrics. Pick NetEase Cloud Music or QQ Music, search by song or artist and tap a result to preview it. You can also choose a local `.lrc` or `.txt` file. When word timestamps are available, choose line, word or enhanced word timing. Open Settings → Transfer from phone on the band, then tap Import to band on your phone.
+
+To set a background for a song already on the band, open **Album art** (专辑图片) at the top of the Lyrics screen. Search NetEase Cloud Music or QQ Music and tap a cover. Keep the band on Settings → Transfer from phone. On your phone, preview the gradient, pick a saved lyric and tap Apply gradient. Only the lyric name and three color stops are sent. Portrait, landscape and word mode share the same color.
+
+On the band, choose More → Display mode → Word. A soft highlight sweeps from left to right across timed words, turning the strokes from gray to white. Lines with only a start time light up all at once, and plain text advances one line at a time at the default pace. Pause to scroll freely. Resume returns to the paused position.
 
 The **AstroBox plugin** supports local LRC files.
 
@@ -302,7 +306,7 @@ src/
 │                          otp / otpAccounts / otpProtocol (TOTP core and protocol, identical copies)
 │                          otpStore (secret storage) / otpBridge (always-on receiver)
 │                          marqueeState (cross-page marquee config)
-└── pages/                 67 pages (incl. three unit-converter pages) (including the input page, lyrics/transfer pages and five otp/ pages)
+└── pages/                 unified receiver lives at set/transfer (Settings → Transfer from phone), plus the input page and otp/ pages
 
 plugin/
 └── bandbox-helper/        AstroBox plugin (API level 4): pick & push LRC / sync TOTP accounts
@@ -332,7 +336,7 @@ You can reproduce the package size yourself: run `npm run build:jsc` and check `
 
 - Text input uses the bundled `Vela_input_method` component (MIT), supporting Chinese pinyin, English and digits. Short fields are typed inline; long text (notebook bodies, lyrics) is typed in a dedicated editor page.
 - Lyrics play offline on the band. Online search runs in the Android companion. Lyrics and timing availability vary by platform and recording.
-- "Transfer from phone" requires the Android companion or the AstroBox plugin *BandBox辅助*. Keep the receiving page open on the band during transfer.
+- "Transfer from phone" requires the Android companion or the AstroBox plugin *BandBox辅助*. Keep the Settings → Transfer from phone page open on the band during transfer.
 - TOTP secrets are stored in plaintext (Vela has no encrypted storage API); use it for low-sensitivity accounts or as a backup second factor only. Time calibration relies on manual offset / phone hints, with no network time sync.
 - Performance scores are relative reference values and depend on temperature, background tasks and the emulator.
 - The fluorescent stick and marquee are driven by native `@keyframes` (full-frame software repaints); long-running bright pages warm the device. The animations live in `play.ux` / `textShow.ux` and can be moved back to a JS timer if a real device cannot hit the frame rate.

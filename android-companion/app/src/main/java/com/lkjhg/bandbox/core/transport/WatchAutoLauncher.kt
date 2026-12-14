@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 伴侣 App 打开时自动唤醒手环并打开手环端 BandBox 的前台协调器。
+ * 伴侣 App 打开时自动唤醒手环并打开手环端 BandBox「从手机传输」页的前台协调器。
  *
  * 规则：
  * - 只在 [onAppForegrounded]（后台 → 前台，或冷启动进入前台）且 [SettingsStore.autoLaunchWatch]
@@ -76,7 +76,7 @@ class WatchAutoLauncher(
         }
     }
 
-    /** 手动触发一次唤醒并打开手环端 BandBox（如诊断页测试按钮）。 */
+    /** 手动触发一次唤醒并打开手环端「从手机传输」页（如诊断页测试按钮）。 */
     suspend fun launchNow(): SendResult = client.launchWatchApp(uri)
 
     private fun startWaiter() {

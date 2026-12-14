@@ -175,6 +175,7 @@ function handleMessage(msg) {
     for (let i = 0; i < ids.length; i++) {
       if (otpStore.remove(String(ids[i]))) removed++
     }
+    notifySync({ count: 0, removeCount: removed, type: 'remove' })
     reply(otpProtocol.ackMessage(id, removed))
     return
   }

@@ -21,7 +21,6 @@
     <text class="f hint">二维码仅在本机生成</text>
 
     <div class="favEntry glassPill" @click="openFavs"><text class="f favEntryT">我的收藏</text></div>
-    <div class="importEntry glassPill" @click="openImport"><text class="f importEntryT">从手机导入</text></div>
 
     <backbtn></backbtn>
   </div></div>
@@ -43,8 +42,6 @@
 .hint { position: absolute; left: 16px; top: 330px; width: 180px; text-align: center; font-size: 14px; line-height: 20px; color: rgba(255,255,255,0.55); }
 .favEntry { position: absolute; left: 26px; top: 372px; width: 160px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .favEntryT { font-size: 14px; color: rgba(255,255,255,0.7); }
-.importEntry { position: absolute; left: 26px; top: 418px; width: 160px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
-.importEntryT { font-size: 14px; color: rgba(255,255,255,0.7); }
 </style>
 
 <script>
@@ -103,10 +100,6 @@ export default life({
   openFavs() {
     g.haptic.short()
     g.router.push('/pages/qrcode/fav')
-  },
-  openImport() {
-    g.haptic.short()
-    g.router.push('/pages/qrcode/import')
   },
   generate() {
     if (!this.text) {

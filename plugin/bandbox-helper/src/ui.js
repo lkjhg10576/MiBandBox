@@ -363,7 +363,7 @@ function renderNoteTab(root, state) {
 
   root.child(button('发送到手表笔记本', 'note-send', state.noteBusy ? C.dim : C.accent))
 
-  root.child(text('单包直发笔记本；如离线请先在手环打开「笔记本 → 从手机接收」', C.dim, 12))
+  root.child(text('单包直发笔记本；如离线请先在手环打开「设置 → 从手机传输」', C.dim, 12))
 
   if (state.lastError) {
     root.child(card([text(state.lastError, C.warn, 13)]))

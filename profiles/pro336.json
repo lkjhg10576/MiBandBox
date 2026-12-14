@@ -194,14 +194,6 @@
       ["width: 174px", "width: 298px"],
       ["width: 194px", "width: 318px"]
     ],
-    "src/pages/otp/sync/sync.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["width: 140px", "width: 274px"]
-    ],
     "src/pages/calendar/calendar.ux": [
       ["width: 212px", "width: 336px"],
       ["left: 1px", "left: 42px"],
@@ -407,14 +399,6 @@
       ["width: 174px", "width: 298px"],
       ["width: 178px", "width: 302px"]
     ],
-    "src/pages/qrcode/import/import.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["width: 140px", "width: 274px"]
-    ],
     "src/pages/marquee/marquee.ux": [
       ["width: 206px", "width: 330px"],
       ["width: 190px", "width: 314px"],
@@ -454,7 +438,7 @@
       ["width: 140px", "width: 294px"],
       ["width: 212px", "width: 336px"]
     ],
-    "src/pages/lyrics/transfer/transfer.ux": [
+    "src/pages/set/transfer/transfer.ux": [
       ["width: 212px", "width: 336px"],
       ["height: 408px", "height: 358px"],
       ["width: 206px", "width: 330px"],
@@ -792,14 +776,6 @@
       ["width: 132px", "width: 224px"],
       ["width: 200px", "width: 324px"],
       ["width: 47px", "width: 77px"]
-    ],
-    "src/pages/notebook/import/import.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["width: 140px", "width: 274px"]
     ],
     "src/pages/remote/remote.ux": [
       [".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }", ".keyUp { left: 136px; top: 94px; width: 64px; height: 70px; }"],

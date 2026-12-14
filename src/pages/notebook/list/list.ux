@@ -7,13 +7,6 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="笔记本" clock="{{ clock }}"></pagehead>
     <list class="list" bounces="true">
-      <list-item type="transfer" class="card {{ lowPerf ? 'solidHero' : 'glassHero' }}" @click="openImport">
-        <div class="cMain">
-          <text class="f cTitle">从手机接收</text>
-          <text class="f cSub">手机「便签」页发送</text>
-        </div>
-        <img class="enter" src="/common/enter.png" />
-      </list-item>
       <list-item type="note" class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
         <div class="cMain">
           <text class="f cTitle">{{ $item.title }}</text>
@@ -105,10 +98,6 @@ export default life({
   },
   open(item) {
     g.router.push('/pages/notebook/show', { name: item.name })
-  },
-  openImport() {
-    g.haptic.short()
-    g.router.push('/pages/notebook/import')
   },
   create() {
     g.haptic.short()

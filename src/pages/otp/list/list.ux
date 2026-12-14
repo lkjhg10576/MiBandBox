@@ -20,15 +20,12 @@
 
     <div class="empty" if="{{ rows.length === 0 }}">
       <text class="f emptyT">还没有账户</text>
-      <text class="f emptyS">点下方「添加」或用插件同步</text>
+      <text class="f emptyS">点下方「添加」或从手机传输</text>
     </div>
 
     <div class="bar">
       <div class="barBtn" @click="add">
         <text class="f barT">添加</text>
-      </div>
-      <div class="barBtn2 {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSync">
-        <text class="f barT2">同步</text>
       </div>
       <div class="barBtn2 {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSettings">
         <text class="f barT2">设置</text>
@@ -193,11 +190,6 @@ export default life({
     g.haptic.short()
     otpSession.editId = ''
     g.router.push('/pages/otp/edit')
-  },
-
-  openSync() {
-    g.haptic.short()
-    g.router.push('/pages/otp/sync')
   },
 
   openSettings() {

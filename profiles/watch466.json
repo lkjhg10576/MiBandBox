@@ -1397,7 +1397,7 @@
         ".tip { position: absolute; left: 127px; top: 372px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ]
     ],
-    "src/pages/lyrics/transfer/transfer.ux": [
+    "src/pages/set/transfer/transfer.ux": [
       [
         ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
         ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
@@ -1585,28 +1585,6 @@
         ".tip { position: absolute; left: 127px; top: 258px; width: 212px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ]
     ],
-    "src/pages/notebook/import/import.ux": [
-      [
-        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
-        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
-      ],
-      [
-        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
-        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
-      ],
-      [
-        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
-        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
-      ],
-      [
-        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
-        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
-      ],
-      [
-        ".pad { width: 206px; height: 60px; }",
-        ".pad { width: 291px; height: 60px; }"
-      ]
-    ],
     "src/pages/notebook/rename/rename.ux": [
       [
         ".card { position: absolute; left: 3px; top: 86px; width: 206px; height: 84px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }",
@@ -1735,28 +1713,6 @@
         ".pad { width: 291px; height: 40px; }"
       ]
     ],
-    "src/pages/otp/sync/sync.ux": [
-      [
-        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
-        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
-      ],
-      [
-        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
-        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
-      ],
-      [
-        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
-        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
-      ],
-      [
-        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
-        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
-      ],
-      [
-        ".pad { width: 206px; height: 60px; }",
-        ".pad { width: 291px; height: 60px; }"
-      ]
-    ],
     "src/pages/password/password.ux": [
       [
         ".tabs { position: absolute; left: 6px; top: 82px; width: 200px; height: 40px; z-index: 50; border-radius: 20px; flex-direction: row; padding: 3px; }",
@@ -1877,28 +1833,6 @@
         ".pad { width: 291px; height: 48px; flex-shrink: 0; }"
       ]
     ],
-    "src/pages/qrcode/import/import.ux": [
-      [
-        ".list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }",
-        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; padding: 0px 3px 0px 3px; }"
-      ],
-      [
-        ".tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }",
-        ".tip { position: absolute; left: 148px; top: 346px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }"
-      ],
-      [
-        ".page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }",
-        ".page { width: 466px; height: 520px; background-color: #000000; overflow: hidden; }"
-      ],
-      [
-        ".card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }",
-        ".card { width: 291px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }"
-      ],
-      [
-        ".pad { width: 206px; height: 60px; }",
-        ".pad { width: 291px; height: 60px; }"
-      ]
-    ],
     "src/pages/qrcode/qrcode.ux": [
       [
         ".inputCard { position: absolute; left: 3px; top: 78px; width: 206px; height: 108px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }",
@@ -1911,10 +1845,6 @@
       [
         ".favEntry { position: absolute; left: 26px; top: 372px; width: 160px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }",
         ".favEntry { position: absolute; left: 153px; top: 360px; width: 160px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }"
-      ],
-      [
-        ".importEntry { position: absolute; left: 26px; top: 418px; width: 160px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }",
-        ".importEntry { position: absolute; left: 153px; top: 360px; width: 160px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }"
       ]
     ],
     "src/pages/qrcode/wifi/wifi.ux": [

@@ -1600,36 +1600,6 @@
         "width: 432px;"
       ]
     ],
-    "src/pages/notebook/import/import.ux": [
-      [
-        "width: 212px;",
-        "width: 432px;"
-      ],
-      [
-        "height: 520px;",
-        "height: 514px;"
-      ],
-      [
-        "height: 408px;",
-        "height: 418px;"
-      ],
-      [
-        "padding: 0px 3px 0px 3px;",
-        "padding: 0px 8px 0px 8px;"
-      ],
-      [
-        "width: 206px;",
-        "width: 416px;"
-      ],
-      [
-        "width: 140px;",
-        "width: 350px;"
-      ],
-      [
-        "left: 21px; top: 410px; width: 170px;",
-        "left: 36px; top: 404px; width: 360px;"
-      ]
-    ],
     "src/pages/otp/list/list.ux": [
       [
         "width: 212px;",
@@ -1748,36 +1718,6 @@
       [
         "width: 194px;",
         "width: 404px;"
-      ]
-    ],
-    "src/pages/otp/sync/sync.ux": [
-      [
-        "width: 212px;",
-        "width: 432px;"
-      ],
-      [
-        "height: 520px;",
-        "height: 514px;"
-      ],
-      [
-        "height: 408px;",
-        "height: 418px;"
-      ],
-      [
-        "padding: 0px 3px 0px 3px;",
-        "padding: 0px 8px 0px 8px;"
-      ],
-      [
-        "width: 206px;",
-        "width: 416px;"
-      ],
-      [
-        "width: 140px;",
-        "width: 350px;"
-      ],
-      [
-        "left: 21px; top: 410px; width: 170px;",
-        "left: 36px; top: 404px; width: 360px;"
       ]
     ],
     "src/pages/about/about.ux": [
@@ -2404,10 +2344,6 @@
       [
         "left: 26px; top: 372px; width: 160px;",
         "left: 96px; top: 372px; width: 240px;"
-      ],
-      [
-        "left: 26px; top: 418px; width: 160px;",
-        "left: 96px; top: 418px; width: 240px;"
       ]
     ],
     "src/pages/qrcode/wifi/wifi.ux": [
@@ -2488,36 +2424,6 @@
       [
         "margin: 12px 19px 0px 19px;",
         "margin: 12px 24px 0px 24px;"
-      ]
-    ],
-    "src/pages/qrcode/import/import.ux": [
-      [
-        "width: 212px;",
-        "width: 432px;"
-      ],
-      [
-        "height: 520px;",
-        "height: 514px;"
-      ],
-      [
-        "height: 408px;",
-        "height: 418px;"
-      ],
-      [
-        "padding: 0px 3px 0px 3px;",
-        "padding: 0px 8px 0px 8px;"
-      ],
-      [
-        "width: 206px;",
-        "width: 416px;"
-      ],
-      [
-        "width: 140px;",
-        "width: 350px;"
-      ],
-      [
-        "left: 21px; top: 410px; width: 170px;",
-        "left: 36px; top: 404px; width: 360px;"
       ]
     ],
     "src/pages/marquee/marquee.ux": [
@@ -2642,7 +2548,7 @@
         "width: 432px;"
       ]
     ],
-    "src/pages/lyrics/transfer/transfer.ux": [
+    "src/pages/set/transfer/transfer.ux": [
       [
         "width: 212px;",
         "width: 432px;"

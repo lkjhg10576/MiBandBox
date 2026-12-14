@@ -58,7 +58,7 @@ class QrViewModel(
             QrUiStatus.SENT -> if (ackConfirmed) {
                 "手环已保存，可在「我的收藏」查看"
             } else {
-                "手环应用在线，但未收到保存回执；请打开手环「二维码 → 从手机导入」后确认"
+                "手环应用在线，但未收到保存回执；请打开手环「设置 → 从手机传输」后确认"
             }
             QrUiStatus.DUPLICATE -> "手环已收藏过该内容"
         }
