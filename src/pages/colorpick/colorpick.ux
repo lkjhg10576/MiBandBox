@@ -7,7 +7,7 @@
 
     <!-- 模式段选：本页所有可点元素一律 y≥92（新页面 R15 口径比老色卡页严，色卡页的段选在 y76）。
          两段用内联 style 三元染选中色（fluorescence / colorcard 同款语言）。
-         键面进页即固定（InputMethod 的 watchKeyboardTypePropsChange 是空函数），编辑中不切模式。 -->
+         键面进页即固定，编辑中不切模式。 -->
     <div class="segs" if="{{ !kbShow }}">
       <div class="seg" style="background-color: {{ mode === 'hex' ? '#0D6EFF' : 'transparent' }};" @click="pickMode('hex')"><text class="f segT">HEX</text></div>
       <div class="seg" style="background-color: {{ mode === 'rgb' ? '#0D6EFF' : 'transparent' }};" @click="pickMode('rgb')"><text class="f segT">RGB</text></div>
@@ -100,7 +100,7 @@ const CARD_W_STYLE = IS_CIRCLE ? 'width: ' + CARD_W + 'px; left: ' + CARD_LEFT +
 
 /** companion 配置键：与 companion.ux 同一个 KV 键。
  *  注意 companion.ux 的 saveCfg 是**整份覆写**，所以本页写 color 时必须先读旧 cfg
- *  再合并写回，否则会把 level / keepOn / sec / fancy 一起冲掉（整份配置丢字段）。 */
+ *  再合并写回，否则会把 level / keepOn / sec / fancy / followSystem 一起冲掉（整份配置丢字段）。 */
 const KV_KEY = 'companionCfg'
 /** 精美样式缺省色（薄荷绿 #B9E7DD）：与 companion.ux 的 DEFAULT_COLOR 同一口径 */
 const DEFAULT_HEX = 'B9E7DD'
@@ -320,7 +320,7 @@ export default life({
 
   /** 「应用」：写 companionCfg.color + flush + toast + 返回。
    *  必须先读旧 cfg 再合并写回（companion.ux 的 saveCfg 是整份覆写），
-   *  否则会把 level / keepOn / sec / fancy 一起抹掉。 */
+   *  否则会把 level / keepOn / sec / fancy / followSystem 一起抹掉。 */
   applyColor() {
     if (this.kbShow) return
     const v = color.parse(draftStore, this.mode)

@@ -144,7 +144,7 @@ sealed interface LaunchState {
 fun launchStatusText(state: LaunchState): String? = when (state) {
     LaunchState.Idle -> null
     LaunchState.Running -> "正在唤醒手环…"
-    LaunchState.Success -> "已唤醒手环并打开 BandBox"
+    LaunchState.Success -> "已唤醒手环并打开「从手机传输」"
     is LaunchState.Failed ->
         if (state.reason.isNullOrBlank()) "唤醒失败" else "唤醒失败 · ${state.reason}"
 }

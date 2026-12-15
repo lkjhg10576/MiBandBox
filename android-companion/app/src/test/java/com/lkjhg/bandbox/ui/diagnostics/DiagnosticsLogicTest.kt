@@ -101,7 +101,7 @@ class DiagnosticsLogicTest {
     fun launchStatusTextPerState() {
         assertNull(launchStatusText(LaunchState.Idle))
         assertEquals("正在唤醒手环…", launchStatusText(LaunchState.Running))
-        assertEquals("已唤醒手环并打开 BandBox", launchStatusText(LaunchState.Success))
+        assertEquals("已唤醒手环并打开「从手机传输」", launchStatusText(LaunchState.Success))
         assertEquals("唤醒失败", launchStatusText(LaunchState.Failed(null)))
         assertEquals("唤醒失败 · 手环未连接", launchStatusText(LaunchState.Failed("手环未连接")))
     }

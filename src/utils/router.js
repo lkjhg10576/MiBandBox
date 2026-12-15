@@ -6,11 +6,8 @@
  * 正常栈深仍走 router.push/back，返回语义与改造前一致。
  */
 import router from '@system.router'
-// rebalance 在 pageLife（页面侧也用）；preNap/wakePrevious/markBack/currentFrame/
-// snapshotCurrent 是只有路由层调用的宿主侧 API，在 pageLifeHost——页面 bundle
-// 内联的是 pageLife，不带这批宿主侧代码（体积轮 P2.4 拆分，共享 __bbPageLife 状态袋）
 import { rebalance } from './pageLife'
-import { markBack, preNap, wakePrevious, currentFrame, snapshotCurrent } from './pageLifeHost'
+import { markBack, preNap, wakePrevious, currentFrame, snapshotCurrent, dispose as disposePage } from './pageLifeHost'
 import navStore from './navStore'
 
 const MAX_STACK = 5
@@ -107,4 +104,9 @@ function length() {
   return 1
 }
 
-export default { push, replace, back, home, length }
+function dispose() {
+  disposePage()
+  navStore.dispose()
+}
+
+export default { push, replace, back, home, length, dispose }

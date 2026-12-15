@@ -32,7 +32,7 @@ export default {
   sub(fn) {
     if (typeof fn !== 'function') return
     if (subs.indexOf(fn) < 0) subs.push(fn)
-    if (!timer) {
+    if (timer == null) {
       last = fmt(new Date())
       timer = setInterval(tick, 20000)
     }
@@ -47,10 +47,16 @@ export default {
   unsub(fn) {
     const i = subs.indexOf(fn)
     if (i >= 0) subs.splice(i, 1)
-    if (!subs.length && timer) {
+    if (!subs.length && timer != null) {
       clearInterval(timer)
       timer = null
     }
+  },
+  dispose() {
+    subs.length = 0
+    if (timer != null) clearInterval(timer)
+    timer = null
+    last = ''
   },
   /** 当前订阅数（自测用） */
   count() {

@@ -16,7 +16,7 @@
       <list-item type="pad" class="pad"></list-item>
     </list>
 
-    <text class="f tip">保持本页打开，并在手机上打开 AstroBox 的「BandBox辅助」插件</text>
+    <text class="f tip">保持本页打开，手机端按功能自动存入对应位置。</text>
     <backbtn></backbtn>
   </div></div>
 </template>
@@ -28,7 +28,7 @@
 .card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }
 .cMain { width: 140px; height: 54px; flex-direction: column; justify-content: center; }
 .cTitle { width: 140px; height: 28px; line-height: 28px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.cSub { width: 140px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); }
+.cSub { width: 140px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
 .arrow { width: 26px; height: 24px; line-height: 24px; text-align: right; font-size: 20px; color: rgba(255,255,255,0.55); }
 .pad { width: 206px; height: 60px; }
 .tip { position: absolute; left: 21px; top: 410px; width: 170px; height: 54px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); background-color: #000000; }
@@ -39,6 +39,13 @@ import g from '../../../utils/g'
 import docs from '../../../utils/docs'
 import interconnectUtil from '../../../utils/interconnect'
 import transfer from '../../../utils/lyricsTransfer'
+import otpBridge from '../../../utils/otpBridge'
+import otpProtocol from '../../../utils/otpProtocol'
+import otpStore from '../../../utils/otpStore'
+import otp from '../../../utils/otp'
+import qrBridge from '../../../utils/qrBridge'
+import noteBridge from '../../../utils/noteBridge'
+import clipBridge from '../../../utils/clipBridge'
 import prompt from '@system.prompt'
 import brightness from '@system.brightness'
 import life from '../../../utils/pageLife'
@@ -52,6 +59,10 @@ const state = {
   timer: null,
   subscriber: null,
   statusSubscriber: null,
+  otpUnsub: null,
+  qrUnsub: null,
+  noteUnsub: null,
+  clipUnsub: null,
   session: null,
   pingId: '',
   pingSeq: 0,
@@ -71,21 +82,33 @@ function newId(prefix) {
   return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6)
 }
 
+function safeUnsub(fn) {
+  if (!fn) return
+  try {
+    fn()
+  } catch (e) {}
+}
+
+function snippet(text, max) {
+  const s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim()
+  return s.length > max ? s.slice(0, max) + '…' : s
+}
+
 export default life({
   data: {
     clock: '--:--',
     rows: [],
     connText: '检测中',
-    stateText: '正在检测手机插件',
-    receivedName: '',
-    receivedLines: 0
+    stateText: '正在检测手机连接',
+    lastTitle: '',
+    lastDetail: ''
   },
 
   onShow() {
     this.clock = g.time.formatClock(new Date())
     state.session = transfer.createSession()
     state.connected = false
-    // 从进入页面开始给手机插件 12 秒心跳宽限
+    // 从进入页面开始给手机端 12 秒心跳宽限
     state.lastHeardAt = Date.now()
     state.lastProbeAt = 0
     state.pingId = ''
@@ -95,7 +118,7 @@ export default life({
     state.lastSaved = null
 
     this.connText = '检测中'
-    this.stateText = '等待手机心跳'
+    this.stateText = '正在检测手机连接'
     this.refreshRows()
 
     this.arm()
@@ -142,35 +165,57 @@ export default life({
       sub: this.stateText,
       act: ''
     })
-    if (this.receivedName) {
+    if (this.lastTitle) {
       rows.push({
-        title: '已接收：' + this.receivedName,
-        sub: '共 ' + this.receivedLines + ' 行，已保存到歌词本',
+        title: '已接收：' + this.lastTitle,
+        sub: this.lastDetail,
         act: ''
       })
     }
     rows.push({
       title: '重新检测连接',
-      sub: '重新检测与手机插件的连接状态',
+      sub: '检查手机连接',
       act: 'recheck',
       arrow: '>'
     })
     rows.push({
-      title: '返回歌词本',
-      sub: '回到歌词列表',
+      title: '返回设置',
+      sub: '回到设置页',
       act: 'back',
       arrow: '>'
     })
     this.rows = rows
   },
 
+  setReceived(title, detail) {
+    this.lastTitle = title
+    this.lastDetail = detail
+    this.refreshRows()
+  },
+
   /**
-   * 订阅手机消息与连接状态。进入页面时 arm，离开时 disarm（同一时刻只允许一个页面接收）。
+   * 订阅手机消息、连接状态与各功能落库事件。进入页面时 arm，离开时 disarm。
+   *
+   * 统一接收入口：消息按 app 字段分流到对应功能的存储（歌词/歌词时间轴/歌词背景、
+   * 动态口令、二维码收藏、笔记本、剪贴板），由手机端决定本次数据属于哪项功能。
    */
   arm() {
     if (state.subscriber) return
+    const page = this
+    state.otpUnsub = otpBridge.onSync((info) => {
+      if (page.$valid) page.onOtpSynced(info)
+    })
+    state.qrUnsub = qrBridge.subscribe((info) => {
+      if (page.$valid) page.onQrSynced(info)
+    })
+    state.noteUnsub = noteBridge.subscribe((entry) => {
+      if (page.$valid) page.onNoteSaved(entry)
+    })
+    state.clipUnsub = clipBridge.subscribe((entry) => {
+      if (page.$valid) page.onClipReceived(entry)
+    })
     state.subscriber = interconnectUtil.onMessage((text) => {
-      this.handle(text)
+      if (page.$valid) page.handle(text)
     })
     state.statusSubscriber = interconnectUtil.onStatus((status) => {
       // 连接刚打开时补一次探测；避免和 onShow 里的 probe 同时发
@@ -180,9 +225,16 @@ export default life({
         state.lastProbeAt > 0 &&
         Date.now() - state.lastProbeAt > 1000
       ) {
-        this.probe()
+        page.probe()
       }
     })
+    // 认领启动期间缓冲的 OTP/二维码/便签/剪贴板推送（协议栈不在启动路径，
+    // 进入本页时统一接手），回放落库与回执照旧。
+    otpBridge.init()
+    qrBridge.init()
+    noteBridge.init()
+    clipBridge.init()
+
     // 兼容「刚进页面就收到消息」：只补处理缓存里的歌词推送，
     // 不用缓存的 pong 判断连接（可能是上一次会话的旧消息）
     const cached = interconnectUtil.getLastMessage()
@@ -198,35 +250,55 @@ export default life({
   },
 
   disarm() {
+    otpBridge.disarm()
     if (state.subscriber) {
-      try {
-        state.subscriber()
-      } catch (e) {}
+      safeUnsub(state.subscriber)
       state.subscriber = null
     }
     if (state.statusSubscriber) {
-      try {
-        state.statusSubscriber()
-      } catch (e) {}
+      safeUnsub(state.statusSubscriber)
       state.statusSubscriber = null
+    }
+    if (state.otpUnsub) {
+      safeUnsub(state.otpUnsub)
+      state.otpUnsub = null
+    }
+    if (state.qrUnsub) {
+      safeUnsub(state.qrUnsub)
+      state.qrUnsub = null
+    }
+    if (state.noteUnsub) {
+      safeUnsub(state.noteUnsub)
+      state.noteUnsub = null
+    }
+    if (state.clipUnsub) {
+      safeUnsub(state.clipUnsub)
+      state.clipUnsub = null
     }
     interconnectUtil.clearLastMessage()
   },
 
   /**
-   * 告知手机端手环已就绪。
+   * 告知手机端手环已就绪（歌词与动态口令双协议，兼容伴侣与 AstroBox 插件）。
    */
   notifyReady() {
     if (!interconnectUtil.isReady()) interconnectUtil.init()
     if (!interconnectUtil.isReady()) return
     interconnectUtil.send(transfer.ready(newId('r')), () => {}, () => {})
+    const now = otp.epochSeconds()
+    const otpReady = otpProtocol.readyMessage(
+      otpStore.list().length,
+      otpStore.getTimeOffsetSec(),
+      now
+    )
+    interconnectUtil.send(otpReady, () => {}, () => {})
   },
 
   /**
-   * 发一次 ping（best-effort）。
+   * 发一次探测（best-effort）。
    *
    * 部分固件/签名组合下手环→手机方向不可用，因此这里发失败也不判死；
-   * 真正的连接状态以手机插件每 5 秒下发的 hello 心跳为准。
+   * 真正的连接状态以手机端每 5 秒下发的心跳为准。
    */
   probe() {
     state.lastProbeAt = Date.now()
@@ -239,6 +311,7 @@ export default life({
     const id = newId('p')
     state.pingId = id
     const sent = interconnectUtil.send(transfer.ping(id), () => {}, () => {})
+    interconnectUtil.send(otpProtocol.pingMessage(newId('op')), () => {}, () => {})
     if (!sent) {
       // 手环→手机方向不可用时不要立刻判死；手机→手环心跳仍然会到达
       state.pingId = ''
@@ -252,16 +325,16 @@ export default life({
     const now = Date.now()
     if (state.connected) {
       if (now - state.lastHeardAt > 20000) {
-        this.markDisconnected('未收到插件心跳')
+        this.markDisconnected('未收到手机心跳')
         this.diagnose()
       }
       return
     }
 
-    // 进页面后给手机插件 12 秒心跳宽限；超时只提示一次
+    // 进页面后给手机端 12 秒心跳宽限；超时只提示一次
     if (now - state.lastHeardAt > 12000 && !state.timeoutReported) {
       state.timeoutReported = true
-      this.markDisconnected('未收到插件心跳')
+      this.markDisconnected('未收到手机心跳')
       this.diagnose()
     }
 
@@ -272,7 +345,7 @@ export default life({
   },
 
   /**
-   * 标记已连接手机插件。
+   * 标记已连接手机端。
    */
   markConnected() {
     const was = state.connected
@@ -282,7 +355,7 @@ export default life({
     state.pingId = ''
     if (!was) {
       this.connText = '已连接手机'
-      this.stateText = '插件在线，等待发送'
+      this.stateText = '在线，等待发送'
       this.refreshRows()
       g.haptic.short()
     }
@@ -295,7 +368,7 @@ export default life({
     const was = state.connected
     state.connected = false
     this.connText = '未连接手机'
-    this.stateText = reason || '请打开手机插件'
+    this.stateText = reason || '请打开伴侣或插件'
     this.refreshRows()
     if (was) g.haptic.short()
   },
@@ -307,28 +380,51 @@ export default life({
   diagnose() {
     if (state.diagnosing) return
     state.diagnosing = true
+    const page = this
     interconnectUtil.diagnosis(3000, (code) => {
       state.diagnosing = false
-      if (state.connected) return
+      if (state.connected || !page.$valid) return
       if (code === 0) {
-        this.stateText = '蓝牙已连，插件未响应'
+        page.stateText = '手机端未响应'
       } else if (code === 1001) {
-        this.stateText = '未启用歌词同步插件'
+        page.stateText = '请开启手机端同步'
       } else if (code === 204) {
-        this.stateText = '连接超时，请检查蓝牙'
+        page.stateText = '连接超时，请检查蓝牙'
       } else if (code) {
-        this.stateText = '诊断码 ' + code
+        page.stateText = '诊断码 ' + code
       } else {
-        this.stateText = '请打开手机插件'
+        page.stateText = '请打开伴侣或插件'
       }
-      this.refreshRows()
+      page.refreshRows()
     })
   },
 
   /**
    * 处理一条来自手机的原始消息。
+   * 手机端通过协议 app 字段决定目标功能：各功能存储由对应桥接层完成，
+   * 本页只负责连接状态、歌词协议处理与接收结果展示。
    */
   handle(raw) {
+    let obj = null
+    try {
+      obj = typeof raw === 'string' ? JSON.parse(raw) : raw
+    } catch (e) {
+      obj = null
+    }
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      const app = typeof obj.app === 'string' ? obj.app : ''
+      if (
+        app === 'bandbox-otp' ||
+        app === 'bandbox-qr' ||
+        app === 'bandbox-note' ||
+        app === 'bandbox-clip' ||
+        app === 'bandbox-hb'
+      ) {
+        this.markConnected()
+        return
+      }
+    }
+
     const parsed = transfer.parse(raw)
     if (!parsed.ok) {
       // 非本协议的消息静默忽略；坏 JSON / 版本不符才回 err
@@ -352,11 +448,23 @@ export default life({
       return
     }
 
-    // 收到任何合法协议消息都说明手机插件在线
+    // 收到任何合法协议消息都说明手机在线
     this.markConnected()
 
     if (type === 'hello') {
       this.reply(transfer.pong(msg.id))
+      return
+    }
+
+    if (type === 'list' || type === 'set_bg') {
+      transfer.handleBackground(msg, docs, (response) => {
+        this.reply(response)
+        if (this.$valid && response.type === 'ack') {
+          this.setReceived('歌词背景：' + (response.name || msg.name || ''), '已存入歌词背景')
+          prompt.showToast({ message: '歌词背景已保存' })
+          g.haptic.short()
+        }
+      })
       return
     }
 
@@ -408,7 +516,79 @@ export default life({
   },
 
   /**
-   * 落盘并回执。
+   * 动态口令同步结果（由 otpBridge 落库后通知）。
+   */
+  onOtpSynced(info) {
+    if (!info) return
+    this.markConnected()
+    const count = info.count || 0
+    const removeCount = info.removeCount || 0
+    const total = otpStore.list().length
+    let label = '动态口令'
+    let detail = '已存入动态口令'
+    if (count > 0) {
+      label = '动态口令 ' + count + ' 项'
+      detail = '共 ' + total + ' 个账户已保存'
+      prompt.showToast({ message: '已同步 ' + count + ' 个账户', duration: 1500 })
+    } else if (removeCount > 0) {
+      label = '动态口令 -' + removeCount + ' 项'
+      detail = '共 ' + total + ' 个账户已保存'
+      prompt.showToast({ message: '已删除 ' + removeCount + ' 个账户', duration: 1500 })
+    } else {
+      prompt.showToast({ message: '动态口令已更新', duration: 1500 })
+    }
+    this.setReceived(label, detail)
+    g.haptic.short()
+  },
+
+  /**
+   * 二维码文本（由 qrBridge 落库收藏后通知）。
+   */
+  onQrSynced(info) {
+    if (!info) return
+    this.markConnected()
+    const text = snippet(info.text, 10)
+    if (info.ok) {
+      if (info.duplicate) {
+        this.setReceived('二维码：' + text, '已在「我的收藏」')
+        prompt.showToast({ message: '已收藏过该内容', duration: 1500 })
+      } else {
+        this.setReceived('二维码：' + text, '已存入「我的收藏」')
+        prompt.showToast({ message: '已存入「我的收藏」', duration: 1500 })
+      }
+      g.haptic.short()
+    } else {
+      this.setReceived('二维码：' + text, '保存失败')
+      prompt.showToast({ message: '二维码保存失败', duration: 1500 })
+    }
+  },
+
+  /**
+   * 便签（由 noteBridge 落盘后通知）。
+   */
+  onNoteSaved(entry) {
+    if (!entry) return
+    this.markConnected()
+    const title = entry.title || ''
+    this.setReceived('便签：' + title, entry.overwritten ? '已覆盖同名笔记' : '已存入笔记本')
+    prompt.showToast({ message: '已存入「' + title + '」', duration: 1500 })
+    g.haptic.short()
+  },
+
+  /**
+   * 剪贴板文本（由 clipBridge 入库后通知）。
+   */
+  onClipReceived(entry) {
+    if (!entry) return
+    this.markConnected()
+    const line = snippet(String(entry.text == null ? '' : entry.text).split('\n')[0], 10)
+    this.setReceived('剪贴板：' + line, '已存入剪贴板')
+    prompt.showToast({ message: '已收到剪贴板内容', duration: 1500 })
+    g.haptic.short()
+  },
+
+  /**
+   * 落盘歌词并回执。
    */
   save(id, title, text, count) {
     docs.save('lyrics', title, text, (ok, code, name) => {
@@ -432,13 +612,7 @@ export default life({
       state.lastSaved = { id: id || '', name }
 
       const finish = (sideFailed) => {
-        this.receivedName = name
-        this.receivedLines = count
-        this.connText = '已接收'
-        this.stateText = sideFailed
-          ? '共 ' + count + ' 行，已保存（时间轴未保存）'
-          : '共 ' + count + ' 行，已保存到歌词本'
-        this.refreshRows()
+        this.setReceived('歌词：' + name, sideFailed ? '已保存（时间轴未保存）' : '共 ' + count + ' 行已存入歌词本')
         this.reply(transfer.ack(id, name))
         prompt.showToast({ message: sideFailed ? ('已接收（时间轴未保存）') : ('已接收：' + name) })
         g.haptic.short()

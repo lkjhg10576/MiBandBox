@@ -20,7 +20,7 @@
         </div>
         <div class="empty" if="{{ items.length === 0 }}">
           <text class="f emptyT">还没有收藏</text>
-          <text class="f emptyS">生成或从手机导入后点「收藏」</text>
+          <text class="f emptyS">生成或从手机传输后点「收藏」</text>
         </div>
         <div class="pad"></div>
       </div>
@@ -41,7 +41,7 @@
         </div>
         <div class="emptyC" if="{{ items.length === 0 }}" style="width: {{ cardW }}px;">
           <text class="f emptyT">还没有收藏</text>
-          <text class="f emptyS">生成或从手机导入后点「收藏」</text>
+          <text class="f emptyS">生成或从手机传输后点「收藏」</text>
         </div>
         <div class="padC" style="width: {{ cardW }}px; height: {{ padH }}px;"></div>
       </div>

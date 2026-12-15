@@ -12,7 +12,9 @@ BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的�
 手机与手环的通信协议见 `spec/PROTOCOL_CONTRACT.md`。
 
 1. **歌词本同步**（`bandbox-lyrics`）
-   - 在「传输 → 歌词」按歌名或歌手搜索，选择歌曲预览。手环打开「歌词本 → 从手机传输」后，点「导入手环」。只有收到保存回执才显示已确认。
+   - 在「传输 → 歌词」按歌名或歌手搜索，选择歌曲预览。手环打开「设置 → 从手机传输」后，点「导入手环」。只有收到保存回执才显示已确认。
+   - 在顶部切换到「专辑图片」，选网易云音乐或 QQ 音乐搜索封面。点选后，手机从封面的上、中、下区域提取三种代表色并调暗，预览白字和渐变效果。手环停留在「设置 → 从手机传输」时，手机可读取已保存的歌词名。选中目标并点「应用渐变背景」，收到对应回执后生效。未读到列表时，请确认手环端已更新并点「刷新」。
+   - 封面获取参考 Lyrico 的[网易云](https://github.com/Replica0110/Lyrico-Plugins/blob/main/netease/source.js)和 [QQ 音乐](https://github.com/Replica0110/Lyrico-Plugins/blob/main/qq/source.js)实现。前者使用专辑的 `picUrl`，后者按专辑 MID 获取封面。图片通过 HTTPS 从所选平台加载，在手机内存中采样。手环按页返回标题（`list` / `list_result`），保存时只接收文件名和三个 `#RRGGBB` 色值（`set_bg`）。配色独立保存在手环的 `lyricsbg` 目录，随歌词改名或删除，目前不随全量备份迁移。
    - 在线请求通过 HTTPS 直连所选平台。搜索时发送关键词，点选歌曲后发送歌曲编号及平台所需的曲目信息。无需登录，搜索结果和在线歌词只保留在当前应用内存中。本地文件无需联网。
    - 取词流程参考 [Lyrico-Plugins](https://github.com/Replica0110/Lyrico-Plugins/tree/8a8f2fd3ec0713221ef9b4b1e4b7bbc4b7f15493)。网易云使用 `/api/cloudsearch/pc` 搜歌、`/api/song/lyric/v1` 取词，优先解析 YRC（并自动匹配 `ytlrc` / `tlyric` 翻译），缺失时读 LRC 与 `tlyric`。QQ 音乐优先用网页搜索，失败或无结果时依次尝试 MusicU Lite 和 Desktop，再按歌曲 ID 调用 `GetPlayLyricInfo`（`trans=1`），解码 QRC、Base64 或明文 LRC 及翻译。外语歌词匹配到翻译时默认「含翻译」预览，用户可在导入前自由切换「含翻译」或「仅原文」；若当前平台未附带翻译，也可手动从另一平台补充搜索匹配。QRC 解码器的来源与许可证见 [assets/licenses](app/src/main/assets/licenses/)。
    - 逐行只发送行起点。逐字根据相邻词起点分配字符时间。增强型逐字还会使用源提供的词长，避免将停顿算进前一个词。只有行时间时直接逐行导入。混合歌词中缺少词时间的句子也整行亮起。时间轴超过 12032 字节时按协议先省略字符时间，仍超限则省略时间轴并提示。
@@ -75,6 +77,8 @@ BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的�
   （`BackupDeviceCatalog`），已知机型在条目左侧显示对应 `device_art` 外观图。
 
 传输枢纽四项插件能力 + 剪贴板传入全部为可点击的真实功能入口（`ui/transfer/TransferHubScreen.kt`）。
+
+手环端所有手机传入都在「设置 → 从手机传输」统一接收：手机端按功能发送对应协议（`app` 字段决定目标功能），手环按协议存入歌词本 / 动态口令 / 二维码收藏 / 笔记本 / 剪贴板。伴侣 App「打开时唤醒手环」默认唤醒并打开手环端该页面（`/pages/set/transfer`）。
 
 ## 预留（界面已就位、功能未实现）
 

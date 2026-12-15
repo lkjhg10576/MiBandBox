@@ -15,6 +15,8 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Base64
 import kotlin.random.Random
 
@@ -29,6 +31,8 @@ data class OnlineSong(
     val artist: String,
     val album: String,
     val seconds: Int,
+    val coverUrl: String = "",
+    val releaseDate: String = "",
 )
 
 data class TranslationMatch(
@@ -56,12 +60,12 @@ internal fun InputStream.readLyricsBytes(limit: Int = 2 * 1024 * 1024): ByteArra
     while (true) {
         val count = read(buffer)
         if (count < 0) return out.toByteArray()
-        if (out.size() + count > limit) throw IOException("歌词源响应过大")
+        if (out.size() + count > limit) throw IOException("响应过大")
         out.write(buffer, 0, count)
     }
 }
 
-private fun requestText(request: LyricsRequest): String {
+internal fun requestBytes(request: LyricsRequest, limit: Int): ByteArray {
     val connection = URL(request.url).openConnection() as HttpURLConnection
     try {
         connection.connectTimeout = 6000
@@ -78,11 +82,13 @@ private fun requestText(request: LyricsRequest): String {
             connection.outputStream.use { it.write(body.toByteArray()) }
         }
         if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}")
-        return connection.inputStream.use { it.readLyricsBytes().toString(Charsets.UTF_8) }
+        return connection.inputStream.use { it.readLyricsBytes(limit) }
     } finally {
         connection.disconnect()
     }
 }
+
+private fun requestText(request: LyricsRequest) = requestBytes(request, 2 * 1024 * 1024).toString(Charsets.UTF_8)
 
 /** Only the selected provider sees the query. No account, device identifiers or persistent cookies. */
 internal class MusicLyricsClient(
@@ -178,12 +184,30 @@ internal class MusicLyricsClient(
                 if (id <= 0 || id in result || title.isBlank()) continue
                 val artists = song.array("ar") ?: song.array("artists") ?: song.array("singer")
                 val artist = artists.objects().map { it.text("name") }.filter(String::isNotBlank).joinToString(" / ")
-                val album = (song.obj("al") ?: song.obj("album"))?.text("name") ?: song.text("albumname")
+                val info = song.obj("al") ?: song.obj("album")
+                val album = info?.text("name") ?: song.text("albumname")
+                // Lyrico-Plugins: NetEase al.picUrl, QQ T002 by album MID (web and MusicU).
+                val cover = when (source) {
+                    LyricsSource.NETEASE -> info?.text("picUrl").orEmpty().replaceFirst("http://", "https://")
+                        .takeIf { NETEASE_COVER.matches(it) }.orEmpty()
+                    LyricsSource.QQ -> {
+                        val mid = info?.text("mid").orEmpty().ifBlank { song.text("albummid") }
+                        if (ALBUM_MID.matches(mid)) "https://y.gtimg.cn/music/photo_new/T002R1200x1200M000$mid.jpg" else ""
+                    }
+                }
                 val seconds = song.int("interval") ?: ((song.int("dt") ?: song.int("duration") ?: 0) / 1000)
-                result[id] = OnlineSong(source, id, title, artist, album, seconds)
+                result[id] = OnlineSong(source, id, title, artist, album, seconds, cover, song.releaseDate(info))
             }
         }
         return result.values.toList()
+    }
+
+    private fun JsonObject.releaseDate(album: JsonObject?): String {
+        text("time_public").takeIf { DATE.matches(it) }?.let { return it }
+        val millis = sequenceOf(text("publishTime", "publishTimeMs"), album?.text("publishTime", "publishTimeMs"))
+            .mapNotNull { it?.toLongOrNull() }.firstOrNull { it in 1..9_999_999_999_999L }
+            ?: text("pubtime").toLongOrNull()?.takeIf { it in 1..9_999_999_999L }?.times(1000) ?: return ""
+        return Instant.ofEpochMilli(millis).atOffset(ZoneOffset.ofHours(8)).toLocalDate().toString()
     }
 
     override suspend fun fetch(song: OnlineSong): LrcParser.Parsed? = withContext(Dispatchers.IO) {
@@ -294,6 +318,9 @@ internal class MusicLyricsClient(
     }
 
     private companion object {
+        val ALBUM_MID = Regex("[A-Za-z0-9]{1,40}")
+        val NETEASE_COVER = Regex("""https://[a-zA-Z0-9-]+\.music\.126\.net/[^\s]+""")
+        val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
         const val QQ_REFERER = "https://y.qq.com/"
         private val PARENS = Regex("""\s*[（(][^()（）]*[)）]""")
         private val NON_ALNUM = Regex("""[\s\p{Punct}]""")

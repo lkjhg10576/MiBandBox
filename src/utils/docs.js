@@ -113,7 +113,7 @@ function list(dir, cb) {
       if (!listErr && getRev() === rev) {
         listCache = { dir, rev, docs }
       }
-      if (cb) cb(docs.slice())
+      if (cb) cb(docs.slice(), listErr)
     })
   })
 }

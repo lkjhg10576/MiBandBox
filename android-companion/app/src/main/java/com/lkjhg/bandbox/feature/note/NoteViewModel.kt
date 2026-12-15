@@ -66,7 +66,7 @@ class NoteViewModel(
         get() {
             if (status != NoteUiStatus.SENT) return null
             if (!ackConfirmed) {
-                return "手环应用在线，但未收到保存回执；请打开手环「笔记本」后确认"
+                return "手环应用在线，但未收到保存回执；请打开手环「设置 → 从手机传输」后确认"
             }
             val name = savedName ?: return "手环已保存"
             return NoteProtocol.describeReply(

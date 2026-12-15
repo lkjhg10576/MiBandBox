@@ -667,4 +667,58 @@ class LyricsViewModelTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun albumSyncReadsPagesThenSendsOnlyNameAndPalette() = runBlocking {
+        val client = FakeCompanionClient { c, app, json ->
+            val obj = JsonParser.parseString(json).asJsonObject
+            val id = obj["id"].asString
+            val reply = when (obj["type"].asString) {
+                "list" -> {
+                    val first = obj["offset"].asInt == 0
+                    if (!first) assertEquals(1, obj["offset"].asInt)
+                    LyricsProtocol.encode("list_result", mapOf("id" to id, "more" to first,
+                        "names" to listOf(if (first) "流年" else "传奇")))
+                }
+                else -> {
+                    assertEquals(setOf("app", "v", "id", "type", "name", "colors"), obj.keySet())
+                    assertEquals("set_bg", obj["type"].asString)
+                    assertEquals("传奇", obj["name"].asString)
+                    assertEquals(listOf("#582044", "#303040", "#101030"), obj["colors"].asJsonArray.map { it.asString })
+                    LyricsProtocol.encode("ack", mapOf("id" to id, "ok" to true, "name" to "传奇"))
+                }
+            }
+            c.emitIncoming(app, "err", LyricsProtocol.encode("err", mapOf("id" to "stale")))
+            c.emitIncoming(app, JsonParser.parseString(reply).asJsonObject["type"].asString, reply)
+            SendResult(true)
+        }
+        val sync = AlbumSync(client)
+        assertEquals(listOf("流年", "传奇"), sync.titles())
+        sync.save("传奇", listOf("#582044", "#303040", "#101030"))
+        assertEquals(3, client.sent.size)
+    }
+
+    @Test
+    fun albumSyncRequiresMatchingConfirmationAndLiveConnection() = runBlocking {
+        suspend fun failure(client: FakeCompanionClient): String {
+            val result = runCatching { AlbumSync(client, 60).save("流年", listOf("#582044", "#303040", "#101030")) }
+            assertTrue(result.exceptionOrNull() is java.io.IOException)
+            return result.exceptionOrNull()?.message.orEmpty()
+        }
+        val offline = FakeCompanionClient().apply { probeResult = false }
+        assertTrue(failure(offline).contains("未响应"))
+        assertTrue(offline.sent.isEmpty())
+        assertTrue(failure(FakeCompanionClient()).contains("尚未确认"))
+        val wrong = FakeCompanionClient { c, app, json ->
+            val id = JsonParser.parseString(json).asJsonObject["id"].asString
+            c.emitIncoming(app, "ack", LyricsProtocol.encode("ack", mapOf("id" to id, "name" to "其他", "ok" to true)))
+            SendResult(true)
+        }
+        assertTrue(failure(wrong).contains("未确认"))
+        val lost = FakeCompanionClient { c, _, _ ->
+            c.connectionFlow.value = ConnectionState.DISCONNECTED
+            SendResult(true)
+        }
+        assertTrue(failure(lost).contains("断开"))
+    }
 }

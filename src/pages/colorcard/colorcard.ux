@@ -6,7 +6,7 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="快捷色卡" clock="{{ clock }}"></pagehead>
 
-    <!-- 模式段选：键面进页即固定（watchKeyboardTypePropsChange 是空函数），编辑中不切模式。
+    <!-- 模式段选：键面进页即固定，编辑中不切模式。
          两段用内联 style 三元染选中色（fluorescence segs 同款语言）。 -->
     <div class="segs" show="{{ !kbShow }}" style="{{ segsStyle }}">
       <div class="seg" style="background-color: {{ mode === 'hex' ? '#0D6EFF' : 'transparent' }};" @click="pickMode('hex')"><text class="f segT">HEX</text></div>

@@ -179,7 +179,7 @@ class WearCompanionClient(
         }
         val result = current.launchApp(uri)
         if (result.ok) {
-            logs.add(LogDirection.SYS, APP_DIAG, "已唤醒手环并打开 BandBox（$uri）")
+            logs.add(LogDirection.SYS, APP_DIAG, "已唤醒手环并打开「从手机传输」（$uri）")
         } else {
             logs.add(LogDirection.SYS, APP_DIAG, "唤醒手环失败：${result.error ?: "unknown"}")
         }

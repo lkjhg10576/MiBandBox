@@ -1,11 +1,13 @@
+import { BACKGROUND_DIR, validColor, validPalette } from './lyricsBackground.js'
+
 /**
  * BandBox 歌词传输协议：纯 JS 实现。
  *
- * 与手机端 AstroBox 插件（BandBox辅助）约定的私有协议：
+ * 安卓伴侣与 AstroBox 插件（BandBox辅助）共用的协议，列表与背景仅伴侣使用：
  *   - 所有消息都是 UTF-8 JSON 字符串
  *   - 公共字段：app = "bandbox-lyrics"、v = 1、type
- *   - 手机→手环：hello / lyrics / chunk
- *   - 手环→手机：pong / ack / err / ready / progress
+ *   - 手机→手环：hello / lyrics / chunk / times / list / set_bg
+ *   - 手环→手机：pong / ack / err / ready / progress / list_result
  *
  * 本文件不得 import 任何 @system.* 模块，以便用 Node 直接跑单测。
  */
@@ -350,7 +352,43 @@ function pong(id) {
   return message('pong', { id: id || '' })
 }
 
+// 只在「从手机传输」页响应。每次回传一小批文件名，不读取或发送歌词正文。
+function handleBackground(msg, docs, reply) {
+  const id = msg.id
+  if (typeof id !== 'string' || !id || id.length > 80) return
+  if (msg.type === 'list') {
+    const offset = msg.offset
+    if (typeof offset !== 'number' || offset < 0 || offset !== Math.floor(offset)) {
+      reply(err(id, ERRORS.BAD_SEQ))
+      return
+    }
+    docs.list('lyrics', (entries, code) => {
+      if (code) return reply(err(id, 'list-failed'))
+      const names = entries.slice(offset, offset + 20).map((entry) => entry.name)
+      reply(message('list_result', { id, names, more: offset + names.length < entries.length }))
+    })
+    return
+  }
+  if (msg.type !== 'set_bg') return
+  const name = msg.name
+  const value = msg.colors === undefined
+    ? (validColor(msg.color) ? msg.color : '')
+    : (validPalette(msg.colors) ? msg.colors.join(',') : '')
+  if (typeof name !== 'string' || !name || docs.safeName(name) !== name || !value) {
+    reply(err(id, ERRORS.BAD_JSON))
+    return
+  }
+  docs.exists('lyrics', name, (exists) => {
+    if (!exists) return reply(err(id, 'missing-lyrics'))
+    // docs.save 写入并回读成功后才能确认。
+    docs.save(BACKGROUND_DIR, name, value, (ok) => {
+      reply(ok ? ack(id, name) : err(id, ERRORS.WRITE_FAILED))
+    })
+  })
+}
+
 export default {
+  handleBackground,
   APP_ID,
   VERSION,
   CHUNK_LIMIT,

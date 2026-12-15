@@ -121,13 +121,14 @@ export default life({
     this.again()
   },
   onHide() {
-    accelHub.clearConsumer(myHandler)
-    myHandler = null
-    core = null
-    shake = null
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this.deactivate()
   },
   onDestroy() {
+    this.deactivate()
+  },
+  deactivate() {
+    if (this.timer != null) clearTimeout(this.timer)
+    this.timer = null
     accelHub.clearConsumer(myHandler)
     myHandler = null
     core = null
@@ -144,8 +145,10 @@ export default life({
   again() {
     this.shown = false
     this.answer = answers[Math.floor(Math.random() * answers.length)]
-    setTimeout(() => {
-      this.shown = true
+    if (this.timer != null) clearTimeout(this.timer)
+    this.timer = setTimeout(() => {
+      this.timer = null
+      if (this.$valid && myHandler) this.shown = true
     }, 40)
     g.haptic.short()
   },

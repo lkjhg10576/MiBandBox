@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +77,7 @@ fun LyricsScreen(onBack: () -> Unit) {
     val preview = state.lines.isNotEmpty()
     val resultsScroll = key(state.search.results) { rememberLazyListState() }
     val sending = state.status == LyricsStatus.SENDING
+    var albums by rememberSaveable { mutableStateOf(false) }
     var infoOpen by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
 
@@ -96,7 +98,9 @@ fun LyricsScreen(onBack: () -> Unit) {
         }
     }
 
-    key(preview) {
+    if (albums && !preview) {
+        AlbumScreen(state.search, vm, onBack, onHelp = { infoOpen = true }, onImport = { albums = false })
+    } else key(preview) {
         PageScaffold(
             title = if (preview) "歌词预览" else "歌词本同步",
             onBack = { if (preview && !sending) vm.closePreview() else onBack() },
@@ -118,6 +122,10 @@ fun LyricsScreen(onBack: () -> Unit) {
             } else if (reading) {
                 Hint("正在读取文件…")
             } else {
+                LyricsTabs(false) {
+                    if (it && state.search.fetchingId != null) vm.cancelLookup()
+                    albums = it
+                }
                 SearchCard(state.search, vm)
                 state.error?.let { Hint(it, warning = true) }
                 if (state.search.results.isNotEmpty()) ResultsCard(state.search, resultsScroll, vm::selectSong)
@@ -141,7 +149,8 @@ fun LyricsScreen(onBack: () -> Unit) {
             text = {
                 Text(
                     "选择歌词源，输入歌名或歌手搜索，点选歌曲预览。搜索词和所选歌曲信息只发送给所选平台；若外语歌词附带翻译，可选择「含翻译」或「仅原文」导入，当前平台暂无翻译时也可手动从另一平台补充搜索。也可读取本地 .lrc / .txt 文件。\n\n" +
-                        "选好导入格式与翻译选项后，在手环打开「歌词本 → 从手机传输」，再点「导入手环」。请以手环保存回执为准。"
+                        "选好导入格式与翻译选项后，在手环打开「设置 → 从手机传输」，再点「导入手环」。请以手环保存回执为准。\n\n" +
+                        "在「专辑图片」搜索并点选封面，手机会从封面提取三种颜色并预览渐变。保持手环在「设置 → 从手机传输」页，选择已保存的歌词，点「应用渐变背景」。图片只在手机上处理。"
                 )
             },
             confirmButton = { TextButton(onClick = { infoOpen = false }) { Text("知道了") } },
@@ -150,15 +159,22 @@ fun LyricsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SearchCard(search: SongSearchState, vm: LyricsViewModel) {
+internal fun LyricsTabs(albums: Boolean, onChange: (Boolean) -> Unit) {
+    ChoiceRow(listOf("歌词导入", "专辑图片"), if (albums) 1 else 0) { onChange(it == 1) }
+}
+
+@Composable
+internal fun SearchCard(search: SongSearchState, vm: LyricsViewModel, albums: Boolean = false) {
     val focus = LocalFocusManager.current
     val submit = {
         focus.clearFocus()
         vm.searchSongs()
     }
     BandBoxCard(Modifier.fillMaxWidth()) {
-        Text("在线获取歌词", style = BandBoxTheme.typography.cardTitle)
-        Spacer(Modifier.height(12.dp))
+        if (!albums) {
+            Text("在线获取歌词", style = BandBoxTheme.typography.cardTitle)
+            Spacer(Modifier.height(12.dp))
+        }
         ChoiceRow(LyricsSource.entries.map { it.label }, search.source.ordinal) { index ->
             vm.editSearch(search.query, LyricsSource.entries[index])
         }
@@ -368,7 +384,7 @@ private fun clock(seconds: Int) =
     (seconds / 60).toString().padStart(2, '0') + ":" + (seconds % 60).toString().padStart(2, '0')
 
 @Composable
-private fun Hint(text: String, warning: Boolean = false) {
+internal fun Hint(text: String, warning: Boolean = false) {
     val palette = BandBoxTheme.palette
     Text(text, style = BandBoxTheme.typography.bodySecondary, color = if (warning) palette.statusWarning else palette.textSecondary)
 }
@@ -380,11 +396,11 @@ private fun TransferStatus(state: LyricsUiState) {
         LyricsStatus.SENDING -> if (state.sendDispatched) "已发往手环，等待手环确认…" else "正在发送至手环（共 ${state.progressTotal} 包）…"
         LyricsStatus.SENT -> {
             val result = if (state.ackConfirmed) "手环已确认保存：${state.savedName ?: state.title}"
-                else "未收到保存回执，请在手环「歌词本 → 从手机传输」查看"
+                else "未收到保存回执，请在手环「设置 → 从手机传输」查看"
             result + state.timesNote?.let { "（$it）" }.orEmpty()
         }
         LyricsStatus.FAILED -> state.error.orEmpty()
-        else -> state.timesNote ?: "请在手环打开「歌词本 → 从手机传输」"
+        else -> state.timesNote ?: "请在手环打开「设置 → 从手机传输」"
     }
     Text(
         text, style = BandBoxTheme.typography.bodySecondary, modifier = Modifier.padding(vertical = 8.dp),

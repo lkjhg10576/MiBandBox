@@ -20,15 +20,12 @@
 
     <div class="empty" if="{{ !isCircle && rows.length === 0 }}">
       <text class="f emptyT">还没有账户</text>
-      <text class="f emptyS">点下方「添加」或用插件同步</text>
+      <text class="f emptyS">点下方「添加」或从手机传输</text>
     </div>
 
     <div class="bar" if="{{ !isCircle }}">
       <div class="barBtn" @click="add">
         <text class="f barT">添加</text>
-      </div>
-      <div class="barBtn2 {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSync">
-        <text class="f barT2">同步</text>
       </div>
       <div class="barBtn2 {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSettings">
         <text class="f barT2">设置</text>
@@ -48,7 +45,7 @@
         </div>
         <div class="emptyC" if="{{ rows.length === 0 }}" style="width: {{ cardW }}px;">
           <text class="f emptyT">还没有账户</text>
-          <text class="f emptyS">点下方「添加」或用插件同步</text>
+          <text class="f emptyS">点下方「添加」或从手机传输</text>
         </div>
         <div class="padC" style="width: {{ cardW }}px; height: {{ padH }}px;"></div>
       </div>
@@ -57,9 +54,6 @@
     <div class="barC" if="{{ isCircle }}" style="left: {{ padR }}px; top: {{ barTop }}px; width: {{ cardW }}px;">
       <div class="barBtnC barBtnMainC" @click="add" style="width: {{ btnW }}px;">
         <text class="f barT">添加</text>
-      </div>
-      <div class="barBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSync" style="width: {{ btnW }}px;">
-        <text class="f barT2">同步</text>
       </div>
       <div class="barBtnC {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="openSettings" style="width: {{ btnW }}px;">
         <text class="f barT2">设置</text>
@@ -157,8 +151,8 @@ export default life({
     rowH: ROW_H,
     padH: 24,
     barTop: BAR_TOP,
-    // 三键 + 6px 间距必须整块落在 cardW 内（41mm 284 → 88/键）
-    btnW: Math.floor((CARD_W - 18) / 3)
+    // 两键（添加 / 设置）+ 各 6px 左间距必须整块落在 cardW 内（41mm 284 → 136/键）
+    btnW: Math.floor((CARD_W - 12) / 2)
   },
 
   onShow() {
@@ -273,11 +267,6 @@ export default life({
     g.haptic.short()
     otpSession.editId = ''
     g.router.push('/pages/otp/edit')
-  },
-
-  openSync() {
-    g.haptic.short()
-    g.router.push('/pages/otp/sync')
   },
 
   openSettings() {

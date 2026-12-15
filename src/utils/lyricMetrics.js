@@ -11,10 +11,18 @@ export function lyricMetrics(screen, safe) {
   const controls = circle ? safe.contentBottom - 44 : screen.h - 100
   const barW = Math.min(circle ? safe.cardW : screen.w, screen.w - 36)
   const top = 100
+  const menuTop = (safe && safe.contentTop) || 92
+  const menuSpan = controls - menuTop
+  const menuTipTop = menuSpan >= 288 ? controls - 34 : 0
+  const menuAvail = (menuTipTop ? menuTipTop - 8 : controls - 10) - menuTop
+  const menuGap = menuAvail >= 260 ? 8 : 6
+  const menuRowH = Math.min(64, Math.floor((menuAvail - menuGap * 3) / 4))
   return {
     barW, barLeft: Math.round((screen.w - barW) / 2), btnW: Math.floor((barW - 8) / 2),
     side, width: screen.w - 2 * side, top, height: controls - top - 10, controls,
-    font, pitch: font + 7, trFont, trPitch: trFont + 6, gap: Math.round(font * 0.72)
+    font, pitch: font + 7, trFont, trPitch: trFont + 6, gap: Math.round(font * 0.72),
+    featherRadius: Math.round(font / 4),
+    menuTop, menuRowH, menuStep: menuRowH + menuGap, menuTipTop
   }
 }
 

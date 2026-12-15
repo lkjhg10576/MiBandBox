@@ -3,7 +3,7 @@
  *
  * 与 qrBridge / otpBridge 同一套分层与全局状态模式：
  *   ① 状态挂在 global.__bbNoteBridge，跨 page bundle 共享（去重缓存、认领标记、订阅者）；
- *   ② 不在 app.ux 启动路径加载，由 notebook/list 与 notebook/import 进入时 init() 认领 pushInbox('note')；
+ *   ② 不在 app.ux 启动路径加载，由 notebook/list 与 set/transfer（统一接收页）进入时 init() 认领 pushInbox('note')；
  *   ③ 串行队列处理收到的 note_push，保证并发推送下的重名检查与自增序号无竞态；
  *   ④ 落盘格式与 notebook/edit 完全一致：`${finalName}\n${body}`。
  */
@@ -167,7 +167,11 @@ function handle(raw) {
 function init() {
   if (st.inited) return
   st.inited = true
-  pushInbox.claim('note', handle)
+  pushInbox.claim('note', handle, () => {
+    st.seen.length = st.subs.length = 0
+    st.lastNote = null
+    st.inited = false
+  })
 }
 
 function subscribe(fn) {

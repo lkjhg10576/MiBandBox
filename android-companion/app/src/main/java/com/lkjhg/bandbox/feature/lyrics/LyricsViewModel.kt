@@ -107,6 +107,7 @@ class LyricsViewModel(
 ) : ViewModel() {
 
     private val scope: CoroutineScope = scopeOverride ?: viewModelScope
+    internal val albumSync = AlbumSync(client, ackTimeoutMs)
     private val _state = MutableStateFlow(LyricsUiState())
     val state: StateFlow<LyricsUiState> = _state.asStateFlow()
 
@@ -230,12 +231,12 @@ class LyricsViewModel(
                 pending.copy(
                     results = songs,
                     searching = false,
-                    message = if (songs.isEmpty()) "没有找到歌曲，换个关键词或歌词源试试" else null,
+                    message = if (songs.isEmpty()) "没有找到歌曲，换个关键词或音乐源试试" else null,
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                pending.copy(searching = false, message = "${search.source.label}搜索失败，请检查网络或切换歌词源")
+                pending.copy(searching = false, message = "${search.source.label}搜索失败，请检查网络或切换音乐源")
             }
             ensureActive()
             _state.update { it.copy(search = result) }
@@ -645,9 +646,9 @@ class LyricsViewModel(
     private fun errorText(reason: String): String {
         val base = LyricsProtocol.ERROR_TEXT[reason] ?: "失败：$reason"
         // 契约 B.1 的 not-armed 文案为「请在手环上打开『从手机传输』页面」，
-        // UI 侧补一句更具体的操作路径（Phase-1.2 要求引导到「歌词本 → 从手机传输」）。
+        // UI 侧补一句更具体的操作路径（引导到「设置 → 从手机传输」）。
         return if (reason == LyricsProtocol.NOT_ARMED) {
-            "$base；也可在「歌词本 → 从手机传输」中开启后重试"
+            "$base；也可在「设置 → 从手机传输」中打开后重试"
         } else {
             base
         }

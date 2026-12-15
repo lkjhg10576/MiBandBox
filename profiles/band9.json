@@ -38,8 +38,8 @@
       84
     ],
     "icon": [
-      192,
-      192
+      96,
+      96
     ]
   },
   "files": {
@@ -548,20 +548,32 @@
     ],
     "src/pages/companion/companion.ux": [
       [
-        "width: 206px",
-        "width: 186px"
+        ".body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }",
+        ".body { position: absolute; left: 0px; top: 76px; width: 192px; height: 320px; }"
       ],
       [
-        "width: 200px",
-        "width: 180px"
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 192px; flex-direction: column; }"
       ],
       [
-        "width: 78px",
-        "width: 55px"
+        ".bright { position: relative; left: 0px; top: 0px; width: 206px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }",
+        ".bright { position: relative; left: 0px; top: 0px; width: 186px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }"
       ],
       [
-        "width: 84px",
-        "width: 64px"
+        ".pct { width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }",
+        ".pct { width: 55px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }"
+      ],
+      [
+        ".stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }",
+        ".stepVal { width: 64px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }"
+      ],
+      [
+        ".card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }",
+        ".card { position: relative; left: 0px; top: 0px; width: 186px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 192px; height: 16px; flex-shrink: 0; }"
       ]
     ],
     "src/pages/answer/answer.ux": [
@@ -1116,7 +1128,7 @@
         "top: 368px"
       ]
     ],
-    "src/pages/lyrics/transfer/transfer.ux": [
+    "src/pages/set/transfer/transfer.ux": [
       [
         "width: 212px",
         "width: 192px"
@@ -1670,36 +1682,6 @@
         ".note { width: 174px;"
       ]
     ],
-    "src/pages/otp/sync/sync.ux": [
-      [
-        "width: 212px",
-        "width: 192px"
-      ],
-      [
-        "height: 520px",
-        "height: 490px"
-      ],
-      [
-        "height: 408px",
-        "height: 378px"
-      ],
-      [
-        "width: 206px",
-        "width: 186px"
-      ],
-      [
-        "width: 140px",
-        "width: 130px"
-      ],
-      [
-        "width: 170px",
-        "width: 150px"
-      ],
-      [
-        "top: 410px",
-        "top: 380px"
-      ]
-    ],
     "src/pages/password/password.ux": [
       [
         "width: 212px",
@@ -1806,10 +1788,6 @@
       [
         ".favEntry { position: absolute; left: 26px; top: 372px;",
         ".favEntry { position: absolute; left: 16px; top: 372px;"
-      ],
-      [
-        ".importEntry { position: absolute; left: 26px; top: 418px;",
-        ".importEntry { position: absolute; left: 16px; top: 418px;"
       ],
       [
         "width: 206px",
@@ -1940,36 +1918,6 @@
       [
         "top: 390px",
         "top: 360px"
-      ]
-    ],
-    "src/pages/qrcode/import/import.ux": [
-      [
-        "width: 212px",
-        "width: 192px"
-      ],
-      [
-        "height: 520px",
-        "height: 490px"
-      ],
-      [
-        "height: 408px",
-        "height: 378px"
-      ],
-      [
-        "width: 206px",
-        "width: 186px"
-      ],
-      [
-        "width: 140px",
-        "width: 130px"
-      ],
-      [
-        "width: 170px",
-        "width: 150px"
-      ],
-      [
-        "top: 410px",
-        "top: 380px"
       ]
     ],
     "src/pages/random/random.ux": [
@@ -2718,36 +2666,6 @@
       [
         "height: 186px",
         "height: 174px"
-      ]
-    ],
-    "src/pages/notebook/import/import.ux": [
-      [
-        "width: 212px",
-        "width: 192px"
-      ],
-      [
-        "height: 520px",
-        "height: 490px"
-      ],
-      [
-        "height: 408px",
-        "height: 378px"
-      ],
-      [
-        "width: 206px",
-        "width: 186px"
-      ],
-      [
-        "width: 140px",
-        "width: 130px"
-      ],
-      [
-        "width: 170px",
-        "width: 150px"
-      ],
-      [
-        "top: 410px",
-        "top: 380px"
       ]
     ],
     "src/pages/remote/remote.ux": [

@@ -30,8 +30,30 @@ const g =
       : {}
 
 const KEY = '__bbQrBridge'
-if (!g[KEY]) g[KEY] = { inited: false }
+if (!g[KEY]) g[KEY] = { inited: false, subs: [] }
 const st = g[KEY]
+if (!st.subs) st.subs = []
+
+function notify(info) {
+  const list = st.subs.slice()
+  for (let i = 0; i < list.length; i++) {
+    try {
+      list[i](info)
+    } catch (e) {}
+  }
+}
+
+/**
+ * 订阅二维码接收结果（落库成功/重复/失败），供统一接收页展示状态。
+ */
+function subscribe(fn) {
+  if (typeof fn !== 'function') return () => {}
+  if (st.subs.indexOf(fn) < 0) st.subs.push(fn)
+  return () => {
+    const idx = st.subs.indexOf(fn)
+    if (idx >= 0) st.subs.splice(idx, 1)
+  }
+}
 
 /**
  * 发送一条编码消息给手机（失败静默）。
@@ -54,8 +76,15 @@ function handleMessage(msg) {
   qrFavStore.add(text, 'plugin', (r) => {
     if (r && r.ok) {
       send(qrProtocol.qrAckMessage(id, r.duplicate))
+      notify({
+        ok: true,
+        duplicate: !!r.duplicate,
+        text: r.item && r.item.text ? r.item.text : text
+      })
     } else {
-      send(qrProtocol.qrErrMessage(id, (r && r.reason) || qrProtocol.ERRORS.WRITE_FAILED))
+      const reason = (r && r.reason) || qrProtocol.ERRORS.WRITE_FAILED
+      send(qrProtocol.qrErrMessage(id, reason))
+      notify({ ok: false, reason, text })
     }
   })
 }
@@ -72,7 +101,7 @@ function handle(raw) {
 /**
  * 初始化（幂等）：认领 pushInbox 缓冲。
  *
- * 调用时机：用户进入二维码相关页时（由页面 onInit 触发），不再由
+ * 调用时机：用户进入统一接收页 set/transfer 或二维码相关页时（由页面 onShow 触发），不再由
  * app.ux onCreate 调用 —— 协议栈不进启动路径。
  */
 function init() {
@@ -80,7 +109,10 @@ function init() {
   st.inited = true
 
   // 认领启动期间缓冲的二维码推送，原样回放（落库 + 回执照旧）
-  pushInbox.claim('qr', handle)
+  pushInbox.claim('qr', handle, () => {
+    st.subs.length = 0
+    st.inited = false
+  })
 }
 
-export default { init, handle }
+export default { init, handle, subscribe }

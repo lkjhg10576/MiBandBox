@@ -25,6 +25,16 @@ function advanceEm(ch) {
   return 1
 }
 
+// 仅用 3 层（低性能模式 2 层）白字叠加出半字过渡，避免多层全行文字重绘把 CPU 拉满。
+// 各层右侧缩进固定，播放时仅改变父容器宽度；末层使用纯白实色。
+export function lyricFeather(radius, low) {
+  const opacity = low ? [0.42, 1] : [0.24, 0.56, 1]
+  return opacity.map((a, i) => ({
+    inset: Math.round(2 * radius * i / (opacity.length - 1)),
+    color: a === 1 ? '#FFFFFF' : 'rgba(255,255,255,' + a + ')'
+  }))
+}
+
 // 保留码点偏移，跳过折行空格也不改变后续字时。英文先尝试在词界换行。
 export function wrapLyric(text, width, font) {
   const chars = codePoints(text)
@@ -65,6 +75,7 @@ export function layoutLyrics(lines, metrics) {
   const starts = []
   const times = []
   const focus = Math.round(m.height * 0.44)
+  let minPitch = m.pitch
   let y = focus
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
@@ -77,13 +88,16 @@ export function layoutLyrics(lines, metrics) {
     starts.push({ first: rows.length, count: main.length, target: y + center - focus, bottom: y + h })
     for (let k = 0; k < main.length; k++) {
       const r = main[k]
-      rows.push({ id: rows.length, line: i, y, tr: false, text: r.text, start: r.start, end: r.end,
-        sweep: line.ct.length > 0 && /^[\u3400-\u9fff\u3000-\u303f\uff01-\uff60 ]+$/.test(r.text) })
+      rows.push({ id: rows.length, line: i, y, yPx: y + 'px', tr: false, text: r.text, start: r.start, end: r.end,
+        sweep: line.ct.length > 0 && /^[\x20-\x7e\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af\uff01-\uff60]+$/.test(r.text) })
       y += m.pitch
     }
-    if (tr.length) y += 3
+    if (tr.length) {
+      minPitch = Math.min(minPitch, m.trPitch)
+      y += 3
+    }
     for (let k = 0; k < tr.length; k++) {
-      rows.push({ id: rows.length, line: i, y, tr: true, text: tr[k].text })
+      rows.push({ id: rows.length, line: i, y, yPx: y + 'px', tr: true, text: tr[k].text })
       y += m.trPitch
     }
     y += m.gap
@@ -91,33 +105,125 @@ export function layoutLyrics(lines, metrics) {
   const last = lines[lines.length - 1]
   const lastChar = last && last.ct.length ? last.ct[last.ct.length - 1] : 0
   const duration = last ? Math.max(last.t + Math.max(2000, codePoints(last.text).length * 400), lastChar + 800) : 0
-  return { rows, starts, times, charTimes: lines.map(line => line.ct), duration, height: m.height, focus, font: m.font,
+  // 至少覆盖两屏，另留一行给顶部被截断的文字。整曲只创建一次这些文本节点。
+  const windowSize = Math.min(rows.length, Math.ceil(2 * m.height / minPitch) + 2)
+  let hasSweep = false
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].sweep || (lines[rows[i].line] && lines[rows[i].line].ct.length > 0)) {
+      hasSweep = true
+      break
+    }
+  }
+  return { rows, starts, times, charTimes: lines.map(line => line.ct), duration, height: m.height, focus, font: m.font, windowSize,
+    featherRadius: m.featherRadius, hasSweep,
+    sidePx: m.side + 'px', widthPx: m.width + 'px', pitchPx: m.pitch + 'px', fontPx: m.font + 'px',
+    trPitchPx: m.trPitch + 'px', trFontPx: m.trFont + 'px',
     contentH: Math.max(m.height, y - m.gap + m.height - focus) }
 }
 
-/** 仅保留视口附近的行。余量足够时沿用同一数组，滚动事件不触发重新排版。 */
+/** 前后各保留至少半屏，滚动过程中可同时覆盖出发和到达位置。 */
 export function lyricWindow(sheet, top, old) {
   const rows = sheet.rows
   const h = sheet.height
-  const margin = Math.round(h / 3)
+  const margin = Math.round(h / 4)
   if (old && (old.first === 0 || old.top <= top - margin) &&
       (old.end === rows.length || old.bottom >= top + h + margin)) return old
   let lo = 0
   let hi = rows.length
   while (lo < hi) {
     const mid = (lo + hi) >> 1
-    if (rows[mid].y < top - h) lo = mid + 1
+    if (rows[mid].y < top - h / 2) lo = mid + 1
     else hi = mid
   }
-  const first = Math.max(0, lo - 1)
-  let end = first
-  while (end < rows.length && rows[end].y < top + 2 * h) end++
+  const first = Math.min(rows.length - sheet.windowSize, Math.max(0, lo - 1))
+  const end = first + sheet.windowSize
   return { first, end, top: rows[first] ? rows[first].y : 0,
     bottom: rows[end] ? rows[end].y : sheet.contentH, rows: rows.slice(first, end) }
 }
 
-/** 用绝对时间追帧。仅在全角字扫亮期间加密刷新，停顿、行时歌词及前奏均按事件唤醒。 */
-export function lyricFrame(sheet, ms, stepMs) {
+export function coversLyrics(sheet, win, top) {
+  return win && (win.first === 0 || win.top <= top) &&
+    (win.end === sheet.rows.length || win.bottom >= top + sheet.height)
+}
+
+function rowStyle(sheet, r, color) {
+  const hPx = r.tr ? sheet.trPitchPx : sheet.pitchPx
+  return {
+    left: sheet.sidePx,
+    top: r.yPx || (r.y + 'px'),
+    width: sheet.widthPx,
+    height: hPx,
+    lineHeight: hPx,
+    fontSize: r.tr ? sheet.trFontPx : sheet.fontPx,
+    color
+  }
+}
+
+// 每行按原始行号固定映射到一个槽。仅复写被回收的槽和真正变色的行，
+// 并将样式聚合成单对象 `st`，避免动态 CSS 串解析及多次触发同一节点的 watcher。
+export function syncLyricRows(slots, win, frame, sheet) {
+  const focus = frame.idx
+  const rows = win.rows
+  const n = rows.length
+  for (let i = 0; i < n; i++) {
+    const r = rows[i]
+    const k = r.id % n
+    const color = r.line === focus
+      ? (r.tr ? '#DCE6F7' : (r.id <= frame.brightThrough ? '#FFFFFF' : '#8E9DB6'))
+      : (r.tr || Math.abs(r.line - focus) > 1 ? '#76859F' : '#8998B0')
+    const slot = slots[k]
+    if (!slot) {
+      const s = { slot: k, line: r.line, text: r.text, y: r.y, tr: r.tr, color }
+      if (sheet) s.st = rowStyle(sheet, r, color)
+      slots[k] = s
+      continue
+    }
+    const moved = slot.y !== r.y || slot.line !== r.line
+    const colored = slot.color !== color
+    if (moved) {
+      slot.y = r.y
+      slot.line = r.line
+      if (slot.text !== r.text) slot.text = r.text
+      if (slot.tr !== r.tr) slot.tr = r.tr
+    }
+    if (colored) slot.color = color
+    if (sheet && (moved || colored || !slot.st)) {
+      slot.st = rowStyle(sheet, r, color)
+    }
+  }
+}
+
+// 时间轴只有起点。长音跟到下个字，超长间隔沿用 520ms 唱完后停顿的策略。
+const LONG_GAP = 1200
+const MIN_SWEEP = 80
+
+// 相邻字共享同一羽化中心。遇到折行、停顿或整字点亮时，让软边走出已完成的笔画。
+function sweepAt(frame, sheet, row, lit, stop, ms, stepMs, cursor) {
+  const ct = sheet.charTimes[frame.idx]
+  const count = lit - row.start
+  const start = ct[lit - 1]
+  const gap = (lit < ct.length ? Math.min(ct[lit], stop) : stop) - start
+  const span = gap > LONG_GAP ? 520 : gap
+  if (span < MIN_SWEEP || ms >= start + span || start === ct[lit - 2] || space(row.text[count - 1])) return
+  // 只缓存当前折行的字宽进度。连续帧不再反复测量整段英文前缀。
+  if (cursor.row !== row || cursor.pos >= count) {
+    cursor.row = row
+    cursor.pos = 0
+    cursor.em = 0
+  }
+  while (cursor.pos < count - 1) cursor.em += advanceEm(row.text[cursor.pos++])
+  const em = cursor.em
+  const prevGap = start - ct[lit - 2]
+  const restart = count > 1 && (prevGap > LONG_GAP || prevGap < MIN_SWEEP || ct[lit - 2] === ct[lit - 3])
+  const from = em * sheet.font + (restart ? sheet.featherRadius : 0)
+  const to = (em + advanceEm(row.text[count - 1])) * sheet.font +
+    (lit === row.end || span < gap ? sheet.featherRadius : 0)
+  frame.clip = Math.max(1, Math.round(from + (to - from) * (ms - start) / span))
+  frame.wake = Math.min(frame.wake, ms + stepMs, start + span)
+}
+
+/** 用绝对时间追帧。仅在扫亮期间加密刷新，停顿、行时歌词及前奏均按事件唤醒。 */
+export function lyricFrame(sheet, ms, stepMs, cursor) {
   const idx = lineIndexAt(sheet.times, ms)
   const next = sheet.times[idx + 1]
   const intro = idx < 0
@@ -156,22 +262,11 @@ export function lyricFrame(sheet, ms, stepMs) {
   const last = block.first + block.count - 1
   const row = sheet.rows[lo]
   if (lo <= last && lit > row.start) {
-    const count = lit - row.start
-    // 同一字时的多个字一起亮。不同宽度的拉丁字母让原生文字前缀精确定位。
-    if (stepMs && row.sweep && row.text[count - 1] !== ' ' && ct[lit - 2] !== ct[lit - 1]) {
-      const start = ct[lit - 1]
-      const span = Math.min(520, (lit < ct.length ? Math.min(ct[lit], stop) : stop) - start)
-      if (span >= 110 && ms < start + span) {
-        let em = count - 1
-        for (let i = 0; i < count - 1; i++) if (row.text[i] === ' ') em -= 0.75
-        frame.clip = Math.round((em + 0.12 + 0.88 * (ms - start) / span) * sheet.font)
-        frame.wake = Math.min(frame.wake, ms + stepMs, start + span)
-      }
-    }
+    if (stepMs && row.sweep) sweepAt(frame, sheet, row, lit, stop, ms, stepMs, cursor || {})
     if (!frame.clip && lit === row.end) frame.brightThrough = lo
     else {
       frame.inkRow = lo
-      frame.count = count
+      frame.count = lit - row.start
     }
   }
   // 超长逐字句跟随正在唱的折行，普通句和译文始终作为一组移动。
@@ -186,7 +281,7 @@ export function lyricFrame(sheet, ms, stepMs) {
 export function followAt(sheet, frame, previous, ms) {
   const i = frame.idx
   if (i <= 0 || previous == null || previous === frame.target ||
-      Math.abs(frame.target - previous) > sheet.height / 2) return ms
+      Math.abs(frame.target - previous) >= sheet.height) return ms
   const t = sheet.times[i]
   return sheet.times[i + 1] - t < 550 ? ms : Math.max(ms, t + 120)
 }

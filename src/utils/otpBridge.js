@@ -175,6 +175,7 @@ function handleMessage(msg) {
     for (let i = 0; i < ids.length; i++) {
       if (otpStore.remove(String(ids[i]))) removed++
     }
+    notifySync({ count: 0, removeCount: removed, type: 'remove' })
     reply(otpProtocol.ackMessage(id, removed))
     return
   }
@@ -270,7 +271,13 @@ function init() {
   if (!st.inited) {
     st.inited = true
     // 认领启动期间缓冲的 OTP 推送，原样回放（落库 + 回执照旧）
-    pushInbox.claim('otp', handle)
+    pushInbox.claim('otp', handle, () => {
+      disarm()
+      st.syncListeners.length = 0
+      st.session = otpProtocol.createSession()
+      st.lastAnnounceAt = st.lastHelloTime = 0
+      st.inited = false
+    })
   }
 
   if (statusUnsub) {

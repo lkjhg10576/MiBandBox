@@ -447,12 +447,14 @@ function stopTimers() {
 export default life({
   // showSec 由设置页传入：'1' = 显示秒钟（默认），'0' = 只显示时分。
   // fancy 由设置页传入：'1' = 精美样式（固定 HH:MM，秒钟开关不作用）
+  // followSystem 由设置页传入：'1' = 跟随系统亮度（不接管屏幕亮度，只控常亮）
   // color 由设置页传入：精美样式的数字/冒号颜色（'#RRGGBB'，缺省薄荷绿 #B9E7DD）
   protected: {
     value: '183',
     keepOn: '1',
     showSec: '1',
     fancy: '0',
+    followSystem: '0',
     color: '#B9E7DD'
   },
   private: {
@@ -536,7 +538,12 @@ export default life({
     this.selColor = normColor(this.color)
     // 亮度/常亮必须在同步路径上（塞进异步回调会被时序吞掉，同 flashlight / 色卡查看页）。
     // hold 的归属令牌保证「旧页 onHide 晚于新页 onShow」的两种时序都不会中途退出会话。
-    g.screen.hold({ value: Number(this.value), keepOn: this.keepOn === '1' }, 'clock')
+    // 跟随系统亮度时 bright:false：只按 keepOn 控常亮，不读写屏幕亮度。
+    g.screen.hold({
+      bright: this.followSystem !== '1',
+      value: Number(this.value),
+      keepOn: this.keepOn === '1'
+    }, 'clock')
     // 缓存是模块作用域的，可能留着上一次实例的分钟/秒：先重置再刷新，
     // 否则同一分钟内重进页面会因「值没变」不写字段，首帧停在默认值上。
     lastHM = null

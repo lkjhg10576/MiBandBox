@@ -21,6 +21,8 @@ export function createInterconnect(native, root) {
     r[KEY] = {
       connect: null,
       boundConnect: null,
+      binding: null,
+      closed: false,
       inited: false,
       subscribed: false,
       listeners: [],
@@ -89,6 +91,7 @@ export function createInterconnect(native, root) {
 
   /** 初始化连接对象与消息回调。每个 connect 实例只绑定一次。 */
   function init() {
+    if (st.closed) return null
     // instance() 在 App 启动早期可能返回 null；不能在失败时阻断后续重连
     if (st.connect) return st.connect
     try {
@@ -100,21 +103,23 @@ export function createInterconnect(native, root) {
 
     st.inited = true
     if (st.boundConnect === st.connect) return st.connect
+    unbind()
     st.boundConnect = st.connect
+    const binding = {}
+    st.binding = binding
+    const receive = (data) => {
+      if (st.binding === binding) dispatch(data)
+    }
 
     // 官方形态：赋值 onmessage
     try {
-      st.connect.onmessage = (data) => {
-        dispatch(data)
-      }
+      st.connect.onmessage = receive
     } catch (e) {}
 
     // 社区形态：subscribe
     try {
       if (typeof st.connect.subscribe === 'function') {
-        st.connect.subscribe((evt) => {
-          dispatch(evt)
-        })
+        binding.off = st.connect.subscribe(receive)
         st.subscribed = true
       }
     } catch (e) {}
@@ -122,21 +127,45 @@ export function createInterconnect(native, root) {
     // 连接打开/关闭/错误回调；部分固件只提供这些，不提供 getReadyState
     try {
       st.connect.onopen = () => {
-        setLinkState(1)
+        if (st.binding === binding) setLinkState(1)
       }
     } catch (e) {}
     try {
       st.connect.onclose = () => {
-        setLinkState(2)
+        if (st.binding === binding) setLinkState(2)
       }
     } catch (e) {}
     try {
       st.connect.onerror = () => {
-        setLinkState(2)
+        if (st.binding === binding) setLinkState(2)
       }
     } catch (e) {}
 
     return st.connect
+  }
+
+  function unbind() {
+    const binding = st.binding
+    st.binding = null
+    st.boundConnect = null
+    st.subscribed = false
+    // 部分实现只提供属性回调，由原生实例析构释放。旧回调通过 binding 身份失效。
+    if (binding && typeof binding.off === 'function') {
+      try { binding.off() } catch (e) {}
+    }
+  }
+
+  function dispose() {
+    st.closed = true
+    st.listeners.length = 0
+    st.statusListeners.length = 0
+    st.connect = null
+    st.inited = false
+    st.linkState = 0
+    st.lastMessage = null
+    st.lastDispatchText = ''
+    st.lastDispatchAt = 0
+    unbind()
   }
 
   /** 取消订阅。 */
@@ -147,7 +176,7 @@ export function createInterconnect(native, root) {
 
   /** 订阅消息。返回取消订阅的函数。 */
   function onMessage(cb) {
-    if (typeof cb !== 'function') return () => {}
+    if (st.closed || typeof cb !== 'function') return () => {}
     if (st.listeners.indexOf(cb) < 0) {
       st.listeners.push(cb)
     }
@@ -166,7 +195,7 @@ export function createInterconnect(native, root) {
 
   /** 订阅连接状态。返回取消订阅的函数。 */
   function onStatus(cb) {
-    if (typeof cb !== 'function') return () => {}
+    if (st.closed || typeof cb !== 'function') return () => {}
     if (st.statusListeners.indexOf(cb) < 0) {
       st.statusListeners.push(cb)
     }
@@ -204,6 +233,7 @@ export function createInterconnect(native, root) {
   }
 
   function send(data, success, fail) {
+    if (st.closed) return false
     // 断连（1006）或实例失效后 connect 会被置 null：先尝试重建实例，
     // 否则 reply() 这类不显式 init 的调用方会从此发不出消息
     if (!st.connect) init()
@@ -212,11 +242,15 @@ export function createInterconnect(native, root) {
       return false
     }
     const payload = toSendPayload(data)
+    const binding = st.binding
     try {
       st.connect.send({
         data: payload,
-        success: success || function () {},
+        success: (result) => {
+          if (success && st.binding === binding) success(result)
+        },
         fail: (err, code) => {
+          if (st.binding !== binding) return
           const num = Number(code)
           if (num === 1006) {
             st.connect = null
@@ -260,15 +294,18 @@ export function createInterconnect(native, root) {
       if (cb) cb(0)
       return
     }
+    const binding = st.binding
     try {
       const handled = callApi('getReadyState', {
         success: (data) => {
+          if (st.binding !== binding) return
           const status = parseStatus(data)
           if (status === 1) setLinkState(1)
           else if (status === 2) setLinkState(2)
           if (cb) cb(status)
         },
         fail: (data, code) => {
+          if (st.binding !== binding) return
           const num = Number(code)
           if (num === 1006) setLinkState(2)
           if (cb) cb(num === 1006 ? 2 : 0)
@@ -286,16 +323,19 @@ export function createInterconnect(native, root) {
       if (cb) cb(1000, 'not initialized')
       return
     }
+    const binding = st.binding
     try {
       const handled = callApi('diagnosis', {
         timeout: timeout || 3000,
         success: (data) => {
+          if (st.binding !== binding) return
           const status = parseStatus(data)
           if (status === 0) setLinkState(1)
           else if (status === 204 || status === 1001) setLinkState(2)
           if (cb) cb(status, '')
         },
         fail: (err) => {
+          if (st.binding !== binding) return
           const code =
             err && typeof err.code !== 'undefined' ? Number(err.code) : 1000
           if (cb) cb(isNaN(code) ? 1000 : code, (err && err.message) || '')
@@ -313,6 +353,9 @@ export function createInterconnect(native, root) {
   }
 
   return {
+    // 仅由 app.onCreate 重新开放，避免退出时迟到的文件回调触发重连。
+    start() { st.closed = false; return init() },
+    dispose,
     init,
     onMessage,
     off,

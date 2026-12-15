@@ -6,6 +6,7 @@
  *     400ms 后补设一次，防止自动亮度回压；
  *   keepOn（默认 true）= 阻止自动熄屏；
  *   value（默认 255，范围 0..255）= 目标亮度。旧调用方不传 → 行为与改动前逐字一致。
+ *   bright: false = 完全不读写亮度（跟随系统亮度），只按 keepOn 控制常亮。
  * 离开时恢复原状态：
  *   若进入前为系统自动亮度（mode === 1），退出时只恢复自动模式，切勿调用 setValue，
  *   避免因自动模式下读到的伪 0 值导致屏幕瞬间骤降至最暗再拉回；
@@ -14,6 +15,8 @@
  * 跨页会话归属（2026-11-19 起，桌面伴侣用）：
  *   hold(opts, who)     —— 进入/续期高亮会话并登记归属。已在高亮会话内时只改目标值与常亮标志，
  *                          不重新保存「原亮度」（否则会把上一页的亮值当成原状态存下来）。
+ *                          bright 可在会话中途翻转：true→false 立即恢复原亮度/模式并停手，
+ *                          false→true 重新保存当前系统状态后接管亮度。
  *   releaseSoon(who)    —— 只有当前归属者才有资格延迟释放；500ms 后再核一次归属才 leave()。
  *   为什么需要归属令牌 + 延迟：Vela 不保证旧页 onHide 早于新页 onShow。旧页先隐藏时若立刻
  *   leave()，新页 onShow 再 enter() 会经历「退出→恢复原亮度→再拉满」的可见骤降，且 getMode
@@ -31,6 +34,8 @@ let brightOn = false
 let keepOnOn = false
 let retryTimer = null
 let modePending = false
+// 亮度接管代次：每条在途的 getMode 回调只认自己那一代，避免停用/重启后被旧回调污染
+let brightGen = 0
 // 当前高亮会话的目标亮度（0..255）。旧调用方不传 value，默认 255，行为不变；
 // 桌面伴侣按档位传入，且同一会话内可以改（所以 400ms 补设必须读实时值，不能捕旧值）。
 let target = 255
@@ -84,11 +89,104 @@ function restoreBright(mode, val) {
   } catch (e) {}
 }
 
+function clearRetry() {
+  if (retryTimer) {
+    clearTimeout(retryTimer)
+    retryTimer = null
+  }
+}
+
+/** 开始接管亮度：保存当前系统亮度/模式，自动模式切手动防回压，再设目标亮度 */
+function startBright() {
+  brightOn = true
+  saved = -1
+  savedMode = -1
+  modePending = false
+  const gen = ++brightGen
+
+  try {
+    brightness.getValue({
+      success: (res) => {
+        if (gen === brightGen && brightOn && typeof res.value === 'number') {
+          saved = res.value
+        }
+      },
+      fail: () => {}
+    })
+  } catch (e) {}
+
+  // 自动亮度会把 setValue 压回去：先查原模式。
+  // 注意：绝不能在 getMode 返回前同步调 setMode(0)，否则会污染 getMode 读出的原模式，
+  // 也会导致退出时无法判断原系统是自动亮度。
+  if (typeof brightness.getMode === 'function') {
+    modePending = true
+    try {
+      brightness.getMode({
+        success: (res) => {
+          if (gen !== brightGen) return
+          modePending = false
+          const m = normalizeMode(res.mode)
+          savedMode = m
+          if (active && brightOn) {
+            // 仍处于接管状态：原先是自动模式时切手动模式防回压
+            if (m === 1 && typeof brightness.setMode === 'function') {
+              brightness.setMode({
+                mode: 0,
+                success: () => {
+                  if (gen === brightGen && active && brightOn) applyValue()
+                },
+                fail: () => {}
+              })
+            }
+          } else {
+            // 在 getMode 返回前已停用亮度接管或退出页面：在此处补执行恢复
+            restoreBright(m, saved)
+            saved = -1
+            savedMode = -1
+          }
+        },
+        fail: () => {
+          if (gen !== brightGen) return
+          modePending = false
+          if (!active || !brightOn) {
+            restoreBright(-1, saved)
+            saved = -1
+            savedMode = -1
+          } else if (typeof brightness.setMode === 'function') {
+            brightness.setMode({ mode: 0, success: () => {}, fail: () => {} })
+          }
+        }
+      })
+    } catch (e) {
+      modePending = false
+    }
+  } else if (typeof brightness.setMode === 'function') {
+    try {
+      brightness.setMode({ mode: 0, success: () => {}, fail: () => {} })
+    } catch (e) {}
+  }
+
+  applyValue()
+  rearmRetry()
+}
+
+/** 停止接管亮度（常亮不动）：恢复进入接管前保存的系统状态，并取消 400ms 补设 */
+function stopBright() {
+  if (!brightOn) return
+  brightOn = false
+  clearRetry()
+  // getMode 还没返回：不递增代次，让它在回调里按 brightOn=false 补做恢复
+  if (modePending) return
+  restoreBright(savedMode, saved)
+  saved = -1
+  savedMode = -1
+  brightGen++
+}
+
 export function enter(opts) {
   const o = opts || {}
   if (active) return
   active = true
-  brightOn = o.bright !== false
   keepOnOn = o.keepOn !== false
   target = normalizeValue(o.value)
   // 新会话开始：清掉可能残留的延迟释放与归属（旧页 onHide 排的队不应影响新会话）
@@ -96,75 +194,15 @@ export function enter(opts) {
     clearTimeout(releaseTimer)
     releaseTimer = null
   }
+  clearRetry()
   owner = null
+  brightOn = false
+  saved = -1
+  savedMode = -1
+  modePending = false
+  brightGen++
 
-  if (brightOn) {
-    saved = -1
-    savedMode = -1
-
-    try {
-      brightness.getValue({
-        success: (res) => {
-          if (typeof res.value === 'number') {
-            saved = res.value
-          }
-        },
-        fail: () => {}
-      })
-    } catch (e) {}
-
-    // 自动亮度会把 setValue 压回去：先查原模式。
-    // 注意：绝不能在 getMode 返回前同步调 setMode(0)，否则会污染 getMode 读出的原模式，
-    // 也会导致退出时无法判断原系统是自动亮度。
-    if (typeof brightness.getMode === 'function') {
-      modePending = true
-      try {
-        brightness.getMode({
-          success: (res) => {
-            modePending = false
-            const m = normalizeMode(res.mode)
-            savedMode = m
-            if (active) {
-              // 仍处于高亮页：原先是自动模式时切手动模式防回压
-              if (m === 1 && typeof brightness.setMode === 'function') {
-                brightness.setMode({
-                  mode: 0,
-                  success: () => {
-                    if (active && brightOn) applyValue()
-                  },
-                  fail: () => {}
-                })
-              }
-            } else {
-              // 在 getMode 返回前页面已退出：在此处补执行恢复
-              restoreBright(savedMode, saved)
-              saved = -1
-              savedMode = -1
-            }
-          },
-          fail: () => {
-            modePending = false
-            if (!active) {
-              restoreBright(-1, saved)
-              saved = -1
-              savedMode = -1
-            } else if (typeof brightness.setMode === 'function') {
-              brightness.setMode({ mode: 0, success: () => {}, fail: () => {} })
-            }
-          }
-        })
-      } catch (e) {
-        modePending = false
-      }
-    } else if (typeof brightness.setMode === 'function') {
-      try {
-        brightness.setMode({ mode: 0, success: () => {}, fail: () => {} })
-      } catch (e) {}
-    }
-
-    applyValue()
-    rearmRetry()
-  }
+  if (o.bright !== false) startBright()
 
   if (keepOnOn) {
     try {
@@ -184,10 +222,7 @@ export function leave() {
   target = 255
   if (!active) return
   active = false
-  if (retryTimer) {
-    clearTimeout(retryTimer)
-    retryTimer = null
-  }
+  clearRetry()
 
   try {
     if (keepOnOn) {
@@ -195,13 +230,7 @@ export function leave() {
     }
   } catch (e) {}
 
-  if (brightOn) {
-    if (!modePending) {
-      restoreBright(savedMode, saved)
-      saved = -1
-      savedMode = -1
-    }
-  }
+  if (brightOn) stopBright()
 
   brightOn = false
   keepOnOn = false
@@ -209,7 +238,7 @@ export function leave() {
 
 /**
  * 进入 / 续期高亮会话，并把归属登记为 who。
- * @param {{value?:number, keepOn?:boolean}} opts 目标亮度与常亮；bright 恒为 true
+ * @param {{value?:number, keepOn?:boolean, bright?:boolean}} opts 目标亮度、常亮与是否接管亮度
  * @param {string} who 归属令牌（页面自己约定的字符串）
  */
 export function hold(opts, who) {
@@ -222,22 +251,30 @@ export function hold(opts, who) {
 
   const value = normalizeValue(o.value)
   const keep = o.keepOn !== false
+  const wantBright = o.bright !== false
 
-  // 冷路径：还没开高亮会话 —— 走完整 enter（保存原亮度/模式、切手动防回压、武装补设）
+  // 冷路径：还没开会话 —— 走完整 enter（保存原亮度/模式、切手动防回压、武装补设）
   if (!active) {
-    enter({ bright: true, keepOn: keep, value })
+    enter({ bright: wantBright, keepOn: keep, value })
     // enter 会清空归属，这里补回（冷路径的调用方才是当前会话主人）
     owner = who || null
     return
   }
 
-  // 热路径：同一会话内换页 / 换档位。不重新保存原亮度（saved/savedMode 保持首次进入时的值），
-  // 只改目标值并立即应用；常亮变化时同步开关与标志（leave() 靠 keepOnOn 决定是否关常亮，
-  // 漏更新会导致退出后常亮永久开着）。
-  brightOn = true
-  target = value
-  applyValue()
-  rearmRetry()
+  // 热路径：同一会话内换页 / 换档位 / 切换是否接管亮度。不重新保存原亮度（saved/savedMode
+  // 保持首次接管时的值），只改目标值并按需启停亮度接管。
+  if (wantBright) {
+    if (brightOn) {
+      target = value
+      applyValue()
+      rearmRetry()
+    } else {
+      target = value
+      startBright()
+    }
+  } else if (brightOn) {
+    stopBright()
+  }
   if (keep !== keepOnOn) {
     keepOnOn = keep
     try {

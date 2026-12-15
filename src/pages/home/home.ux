@@ -485,7 +485,7 @@
   lines: 1;
 }
 /* pad 不得宽于 list 内容盒（listApps 内容盒 200px）：原生 list 会把超宽子项计入横向
-   可滚动范围（212px pad 即产生 12px 拖动空间，抢占右滑返回），同 lyrics/transfer 的 margin 坑 */
+   可滚动范围（212px pad 即产生 12px 拖动空间，抢占右滑返回），同 set/transfer 的 margin 坑 */
 .listPad {
   width: 200px;
   height: 40px;
@@ -515,7 +515,6 @@ import qaRoute from '../../utils/qaRoute'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
-let layoutWatcher = null
 let lastLongAt = 0
 let lastSwipeAt = 0
 
@@ -584,8 +583,8 @@ export default life({
     qaRoute.apply()
     lastLongAt = 0
     lastSwipeAt = 0
-    this._visible = true
     this.watchLayout()
+    this._visible = true
     this.syncAllOnShow()
     this.refresh()
     if (!this._ck) {
@@ -600,6 +599,7 @@ export default life({
     this._asx = null
     this._asy = null
     this.clearRemount()
+    this.unwatchLayout()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
@@ -618,21 +618,21 @@ export default life({
     return mode === 'grid' || mode === 'grid2'
   },
   watchLayout() {
-    if (layoutWatcher) return
+    if (this._layoutWatcher) return
     const app = layoutApi.api(this)
     if (!app || !app.watchHomeLayout) return
     const page = this
-    layoutWatcher = function (mode) {
+    this._layoutWatcher = function (mode) {
       if (!page.$valid || !page._visible || !page._prefsReady) return
       page.applyLayout(mode)
     }
-    app.watchHomeLayout(layoutWatcher)
+    app.watchHomeLayout(this._layoutWatcher)
   },
   unwatchLayout() {
-    if (!layoutWatcher) return
+    if (!this._layoutWatcher) return
     const app = layoutApi.api(this)
-    if (app && app.unwatchHomeLayout) app.unwatchHomeLayout(layoutWatcher)
-    layoutWatcher = null
+    if (app && app.unwatchHomeLayout) app.unwatchHomeLayout(this._layoutWatcher)
+    this._layoutWatcher = null
   },
   applyLayout(mode) {
     const next = homePaging.normalizeHomeLayout(mode)
@@ -857,7 +857,7 @@ export default life({
     // 首页只显示开着「在主页显示」开关的那条（bestHome）；旧数据的双开迁移在数据层完成。
     const page = this
     homeEvents.load((r) => {
-      if (!page.$valid) return
+      if (!page.$valid || !page._visible) return
       const bestHome = r && r.bestHome
       // 没有开着主页开关的目标日（空列表 / 全部没开 / 日期全部非法）都算「没有目标日」：
       // 不常驻模式下据此收起顶部卡片，常驻模式下显示占位文案

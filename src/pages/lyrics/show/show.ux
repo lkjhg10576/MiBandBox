@@ -2,7 +2,11 @@
 <import name="backbtn" src="../../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" style="background-color: {{ bg || '#000000' }};"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <div class="napWrap">
+      <div class="bgRow" for="{{ stripe in bgRows }}" tid="y"
+        style="top: {{ stripe.y }}px; width: {{ scrW }}px; height: {{ stripe.h }}px; background-color: {{ stripe.color }};"></div>
+    </div>
     <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
 
     <!-- 竖屏正文：菜单打开时整段让位。
@@ -44,6 +48,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+.bgRow { position: absolute; left: 0px; }
 .lyScroll { position: absolute; overflow: hidden; }
 .reader { flex-shrink: 0; flex-direction: column; }
 .lyric { flex-shrink: 0; font-family: MiSans-Demibold; color: #FFFFFF; }
@@ -70,6 +75,7 @@
 </style>
 
 <script>
+import { BACKGROUND_DIR, readBackground, gradientRows } from '../../../utils/lyricsBackground'
 import g from '../../../utils/g'
 import docs from '../../../utils/docs'
 import { parseLyricsDoc } from '../../../utils/lyricsDoc'
@@ -83,7 +89,7 @@ import life from '../../../utils/pageLife'
 export default life({
   protected: { name: '' },
   private: {
-    clock: '--:--', title: '歌词', docTitle: '歌词', body: '', mode: 'v',
+    bg: '', bgRows: [], scrW: SCREEN.w, clock: '--:--', title: '歌词', docTitle: '歌词', body: '', mode: 'v',
     view: readerMetrics(SCREEN, SAFE, false), innerH: 60,
     auto: false, scrollTimer: null, showMenu: false, delStep: 0
   },
@@ -102,6 +108,11 @@ export default life({
         g.router.replace('/pages/lyrics/word', { name: this.name })
         return
       }
+      readBackground(docs, this.name, (color) => {
+        if (!this.$valid) return
+        this.bg = color.slice(0, 7)
+        this.bgRows = gradientRows(color, SCREEN.h, g.lowPerf && g.lowPerf.peek())
+      })
       this.view = readerMetrics(SCREEN, SAFE, m === 'h')
       this.mode = m === 'h' ? 'h' : 'v'
       this.load()
@@ -189,6 +200,7 @@ export default life({
     docs.remove('lyrics', this.name, (ok) => {
       g.haptic.long()
       if (ok) {
+        docs.remove(BACKGROUND_DIR, this.name, () => {})
         docs.remove('lyricst', this.name, () => {
           prompt.showToast({ message: '删除成功', duration: 1200 })
           g.router.replace('/pages/lylist')

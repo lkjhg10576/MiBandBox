@@ -112,7 +112,7 @@ fun SettingsScreen(
             SettingRow(
                 title = "打开时唤醒手环",
                 subtitle = if (autoLaunchWatch) {
-                    "打开伴侣 App 时自动唤醒手环并打开 BandBox"
+                    "打开伴侣 App 时自动唤醒手环并打开「从手机传输」"
                 } else {
                     "已关闭"
                 },

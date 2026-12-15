@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * [WatchAutoLauncher] 纯 JVM 单测：验证「伴侣 App 打开时唤醒并打开手环端 BandBox」的生命周期契约。
+ * [WatchAutoLauncher] 纯 JVM 单测：验证「伴侣 App 打开时唤醒并打开手环端 BandBox 从手机传输页」的生命周期契约。
  */
 class WatchAutoLauncherTest {
 
@@ -95,7 +95,7 @@ class WatchAutoLauncherTest {
             launcher.onAppForegrounded()
             client.awaitLaunchCount(1)
 
-            assertEquals(listOf("/pages/home"), client.launchedUris)
+            assertEquals(listOf("/pages/set/transfer"), client.launchedUris)
         } finally {
             scope.cancel()
         }
@@ -114,7 +114,7 @@ class WatchAutoLauncherTest {
 
             client.connection.value = ConnectionState.CONNECTED
             client.awaitLaunchCount(1)
-            assertEquals(listOf("/pages/home"), client.launchedUris)
+            assertEquals(listOf("/pages/set/transfer"), client.launchedUris)
         } finally {
             scope.cancel()
         }
@@ -237,7 +237,7 @@ class WatchAutoLauncherTest {
 
             val result = launcher.launchNow()
             assertTrue(result.ok)
-            assertEquals(listOf("/pages/home"), client.launchedUris)
+            assertEquals(listOf("/pages/set/transfer"), client.launchedUris)
         } finally {
             scope.cancel()
         }
