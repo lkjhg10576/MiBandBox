@@ -712,3 +712,278 @@ else                           → {ok:true, text:normalized}
 - 等待窗口 `ACK_TIMEOUT_MS = 5000`，探活超时 `LINK_PROBE_TIMEOUT_MS = 2000`；分片 `progress` 会重置歌词的等待窗口。
 - OTP `sync_delta` **只在收到 ack 时** `commitSuccess` 推进 baseline；未确认时保留 pending，下次同步重发（幂等）。`set_offset` 无 ack 不乐观改本地偏移。
 - 手环端 `bandbox-hb` 应答器与伴侣同版本发布；旧手环包仍可被歌词/OTP 页面级 pong 兼容，二维码/便签的页面本身不回 pong，需升级手环包后才有应用级应答。
+
+---
+
+## J. 信息流协议（`bandbox-feed`：stock / fx，2026-12-15 冻结）
+
+> 范围：本期只冻结**股指（stock）**与**汇率（fx）**双端协议；热搜 / 快递 / RSS 的 `type` 常量已预留（`TYPES.HOT_*` / `EXP_*` / `RSS_*`），本期不定义业务字段、不实现校验。
+> 真源：`src/utils/feedProtocol.js`（纯函数，零 `@system.*`）；伴侣对齐：`android-companion/app/src/main/java/com/lkjhg/bandbox/feature/feeds/FeedProtocol.kt`；共享向量：`android-companion/app/src/test/resources/feeds/*.json`（Node 与 Kotlin 读同一批文件）。
+> 与既有四套业务协议的关系：`bandbox-feed` 是**独立 app 通道**，不改变 `bandbox-lyrics/otp/qr/note/clip` 的字段；仍受第 0 节铁律 3/4/6/7 约束（UTF-8 JSON、唯一消息文本、`v=1`、按 `app` 分流）。
+> 本工作包只落协议模块与单测：`src/app.ux` 启动路径零改动，`pushInbox` 的 feed 字面量/桶、`FeedHub`、页面接线属于后续 WP2/WP3，不在本次改动内。
+
+### J.1 常量（两端逐字一致）
+
+| 常量 | 值 | 说明 |
+|---|---|---|
+| `APP_ID` | `bandbox-feed` | 通道 app 字段 |
+| `VERSION` | `1` | 恒为 1 |
+| `TARGET_PKG` | `com.lkjhg.bandbox` | 手环快应用包名 |
+| `MAX_FRAME_BYTES` | `8192` | 单帧 UTF-8 上限（严于第 0 节 12KB；**不分片、无 crc**） |
+| `REQUEST_TIMEOUT_MS` | `8000` | 手环等待 `*_res` 的上限 |
+| `MAX_MSG_CHARS` | `40` | 失败 `msg` 上限（UTF-16 代码单元） |
+| `MAX_ID_CHARS` | `64` | id 上限 |
+| `MAX_STOCK_ITEMS` | `12` | 股指最多 12 条 |
+| `MAX_FX_ITEMS` | `12` | 汇率最多 12 条 |
+| `MAX_STOCK_NAME` | `12` | 股指名称截断（UTF-16 单元） |
+| `MAX_FX_NAME` | `12` | 币种中文名截断 |
+| `MAX_STOCK_CODE_CHARS` | `32` | 股指代码上限 |
+| `MAX_SRC_CHARS` | `24` | `src` 上限 |
+| `MAX_NUMBER_CHARS` | `24` | `price/rate/inv` 数字字符串上限 |
+| `DEFAULT_STOCK_GROUP` | `cn` | 分组缺省 |
+| `DEFAULT_FX_BASE` | `CNY` | 基准币缺省 |
+| `WAITING_TEXT` | `刷新中，请确保手机端在线...` | 等待态固定文案（股指屏最上方 / 汇率屏最下方） |
+| `STOCK_GROUPS` | `["cn","hk","us","custom"]` | 股指分组枚举 |
+| `TZ_LIST` | `["CN","HK","US"]` | 行情时区枚举 |
+| `FX_UNITS` | `[1,100,1000]` | 汇率显示单位枚举 |
+
+> `Phase-3.1.md` 早期的 `group = global` 已按详细计划 §3.2 拆为 `hk` / `us`；`global` 是非法值（`bad-request`）。
+
+### J.2 信封、id 与单帧上限
+
+公共信封（键序固定，便于对账）：
+
+```json
+{ "app": "bandbox-feed", "v": 1, "type": "<type>", "id": "<唯一 id>", ...业务字段 }
+```
+
+- `app` 恒 `bandbox-feed`，`v` 恒 `1`。非本 app → `bad-app`；`v != 1` → `version`；`type` 非 string → `bad-type`。
+- `id`：非空字符串，≤ 64 单元；每条消息都必须有。手环请求用 `fd-<base36 时间戳>-<4 位随机>`；手机推送用 `fd-push-<base36 时间戳>-<4 位随机>`；应答回填请求的同一个 `id`（不得另造）。**每次新请求/新推送都必须换新 id**；同一逻辑应答重发保持原 id（接收端幂等）。
+- **消息文本必须唯一**：手环 interconnect 有 80ms 同文本去重（第 0 节铁律 4）。连续两次刷新、连续两次推送都必须换新 id。
+- **单帧上限 8192 UTF-8 字节**。手机发送前必须裁剪（J.9）；手环收到超限帧直接丢弃并记日志，不回错误。
+- **未知 `type` 静默**：`parse` 仍返回成功（`isKnownType=false`、`typeKind=''`），两端忽略并记诊断日志，不回任何错误帧。
+- 未知业务 `reason` 一律归一化为 `internal`（前向兼容），保留可选 `msg`。
+
+### J.3 消息全表（本期实现 stock / fx）
+
+| type | 方向 | 业务字段 | 参考体积 |
+|---|---|---|---|
+| `stock_req` | 手环→手机 | `group`、`force` | 120 B |
+| `stock_res` | 手机→手环 | `ok, group, src, tz, quoteAt, fetchedAt, cached, items[{code,name,price,pct}]` | 1.6 KB |
+| `stock_push` | 手机→手环 | 同 `stock_res`（`type` 不同） | 1.6 KB |
+| `fx_req` | 手环→手机 | `base`、`force` | 100 B |
+| `fx_res` | 手机→手环 | `ok, base, src, date, fetchedAt, cached, items[{code,name,rate,inv,u}]` | 1 KB |
+| `fx_push` | 手机→手环 | 同 `fx_res`（`type` 不同） | 1 KB |
+
+预留但本期不实现：`hot_req/res/push`、`exp_list_req/res/push`、`exp_detail_req/res`、`rss_feeds_req/res/push`、`rss_list_req/res`、`rss_body_req/res`、`rss_read`、`hot_open`、`rss_open`（常量见 `TYPES`）。
+
+### J.4 股指字段与校验
+
+**`stock_req`**
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `id` | string | 必填；`fd-...`；≤64 |
+| `group` | string | 必填（缺省 `cn`）；`cn`/`hk`/`us`/`custom`（大小写不敏感，归一化小写）；其他值 → `bad-request` |
+| `force` | int | `0` 或 `1`；缺省 `0`；`true/false` 解析为 `1/0`；其他 → `bad-request` |
+
+**`stock_res` / `stock_push`**（字段顺序即线格式）
+
+| 字段 | 类型 | 约束 / 语义 |
+|---|---|---|
+| `id` | string | 必填；`stock_res` 必须等于请求 id；`stock_push` 为独立 `fd-push-...` |
+| `ok` | bool | 必填。`true` = 有可用数据；`false` = 无可用数据 |
+| `group` | string | `ok=true` 必填且合法；`ok=false` 可缺省（归一化 `cn`） |
+| `src` | string | `ok=true` 必填，1–24 单元；已知值 `tencent` / `eastmoney` / `sina`（不做枚举强校验，便于换源） |
+| `tz` | string | `ok=true` 必填；`CN` / `HK` / `US`；其他 → `bad-request` |
+| `quoteAt` | string | `ok=true` 必填；`MM-DD HH:mm`；取该组**最旧**一条行情时间（保守显示） |
+| `fetchedAt` | string | `ok=true` 必填；`MM-DD HH:mm`；手机取数时间（北京时间）；`cached=true` 时保留最后一次成功值 |
+| `cached` | bool | 缺省 `false`；只有严格 `true` 才算缓存命中 |
+| `items` | array | `ok=true` 时 1–12 条；`ok=false` 时忽略（归一化为空） |
+| `reason` | string | `ok=false` 时带；枚举见 J.6；未知值归一化 `internal` |
+| `msg` | string | `ok=false` 时可选；UTF-16 ≤40 单元（超长截断，不切开代理对） |
+
+`items[]`（最多 12 条，按数组顺序取前 12 条有效条目）：
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `code` | string | 非空，≤32 单元；**保留源大小写**（`usDJI` 不可转小写） |
+| `name` | string | 非空；超过 12 单元截断 |
+| `price` | string | 数字字符串（可选符号 + 至多一个小数点，至少一位数字），≤24 单元；保留源精度（A 股 2 位、港股 3 位、美股 2 位） |
+| `pct` | string | 涨跌幅，**带符号、不带 `%`**；归一化为两位小数：正 `+0.82`、负 `-1.03`、平 `0.00`；原值带 `%` 会被去掉后重新格式化 |
+
+- 涨跌方向由手环按 `pct` 正负推导（`pctSign`：1/-1/0），**不单独传 `up`**。
+- 无效条目（缺 code/name/price/pct、数字非法、代码超长）**整条丢弃**；剩余有效条目不足 1 条时，响应归一化为 `ok=false`、`reason='source-error'`、`msg='暂无行情数据'`。
+- 名称/代码/数字均为 UTF-16 代码单元计数；字节上限另按 UTF-8 计。
+
+### J.5 汇率字段与校验
+
+**`fx_req`**
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `id` | string | 必填；`fd-...`；≤64 |
+| `base` | string | 缺省 `CNY`；ISO 4217 三字母（大小写不敏感，归一化大写）；非法 → `bad-request` |
+| `force` | int | 同 `stock_req` |
+
+**`fx_res` / `fx_push`**（字段顺序即线格式）
+
+| 字段 | 类型 | 约束 / 语义 |
+|---|---|---|
+| `id` | string | 必填；`fx_res` 等于请求 id；`fx_push` 为独立 `fd-push-...` |
+| `ok` | bool | 必填 |
+| `base` | string | `ok=true` 必填且合法；`ok=false` 可缺省（归一化 `CNY`） |
+| `src` | string | `ok=true` 必填，1–24 单元；已知值 `frankfurter` / `frankfurter-cfets` / `frankfurter-ecb` / `er-api` |
+| `date` | string | `ok=true` 必填；`YYYY-MM-DD`，真实日历日（周日取数得到周日的起息日，属正常）；不是观测日，界面按「汇率日」显示；**不参与 stale 判定**（UTC 0 点翻篇，勿与本地日期直接比较） |
+| `fetchedAt` | string | `ok=true` 必填；`MM-DD HH:mm`；手机取数时间；`cached=true` 时保留最后一次成功值 |
+| `cached` | bool | 缺省 `false`；只有严格 `true` 才算缓存命中 |
+| `items` | array | `ok=true` 时 1–12 条；`ok=false` 时忽略（归一化为空） |
+| `reason` / `msg` | string | 同股指 |
+
+`items[]`（最多 12 条）：
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| `code` | string | 三字母 ISO 代码（大小写不敏感，归一化大写）；非三字母 → 丢弃 |
+| `name` | string | 非空；超过 12 单元截断；未知币种显示代码本身由手机决定，手环不内置币种表 |
+| `rate` | string | `1 base = X quote` 的数字字符串，>0，≤24 单元；保留源精度 |
+| `inv` | string | `1 quote = Y base` 的数字字符串，>0，≤24 单元；手机用 BigDecimal 算，手环只读 |
+| `u` | int | 显示单位，∈ `{1,100,1000}`；**由 `inv` 唯一派生**，手环校验时会重算并覆盖收到的 `u` |
+
+`u` 派生规则（`fxDisplayUnit(inv)`）：
+
+- `inv ≥ 1` → `u = 1`
+- `0.01 ≤ inv < 1` → `u = 100`
+- `inv < 0.01` → `u = 1000`
+
+显示值 `v = inv × u`（`formatFxValue`）：`v ≥ 100` 保留 2 位小数，否则保留 4 位小数（四舍五入）。例：`JPY inv=0.041370, u=100 → 4.1370`；`USD inv=6.6747, u=1 → 6.6747`；`KRW inv=0.005039, u=1000 → 5.0390`。
+
+- `fx_req.base` 是手环**期望**的基准币；`fx_res.base` 是手机**实际使用**的基准币，可不同于请求值，手环必须以应答的 `base` 更新显示与换算。手机伴侣「信息流」页内配置基准币后如何选择请求/推送口径，属伴侣 `FeedHub`/页面实现（不在本协议字段内）。
+- 无效条目（币种非三字母、rate/inv 非正数、name 空）整条丢弃；不足 1 条时归一化为 `ok=false`、`reason='source-error'`、`msg='暂无汇率数据'`。
+
+### J.6 `reason` 枚举与手环文案（与详细计划 §3.2 逐字一致）
+
+| reason | 手环文案 |
+|---|---|
+| `bad-request` | 请求参数有误 |
+| `unknown-platform` | 暂不支持该平台 |
+| `source-blocked` | 该数据源暂不可用 |
+| `source-timeout` | 数据源响应超时 |
+| `source-error` | 数据源返回异常 |
+| `rate-limited` | 请求太频繁，请稍后再试 |
+| `no-key` | 手机端未配置快递 Key |
+| `key-invalid` | 快递 Key 无效 |
+| `quota-exhausted` | 快递查询额度已用完 |
+| `not-found` | 没有找到对应内容 |
+| `phone-offline` | 手机当前无网络 |
+| `too-large` | 数据过大，已截断 |
+| `internal` | 手机端内部错误 |
+
+- 业务失败必须带 `reason`（JSON string）；未知值归一化为 `internal`（前向兼容），缺失或非 string → 帧级 `bad-request`。可选 `msg` 是补充说明（≤40 字），手环展示时 `msg` 优先、否则用上表文案（`reasonText`）。
+- 解析层原因（`bad-json` / `bad-app` / `version` / `bad-type` / `missing-id`）不属于业务 reason，不写入 `res.reason`。
+
+### J.7 `ok` / `cached` / stale / waiting（本轮冻结行为）
+
+#### J.7.1 三种响应语义
+
+| 响应 | 含义 | 手环 stale | 界面 |
+|---|---|---|---|
+| `ok=true, cached=false` | 本次成功拉取到最新数据 | 否 | 正常显示数据，不显示红色「最后更新」 |
+| `ok=true, cached=true` | 可用但非最新（TTL 命中、`force` 冷却命中、上游失败回退上次缓存等）；`src`/`fetchedAt` 保留最后一次成功值 | 是 | 显示数据；股指屏**最上方**、汇率屏**最下方**红字「最后更新 hh:mm」 |
+| `ok=false` | 无可用数据（无缓存或缓存不可用）；带 `reason` 与可选 `msg` | 是 | 保留本地缓存（如有）并标 stale；缓存为空显示空态；显示 reason/msg |
+
+- 手环 stale 判据（纯函数，汇率与股指同口径）：
+  - `isStockStale(res, requestFailed?)` = `requestFailed || !res || res.ok !== true || res.cached === true`
+  - `isFxStale(res, today?, requestFailed?)` = 同式（`requestFailed || !res || res.ok !== true || res.cached === true`）；`today` 仅为兼容既有调用点保留，**不参与判定**
+- `requestFailed=true` 覆盖「请求发送失败 / 8 秒超时后改用本地缓存」：即使上一次响应是 fresh，也按 stale 显示。
+- 红字时间取最后一次成功帧的 `fetchedAt` 的 `HH:mm`（`updatedHm` 返回 `fetchedAt.substring(6,11)`）；没有合法 `fetchedAt` 时不显示该行。**不用手环本机时钟冒充数据时间**。
+- 汇率 `date` **不参与 stale**：Frankfurter 的 `date` 是日历起息日、在 UTC 0 点翻篇；与手环本地日期直接比较会在北京时间 00:00–08:00 把刚拉到的 `cached=false` 新鲜帧误判为 stale 并常驻红字。非最新口径只认 `cached=true`、`ok=false`、请求失败/超时（详细计划 §3.3/§5）。
+- `ok=false` 时手环**不得清空**本地缓存；只更新 reason/msg 与 stale 标志。
+
+#### J.7.2 页面打开即请求（`force=1`）
+
+- 股指页 `pages/stock` 打开（onShow/首次进页）**立即**发送 `stock_req`，`force=1`；汇率页 `pages/exchange` 打开立即发送 `fx_req`，`force=1`。
+- 手动「刷新」同样 `force=1`。本期页面不使用 `force=0`；`force=0` 仅保留给后续可选的低优先级预取。
+  > 该行为覆盖详细计划 §3.1 的「进页 `force: 0`」。
+
+#### J.7.3 waiting 状态
+
+- 发出请求后页面进入 waiting，直到**同 id 的 `*_res` 到达**或 `REQUEST_TIMEOUT_MS=8000` 到期；每页同一时刻只有一个在途请求，重复点击不叠加。
+- 股指页 waiting 文案显示在**屏幕最上方**；汇率页显示在**屏幕最下方**；文案固定 `WAITING_TEXT = "刷新中，请确保手机端在线..."`。
+- waiting 期间仍先渲染本地缓存（缓存优先），不白屏；超时后保留缓存 + stale 红字，并把 reason 归入「手机未响应」提示。
+- waiting 是手环本地状态，协议不新增 waiting 消息；`*_push` 不作为在途请求的完成信号（等待仍由同 id `*_res` 或超时结束）。
+
+#### J.7.4 手机端「信息流」页顶部提示
+
+- 手机伴侣「信息流」页**最顶部**固定红字提示（UI 层，非线格式）：
+  `使用时，请确保手机App开启后台保活能力，以确保手环可收到最新数据。`
+- 契约记录该文案与位置，避免双端文案漂移；协议模块不发送该提示。
+
+### J.8 手机主动推送（`stock_push` / `fx_push`）
+
+- 推送帧与应答帧**同构**，只把 `type` 换成 `stock_push` / `fx_push`；字段、校验、归一化、8192 上限完全同 J.4/J.5。
+- 推送**不需要 id 配对**：手环不要求它与任何在途请求同 id，也不把它当应答；但仍**必须带唯一 id**（手机自动生成 `fd-push-<base36>-<4>`），否则 80ms 同文本去重会误丢连续推送。
+- 手环收到 push：先做超限检查（>8192 丢弃），再按响应校验；通过后**更新本地缓存**（`feedStock` / `feedFx` 的对应组）并在页面可见时刷新列表与时间标签；页面不可见时只落缓存，下次进页按缓存优先显示。
+- 推送可在手环未打开页面的任意时刻到达（后续 WP2 由 `pushInbox` 的 `feed` 桶缓冲，进入股票/汇率页时认领回放）；推送不改变「进页必发 `force=1` 请求」的规则。
+- 手机「同步到手环」按钮发送对应 `*_push`；上行（手环→手机）不可用时，推送是兜底数据来源。
+
+### J.9 归一化、校验与裁剪规则
+
+**解码返回约定（两端等价）**
+
+- JS：`validateStockRes(raw)` / `validateFxRes(raw)` 返回 `{ ok:true, res }` 或 `{ ok:false, reason }`；`ok` 只表示**帧可解析**，业务成功看 `res.ok`。
+- Kotlin：`StockResCheck(ok, reason, res)` / `FxResCheck(...)`，语义相同（`check.ok` = 帧合法，`check.res.ok` = 业务成功）。
+- 帧级失败（丢弃并记日志，不回错误）：`bad-json`（非 JSON）、`bad-app`、`version`、`bad-type`、`missing-id`、`bad-request`（字段非法 / `ok` 非布尔 / `ok=true` 缺必填字段）。
+- 业务失败（帧合法）：`res.ok=false`，`reason` 归一化到 J.6 枚举，`msg` 截到 40 单元。
+- 文本字段必须是 JSON string（数字型 `price/rate/pct/inv` 一律判无效并丢弃该条目）；时间/日期严格校验：`MM-DD HH:mm` 的月 1–12、日按日历（2 月允许 29）、时 0–23、分 0–59；`YYYY-MM-DD` 按真实年份与闰年。
+
+**裁剪顺序（`trimToLimit(raw, max=8192)`）**
+
+1. 输入必须是 JSON 对象；否则 `bad-json`。
+2. 超限时先**从 `items` 尾部逐条删除**，直到 ≤8192（`dropped` 计数）。
+3. 仍超限：把 `msg` 先夹到 40 单元，再逐单元缩短（不切开代理对），直到 ≤8192 或为空（空则删字段）。
+4. 仍超限：把 `src` 截到 24 单元。
+5. 仍超限 → `{ ok:false, reason:'too-large' }`（构造器返回 null，不得发送）。
+6. 未超限时原样返回输入字符串（不重排 JSON）。
+
+- 构造器（`stockResMessage` / `stockPushMessage` / `fxResMessage` / `fxPushMessage`）先按 J.4/J.5 归一化并限条数，再自动调用 `trimToLimit`；`stock_res`/`fx_res` 缺 id 返回 `null`，`ok=true` 但无有效条目返回 `null`。
+- 手环收帧：`withinLimit(raw)` 为 false 直接丢弃（不解析、不回错误）；再 `parse` → 按 `type` 分流；未知 type 静默。
+
+### J.10 示例（与 `android-companion/app/src/test/resources/feeds/*.json` 逐字一致）
+
+手环 → 手机：
+
+```json
+{"app":"bandbox-feed","v":1,"type":"stock_req","id":"fd-mk-1a2b","group":"cn","force":1}
+{"app":"bandbox-feed","v":1,"type":"fx_req","id":"fd-fx-4d5e","base":"CNY","force":1}
+```
+
+手机 → 手环（fresh / cached / ok=false / push）：
+
+```json
+{"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-1a2b","ok":true,"group":"cn","src":"tencent","tz":"CN","quoteAt":"12-11 16:14","fetchedAt":"12-13 20:05","cached":false,"items":[{"code":"sh000001","name":"上证指数","price":"3629.10","pct":"-0.65"},{"code":"sz399001","name":"深证成指","price":"10684.36","pct":"-1.03"},{"code":"sz399006","name":"创业板指","price":"2316.96","pct":"+0.42"}]}
+{"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-2b3c","ok":true,"group":"hk","src":"tencent","tz":"HK","quoteAt":"12-11 18:31","fetchedAt":"12-13 19:35","cached":true,"items":[{"code":"hkHSI","name":"恒生指数","price":"22227.410","pct":"-0.88"},{"code":"hkHSTECH","name":"恒生科技","price":"3560.250","pct":"+0.31"}]}
+{"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-3c4d","ok":false,"group":"us","reason":"source-timeout","msg":"行情源超时，已回退缓存","cached":false}
+{"app":"bandbox-feed","v":1,"type":"stock_push","id":"fd-push-m1x2k3-9x2k","ok":true,"group":"us","src":"eastmoney","tz":"US","quoteAt":"12-11 16:40","fetchedAt":"12-13 21:10","cached":false,"items":[{"code":"usDJI","name":"道琼斯","price":"48993.88","pct":"-0.31"},{"code":"usIXIC","name":"纳斯达克","price":"23587.96","pct":"+1.09"}]}
+{"app":"bandbox-feed","v":1,"type":"fx_res","id":"fd-fx-4d5e","ok":true,"base":"CNY","src":"frankfurter","date":"2026-12-13","fetchedAt":"12-13 20:05","cached":false,"items":[{"code":"USD","name":"美元","rate":"0.14982","inv":"6.6747","u":1},{"code":"JPY","name":"日元","rate":"24.172","inv":"0.041370","u":100},{"code":"KRW","name":"韩元","rate":"198.44","inv":"0.005039","u":1000}]}
+{"app":"bandbox-feed","v":1,"type":"fx_res","id":"fd-fx-5e6f","ok":true,"base":"CNY","src":"frankfurter","date":"2026-12-12","fetchedAt":"12-12 20:05","cached":true,"items":[{"code":"USD","name":"美元","rate":"0.14982","inv":"6.6747","u":1}]}
+{"app":"bandbox-feed","v":1,"type":"fx_res","id":"fd-fx-6f70","ok":false,"base":"CNY","reason":"phone-offline","msg":"手机当前无网络","cached":false}
+{"app":"bandbox-feed","v":1,"type":"fx_push","id":"fd-push-m1x2k9-c3d1","ok":true,"base":"CNY","src":"frankfurter-cfets","date":"2026-12-13","fetchedAt":"12-13 21:10","cached":false,"items":[{"code":"USD","name":"美元","rate":"0.14906","inv":"6.7087","u":1}]}
+```
+
+### J.11 代码与测试入口
+
+| 文件 | 职责 |
+|---|---|
+| `src/utils/feedProtocol.js` | 手环端纯函数：常量、信封、请求/应答/推送构造、校验/归一化、`pct`/时间/日期/`fx` 格式化、`isStockStale`/`isFxStale`、`trimToLimit`、reason 文案 |
+| `android-companion/.../feature/feeds/FeedProtocol.kt` | 伴侣端同常量/同字段/同错误语义；Gson `disableHtmlEscaping`、`LinkedHashMap` 键序、请求解析、应答/推送构造、裁剪与基础校验 |
+| `android-companion/app/src/test/resources/feeds/*.json` | 双端共享 fixtures（合成/脱敏） |
+| `tools/test-feed-protocol.mjs` | Node 单测 + 读 Kotlin 源做常量一致性断言 |
+| `android-companion/.../feature/feeds/FeedProtocolTest.kt` | Kotlin 单测（JVM，不依赖 android.*） |
+
+### J.12 校验记录（2026-12-15 本会话实际执行）
+
+- `node tools/test-feed-protocol.mjs` → `25 passed, 0 failed`（含常量对账、正常/cached/ok=false/push、超限裁剪、FX inv/u、stock pct 符号、未知 type 静默、零 `@system`/禁用 ES 方法扫描）。
+- `./android-companion/gradlew -p android-companion testDebugUnitTest --tests com.lkjhg.bandbox.feature.feeds.FeedProtocolTest` → `BUILD SUCCESSFUL`；`android-companion/app/build/test-results/testDebugUnitTest/TEST-com.lkjhg.bandbox.feature.feeds.FeedProtocolTest.xml` 记录 `tests="21" failures="0" errors="0" skipped="0"`。
+- 2026-12-16 复核修复：移除汇率 `date ≠ 本地当天` 的附加 stale 规则（`date` 仅作「汇率日」展示，Frankfurter 在 UTC 0 点翻篇）；`isFxStale` 与 `isStockStale` 同口径，`today` 参数保留但不参与判定。复跑 `node tools/test-feed-protocol.mjs` → 25 passed, 0 failed；`node tools/test-feed-bridge.mjs` → 14 passed, 0 failed；Kotlin `FeedProtocolTest` → `tests="21" failures="0" errors="0"`。
+- 未做真机/蓝牙链路验证（本契约只冻结字段与编解码逻辑；上行可用性、8KB 帧耗时属 WP0/WP2 真机范围）。

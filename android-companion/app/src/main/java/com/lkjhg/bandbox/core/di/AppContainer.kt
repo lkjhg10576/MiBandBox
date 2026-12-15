@@ -4,6 +4,14 @@ import android.content.Context
 import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.log.InMemoryLogBus
 import com.lkjhg.bandbox.core.log.LogBus
+import com.lkjhg.bandbox.core.net.AndroidNetworkProbe
+import com.lkjhg.bandbox.core.net.HttpClient
+import com.lkjhg.bandbox.core.net.JsonCache
+import com.lkjhg.bandbox.core.net.SharedPreferencesKeyValueStore
+import com.lkjhg.bandbox.feature.feeds.FeedHub
+import com.lkjhg.bandbox.feature.feeds.FeedSettings
+import com.lkjhg.bandbox.feature.feeds.FxRepository
+import com.lkjhg.bandbox.feature.feeds.StockRepository
 import com.lkjhg.bandbox.feature.remote.RemoteCommandRouter
 import com.lkjhg.bandbox.feature.remote.RemotePrefs
 import com.lkjhg.bandbox.core.service.AndroidKeepAliveController
@@ -42,6 +50,18 @@ object AppContainer {
     lateinit var remoteRouter: RemoteCommandRouter
         private set
 
+    /** 信息流配置（自选股 / 汇率基准与关注币种）与只读上游仓库。 */
+    lateinit var feedSettings: FeedSettings
+        private set
+    lateinit var stockRepository: StockRepository
+        private set
+    lateinit var fxRepository: FxRepository
+        private set
+
+    /** 信息流消息中枢：进程级订阅 `bandbox-feed`，不依赖页面打开。 */
+    lateinit var feedHub: FeedHub
+        private set
+
     fun init(context: Context) {
         if (::client.isInitialized) return
         val appContext = context.applicationContext
@@ -75,9 +95,22 @@ object AppContainer {
         remotePrefs = RemotePrefs(appContext)
         remoteRouter = RemoteCommandRouter.create(appContext, client, remotePrefs)
 
+        // 信息流底座：配置与缓存分库存储；HTTP 只读公网行情 / 汇率，不带任何用户标识。
+        val feedStore = SharedPreferencesKeyValueStore(appContext)
+        feedSettings = FeedSettings(feedStore)
+        val feedCache = JsonCache(
+            SharedPreferencesKeyValueStore(appContext, SharedPreferencesKeyValueStore.DEFAULT_NAME + "_cache"),
+        )
+        val feedHttp = HttpClient(userAgent = "BandBox-Companion/${BuildConfig.VERSION_NAME}")
+        val network = AndroidNetworkProbe(appContext)
+        stockRepository = StockRepository(feedHttp, feedCache, feedSettings, network = network)
+        fxRepository = FxRepository(feedHttp, feedCache, feedSettings, network = network)
+        feedHub = FeedHub(client, stockRepository, fxRepository, logs)
+
         // 通信客户端随应用启动；用户上次打开了保活开关才拉起前台服务。
         client.start()
         remoteRouter.start()
+        feedHub.start()
         if (settings.keepAlive.value) keepAlive.start()
     }
 }

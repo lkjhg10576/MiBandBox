@@ -1,0 +1,407 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="汇率换算" clock="{{ clock }}"></pagehead>
+
+    <!-- 基准币提示行：视角一键切换 + 离线换算结果（不联网） -->
+    <div class="baseRow">
+      <text class="f viewHint">{{ viewHint }}</text>
+      <div class="viewBtn glassPill" @click="toggleView"><text class="f viewT">切换</text></div>
+      <text class="f convText">{{ convText }}</text>
+    </div>
+
+    <!-- 每页固定 5 条，只渲染当前页；点行选中后高亮 -->
+    <div class="listBox">
+      <div class="fxRow {{ $item.selected ? 'fxRowOn' : '' }} {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ rows }}" @click="selectRow($item)">
+        <text class="f fxName">{{ $item.label }}</text>
+        <text class="f fxValue">{{ $item.value }}</text>
+      </div>
+      <div class="empty" if="{{ rows.length === 0 }}">
+        <text class="f emptyT">需要手机伴侣</text>
+        <text class="f emptyS">{{ emptyHint }}</text>
+      </div>
+    </div>
+
+    <div class="pager" if="{{ pageCount > 1 }}">
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <!-- 页脚：汇率日 / 数据源 / 参考汇率声明；er-api 时第三行换成官方署名 -->
+    <text class="f footDate">{{ footDate }}</text>
+    <text class="f footDisc">参考汇率，非实时成交价</text>
+    <text class="f footSrc">{{ footSrc }}</text>
+
+    <div class="actRow actRowDual">
+      <div class="actBtn glassPill" @click="openAmount"><text class="f actBtnT">金额</text></div>
+      <div class="actBtn actBtnPri" @click="refresh"><text class="f actBtnT">{{ waiting ? '刷新中…' : '刷新' }}</text></div>
+    </div>
+
+    <!-- 底部状态位：刷新中优先，否则「最后更新 hh:mm」+ 错误提示 -->
+    <div class="botRow">
+      <text class="f botWait" if="{{ waiting }}">{{ waitingText }}</text>
+      <text class="f botMain" if="{{ !waiting && botMain }}">{{ botMain }}</text>
+      <text class="f botErr" if="{{ !waiting && botErr }}">{{ botErr }}</text>
+    </div>
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+@import '../../common/styles/actrow.css';
+
+/* 页头命中区 y0..74；84..120 基准币行、124..304 列表（5×32+4×4）、
+   306..342 翻页、346..394 三行页脚、400..448 双动作键、450..466 底部状态位。 */
+.baseRow { position: absolute; left: 3px; top: 84px; width: 206px; height: 36px; }
+.viewHint { position: absolute; left: 0px; top: 0px; width: 144px; height: 18px; line-height: 18px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.convText { position: absolute; left: 0px; top: 18px; width: 144px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.viewBtn { position: absolute; left: 146px; top: 2px; width: 60px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.viewT { width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 14px; color: #FFFFFF; }
+
+.listBox { position: absolute; left: 3px; top: 124px; width: 206px; height: 180px; flex-direction: column; }
+.fxRow { width: 206px; height: 32px; margin-bottom: 4px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 10px; flex-shrink: 0; }
+.fxRowOn { background-color: rgba(13,110,255,0.30); border: 1px solid rgba(78,135,255,0.55); }
+.fxName { width: 116px; height: 32px; line-height: 32px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.fxValue { width: 70px; height: 32px; line-height: 32px; text-align: right; font-size: 18px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px; align-items: center; justify-content: center; flex-direction: column; }
+.emptyT { font-size: 18px; color: rgba(255,255,255,0.72); }
+.emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }
+
+.pager { position: absolute; left: 3px; top: 306px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+
+.footDate { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.footDisc { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.footSrc { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+/* 双动作键沿用 .actRow 的 top/宽度（Pro 由 actrow.css 替换对改 top），只拆背景与布局 */
+.actRowDual { background-color: transparent; justify-content: space-between; }
+.actBtn { width: 99px; height: 48px; border-radius: 24px; align-items: center; justify-content: center; }
+.actBtnPri { background-color: #0D6EFF; }
+.actBtnT { font-size: 16px; color: #FFFFFF; }
+
+.botRow { position: absolute; left: 3px; top: 448px; width: 206px; height: 18px; }
+.botWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.botMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 18px; line-height: 18px; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
+.botErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+/* 基线动作键 top；pro336 / band9 / rw432 / 圆屏 profile 按各自底栏改写这一行。 */
+.actRow { top: 400px; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import life from '../../utils/pageLife'
+import feed from '../../utils/feedProtocol'
+import feedBridge from '../../utils/feedBridge'
+import feedCache from '../../utils/feedCache'
+import feedView from '../../utils/feedView'
+import pager from '../../utils/pager'
+import numInputSession from '../../utils/numInputSession'
+import inputResult from '../../utils/inputResult'
+
+/* 每页条数唯一真源 pager.SIZE；列表区 180px = 5×32 + 4×4。 */
+const AMOUNT_FIELD = 'fxAmount'
+
+export default life({
+  private: {
+    _ck: null,
+    _sub: null,
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    base: 'CNY',
+    view: 'in',
+    viewHint: '1 外币 = x 元',
+    convText: '点「金额」离线换算',
+    amount: '',
+    selectedCode: '',
+    record: null,
+    all: [],
+    rows: [],
+    page: 1,
+    pageCount: 1,
+    waiting: false,
+    waitingText: feed.WAITING_TEXT,
+    botMain: '',
+    botErr: '',
+    stale: false,
+    footDate: '汇率日 —',
+    footSrc: '等待手机同步',
+    emptyHint: '在手机伴侣「信息流」同步汇率',
+    _seq: 0,
+    _recordAt: 0,
+    _skipNext: false
+  },
+
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    if (!this._sub) {
+      this._sub = feedBridge.subscribe((ev) => {
+        if (page.$valid) page.onPush(ev)
+      })
+    }
+    feedBridge.init()
+
+    // 从 pages/numinput 返回：双通道取结果（同步内存优先，文件兜底）；不联网。
+    const syncRes = numInputSession.take(AMOUNT_FIELD)
+    if (syncRes) {
+      this.applyAmount(syncRes.value)
+      inputResult.clear()
+    } else {
+      inputResult.take((r) => {
+        if (r && r.field === AMOUNT_FIELD && page.$valid) page.applyAmount(r.value)
+      })
+    }
+
+    // 若已有可用缓存/数据，金额往返只做离线换算，不发请求；没有数据时仍允许进页刷新。
+    const skip = this._skipNext && !!this.record
+    this._skipNext = false
+    this.loadFx(!skip)
+  },
+
+  onHide() {
+    this.unsubscribe()
+  },
+
+  onDestroy() {
+    this.unsubscribe()
+    feedBridge.cancel('fx')
+  },
+
+  unsubscribe() {
+    if (this._ck) {
+      g.clock.unsub(this._ck)
+      this._ck = null
+    }
+    if (this._sub) {
+      this._sub()
+      this._sub = null
+    }
+  },
+
+  /** 读本地缓存 → 先渲染（标 stale）→ 发 force=1 请求；sendRequest=false 时只渲染。 */
+  loadFx(sendRequest) {
+    this._seq++
+    const seq = this._seq
+    const page = this
+    if (!sendRequest) {
+      // 从 numinput 返回：不发起新请求；若之前仍有在途请求，保持刷新态直到它结束。
+      this.waiting = feedBridge.isBusy('fx')
+      this.botErr = ''
+    }
+    feedCache.readFx((rec) => {
+      if (!page.$valid || page._seq !== seq) return
+      // 缓存比当前内存记录新（含页面隐藏期间手机 push 写入的 feedFx）才应用；
+      // 否则保留内存里更新的数据，仍照常发 force=1 请求。
+      const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
+      if (rec && (!page.record || cachedAt > page._recordAt)) page.applyRecord(rec, true)
+      page.updateConv()
+      if (sendRequest) page.startRequest()
+    })
+  },
+
+  startRequest() {
+    if (feedBridge.isBusy('fx')) {
+      this.waiting = true
+      this.botErr = ''
+      return
+    }
+    const page = this
+    const sent = feedBridge.request('fx', { base: this.base || feed.DEFAULT_FX_BASE, force: 1 }, (r) => {
+      if (page.$valid) page.onRes(r)
+    })
+    if (!sent) {
+      this.waiting = false
+      this.botErr = '手机未连接'
+      this.markStale()
+      return
+    }
+    this.waiting = true
+    this.botErr = ''
+  },
+
+  onRes(r) {
+    this.waiting = false
+    if (!r || r.canceled) return
+    if (r.ok && r.res) {
+      if (r.res.ok) {
+        this.applyRecord(r.res, false)
+        this.botErr = ''
+      } else {
+        this.botErr = r.res.msg || feed.reasonText(r.res.reason)
+        this.markStale()
+      }
+      return
+    }
+    this.botErr = r.timeout ? '手机未响应' : (r.invalid ? '响应异常' : '手机未连接')
+    this.markStale()
+  },
+
+  onPush(ev) {
+    if (!ev || ev.kind !== 'fx' || !ev.res) return
+    const res = ev.res
+    if (res.ok) {
+      this.applyRecord(res, false)
+      this.botErr = ''
+    } else {
+      this.botErr = res.msg || feed.reasonText(res.reason)
+      this.markStale()
+    }
+  },
+
+  /**
+   * 应用一帧可用数据。fromCache=true 永远标 stale（尚未收到新鲜应答）；
+   * 应答按 isFxStale：ok=false / cached=true / 请求失败（date 仅作汇率日展示，不参与 stale）。
+   */
+  applyRecord(rec, fromCache) {
+    this.record = rec || null
+    this._recordAt = fromCache
+      ? (rec && rec.savedAt ? rec.savedAt : 0)
+      : Date.now()
+    this.base = rec && feed.normalizeBase(rec.base) ? rec.base : feed.DEFAULT_FX_BASE
+    this.viewHint = feedView.viewHint(this.view, this.base)
+    const items = rec && Array.isArray(rec.items) ? rec.items : []
+    this.all = items
+    this.pageCount = pager.count(items.length)
+    this.page = pager.clamp(this.page, this.pageCount)
+    if (feedView.indexOfCode(items, this.selectedCode) < 0) {
+      this.selectedCode = items.length && items[0] ? items[0].code : ''
+    }
+    this.renderPage()
+
+    const today = feed.formatIsoDate(new Date())
+    const stale = fromCache ? true : (rec ? feed.isFxStale(rec, today, false) : true)
+    this.stale = stale
+    this.botMain = stale ? this.staleText(rec) : ''
+    this.updateFooter()
+    this.updateConv()
+  },
+
+  staleText(rec) {
+    const hm = rec ? feedView.hmText(rec, rec.savedAt) : ''
+    return hm ? '最后更新 ' + hm : ''
+  },
+
+  markStale() {
+    this.stale = true
+    this.botMain = this.staleText(this.record)
+    this.updateFooter()
+  },
+
+  updateFooter() {
+    const rec = this.record
+    if (!rec) {
+      this.footDate = '汇率日 —'
+      this.footSrc = '等待手机同步'
+      return
+    }
+    this.footDate = '汇率日 ' + (rec.date || '—')
+    this.footSrc = feedView.fxFooterSrc(rec.src)
+  },
+
+  renderPage() {
+    const list = feedView.fxRows(this.all, this.view, this.base)
+    const start = pager.start(this.page)
+    const rows = []
+    for (let i = 0; i < pager.SIZE; i++) {
+      const row = list[start + i]
+      if (!row) break
+      rows.push({
+        code: row.code,
+        label: row.label,
+        value: row.value,
+        selected: row.code === this.selectedCode
+      })
+    }
+    this.rows = rows
+  },
+
+  updateConv() {
+    if (!this.amount) {
+      this.convText = '点「金额」离线换算'
+      return
+    }
+    const idx = feedView.indexOfCode(this.all, this.selectedCode)
+    const item = idx >= 0 ? this.all[idx] : null
+    const line = feedView.convertLine(this.amount, item, this.base)
+    this.convText = line || '点「金额」离线换算'
+  },
+
+  applyAmount(value) {
+    const text = String(value == null ? '' : value)
+    if (!text) return
+    this.amount = text
+    this.updateConv()
+    g.haptic.short()
+  },
+
+  toggleView() {
+    g.haptic.short()
+    this.view = this.view === 'in' ? 'out' : 'in'
+    this.viewHint = feedView.viewHint(this.view, this.base)
+    this.renderPage()
+  },
+
+  selectRow(item) {
+    if (!item || !item.code) return
+    if (item.code === this.selectedCode) return
+    g.haptic.short()
+    this.selectedCode = item.code
+    this.renderPage()
+    this.updateConv()
+  },
+
+  openAmount() {
+    g.haptic.short()
+    this._skipNext = true
+    g.router.push('/pages/numinput', {
+      field: AMOUNT_FIELD,
+      title: '金额',
+      value: '',
+      type: 'decimal',
+      allowDecimal: '1',
+      allowNegative: '0',
+      maxLen: 12,
+      min: 0,
+      hint: this.amount ? ('当前 ' + this.amount + '，可重新输入') : '输入金额，如 100'
+    })
+  },
+
+  prevPage() {
+    this.turn(-1)
+  },
+
+  nextPage() {
+    this.turn(1)
+  },
+
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.page = next
+    this.renderPage()
+  },
+
+  refresh() {
+    if (this.waiting) return
+    g.haptic.short()
+    this.botMain = ''
+    this.botErr = ''
+    this.startRequest()
+  }
+})
+</script>

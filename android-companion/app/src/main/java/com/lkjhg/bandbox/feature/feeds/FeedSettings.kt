@@ -1,0 +1,130 @@
+package com.lkjhg.bandbox.feature.feeds
+
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonParser
+import com.lkjhg.bandbox.core.net.KeyValueStore
+import java.util.Locale
+
+/**
+ * 信息流用户配置（自选代码 / 汇率基准与关注币种）。
+ *
+ * 只存代码与 ISO 币种，不存任何行情数据；数据缓存在 [com.lkjhg.bandbox.core.net.JsonCache]。
+ * 统一走 [KeyValueStore]，JVM 单测用内存实现。
+ */
+class FeedSettings(private val store: KeyValueStore) {
+
+    private val gson: Gson = GsonBuilder().disableHtmlEscaping().create()
+
+    // ------------------------------------------------------------------
+    // 自选股（最多 12，校验前缀与长度；美股保留大小写）
+    // ------------------------------------------------------------------
+
+    fun customStockCodes(): List<String> {
+        val raw = store.getString(KEY_STOCK_CUSTOM) ?: return emptyList()
+        val list = parseStringArray(raw) ?: return emptyList()
+        val out = ArrayList<String>()
+        for (code in list) {
+            val normalized = StockUniverse.normalizeCustomCode(code) ?: continue
+            if (out.size >= FeedProtocol.MAX_STOCK_ITEMS) break
+            if (!out.contains(normalized)) out.add(normalized)
+        }
+        return out
+    }
+
+    /**
+     * 保存自选列表；返回实际落库的（去重、截断后的）列表。
+     * 非法代码直接丢弃，调用方需要逐条提示时先用 [StockUniverse.normalizeCustomCode] 校验。
+     */
+    fun saveCustomStockCodes(codes: List<String>): List<String> {
+        val normalized = ArrayList<String>()
+        for (code in codes) {
+            val item = StockUniverse.normalizeCustomCode(code) ?: continue
+            if (normalized.size >= FeedProtocol.MAX_STOCK_ITEMS) break
+            if (!normalized.contains(item)) normalized.add(item)
+        }
+        store.putString(KEY_STOCK_CUSTOM, gson.toJson(normalized))
+        return normalized
+    }
+
+    // ------------------------------------------------------------------
+    // 汇率：基准币 + 关注币种（最多 12）
+    // ------------------------------------------------------------------
+
+    fun fxBase(): String {
+        val raw = store.getString(KEY_FX_BASE)
+        return normalizeCurrency(raw) ?: FeedProtocol.DEFAULT_FX_BASE
+    }
+
+    fun saveFxBase(base: String?): String? {
+        val normalized = normalizeCurrency(base) ?: return null
+        store.putString(KEY_FX_BASE, normalized)
+        return normalized
+    }
+
+    fun fxQuotes(): List<String> {
+        val raw = store.getString(KEY_FX_QUOTES) ?: return DEFAULT_FX_QUOTES
+        val list = parseStringArray(raw) ?: return DEFAULT_FX_QUOTES
+        return normalizeQuotes(list, fxBase())
+    }
+
+    fun saveFxQuotes(quotes: List<String>): List<String> {
+        val normalized = normalizeQuotes(quotes, fxBase())
+        store.putString(KEY_FX_QUOTES, gson.toJson(normalized))
+        return normalized
+    }
+
+    /** 过滤基准币自身、去重、截断 12 个；全部非法时回落默认列表。 */
+    fun normalizeQuotes(quotes: List<String>, base: String?): List<String> {
+        val targetBase = normalizeCurrency(base) ?: FeedProtocol.DEFAULT_FX_BASE
+        val out = ArrayList<String>()
+        for (raw in quotes) {
+            val code = normalizeCurrency(raw) ?: continue
+            if (code == targetBase) continue
+            if (out.size >= FeedProtocol.MAX_FX_ITEMS) break
+            if (!out.contains(code)) out.add(code)
+        }
+        if (out.isEmpty()) {
+            for (code in DEFAULT_FX_QUOTES) {
+                if (code == targetBase) continue
+                out.add(code)
+                if (out.size >= FeedProtocol.MAX_FX_ITEMS) break
+            }
+        }
+        return out
+    }
+
+    private fun normalizeCurrency(raw: String?): String? {
+        val text = raw?.trim()?.uppercase(Locale.US).orEmpty()
+        if (text.length != 3) return null
+        if (!text.all { it in 'A'..'Z' }) return null
+        return text
+    }
+
+    private fun parseStringArray(raw: String): List<String>? = try {
+        val element: JsonElement = JsonParser.parseString(raw)
+        if (!element.isJsonArray) {
+            null
+        } else {
+            val array: JsonArray = element.asJsonArray
+            array.mapNotNull { item ->
+                if (item.isJsonPrimitive && item.asJsonPrimitive.isString) item.asString else null
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    companion object {
+        const val KEY_STOCK_CUSTOM = "feeds.stock.custom"
+        const val KEY_FX_BASE = "feeds.fx.base"
+        const val KEY_FX_QUOTES = "feeds.fx.quotes"
+
+        /** 默认关注币种（详细计划 §5.1）。 */
+        val DEFAULT_FX_QUOTES: List<String> = listOf(
+            "USD", "EUR", "HKD", "JPY", "GBP", "KRW", "AUD", "CAD", "SGD", "TWD",
+        )
+    }
+}

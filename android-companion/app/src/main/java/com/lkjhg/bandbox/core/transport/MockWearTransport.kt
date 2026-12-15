@@ -8,6 +8,8 @@ import com.google.gson.JsonParser
 import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.log.LogBus
 import com.lkjhg.bandbox.core.log.LogDirection
+import com.lkjhg.bandbox.feature.feeds.FeedProtocol
+import com.lkjhg.bandbox.feature.feeds.FeedTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,6 +128,7 @@ class MockWearTransport(
             APP_QR -> handleQr(obj, atMillis)
             APP_NOTE -> handleNote(obj, atMillis)
             APP_HEARTBEAT -> handleHeartbeat(obj, atMillis)
+            APP_FEED -> handleFeed(obj, atMillis)
             else -> {
                 logs?.add(LogDirection.SYS, app, "未知 app：$app")
                 emptyList()
@@ -144,6 +147,163 @@ class MockWearTransport(
             )
             else -> unknownType(APP_HEARTBEAT, at, obj.string("type") ?: "bad-type")
         }
+    }
+
+    // ------------------------------------------------------------------
+    // bandbox-feed（确定性合成数据，cached=false）
+    // ------------------------------------------------------------------
+
+    /**
+     * 信息流应答：只用 [FeedProtocol] 的构造器产出合规帧（字段齐全、≤8192 字节）。
+     * 数据是固定的合成值，`src="mock"` 明确标识不是真机结论。
+     */
+    private fun handleFeed(obj: JsonObject, at: Long): List<IncomingMessage> {
+        val raw = gson.toJson(obj)
+        // 帧级非法（坏 app / v≠1 / 坏 type）静默丢弃，与真机协议一致。
+        if (FeedProtocol.parse(raw) is FeedProtocol.ParseResult.Failure) {
+            logs?.add(LogDirection.SYS, APP_FEED, "丢弃非法帧")
+            return emptyList()
+        }
+        return when (obj.string("type")) {
+            FeedProtocol.TYPES.STOCK_REQ -> {
+                val check = FeedProtocol.validateStockReq(raw)
+                if (!check.ok || check.id == null || check.group == null) {
+                    // validateReq 的 bad-request 不带 id（id 本身合法），回执 id 取信封。
+                    return feedBadRequest(stock = true, id = obj.string("id"), at = at)
+                }
+                val group = check.group
+                val items = mockStockItems(group)
+                val json = FeedProtocol.stockResMessage(
+                    id = check.id,
+                    group = group,
+                    src = MOCK_FEED_SRC,
+                    tz = mockStockTz(group),
+                    quoteAt = mockStockQuoteAt(group),
+                    fetchedAt = FeedTime.formatShortTime(at, FeedTime.BEIJING),
+                    cached = false,
+                    items = items,
+                ) ?: return emptyList()
+                listOf(feedReply(FeedProtocol.TYPES.STOCK_RES, json, at))
+            }
+            FeedProtocol.TYPES.FX_REQ -> {
+                val check = FeedProtocol.validateFxReq(raw)
+                if (!check.ok || check.id == null || check.base == null) {
+                    return feedBadRequest(stock = false, id = obj.string("id"), at = at)
+                }
+                val items = mockFxItems(check.base)
+                if (items.isEmpty()) {
+                    val json = FeedProtocol.fxResMessage(
+                        id = check.id,
+                        ok = false,
+                        base = check.base,
+                        reason = FeedProtocol.REASONS.SOURCE_ERROR,
+                        msg = "暂无汇率数据",
+                        cached = false,
+                    ) ?: return emptyList()
+                    return listOf(feedReply(FeedProtocol.TYPES.FX_RES, json, at))
+                }
+                val json = FeedProtocol.fxResMessage(
+                    id = check.id,
+                    base = check.base,
+                    src = MOCK_FEED_SRC,
+                    date = FeedTime.formatIsoDate(at, FeedTime.BEIJING),
+                    fetchedAt = FeedTime.formatShortTime(at, FeedTime.BEIJING),
+                    cached = false,
+                    items = items,
+                ) ?: return emptyList()
+                listOf(feedReply(FeedProtocol.TYPES.FX_RES, json, at))
+            }
+            else -> unknownType(APP_FEED, at, obj.string("type") ?: "bad-type")
+        }
+    }
+
+    private fun feedBadRequest(stock: Boolean, id: String?, at: Long): List<IncomingMessage> {
+        if (id == null || !FeedProtocol.isValidId(id)) {
+            logs?.add(LogDirection.SYS, APP_FEED, "非法请求（无有效 id）")
+            return emptyList()
+        }
+        val json = if (stock) {
+            FeedProtocol.stockResMessage(
+                id = id,
+                ok = false,
+                reason = FeedProtocol.REASONS.BAD_REQUEST,
+                msg = "请求参数有误",
+                cached = false,
+            )
+        } else {
+            FeedProtocol.fxResMessage(
+                id = id,
+                ok = false,
+                reason = FeedProtocol.REASONS.BAD_REQUEST,
+                msg = "请求参数有误",
+                cached = false,
+            )
+        } ?: return emptyList()
+        return listOf(
+            feedReply(
+                if (stock) FeedProtocol.TYPES.STOCK_RES else FeedProtocol.TYPES.FX_RES,
+                json,
+                at,
+            ),
+        )
+    }
+
+    private fun feedReply(type: String, json: String, at: Long): IncomingMessage =
+        IncomingMessage(app = APP_FEED, type = type, json = json, atMillis = at)
+
+    private fun mockStockItems(group: String): List<FeedProtocol.StockItem> = when (group) {
+        "hk" -> listOf(
+            FeedProtocol.StockItem("hkHSI", "恒生指数", "22227.410", "-0.88"),
+            FeedProtocol.StockItem("hkHSTECH", "恒生科技", "3560.250", "+0.31"),
+        )
+        "us" -> listOf(
+            FeedProtocol.StockItem("usDJI", "道琼斯", "48993.88", "-0.31"),
+            FeedProtocol.StockItem("usIXIC", "纳斯达克", "23587.96", "+1.09"),
+        )
+        "custom" -> listOf(
+            FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25"),
+            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50"),
+        )
+        else -> listOf(
+            FeedProtocol.StockItem("sh000001", "上证指数", "3629.10", "-0.65"),
+            FeedProtocol.StockItem("sz399001", "深证成指", "10684.36", "-1.03"),
+            FeedProtocol.StockItem("sz399006", "创业板指", "2316.96", "+0.42"),
+        )
+    }
+
+    private fun mockStockTz(group: String): String = when (group) {
+        "hk" -> "HK"
+        "us" -> "US"
+        else -> "CN"
+    }
+
+    private fun mockStockQuoteAt(group: String): String = when (group) {
+        "hk" -> "12-11 18:31"
+        "us" -> "12-11 16:40"
+        else -> "12-11 16:14"
+    }
+
+    /** 以 CNY 为锚的合成汇率：rate = cnyPer[base] / cnyPer[quote]。 */
+    private fun mockFxItems(base: String): List<FeedProtocol.FxItem> {
+        val anchor = MOCK_CNY_PER[base] ?: MOCK_CNY_PER.getValue(FeedProtocol.DEFAULT_FX_BASE)
+        val out = ArrayList<FeedProtocol.FxItem>()
+        for ((code, cnyPer) in MOCK_FX_QUOTES) {
+            if (code == base) continue
+            val rate = anchor.divide(cnyPer, 6, java.math.RoundingMode.HALF_UP)
+            if (rate <= java.math.BigDecimal.ZERO) continue
+            val inv = java.math.BigDecimal.ONE.divide(rate, 6, java.math.RoundingMode.HALF_UP)
+            out.add(
+                FeedProtocol.FxItem(
+                    code = code,
+                    name = MOCK_FX_NAMES[code] ?: code,
+                    rate = rate.stripTrailingZeros().toPlainString(),
+                    inv = inv.stripTrailingZeros().toPlainString(),
+                    u = FeedProtocol.fxDisplayUnit(inv.toDouble()),
+                ),
+            )
+            if (out.size >= FeedProtocol.MAX_FX_ITEMS) break
+        }
+        return out
     }
 
     // ------------------------------------------------------------------
@@ -443,11 +603,41 @@ class MockWearTransport(
         const val APP_QR = "bandbox-qr"
         const val APP_NOTE = "bandbox-note"
         const val APP_HEARTBEAT = "bandbox-hb"
+        const val APP_FEED = "bandbox-feed"
         const val PROTOCOL_VERSION = 1
         const val MOCK_RTT_MS = 42
         const val MIN_LATENCY_MS = 30L
         const val MAX_LATENCY_MS = 60L
         const val MAX_OFFSET_SEC = 300
+
+        /** 模拟信息流的数据源标识：明确不是真机数据。 */
+        const val MOCK_FEED_SRC = "mock"
+
+        /** 合成汇率锚：1 单位该币种 = 多少 CNY（与详细计划实测值一致）。 */
+        private val MOCK_CNY_PER = linkedMapOf(
+            "CNY" to java.math.BigDecimal("1"),
+            "USD" to java.math.BigDecimal("6.6747"),
+            "EUR" to java.math.BigDecimal("7.2219"),
+            "HKD" to java.math.BigDecimal("0.851645"),
+            "JPY" to java.math.BigDecimal("0.041370"),
+            "KRW" to java.math.BigDecimal("0.005039"),
+        )
+
+        private val MOCK_FX_NAMES = linkedMapOf(
+            "USD" to "美元",
+            "EUR" to "欧元",
+            "HKD" to "港币",
+            "JPY" to "日元",
+            "KRW" to "韩元",
+        )
+
+        private val MOCK_FX_QUOTES: List<Pair<String, java.math.BigDecimal>> = listOf(
+            "USD" to java.math.BigDecimal("6.6747"),
+            "EUR" to java.math.BigDecimal("7.2219"),
+            "HKD" to java.math.BigDecimal("0.851645"),
+            "JPY" to java.math.BigDecimal("0.041370"),
+            "KRW" to java.math.BigDecimal("0.005039"),
+        )
     }
 }
 

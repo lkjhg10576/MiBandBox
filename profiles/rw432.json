@@ -3061,6 +3061,33 @@
         "this.barW = 174",
         "this.barW = 384"
       ]
+    ],
+    "src/pages/stock/stock.ux": [
+      [".stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px;", ".stName { width: 190px; height: 32px; line-height: 32px; font-size: 15px;"],
+      [".stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px;", ".stPrice { width: 140px; height: 32px; line-height: 32px; text-align: right; font-size: 16px;"],
+      [".statusMain { position: absolute; left: 0px; top: 0px; width: 124px;", ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px;"],
+      [".statusErr { position: absolute; left: 128px; top: 0px; width: 78px;", ".statusErr { position: absolute; left: 204px; top: 0px; width: 200px;"],
+      ["width: 54px", "width: 60px"],
+      [".emptyS { width: 190px;", ".emptyS { width: 390px;"],
+      ["width: 206px", "width: 416px"],
+      ["left: 3px", "left: 8px"],
+      [".actRow { top: 400px; }", ".actRow { top: 436px; }"]
+    ],
+    "src/pages/exchange/exchange.ux": [
+      [".fxName { width: 116px;", ".fxName { width: 292px;"],
+      [".fxValue { width: 70px;", ".fxValue { width: 104px;"],
+      [".viewHint { position: absolute; left: 0px; top: 0px; width: 144px;", ".viewHint { position: absolute; left: 0px; top: 0px; width: 330px;"],
+      [".convText { position: absolute; left: 0px; top: 18px; width: 144px;", ".convText { position: absolute; left: 0px; top: 18px; width: 330px;"],
+      [".viewBtn { position: absolute; left: 146px;", ".viewBtn { position: absolute; left: 346px;"],
+      [".actBtn { width: 99px;", ".actBtn { width: 200px;"],
+      [".botWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 18px; line-height: 18px;", ".botWait { position: absolute; left: 0px; top: 0px; width: 416px; height: 16px; line-height: 16px;"],
+      [".botMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 18px; line-height: 18px;", ".botMain { position: absolute; left: 0px; top: 0px; width: 200px; height: 16px; line-height: 16px;"],
+      [".botErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 18px; line-height: 18px;", ".botErr { position: absolute; left: 204px; top: 0px; width: 200px; height: 16px; line-height: 16px;"],
+      [".botRow { position: absolute; left: 3px; top: 448px; width: 206px; height: 18px; }", ".botRow { position: absolute; left: 8px; top: 484px; width: 416px; height: 16px; }"],
+      [".emptyS { width: 190px;", ".emptyS { width: 390px;"],
+      ["width: 206px", "width: 416px"],
+      ["left: 3px", "left: 8px"],
+      [".actRow { top: 400px; }", ".actRow { top: 436px; }"]
     ]
   }
 }

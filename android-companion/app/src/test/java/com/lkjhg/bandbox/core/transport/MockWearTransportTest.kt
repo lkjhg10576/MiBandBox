@@ -3,6 +3,7 @@ package com.lkjhg.bandbox.core.transport
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.lkjhg.bandbox.feature.feeds.FeedProtocol
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -267,5 +268,115 @@ class MockWearTransportTest {
         assertEquals(1, mock.launchCount)
         assertEquals("/pages/home", mock.lastLaunchedUri)
         mock.stop()
+    }
+
+    // ------------------------------------------------------------------
+    // bandbox-feed（模拟通道）
+    // ------------------------------------------------------------------
+
+    private fun feedRequest(type: String, payload: String, id: String? = "fd-m1x2k3-a7f9"): String {
+        val idPart = if (id == null) "" else "\"id\":\"$id\","
+        return """{"app":"${MockWearTransport.APP_FEED}","v":1,"type":"$type",$idPart$payload}"""
+    }
+
+    @Test
+    fun feedStockRequestReturnsCompliantFreshResponse() {
+        val replies = mock().handle(
+            MockWearTransport.APP_FEED,
+            feedRequest("stock_req", "\"group\":\"cn\",\"force\":1"),
+            atMillis = 1_700_000_000_000L,
+        )
+        assertEquals(1, replies.size)
+        val reply = replies.single()
+        assertEquals(MockWearTransport.APP_FEED, reply.app)
+        assertTrue(FeedProtocol.withinLimit(reply.json))
+
+        val check = FeedProtocol.validateStockRes(reply.json)
+        assertTrue(check.ok)
+        val res = check.res!!
+        assertTrue(res.ok)
+        assertFalse(res.cached)
+        assertEquals("cn", res.group)
+        assertEquals("mock", res.src)
+        assertEquals("CN", res.tz)
+        assertEquals(3, res.items.size)
+        assertEquals("sh000001", res.items.first().code)
+        assertEquals("上证指数", res.items.first().name)
+        assertTrue(res.items.all { it.pct.matches(Regex("[+-]?\\d+\\.\\d{2}")) })
+    }
+
+    @Test
+    fun feedStockGroupsCarryTheirOwnMarketTz() {
+        val replies = mock().handle(
+            MockWearTransport.APP_FEED,
+            feedRequest("stock_req", "\"group\":\"us\",\"force\":0", id = "fd-us-1"),
+            atMillis = 1_700_000_000_000L,
+        )
+        val res = FeedProtocol.validateStockRes(replies.single().json).res!!
+        assertTrue(res.ok)
+        assertEquals("us", res.group)
+        assertEquals("US", res.tz)
+        assertEquals(2, res.items.size)
+        assertEquals("usDJI", res.items.first().code)
+    }
+
+    @Test
+    fun feedFxRequestReturnsUnitsAndInverseRates() {
+        val replies = mock().handle(
+            MockWearTransport.APP_FEED,
+            feedRequest("fx_req", "\"base\":\"CNY\",\"force\":1", id = "fd-fx-4d5e"),
+            atMillis = 1_700_000_000_000L,
+        )
+        assertEquals(1, replies.size)
+        val reply = replies.single()
+        assertTrue(FeedProtocol.withinLimit(reply.json))
+        val check = FeedProtocol.validateFxRes(reply.json)
+        assertTrue(check.ok)
+        val res = check.res!!
+        assertTrue(res.ok)
+        assertFalse(res.cached)
+        assertEquals("CNY", res.base)
+        assertEquals("mock", res.src)
+        assertEquals(5, res.items.size)
+
+        val usd = res.items.first { it.code == "USD" }
+        assertEquals("美元", usd.name)
+        assertEquals(1, usd.u)
+        val jpy = res.items.first { it.code == "JPY" }
+        assertEquals(100, jpy.u)
+        val krw = res.items.first { it.code == "KRW" }
+        assertEquals(1000, krw.u)
+        assertTrue(res.items.all { it.inv.toDouble() > 0 })
+    }
+
+    @Test
+    fun feedInvalidRequestGetsBadRequestWithSameId() {
+        val replies = mock().handle(
+            MockWearTransport.APP_FEED,
+            feedRequest("stock_req", "\"group\":\"global\",\"force\":1", id = "fd-bad"),
+            atMillis = 1L,
+        )
+        val check = FeedProtocol.validateStockRes(replies.single().json)
+        assertTrue(check.ok)
+        val res = check.res!!
+        assertFalse(res.ok)
+        assertEquals("fd-bad", res.id)
+        assertEquals(FeedProtocol.REASONS.BAD_REQUEST, res.reason)
+    }
+
+    @Test
+    fun feedMissingIdAndUnknownTypeProduceNoReply() {
+        assertTrue(
+            mock().handle(
+                MockWearTransport.APP_FEED,
+                """{"app":"bandbox-feed","v":1,"type":"stock_req","group":"cn"}""",
+            ).isEmpty(),
+        )
+        assertTrue(
+            mock().handle(
+                MockWearTransport.APP_FEED,
+                """{"app":"bandbox-feed","v":1,"type":"hot_req","id":"fd-hot"}""",
+            ).isEmpty(),
+        )
     }
 }

@@ -655,6 +655,8 @@ class WearCompanionClient(
         const val PROTOCOL_VERSION = 1
         const val APP_DIAG = "bandbox"
 
-        val KNOWN_APPS = setOf("bandbox-lyrics", "bandbox-otp", "bandbox-qr", "bandbox-note")
+        val KNOWN_APPS = setOf(
+            "bandbox-lyrics", "bandbox-otp", "bandbox-qr", "bandbox-note", "bandbox-feed",
+        )
     }
 }

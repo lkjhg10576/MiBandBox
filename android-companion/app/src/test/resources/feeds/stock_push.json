@@ -1,0 +1,1 @@
+{"app":"bandbox-feed","v":1,"type":"stock_push","id":"fd-push-m1x2k3-9x2k","ok":true,"group":"us","src":"eastmoney","tz":"US","quoteAt":"12-11 16:40","fetchedAt":"12-13 21:10","cached":false,"items":[{"code":"usDJI","name":"道琼斯","price":"48993.88","pct":"-0.31"},{"code":"usIXIC","name":"纳斯达克","price":"23587.96","pct":"+1.09"}]}

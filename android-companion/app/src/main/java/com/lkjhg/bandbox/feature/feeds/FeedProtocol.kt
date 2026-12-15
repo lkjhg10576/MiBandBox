@@ -1,0 +1,1314 @@
+package com.lkjhg.bandbox.feature.feeds
+
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.google.gson.JsonSyntaxException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.random.Random
+
+/**
+ * 信息流协议（`bandbox-feed`）的 Kotlin 实现。
+ *
+ * 真源：`src/utils/feedProtocol.js`（tools/test-feed-protocol.mjs 读本文件断言两端常量一致，
+ * 共享 fixtures 位于 `app/src/test/resources/feeds/`）。
+ *
+ * 单帧 UTF-8 上限 8192 字节，不分片、无 crc：
+ *   手环→手机 stock_req { id, group, force }
+ *   手机→手环 stock_res / stock_push { id, ok, group, src, tz, quoteAt, fetchedAt, cached, items[] }
+ *   手环→手机 fx_req    { id, base, force }
+ *   手机→手环 fx_res / fx_push       { id, ok, base, src, date, fetchedAt, cached, items[] }
+ *
+ * ok / cached 语义：
+ *   ok=true,  cached=false → 本次成功拉取到最新数据
+ *   ok=true,  cached=true  → 可用但非最新（TTL / force 冷却 / 上游失败回退缓存）
+ *   ok=false               → 无可用数据，带 reason + 可选 msg（≤ 40 字）
+ * 汇率 stale 与股指同口径（ok=false / cached=true / 请求失败超时）。date 仅作「汇率日」展示，
+ * 不参与 stale 判定：Frankfurter date 是 UTC 0 点翻篇的日历起息日，与本地日期直接比较
+ * 会在北京时间 00:00–08:00 把刚拉到的 cached=false 新鲜帧误判为 stale。
+ */
+object FeedProtocol {
+
+    const val APP_ID = "bandbox-feed"
+    const val VERSION = 1
+
+    /** 目标快应用包名（手表端 BandBox）。 */
+    const val TARGET_PKG = "com.lkjhg.bandbox"
+
+    const val MAX_FRAME_BYTES = 8192
+    const val REQUEST_TIMEOUT_MS = 8000
+    const val MAX_MSG_CHARS = 40
+    const val MAX_ID_CHARS = 64
+
+    const val MAX_STOCK_ITEMS = 12
+    const val MAX_FX_ITEMS = 12
+    const val MAX_STOCK_NAME = 12
+    const val MAX_FX_NAME = 12
+    const val MAX_STOCK_CODE_CHARS = 32
+    const val MAX_SRC_CHARS = 24
+    const val MAX_NUMBER_CHARS = 24
+
+    const val DEFAULT_STOCK_GROUP = "cn"
+    const val DEFAULT_FX_BASE = "CNY"
+
+    /** 刷新期间页面固定提示（股指在最上方、汇率在最下方）。 */
+    const val WAITING_TEXT = "刷新中，请确保手机端在线..."
+
+    val STOCK_GROUPS: List<String> = listOf("cn", "hk", "us", "custom")
+    val TZ_LIST: List<String> = listOf("CN", "HK", "US")
+    val FX_UNITS: List<Int> = listOf(1, 100, 1000)
+
+    /** 消息类型全表：stock / fx 本期实现，其余为后续工作包预留。 */
+    object TYPES {
+        const val STOCK_REQ = "stock_req"
+        const val STOCK_RES = "stock_res"
+        const val STOCK_PUSH = "stock_push"
+        const val FX_REQ = "fx_req"
+        const val FX_RES = "fx_res"
+        const val FX_PUSH = "fx_push"
+        const val HOT_REQ = "hot_req"
+        const val HOT_RES = "hot_res"
+        const val HOT_PUSH = "hot_push"
+        const val EXP_LIST_REQ = "exp_list_req"
+        const val EXP_LIST_RES = "exp_list_res"
+        const val EXP_LIST_PUSH = "exp_list_push"
+        const val EXP_DETAIL_REQ = "exp_detail_req"
+        const val EXP_DETAIL_RES = "exp_detail_res"
+        const val RSS_FEEDS_REQ = "rss_feeds_req"
+        const val RSS_FEEDS_RES = "rss_feeds_res"
+        const val RSS_FEEDS_PUSH = "rss_feeds_push"
+        const val RSS_LIST_REQ = "rss_list_req"
+        const val RSS_LIST_RES = "rss_list_res"
+        const val RSS_BODY_REQ = "rss_body_req"
+        const val RSS_BODY_RES = "rss_body_res"
+        const val RSS_READ = "rss_read"
+        const val HOT_OPEN = "hot_open"
+        const val RSS_OPEN = "rss_open"
+    }
+
+    object REASONS {
+        const val BAD_REQUEST = "bad-request"
+        const val UNKNOWN_PLATFORM = "unknown-platform"
+        const val SOURCE_BLOCKED = "source-blocked"
+        const val SOURCE_TIMEOUT = "source-timeout"
+        const val SOURCE_ERROR = "source-error"
+        const val RATE_LIMITED = "rate-limited"
+        const val NO_KEY = "no-key"
+        const val KEY_INVALID = "key-invalid"
+        const val QUOTA_EXHAUSTED = "quota-exhausted"
+        const val NOT_FOUND = "not-found"
+        const val PHONE_OFFLINE = "phone-offline"
+        const val TOO_LARGE = "too-large"
+        const val INTERNAL = "internal"
+    }
+
+    val REASON_LIST: List<String> = listOf(
+        REASONS.BAD_REQUEST,
+        REASONS.UNKNOWN_PLATFORM,
+        REASONS.SOURCE_BLOCKED,
+        REASONS.SOURCE_TIMEOUT,
+        REASONS.SOURCE_ERROR,
+        REASONS.RATE_LIMITED,
+        REASONS.NO_KEY,
+        REASONS.KEY_INVALID,
+        REASONS.QUOTA_EXHAUSTED,
+        REASONS.NOT_FOUND,
+        REASONS.PHONE_OFFLINE,
+        REASONS.TOO_LARGE,
+        REASONS.INTERNAL,
+    )
+
+    /** reason → 手环中文文案（两端同步）。 */
+    val REASON_TEXT: Map<String, String> = mapOf(
+        REASONS.BAD_REQUEST to "请求参数有误",
+        REASONS.UNKNOWN_PLATFORM to "暂不支持该平台",
+        REASONS.SOURCE_BLOCKED to "该数据源暂不可用",
+        REASONS.SOURCE_TIMEOUT to "数据源响应超时",
+        REASONS.SOURCE_ERROR to "数据源返回异常",
+        REASONS.RATE_LIMITED to "请求太频繁，请稍后再试",
+        REASONS.NO_KEY to "手机端未配置快递 Key",
+        REASONS.KEY_INVALID to "快递 Key 无效",
+        REASONS.QUOTA_EXHAUSTED to "快递查询额度已用完",
+        REASONS.NOT_FOUND to "没有找到对应内容",
+        REASONS.PHONE_OFFLINE to "手机当前无网络",
+        REASONS.TOO_LARGE to "数据过大，已截断",
+        REASONS.INTERNAL to "手机端内部错误",
+    )
+
+    /** 解析层原因（不属于业务 reason，不写进 res.reason）。 */
+    object PARSE_ERRORS {
+        const val BAD_JSON = "bad-json"
+        const val BAD_APP = "bad-app"
+        const val VERSION = "version"
+        const val BAD_TYPE = "bad-type"
+        const val MISSING_ID = "missing-id"
+    }
+
+    private const val ID_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+    private val gson: Gson = GsonBuilder().disableHtmlEscaping().create()
+
+    data class StockItem(
+        val code: String,
+        val name: String,
+        val price: String,
+        val pct: String,
+    )
+
+    data class FxItem(
+        val code: String,
+        val name: String,
+        val rate: String,
+        val inv: String,
+        val u: Int,
+    )
+
+    data class StockRes(
+        val type: String,
+        val id: String,
+        val ok: Boolean,
+        val group: String,
+        val src: String,
+        val tz: String,
+        val quoteAt: String,
+        val fetchedAt: String,
+        val cached: Boolean,
+        val items: List<StockItem>,
+        val reason: String? = null,
+        val msg: String? = null,
+    )
+
+    data class FxRes(
+        val type: String,
+        val id: String,
+        val ok: Boolean,
+        val base: String,
+        val src: String,
+        val date: String,
+        val fetchedAt: String,
+        val cached: Boolean,
+        val items: List<FxItem>,
+        val reason: String? = null,
+        val msg: String? = null,
+    )
+
+    data class StockReqCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val id: String? = null,
+        val group: String? = null,
+        val force: Int = 0,
+    )
+
+    data class FxReqCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val id: String? = null,
+        val base: String? = null,
+        val force: Int = 0,
+    )
+
+    data class StockResCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val res: StockRes? = null,
+    )
+
+    data class FxResCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val res: FxRes? = null,
+    )
+
+    data class TrimResult(
+        val ok: Boolean,
+        val json: String? = null,
+        val dropped: Int = 0,
+        val bytes: Int = 0,
+        val reason: String? = null,
+    )
+
+    data class Envelope(
+        val type: String,
+        val id: String?,
+        val obj: JsonObject,
+    )
+
+    sealed class ParseResult {
+        data class Success(val msg: Envelope) : ParseResult()
+        data class Failure(val reason: String) : ParseResult()
+    }
+
+    /** UTF-8 字节长度（契约 F.2）。 */
+    fun byteLength(str: String?): Int = (str ?: "").toByteArray(Charsets.UTF_8).size
+
+    /** 按 UTF-16 代码单元截断，但不切开代理对。 */
+    fun truncateText(text: String?, max: Int): String {
+        val s = text ?: ""
+        if (max <= 0) return ""
+        val sb = StringBuilder()
+        var units = 0
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            val need = if (Character.isHighSurrogate(c) && i + 1 < s.length &&
+                Character.isLowSurrogate(s[i + 1])
+            ) {
+                2
+            } else {
+                1
+            }
+            if (units + need > max) break
+            sb.append(s, i, i + need)
+            units += need
+            i += need
+        }
+        return sb.toString()
+    }
+
+    /** 生成唯一 id：`fd-<base36 时间戳>-<4 位随机>`（push 传 `fd-push`）。 */
+    fun makeId(prefix: String = "fd"): String {
+        val p = if (prefix.isEmpty()) "fd" else prefix
+        val now = System.currentTimeMillis().toString(36)
+        val rand = StringBuilder()
+        for (i in 0 until 4) {
+            rand.append(ID_DIGITS[Random.nextInt(ID_DIGITS.length)])
+        }
+        return "$p-$now-$rand"
+    }
+
+    /** id 是否可用（非空字符串且不超过 MAX_ID_CHARS）。 */
+    fun isValidId(id: String?): Boolean = !id.isNullOrEmpty() && id.length <= MAX_ID_CHARS
+
+    /** 构造消息对象：公共字段 app/v/type 在前，随后按 payload 插入顺序展开；null 不输出。 */
+    fun message(type: String, payload: Map<String, Any?>): MutableMap<String, Any?> {
+        val msg = LinkedHashMap<String, Any?>()
+        msg["app"] = APP_ID
+        msg["v"] = VERSION
+        msg["type"] = type
+        for ((key, value) in payload) {
+            if (value != null) msg[key] = value
+        }
+        return msg
+    }
+
+    /** 序列化消息（Gson 关闭 HTML 转义，键序按 LinkedHashMap）。 */
+    fun encode(type: String, payload: Map<String, Any?>): String = gson.toJson(message(type, payload))
+
+    /** 解析一帧文本（只校验公共信封 app / v / type）；未知 type 返回 Success。 */
+    fun parse(raw: String?): ParseResult {
+        if (raw == null) return ParseResult.Failure(PARSE_ERRORS.BAD_JSON)
+        val element: JsonElement = try {
+            JsonParser.parseString(raw)
+        } catch (_: JsonSyntaxException) {
+            return ParseResult.Failure(PARSE_ERRORS.BAD_JSON)
+        } catch (_: IllegalStateException) {
+            return ParseResult.Failure(PARSE_ERRORS.BAD_JSON)
+        }
+        if (!element.isJsonObject) return ParseResult.Failure(PARSE_ERRORS.BAD_JSON)
+        val obj = element.asJsonObject
+        if (obj.string("app") != APP_ID) return ParseResult.Failure(PARSE_ERRORS.BAD_APP)
+        if (obj.number("v")?.toDouble() != VERSION.toDouble()) {
+            return ParseResult.Failure(PARSE_ERRORS.VERSION)
+        }
+        val type = obj.string("type") ?: return ParseResult.Failure(PARSE_ERRORS.BAD_TYPE)
+        return ParseResult.Success(Envelope(type = type, id = obj.string("id"), obj = obj))
+    }
+
+    /** type 所属业务（未知返回空串；供 FeedHub 静默分流）。 */
+    fun typeKind(type: String?): String = when (type) {
+        TYPES.STOCK_REQ, TYPES.STOCK_RES, TYPES.STOCK_PUSH -> "stock"
+        TYPES.FX_REQ, TYPES.FX_RES, TYPES.FX_PUSH -> "fx"
+        TYPES.HOT_REQ, TYPES.HOT_RES, TYPES.HOT_PUSH, TYPES.HOT_OPEN -> "hot"
+        TYPES.EXP_LIST_REQ, TYPES.EXP_LIST_RES, TYPES.EXP_LIST_PUSH,
+        TYPES.EXP_DETAIL_REQ, TYPES.EXP_DETAIL_RES -> "exp"
+        TYPES.RSS_FEEDS_REQ, TYPES.RSS_FEEDS_RES, TYPES.RSS_FEEDS_PUSH,
+        TYPES.RSS_LIST_REQ, TYPES.RSS_LIST_RES, TYPES.RSS_BODY_REQ,
+        TYPES.RSS_BODY_RES, TYPES.RSS_READ, TYPES.RSS_OPEN -> "rss"
+        else -> ""
+    }
+
+    fun isKnownType(type: String?): Boolean = typeKind(type).isNotEmpty()
+
+    fun isRequestType(type: String?): Boolean = when (type) {
+        TYPES.STOCK_REQ, TYPES.FX_REQ, TYPES.HOT_REQ, TYPES.EXP_LIST_REQ,
+        TYPES.EXP_DETAIL_REQ, TYPES.RSS_FEEDS_REQ, TYPES.RSS_LIST_REQ, TYPES.RSS_BODY_REQ -> true
+        else -> false
+    }
+
+    fun isResType(type: String?): Boolean = when (type) {
+        TYPES.STOCK_RES, TYPES.FX_RES, TYPES.HOT_RES, TYPES.EXP_LIST_RES,
+        TYPES.EXP_DETAIL_RES, TYPES.RSS_FEEDS_RES, TYPES.RSS_LIST_RES, TYPES.RSS_BODY_RES -> true
+        else -> false
+    }
+
+    fun isPushType(type: String?): Boolean = when (type) {
+        TYPES.STOCK_PUSH, TYPES.FX_PUSH, TYPES.HOT_PUSH, TYPES.EXP_LIST_PUSH, TYPES.RSS_FEEDS_PUSH -> true
+        else -> false
+    }
+
+    /** force 归一化：1 → 1，0/null → 0，其余 → -1（请求校验用）。 */
+    fun normalizeForce(value: Int?): Int = when (value) {
+        1 -> 1
+        0, null -> 0
+        else -> -1
+    }
+
+    /** 股指分组归一化（大小写不敏感）；非法返回 null。 */
+    fun normalizeGroup(value: String?): String? {
+        val g = (value ?: "").trim().lowercase(Locale.US)
+        return if (STOCK_GROUPS.contains(g)) g else null
+    }
+
+    /** 汇率基准币归一化（大写 ISO 三字母）；非法返回 null。 */
+    fun normalizeBase(value: String?): String? {
+        val b = (value ?: "").trim().uppercase(Locale.US)
+        return if (isCurrencyCode(b)) b else null
+    }
+
+    /** 时区归一化；非法返回 null。 */
+    fun normalizeTz(value: String?): String? {
+        val tz = (value ?: "").trim().uppercase(Locale.US)
+        return if (TZ_LIST.contains(tz)) tz else null
+    }
+
+    /** 数据源标识归一化（截到 MAX_SRC_CHARS；空串表示缺失）。 */
+    fun normalizeSrc(value: String?): String = truncateText((value ?: "").trim(), MAX_SRC_CHARS)
+
+    /** reason 归一化：未知值一律落 internal（前向兼容）。 */
+    fun normalizeReason(value: String?): String =
+        if (value != null && REASON_TEXT.containsKey(value)) value else REASONS.INTERNAL
+
+    /** reason → 中文文案（未知回落 internal 文案）。 */
+    fun reasonText(reason: String?): String = REASON_TEXT.getValue(normalizeReason(reason))
+
+    /** 数字字符串（可选正负号 + 至多一个小数点，至少一位数字）。 */
+    fun isNumericText(value: String?): Boolean {
+        val s = (value ?: "").trim()
+        if (s.isEmpty()) return false
+        var i = 0
+        if (s[0] == '+' || s[0] == '-') i = 1
+        var digits = 0
+        var dot = false
+        while (i < s.length) {
+            val c = s[i]
+            if (c in '0'..'9') {
+                digits++
+                i++
+                continue
+            }
+            if (c == '.' && !dot) {
+                dot = true
+                i++
+                continue
+            }
+            return false
+        }
+        return digits > 0
+    }
+
+    /** 本地短时间 `MM-DD HH:mm`。 */
+    fun formatShortTime(date: Date = Date()): String =
+        SimpleDateFormat("MM-dd HH:mm", Locale.US).format(date)
+
+    /** 本地日期 `YYYY-MM-DD`。 */
+    fun formatIsoDate(date: Date = Date()): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
+
+    private fun isDigits(s: String, from: Int, to: Int): Boolean {
+        for (i in from until to) {
+            val c = s[i]
+            if (c < '0' || c > '9') return false
+        }
+        return true
+    }
+
+    private fun daysInMonth(year: Int, month: Int): Int = when (month) {
+        2 -> {
+            val leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+            if (leap) 29 else 28
+        }
+        4, 6, 9, 11 -> 30
+        else -> 31
+    }
+
+    /** `MM-DD HH:mm` 严格校验。 */
+    fun isShortTime(value: String?): Boolean {
+        if (value == null || value.length != 11) return false
+        if (value[2] != '-' || value[5] != ' ' || value[8] != ':') return false
+        if (!isDigits(value, 0, 2) || !isDigits(value, 3, 5) ||
+            !isDigits(value, 6, 8) || !isDigits(value, 9, 11)
+        ) {
+            return false
+        }
+        val month = value.substring(0, 2).toInt()
+        val day = value.substring(3, 5).toInt()
+        val hour = value.substring(6, 8).toInt()
+        val minute = value.substring(9, 11).toInt()
+        if (month < 1 || month > 12) return false
+        if (day < 1 || day > daysInMonth(2024, month)) return false
+        return hour <= 23 && minute <= 59
+    }
+
+    /** `YYYY-MM-DD` 严格校验（真实日历日）。 */
+    fun isIsoDate(value: String?): Boolean {
+        if (value == null || value.length != 10) return false
+        if (value[4] != '-' || value[7] != '-') return false
+        if (!isDigits(value, 0, 4) || !isDigits(value, 5, 7) || !isDigits(value, 8, 10)) {
+            return false
+        }
+        val year = value.substring(0, 4).toInt()
+        val month = value.substring(5, 7).toInt()
+        val day = value.substring(8, 10).toInt()
+        if (month < 1 || month > 12) return false
+        return day >= 1 && day <= daysInMonth(year, month)
+    }
+
+    /** 涨跌幅格式化：两位小数、正数带 +、零 `0.00`、不带 %。 */
+    fun formatPct(value: Double): String {
+        val safe = if (value.isFinite()) value else 0.0
+        val rounded = Math.round(Math.abs(safe) * 100.0) / 100.0
+        if (rounded == 0.0) return "0.00"
+        val text = String.format(Locale.US, "%.2f", rounded)
+        return if (safe > 0) "+$text" else "-$text"
+    }
+
+    /** pct 原文归一化：去空白与 `%`、校验数字、统一两位小数与符号。 */
+    fun normalizePct(raw: String?): String {
+        var s = (raw ?: "").trim()
+        if (s.isEmpty()) return ""
+        if (s.endsWith("%")) s = s.substring(0, s.length - 1)
+        if (!isNumericText(s)) return ""
+        return formatPct(s.toDouble())
+    }
+
+    /** 涨跌方向：1 涨 / -1 跌 / 0 平（或无法解析）。 */
+    fun pctSign(pct: String?): Int {
+        var s = (pct ?: "").trim()
+        if (s.isNotEmpty() && s.endsWith("%")) s = s.substring(0, s.length - 1)
+        if (!isNumericText(s)) return 0
+        val n = s.toDouble()
+        return if (n > 0) 1 else if (n < 0) -1 else 0
+    }
+
+    /** 现价 / 汇率数字字符串归一化（保留源精度）。 */
+    fun normalizePrice(raw: String?): String = normalizeNumber(raw, positiveOnly = false)
+
+    fun normalizeRate(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
+
+    fun normalizeInv(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
+
+    private fun normalizeNumber(raw: String?, positiveOnly: Boolean): String {
+        val s = (raw ?: "").trim()
+        if (s.isEmpty() || s.length > MAX_NUMBER_CHARS) return ""
+        if (!isNumericText(s)) return ""
+        val n = s.toDoubleOrNull() ?: return ""
+        if (!n.isFinite()) return ""
+        if (positiveOnly && n <= 0) return ""
+        return s
+    }
+
+    /** 汇率显示单位：inv≥1 → 1；0.01≤inv<1 → 100；inv<0.01 → 1000。 */
+    fun fxDisplayUnit(inv: Double): Int {
+        if (inv <= 0.0 || !inv.isFinite()) return 1
+        if (inv >= 1.0) return 1
+        if (inv >= 0.01) return 100
+        return 1000
+    }
+
+    /** 显示值 `v = inv × u`：v≥100 保留 2 位，否则 4 位（四舍五入）。 */
+    fun formatFxValue(inv: String?, u: Int?): String {
+        if (!isNumericText(inv)) return ""
+        val invNum = inv!!.toDouble()
+        val unit = u ?: return ""
+        val v = invNum * unit
+        if (!v.isFinite()) return ""
+        val decimals = if (v >= 100.0) 2 else 4
+        val factor = if (decimals == 2) 100.0 else 10000.0
+        val rounded = Math.round(v * factor) / factor
+        return String.format(Locale.US, if (decimals == 2) "%.2f" else "%.4f", rounded)
+    }
+
+    /** fetchedAt 的 `HH:mm` 片段；非法返回空串。 */
+    fun updatedHm(fetchedAt: String?): String {
+        if (!isShortTime(fetchedAt)) return ""
+        return fetchedAt!!.substring(6, 11)
+    }
+
+    fun updatedHm(res: StockRes?): String = updatedHm(res?.fetchedAt)
+
+    fun updatedHm(res: FxRes?): String = updatedHm(res?.fetchedAt)
+
+    /** 单帧是否在字节上限内。 */
+    fun withinLimit(raw: String?, maxBytes: Int = MAX_FRAME_BYTES): Boolean {
+        val limit = if (maxBytes > 0) maxBytes else MAX_FRAME_BYTES
+        return byteLength(raw) <= limit
+    }
+
+    /**
+     * 裁剪一帧到字节上限内：先丢 items 尾部，再压缩 msg，再截 src。
+     * 返回 [TrimResult]；输入不是 JSON 对象时 reason=bad-json，仍超限 reason=too-large。
+     */
+    fun trimToLimit(raw: String?, maxBytes: Int = MAX_FRAME_BYTES): TrimResult {
+        val limit = if (maxBytes > 0) maxBytes else MAX_FRAME_BYTES
+        val s = raw ?: return TrimResult(ok = false, reason = PARSE_ERRORS.BAD_JSON, bytes = 0)
+        val bytes = byteLength(s)
+
+        val obj: JsonObject = try {
+            val element = JsonParser.parseString(s)
+            if (!element.isJsonObject) {
+                return TrimResult(ok = false, reason = PARSE_ERRORS.BAD_JSON, bytes = bytes)
+            }
+            element.asJsonObject
+        } catch (_: JsonSyntaxException) {
+            return TrimResult(ok = false, reason = PARSE_ERRORS.BAD_JSON, bytes = bytes)
+        } catch (_: IllegalStateException) {
+            return TrimResult(ok = false, reason = PARSE_ERRORS.BAD_JSON, bytes = bytes)
+        }
+
+        if (bytes <= limit) return TrimResult(ok = true, json = s, dropped = 0, bytes = bytes)
+
+        var dropped = 0
+        val itemsElement = obj.get("items")
+        if (itemsElement != null && itemsElement.isJsonArray) {
+            val arr: JsonArray = itemsElement.asJsonArray
+            while (arr.size() > 0 && byteLength(gson.toJson(obj)) > limit) {
+                arr.remove(arr.size() - 1)
+                dropped++
+            }
+        }
+        var out = gson.toJson(obj)
+
+        if (byteLength(out) > limit) {
+            val msgElement = obj.get("msg")
+            val full = if (msgElement != null && msgElement.isJsonPrimitive &&
+                msgElement.asJsonPrimitive.isString
+            ) {
+                msgElement.asJsonPrimitive.asString
+            } else {
+                null
+            }
+            if (full != null) {
+                var max = if (full.length > MAX_MSG_CHARS) MAX_MSG_CHARS else full.length
+                val initial = truncateText(full, max)
+                if (initial.isEmpty()) obj.remove("msg") else obj.addProperty("msg", initial)
+                out = gson.toJson(obj)
+                while (max > 0 && byteLength(out) > limit) {
+                    max--
+                    val cut = truncateText(full, max)
+                    if (cut.isEmpty()) obj.remove("msg") else obj.addProperty("msg", cut)
+                    out = gson.toJson(obj)
+                }
+            }
+        }
+
+        if (byteLength(out) > limit) {
+            val srcElement = obj.get("src")
+            if (srcElement != null && srcElement.isJsonPrimitive && srcElement.asJsonPrimitive.isString) {
+                obj.addProperty("src", truncateText(srcElement.asJsonPrimitive.asString, MAX_SRC_CHARS))
+                out = gson.toJson(obj)
+            }
+        }
+
+        if (byteLength(out) > limit) {
+            return TrimResult(
+                ok = false,
+                reason = REASONS.TOO_LARGE,
+                dropped = dropped,
+                bytes = byteLength(out),
+            )
+        }
+        return TrimResult(ok = true, json = out, dropped = dropped, bytes = byteLength(out))
+    }
+
+    /** 校验手环→手机 stock_req。 */
+    fun validateStockReq(raw: String?): StockReqCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) {
+            return StockReqCheck(ok = false, reason = parsed.reason)
+        }
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.STOCK_REQ) {
+            return StockReqCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        }
+        val id = env.id
+        if (id == null || !isValidId(id)) {
+            return StockReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        }
+        val obj = env.obj
+        val group = if (obj.get("group") == null) {
+            DEFAULT_STOCK_GROUP
+        } else {
+            normalizeGroup(obj.string("group"))
+                ?: return StockReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val forceElement = obj.get("force")
+        val force = if (forceElement == null) {
+            0
+        } else {
+            forceOf(forceElement) ?: return StockReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        return StockReqCheck(ok = true, id = id, group = group, force = force)
+    }
+
+    /** 校验手环→手机 fx_req。 */
+    fun validateFxReq(raw: String?): FxReqCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) {
+            return FxReqCheck(ok = false, reason = parsed.reason)
+        }
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.FX_REQ) {
+            return FxReqCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        }
+        val id = env.id
+        if (id == null || !isValidId(id)) {
+            return FxReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        }
+        val obj = env.obj
+        val base = if (obj.get("base") == null) {
+            DEFAULT_FX_BASE
+        } else {
+            normalizeBase(obj.string("base"))
+                ?: return FxReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val forceElement = obj.get("force")
+        val force = if (forceElement == null) {
+            0
+        } else {
+            forceOf(forceElement) ?: return FxReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        return FxReqCheck(ok = true, id = id, base = base, force = force)
+    }
+
+    /**
+     * 校验 stock_res / stock_push 并归一化。
+     * [StockResCheck.ok]=true 表示帧可解析（res.ok 才是业务成功与否）；
+     * false 表示帧格式非法（调用方丢弃 / 记日志）。
+     */
+    fun validateStockRes(raw: String?): StockResCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) {
+            return StockResCheck(ok = false, reason = parsed.reason)
+        }
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.STOCK_RES && env.type != TYPES.STOCK_PUSH) {
+            return StockResCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        }
+        val id = env.id
+        if (id == null || !isValidId(id)) {
+            return StockResCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        }
+        val obj = env.obj
+        val okElement = obj.get("ok")
+        if (okElement == null || !okElement.isJsonPrimitive ||
+            !okElement.asJsonPrimitive.isBoolean
+        ) {
+            return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val businessOk = okElement.asJsonPrimitive.asBoolean
+        val cached = obj.boolean("cached") ?: false
+        val fallbackGroup = normalizeGroup(obj.string("group")) ?: DEFAULT_STOCK_GROUP
+        val fallbackSrc = normalizeSrc(obj.string("src"))
+        val fallbackTz = normalizeTz(obj.string("tz")) ?: ""
+        val fallbackQuoteAt = if (isShortTime(obj.string("quoteAt"))) obj.string("quoteAt")!! else ""
+        val fallbackFetchedAt = if (isShortTime(obj.string("fetchedAt"))) obj.string("fetchedAt")!! else ""
+
+        if (!businessOk) {
+            val reasonRaw = obj.string("reason")
+                ?: return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            return StockResCheck(
+                ok = true,
+                res = StockRes(
+                    type = env.type,
+                    id = id,
+                    ok = false,
+                    group = fallbackGroup,
+                    src = fallbackSrc,
+                    tz = fallbackTz,
+                    quoteAt = fallbackQuoteAt,
+                    fetchedAt = fallbackFetchedAt,
+                    cached = cached,
+                    items = emptyList(),
+                    reason = normalizeReason(reasonRaw),
+                    msg = truncateText(obj.string("msg"), MAX_MSG_CHARS),
+                ),
+            )
+        }
+
+        val group = normalizeGroup(obj.string("group"))
+            ?: return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val src = normalizeSrc(obj.string("src"))
+        if (src.isEmpty()) return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val tz = normalizeTz(obj.string("tz"))
+            ?: return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val quoteAt = obj.string("quoteAt")
+            ?: return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (!isShortTime(quoteAt)) return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val fetchedAt = obj.string("fetchedAt")
+            ?: return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (!isShortTime(fetchedAt)) return StockResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+
+        val items = readStockItems(obj.get("items"))
+        if (items.isEmpty()) {
+            return StockResCheck(
+                ok = true,
+                res = StockRes(
+                    type = env.type,
+                    id = id,
+                    ok = false,
+                    group = group,
+                    src = src,
+                    tz = tz,
+                    quoteAt = quoteAt,
+                    fetchedAt = fetchedAt,
+                    cached = cached,
+                    items = emptyList(),
+                    reason = REASONS.SOURCE_ERROR,
+                    msg = "暂无行情数据",
+                ),
+            )
+        }
+        return StockResCheck(
+            ok = true,
+            res = StockRes(
+                type = env.type,
+                id = id,
+                ok = true,
+                group = group,
+                src = src,
+                tz = tz,
+                quoteAt = quoteAt,
+                fetchedAt = fetchedAt,
+                cached = cached,
+                items = items,
+            ),
+        )
+    }
+
+    /** 校验 fx_res / fx_push 并归一化。语义同 [validateStockRes]。 */
+    fun validateFxRes(raw: String?): FxResCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) {
+            return FxResCheck(ok = false, reason = parsed.reason)
+        }
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.FX_RES && env.type != TYPES.FX_PUSH) {
+            return FxResCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        }
+        val id = env.id
+        if (id == null || !isValidId(id)) {
+            return FxResCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        }
+        val obj = env.obj
+        val okElement = obj.get("ok")
+        if (okElement == null || !okElement.isJsonPrimitive ||
+            !okElement.asJsonPrimitive.isBoolean
+        ) {
+            return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val businessOk = okElement.asJsonPrimitive.asBoolean
+        val cached = obj.boolean("cached") ?: false
+        val fallbackBase = normalizeBase(obj.string("base")) ?: DEFAULT_FX_BASE
+        val fallbackSrc = normalizeSrc(obj.string("src"))
+        val fallbackDate = if (isIsoDate(obj.string("date"))) obj.string("date")!! else ""
+        val fallbackFetchedAt = if (isShortTime(obj.string("fetchedAt"))) obj.string("fetchedAt")!! else ""
+
+        if (!businessOk) {
+            val reasonRaw = obj.string("reason")
+                ?: return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            return FxResCheck(
+                ok = true,
+                res = FxRes(
+                    type = env.type,
+                    id = id,
+                    ok = false,
+                    base = fallbackBase,
+                    src = fallbackSrc,
+                    date = fallbackDate,
+                    fetchedAt = fallbackFetchedAt,
+                    cached = cached,
+                    items = emptyList(),
+                    reason = normalizeReason(reasonRaw),
+                    msg = truncateText(obj.string("msg"), MAX_MSG_CHARS),
+                ),
+            )
+        }
+
+        val base = normalizeBase(obj.string("base"))
+            ?: return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val src = normalizeSrc(obj.string("src"))
+        if (src.isEmpty()) return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val date = obj.string("date") ?: return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (!isIsoDate(date)) return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val fetchedAt = obj.string("fetchedAt")
+            ?: return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (!isShortTime(fetchedAt)) return FxResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+
+        val items = readFxItems(obj.get("items"))
+        if (items.isEmpty()) {
+            return FxResCheck(
+                ok = true,
+                res = FxRes(
+                    type = env.type,
+                    id = id,
+                    ok = false,
+                    base = base,
+                    src = src,
+                    date = date,
+                    fetchedAt = fetchedAt,
+                    cached = cached,
+                    items = emptyList(),
+                    reason = REASONS.SOURCE_ERROR,
+                    msg = "暂无汇率数据",
+                ),
+            )
+        }
+        return FxResCheck(
+            ok = true,
+            res = FxRes(
+                type = env.type,
+                id = id,
+                ok = true,
+                base = base,
+                src = src,
+                date = date,
+                fetchedAt = fetchedAt,
+                cached = cached,
+                items = items,
+            ),
+        )
+    }
+
+    /** 是否 stale：ok=false / cached=true / 请求失败超时。 */
+    fun isStockStale(res: StockRes?, requestFailed: Boolean = false): Boolean {
+        if (requestFailed) return true
+        if (res == null || !res.ok) return true
+        return res.cached
+    }
+
+    /**
+     * 汇率 stale：与股指完全一致（ok=false / cached=true / 请求失败超时）。
+     * today 仅为兼容既有调用点保留，**不参与判定**：fx date 是 UTC 0 点翻篇的日历起息日，
+     * 与本地日期直接比较会在北京时间 00:00–08:00 把新鲜帧误判为 stale。
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun isFxStale(res: FxRes?, today: String? = null, requestFailed: Boolean = false): Boolean {
+        if (requestFailed) return true
+        if (res == null || !res.ok) return true
+        return res.cached
+    }
+
+    /** 手环→手机：请求股指。 */
+    fun stockReqMessage(
+        group: String? = DEFAULT_STOCK_GROUP,
+        force: Int = 0,
+        id: String? = null,
+    ): String = encode(
+        TYPES.STOCK_REQ,
+        linkedMapOf(
+            "id" to (if (isValidId(id)) id!! else makeId("fd")),
+            "group" to (normalizeGroup(group) ?: DEFAULT_STOCK_GROUP),
+            "force" to (if (normalizeForce(force) == 1) 1 else 0),
+        ),
+    )
+
+    /** 手环→手机：请求汇率。 */
+    fun fxReqMessage(
+        base: String? = DEFAULT_FX_BASE,
+        force: Int = 0,
+        id: String? = null,
+    ): String = encode(
+        TYPES.FX_REQ,
+        linkedMapOf(
+            "id" to (if (isValidId(id)) id!! else makeId("fd")),
+            "base" to (normalizeBase(base) ?: DEFAULT_FX_BASE),
+            "force" to (if (normalizeForce(force) == 1) 1 else 0),
+        ),
+    )
+
+    /** 手机→手环：应答股指（id 必须与请求一致；缺失返回 null）。 */
+    fun stockResMessage(
+        id: String,
+        group: String? = DEFAULT_STOCK_GROUP,
+        src: String? = null,
+        tz: String? = null,
+        quoteAt: String? = null,
+        fetchedAt: String? = null,
+        cached: Boolean = false,
+        items: List<StockItem> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? = buildStock(
+        type = TYPES.STOCK_RES,
+        id = id,
+        group = group,
+        src = src,
+        tz = tz,
+        quoteAt = quoteAt,
+        fetchedAt = fetchedAt,
+        cached = cached,
+        items = items,
+        ok = ok,
+        reason = reason,
+        msg = msg,
+    )
+
+    /** 手机→手环：主动推送股指；无 id 时自动生成 `fd-push-...`。 */
+    fun stockPushMessage(
+        group: String? = DEFAULT_STOCK_GROUP,
+        src: String? = null,
+        tz: String? = null,
+        quoteAt: String? = null,
+        fetchedAt: String? = null,
+        cached: Boolean = false,
+        items: List<StockItem> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+        id: String? = null,
+    ): String? = buildStock(
+        type = TYPES.STOCK_PUSH,
+        id = if (isValidId(id)) id else makeId("fd-push"),
+        group = group,
+        src = src,
+        tz = tz,
+        quoteAt = quoteAt,
+        fetchedAt = fetchedAt,
+        cached = cached,
+        items = items,
+        ok = ok,
+        reason = reason,
+        msg = msg,
+    )
+
+    /** 手机→手环：应答汇率（id 必须与请求一致；缺失返回 null）。 */
+    fun fxResMessage(
+        id: String,
+        base: String? = DEFAULT_FX_BASE,
+        src: String? = null,
+        date: String? = null,
+        fetchedAt: String? = null,
+        cached: Boolean = false,
+        items: List<FxItem> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? = buildFx(
+        type = TYPES.FX_RES,
+        id = id,
+        base = base,
+        src = src,
+        date = date,
+        fetchedAt = fetchedAt,
+        cached = cached,
+        items = items,
+        ok = ok,
+        reason = reason,
+        msg = msg,
+    )
+
+    /** 手机→手环：主动推送汇率；无 id 时自动生成 `fd-push-...`。 */
+    fun fxPushMessage(
+        base: String? = DEFAULT_FX_BASE,
+        src: String? = null,
+        date: String? = null,
+        fetchedAt: String? = null,
+        cached: Boolean = false,
+        items: List<FxItem> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+        id: String? = null,
+    ): String? = buildFx(
+        type = TYPES.FX_PUSH,
+        id = if (isValidId(id)) id else makeId("fd-push"),
+        base = base,
+        src = src,
+        date = date,
+        fetchedAt = fetchedAt,
+        cached = cached,
+        items = items,
+        ok = ok,
+        reason = reason,
+        msg = msg,
+    )
+
+    private fun buildStock(
+        type: String,
+        id: String?,
+        group: String?,
+        src: String?,
+        tz: String?,
+        quoteAt: String?,
+        fetchedAt: String?,
+        cached: Boolean,
+        items: List<StockItem>?,
+        ok: Boolean,
+        reason: String?,
+        msg: String?,
+    ): String? {
+        if (!isValidId(id)) return null
+        val safeId = id!!
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to safeId,
+                "ok" to false,
+                "group" to (normalizeGroup(group) ?: DEFAULT_STOCK_GROUP),
+                "reason" to normalizeReason(reason),
+                "cached" to cached,
+            )
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(type, payload))
+        }
+
+        val realGroup = normalizeGroup(group) ?: return null
+        val realSrc = normalizeSrc(src)
+        if (realSrc.isEmpty()) return null
+        val realTz = normalizeTz(tz) ?: return null
+        val quote = quoteAt ?: return null
+        if (!isShortTime(quote)) return null
+        val fetched = fetchedAt ?: return null
+        if (!isShortTime(fetched)) return null
+        val realItems = sanitizeStockItems(items)
+        if (realItems.isEmpty()) return null
+        return fitFrame(
+            encode(
+                type,
+                linkedMapOf(
+                    "id" to safeId,
+                    "ok" to true,
+                    "group" to realGroup,
+                    "src" to realSrc,
+                    "tz" to realTz,
+                    "quoteAt" to quote,
+                    "fetchedAt" to fetched,
+                    "cached" to cached,
+                    "items" to realItems.map { stockItemMap(it) },
+                ),
+            ),
+        )
+    }
+
+    private fun buildFx(
+        type: String,
+        id: String?,
+        base: String?,
+        src: String?,
+        date: String?,
+        fetchedAt: String?,
+        cached: Boolean,
+        items: List<FxItem>?,
+        ok: Boolean,
+        reason: String?,
+        msg: String?,
+    ): String? {
+        if (!isValidId(id)) return null
+        val safeId = id!!
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to safeId,
+                "ok" to false,
+                "base" to (normalizeBase(base) ?: DEFAULT_FX_BASE),
+                "reason" to normalizeReason(reason),
+                "cached" to cached,
+            )
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(type, payload))
+        }
+
+        val realBase = normalizeBase(base) ?: return null
+        val realSrc = normalizeSrc(src)
+        if (realSrc.isEmpty()) return null
+        val realDate = date ?: return null
+        if (!isIsoDate(realDate)) return null
+        val fetched = fetchedAt ?: return null
+        if (!isShortTime(fetched)) return null
+        val realItems = sanitizeFxItems(items)
+        if (realItems.isEmpty()) return null
+        return fitFrame(
+            encode(
+                type,
+                linkedMapOf(
+                    "id" to safeId,
+                    "ok" to true,
+                    "base" to realBase,
+                    "src" to realSrc,
+                    "date" to realDate,
+                    "fetchedAt" to fetched,
+                    "cached" to cached,
+                    "items" to realItems.map { fxItemMap(it) },
+                ),
+            ),
+        )
+    }
+
+    private fun fitFrame(json: String): String? {
+        val trimmed = trimToLimit(json)
+        return if (trimmed.ok) trimmed.json else null
+    }
+
+    private fun stockItemMap(item: StockItem): Map<String, Any?> = linkedMapOf(
+        "code" to item.code,
+        "name" to item.name,
+        "price" to item.price,
+        "pct" to item.pct,
+    )
+
+    private fun fxItemMap(item: FxItem): Map<String, Any?> = linkedMapOf(
+        "code" to item.code,
+        "name" to item.name,
+        "rate" to item.rate,
+        "inv" to item.inv,
+        "u" to item.u,
+    )
+
+    private fun sanitizeStockItems(items: List<StockItem>?): List<StockItem> {
+        val out = ArrayList<StockItem>()
+        for (item in items ?: emptyList()) {
+            if (out.size >= MAX_STOCK_ITEMS) break
+            val code = item.code.trim()
+            if (code.isEmpty() || code.length > MAX_STOCK_CODE_CHARS) continue
+            val name = item.name.trim()
+            if (name.isEmpty()) continue
+            val price = normalizePrice(item.price)
+            if (price.isEmpty()) continue
+            val pct = normalizePct(item.pct)
+            if (pct.isEmpty()) continue
+            out.add(StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct))
+        }
+        return out
+    }
+
+    private fun sanitizeFxItems(items: List<FxItem>?): List<FxItem> {
+        val out = ArrayList<FxItem>()
+        for (item in items ?: emptyList()) {
+            if (out.size >= MAX_FX_ITEMS) break
+            val code = normalizeCurrencyCode(item.code) ?: continue
+            val name = item.name.trim()
+            if (name.isEmpty()) continue
+            val rate = normalizeRate(item.rate)
+            if (rate.isEmpty()) continue
+            val inv = normalizeInv(item.inv)
+            if (inv.isEmpty()) continue
+            out.add(
+                FxItem(
+                    code,
+                    truncateText(name, MAX_FX_NAME),
+                    rate,
+                    inv,
+                    fxDisplayUnit(inv.toDouble()),
+                ),
+            )
+        }
+        return out
+    }
+
+    private fun readStockItems(element: JsonElement?): List<StockItem> {
+        val out = ArrayList<StockItem>()
+        if (element == null || !element.isJsonArray) return out
+        for (child in element.asJsonArray) {
+            if (out.size >= MAX_STOCK_ITEMS) break
+            if (!child.isJsonObject) continue
+            val item = stockItemFromJson(child.asJsonObject) ?: continue
+            out.add(item)
+        }
+        return out
+    }
+
+    private fun stockItemFromJson(obj: JsonObject): StockItem? {
+        val code = (obj.string("code") ?: "").trim()
+        if (code.isEmpty() || code.length > MAX_STOCK_CODE_CHARS) return null
+        val name = (obj.string("name") ?: "").trim()
+        if (name.isEmpty()) return null
+        val price = normalizePrice(obj.string("price"))
+        if (price.isEmpty()) return null
+        val pct = normalizePct(obj.string("pct"))
+        if (pct.isEmpty()) return null
+        return StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct)
+    }
+
+    private fun readFxItems(element: JsonElement?): List<FxItem> {
+        val out = ArrayList<FxItem>()
+        if (element == null || !element.isJsonArray) return out
+        for (child in element.asJsonArray) {
+            if (out.size >= MAX_FX_ITEMS) break
+            if (!child.isJsonObject) continue
+            val item = fxItemFromJson(child.asJsonObject) ?: continue
+            out.add(item)
+        }
+        return out
+    }
+
+    private fun fxItemFromJson(obj: JsonObject): FxItem? {
+        val code = normalizeCurrencyCode(obj.string("code")) ?: return null
+        val name = (obj.string("name") ?: "").trim()
+        if (name.isEmpty()) return null
+        val rate = normalizeRate(obj.string("rate"))
+        if (rate.isEmpty()) return null
+        val inv = normalizeInv(obj.string("inv"))
+        if (inv.isEmpty()) return null
+        return FxItem(
+            code,
+            truncateText(name, MAX_FX_NAME),
+            rate,
+            inv,
+            fxDisplayUnit(inv.toDouble()),
+        )
+    }
+
+    private fun normalizeCurrencyCode(raw: String?): String? {
+        val code = (raw ?: "").trim().uppercase(Locale.US)
+        return if (isCurrencyCode(code)) code else null
+    }
+
+    private fun isCurrencyCode(value: String): Boolean {
+        if (value.length != 3) return false
+        for (i in 0 until 3) {
+            val c = value[i]
+            if (c < 'A' || c > 'Z') return false
+        }
+        return true
+    }
+
+    private fun forceOf(element: JsonElement): Int? {
+        if (!element.isJsonPrimitive) return null
+        val primitive = element.asJsonPrimitive
+        if (primitive.isBoolean) return if (primitive.asBoolean) 1 else 0
+        if (!primitive.isNumber) return null
+        return when (primitive.asDouble) {
+            0.0 -> 0
+            1.0 -> 1
+            else -> null
+        }
+    }
+}
+
+private fun JsonObject.string(key: String): String? {
+    val element = get(key) ?: return null
+    if (!element.isJsonPrimitive) return null
+    val primitive = element.asJsonPrimitive
+    return if (primitive.isString) primitive.asString else null
+}
+
+private fun JsonObject.number(key: String): Number? {
+    val element = get(key) ?: return null
+    if (!element.isJsonPrimitive) return null
+    val primitive = element.asJsonPrimitive
+    return if (primitive.isNumber) primitive.asNumber else null
+}
+
+private fun JsonObject.boolean(key: String): Boolean? {
+    val element = get(key) ?: return null
+    if (!element.isJsonPrimitive) return null
+    val primitive = element.asJsonPrimitive
+    return if (primitive.isBoolean) primitive.asBoolean else null
+}

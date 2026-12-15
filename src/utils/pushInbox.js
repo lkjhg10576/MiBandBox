@@ -26,7 +26,13 @@
 import interconnectUtil from './interconnect'
 
 const PLAIN_CAP = 32
+const FEED_CAP = 6
 const CHUNK_CAP = 96
+
+/** 普通消息桶容量：信息流按详细计划 §3.3 只保留最近 6 帧，其余业务 32 帧。 */
+function plainCapOf(key) {
+  return key === 'feed' ? FEED_CAP : PLAIN_CAP
+}
 
 const g =
   typeof global !== 'undefined'
@@ -43,7 +49,7 @@ function makeBucket() {
 
 if (!g[KEY]) {
   g[KEY] = {
-    buckets: { otp: makeBucket(), qr: makeBucket(), note: makeBucket(), clip: makeBucket() },
+    buckets: { otp: makeBucket(), qr: makeBucket(), note: makeBucket(), clip: makeBucket(), feed: makeBucket() },
     linkStatus: 0,
     inited: false
   }
@@ -61,7 +67,8 @@ function classify(text) {
     text.indexOf('"bandbox-otp"') < 0 &&
     text.indexOf('"bandbox-qr"') < 0 &&
     text.indexOf('"bandbox-note"') < 0 &&
-    text.indexOf('"bandbox-clip"') < 0
+    text.indexOf('"bandbox-clip"') < 0 &&
+    text.indexOf('"bandbox-feed"') < 0
   ) {
     return null
   }
@@ -76,6 +83,7 @@ function classify(text) {
   if (obj.app === 'bandbox-qr') return { key: 'qr', chunk: false }
   if (obj.app === 'bandbox-note') return { key: 'note', chunk: false }
   if (obj.app === 'bandbox-clip') return { key: 'clip', chunk: false }
+  if (obj.app === 'bandbox-feed') return { key: 'feed', chunk: false }
   return null
 }
 
@@ -138,7 +146,8 @@ function onRaw(text) {
     while (b.chunk.length > CHUNK_CAP) b.chunk.shift()
   } else {
     b.plain.push(text)
-    while (b.plain.length > PLAIN_CAP) b.plain.shift()
+    const cap = plainCapOf(c.key)
+    while (b.plain.length > cap) b.plain.shift()
   }
 }
 
@@ -173,7 +182,7 @@ function dispose() {
 
 /**
  * 认领某个协议的缓冲消息并回放。
- * @param {'otp'|'qr'|'note'|'clip'} key 协议桶
+ * @param {'otp'|'qr'|'note'|'clip'|'feed'} key 协议桶
  * @param {function(string):void} handler 桥接层的 handle
  * @param {function():void} [release] 释放已加载协议的会话，不将协议模块引入启动包
  * @returns {number} 回放条数

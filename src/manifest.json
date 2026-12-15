@@ -335,6 +335,12 @@
       },
       "pages/ledger": {
         "component": "ledger"
+      },
+      "pages/stock": {
+        "component": "stock"
+      },
+      "pages/exchange": {
+        "component": "exchange"
       }
     }
   }
