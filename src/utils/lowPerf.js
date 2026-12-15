@@ -72,5 +72,9 @@ function unsub(fn) {
   if (i >= 0) subs.splice(i, 1)
 }
 
-export { KEY, isDefaultOn, peek, read, set, toggle, sub, unsub, notify }
-export default { KEY, isDefaultOn, peek, read, set, toggle, sub, unsub, notify }
+function dispose() {
+  subs.length = 0
+}
+
+export { KEY, isDefaultOn, peek, read, set, toggle, sub, unsub, notify, dispose }
+export default { KEY, isDefaultOn, peek, read, set, toggle, sub, unsub, notify, dispose }

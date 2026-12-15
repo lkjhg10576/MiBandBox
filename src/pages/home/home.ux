@@ -425,7 +425,6 @@ import qaRoute from '../../utils/qaRoute'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
-let layoutWatcher = null
 let lastLongAt = 0
 
 export default life({
@@ -482,8 +481,8 @@ export default life({
     // QA 直达钩子：测试台在 internal://files/bandbox/qa/route.json 写了目标路由时，
     // 首页一显示就跳过去（文件不存在 = 一次几十字节的失败读取，真实用户无感）。
     qaRoute.apply()
-    this._visible = true
     this.watchLayout()
+    this._visible = true
     this.syncAllOnShow()
     this.refresh()
     if (!this._ck) {
@@ -495,6 +494,7 @@ export default life({
   onHide() {
     this._visible = false
     this.clearRemount()
+    this.unwatchLayout()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
@@ -513,21 +513,21 @@ export default life({
     return mode === 'grid' || mode === 'grid2'
   },
   watchLayout() {
-    if (layoutWatcher) return
+    if (this._layoutWatcher) return
     const app = layoutApi.api(this)
     if (!app || !app.watchHomeLayout) return
     const page = this
-    layoutWatcher = function (mode) {
+    this._layoutWatcher = function (mode) {
       if (!page.$valid || !page._visible || !page._prefsReady) return
       page.applyLayout(mode)
     }
-    app.watchHomeLayout(layoutWatcher)
+    app.watchHomeLayout(this._layoutWatcher)
   },
   unwatchLayout() {
-    if (!layoutWatcher) return
+    if (!this._layoutWatcher) return
     const app = layoutApi.api(this)
-    if (app && app.unwatchHomeLayout) app.unwatchHomeLayout(layoutWatcher)
-    layoutWatcher = null
+    if (app && app.unwatchHomeLayout) app.unwatchHomeLayout(this._layoutWatcher)
+    this._layoutWatcher = null
   },
   applyLayout(mode) {
     const next = homePaging.normalizeHomeLayout(mode)
@@ -547,7 +547,7 @@ export default life({
       const nextLayout = homePaging.normalizeHomeLayout(rawMode)
 
       homeToday.read((on) => {
-        if (!page.$valid || page.todayAuto === on) return
+        if (!page.$valid || !page._visible || page.todayAuto === on) return
         page.todayAuto = on
         page.applyToday()
       })
@@ -679,6 +679,7 @@ export default life({
     // 目标日数据带 60 秒缓存：回到首页不必每次读盘 + 解析 + 全表遍历。
     // 首页只显示开着「在主页显示」开关的那条（bestHome）；旧数据的双开迁移在数据层完成。
     homeEvents.load((r) => {
+      if (!this.$valid || !this._visible) return
       const bestHome = r && r.bestHome
       // 没有开着主页开关的目标日（空列表 / 全部没开 / 日期全部非法）都算「没有目标日」：
       // 不常驻模式下据此收起顶部卡片，常驻模式下显示占位文案

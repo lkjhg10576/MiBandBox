@@ -43,7 +43,7 @@
     </div>
 
     <backbtn></backbtn>
-    <!-- 整页固定 hex 键面（watchKeyboardTypePropsChange 是空函数，运行时换键面无效）；
+    <!-- 整页固定 hex 键面；
          bin/oct/dec 下多出的键由 pushKey 过滤 + toast 提示 -->
     <input-method hide="{{ !kbShow }}" keyboardtype="hex" maxlength="5" vibratemode="short" @complete="onKey" @delete="onDel" @close="doneEdit"></input-method>
   </div></div>

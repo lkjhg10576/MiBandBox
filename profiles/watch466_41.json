@@ -907,24 +907,24 @@
     ],
     "src/pages/companion/companion.ux": [
       [
-        ".label { position: absolute; left: 12px; top: 76px; width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".label { position: absolute; left: 109px; top: 76px; width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 284px; flex-direction: column;   margin-left: 91px;\n}"
       ],
       [
-        ".level { position: absolute; left: 6px; top: 94px; width: 200px; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }",
-        ".level { position: absolute; left: 133px; top: 94px; width: 200px; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }"
+        ".bright { position: relative; left: 0px; top: 0px; width: 206px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }",
+        ".bright { position: relative; left: 0px; top: 0px; width: 284px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }"
       ],
       [
-        ".stepRow { position: absolute; left: 6px; top: 136px; width: 200px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".stepRow { position: absolute; left: 133px; top: 136px; width: 200px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }"
+        ".card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }",
+        ".card { position: relative; left: 0px; top: 0px; width: 284px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }"
       ],
       [
-        ".card { position: absolute; left: 3px; width: 206px; height: 52px; border-radius: 20px; padding: 6px 14px; flex-direction: column; }",
-        ".card { position: absolute; left: 130px; width: 206px; height: 52px; border-radius: 20px; padding: 6px 14px; flex-direction: column; }"
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 284px; height: 16px; flex-shrink: 0; }"
       ],
       [
-        ".cardD { position: absolute; left: 3px; top: 344px; width: 206px; height: 52px; }",
-        ".cardD { position: absolute; left: 130px; top: 340px; width: 206px; height: 52px; }"
+        ".body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }",
+        ".body { position: absolute; left: 0px; top: 96px; width: 466px; height: 232px; }"
       ],
       [
         ".actRow { top: 400px; }",

@@ -30,7 +30,7 @@ export function ensureSubscribed() {
   const g = globalThis
   if (g[SUBBED]) return true
   // 关闭体感或离页后，旧订阅迟到的失败回调不能重新打开传感器。
-  const token = {}
+  const token = { unsubscribe }
   g[SUBBED] = token
   let triedUi = false
   const failed = () => {
@@ -53,8 +53,9 @@ export function ensureSubscribed() {
   return g[SUBBED] === token
 }
 
-/** 全局退订（只在持有订阅的页面 onDestroy 里调用） */
+/** 由订阅持有者退订，应用销毁时兜底。避免重复退订影响下一次订阅。 */
 export function unsubscribe() {
+  if (!globalThis[SUBBED]) return
   globalThis[SUBBED] = false
   try {
     sensor.unsubscribeAccelerometer()

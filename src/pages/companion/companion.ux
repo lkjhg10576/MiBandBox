@@ -7,55 +7,73 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="桌面伴侣" clock="{{ clock }}"></pagehead>
 
-    <text class="f label">屏幕亮度</text>
-    <text class="f pct">{{ pct }}%</text>
-    <!-- 原生 slider：change 只在拖动结束时触发（官方文档），所以百分比与亮度预览都在松手时更新。
-         默认左右 padding 是 32px，200px 宽的轨道只剩 136px 行程 —— 必须覆盖成 10px。 -->
-    <slider class="level" min="1" max="10" step="1" value="{{ level }}" onchange="onLevel"></slider>
+    <scroll class="body" scroll-y="true" bounces="true">
+      <div class="inner" style="height: {{ innerH }}px;">
+        <!-- 跟随系统亮度开启时整块亮度调节区隐藏：桌面伴侣期间不再由快应用调亮度 -->
+        <div class="bright" if="{{ !followSystem }}">
+          <div class="brightHead">
+            <text class="f label">屏幕亮度</text>
+            <text class="f pct">{{ pct }}%</text>
+          </div>
+          <!-- 原生 slider：change 只在拖动结束时触发（官方文档），所以百分比与亮度预览都在松手时更新。
+               默认左右 padding 是 32px，需要覆盖成 10px 才能保留足够轨道行程。 -->
+          <slider class="level" min="1" max="10" step="1" value="{{ level }}" onchange="onLevel"></slider>
 
-    <!-- −/+ 步进：提供逐档微调与每次点按的即时反馈，也是原生滑杆异常时的兜底调节路径。
-         这三个都是 flex 子元素，绝不能声明 position（R15 会把它们算成 (0,0) 盒压住页头命中区）。 -->
-    <div class="stepRow">
-      <div class="stepBtn glassPill" @click="step(-1)"><text class="f stepT">−</text></div>
-      <text class="f stepVal">{{ level }} / 10</text>
-      <div class="stepBtn glassPill" @click="step(1)"><text class="f stepT">+</text></div>
-    </div>
+          <!-- −/+ 步进：提供逐档微调与每次点按的即时反馈，也是原生滑杆异常时的兜底调节路径。 -->
+          <div class="stepRow">
+            <div class="stepBtn glassPill" @click="step(-1)"><text class="f stepT">−</text></div>
+            <text class="f stepVal">{{ level }} / 10</text>
+            <div class="stepBtn glassPill" @click="step(1)"><text class="f stepT">+</text></div>
+          </div>
+        </div>
 
-    <div class="card cardA glassCard" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
-      <div class="cardTop">
-        <text class="f cTitle">保持常亮</text>
-        <text class="f swState" style="color: {{ keepOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ keepOn ? '开' : '关' }}</text>
+        <div class="card glassCard" style="background-color: {{ followSystem ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFollow">
+          <div class="cardTop">
+            <text class="f cTitle">跟随系统亮度</text>
+            <text class="f swState" style="color: {{ followSystem ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ followSystem ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">亮度交由系统控制</text>
+        </div>
+
+        <div class="card glassCard" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
+          <div class="cardTop">
+            <text class="f cTitle">保持常亮</text>
+            <text class="f swState" style="color: {{ keepOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ keepOn ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">横放手环 · 不自动熄屏</text>
+        </div>
+
+        <!-- 秒钟开关：关闭后时钟只显示时分（时分整组居中，会向右平移半格秒的位置）；精美样式固定无秒 -->
+        <div class="card glassCard" style="background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
+          <div class="cardTop">
+            <text class="f cTitle">显示秒钟</text>
+            <text class="f swState" style="color: {{ secShow ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ secShow ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">关闭后只显示时分</text>
+        </div>
+
+        <!-- 精美样式开关：开启后时钟页用表盘风版式（自绘粗 condensed 数字 + 右栏信息列），固定显示时分 -->
+        <div class="card glassCard" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
+          <div class="cardTop">
+            <text class="f cTitle">精美样式</text>
+            <text class="f swState" style="color: {{ fancyOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ fancyOn ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">表盘风版式 · 固定显示时分</text>
+        </div>
+
+        <!-- 精美样式颜色入口：只在精美样式开时出现（关着时改颜色没有意义）。
+             点进 pages/colorpick 取色 / 选预置色；副标题直接显示当前颜色的 HEX。 -->
+        <div class="card glassCard" if="{{ fancyOn }}" @click="goColor">
+          <div class="cardTop">
+            <text class="f cTitle">精美样式颜色</text>
+            <text class="f arrow">></text>
+          </div>
+          <text class="f cSub">当前 {{ colorHex }}</text>
+        </div>
+
+        <div class="pad"></div>
       </div>
-      <text class="f cSub">横放手环 · 不自动熄屏</text>
-    </div>
-
-    <!-- 秒钟开关：关闭后时钟只显示时分（时分整组居中，会向右平移半格秒的位置）；精美样式固定无秒 -->
-    <div class="card cardB glassCard" style="background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
-      <div class="cardTop">
-        <text class="f cTitle">显示秒钟</text>
-        <text class="f swState" style="color: {{ secShow ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ secShow ? '开' : '关' }}</text>
-      </div>
-      <text class="f cSub">关闭后只显示时分</text>
-    </div>
-
-    <!-- 精美样式开关：开启后时钟页用表盘风版式（自绘粗 condensed 数字 + 右栏信息列），固定显示时分 -->
-    <div class="card cardC glassCard" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
-      <div class="cardTop">
-        <text class="f cTitle">精美样式</text>
-        <text class="f swState" style="color: {{ fancyOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ fancyOn ? '开' : '关' }}</text>
-      </div>
-      <text class="f cSub">表盘风版式 · 固定显示时分</text>
-    </div>
-
-    <!-- 精美样式颜色入口：只在精美样式开时出现（关着时改颜色没有意义）。
-         点进 pages/colorpick 取色 / 选预置色；副标题直接显示当前颜色的 HEX。 -->
-    <div class="card cardD glassCard" if="{{ fancyOn }}" @click="goColor">
-      <div class="cardTop">
-        <text class="f cTitle">精美样式颜色</text>
-        <text class="f arrow">></text>
-      </div>
-      <text class="f cSub">当前 {{ colorHex }}</text>
-    </div>
+    </scroll>
 
     <div class="actRow" @click="start"><text class="f actRowT">开始</text></div>
     <backbtn></backbtn>
@@ -66,36 +84,33 @@
 @import '../../common/styles/theme.css';
 @import '../../common/styles/actrow.css';
 
-/* 版式（band10 基线；Pro / band9 只替换宽度，纵向节奏三机型共用 —— 三机型的快应用画布底都是 466）：
-   PageHead 0..84 → 标签/百分比 76..94 → slider 94..136 → 步进行 136..172
-   → 常亮卡 176..228 → 秒钟卡 232..284 → 精美卡 288..340 → 颜色卡 344..396（仅精美样式开时渲染）
-   → 底部「开始」400..448。
-   四张卡 + 动作行要一起落进 466：卡片高度 66→52、卡间距 8→4，顶部三段各上收 4px 换出空间，
-   动作行保持基线 400（与 theme.css 同值，band10/band9 无变化）。
-   原先的 hint 行删掉了（「横放手环」语义并进常亮卡副文案）。 */
-.label { position: absolute; left: 12px; top: 76px; width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }
-.pct { position: absolute; left: 122px; top: 76px; width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }
-.level { position: absolute; left: 6px; top: 94px; width: 200px; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }
-.stepRow { position: absolute; left: 6px; top: 136px; width: 200px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+/* 版式（band10 基线；Pro / band9 / rw432 按 width 替换对适配）：
+   PageHead 0..84 → 滚动视口 76..396（顶部留到页头命中区下方，底部止于「开始」动作行上方）
+   → 亮度区 96 高（标题 18 + slider 42 + 步进行 36，仅跟随系统亮度=关时渲染）
+   → 卡片 52 高、下边距 4 → 末尾留白 16。卡片超过视口时由 .body 滚动；
+   跟随系统亮度=开或精美样式=关时 innerH 按实际渲染项收缩，不留空白滚动区。 */
+.body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }
+.inner { width: 212px; flex-direction: column; }
+/* 带 if 的亮度区包装层给完整几何类（手环 11 固件要求），position: relative + 0 偏移不改变流式原点 */
+.bright { position: relative; left: 0px; top: 0px; width: 206px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }
+.brightHead { width: 100%; height: 18px; padding: 0px 9px; flex-direction: row; align-items: center; justify-content: space-between; }
+.label { width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.pct { width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }
+.level { width: 100%; height: 42px; color: #2A2A2A; selected-color: #0D6EFF; block-color: #FFFFFF; padding-left: 10px; padding-right: 10px; }
+.stepRow { width: 100%; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
 .stepBtn { width: 56px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }
 .stepT { font-size: 20px; color: #FFFFFF; }
 .stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }
-/* .card 必须在本页写 position/top：它是可点元素，R15 靠绝对盒判断它是否压住页头命中区。
-   四张卡共用宽度/高度/内边距，只差 top（cardA..cardD）；高度压到 52 = padding 6×2 + 标题行 20 + 副标题行 18 + 2px 余量。 */
-.card { position: absolute; left: 3px; width: 206px; height: 52px; border-radius: 20px; padding: 6px 14px; flex-direction: column; }
-.cardA { top: 176px; }
-.cardB { top: 232px; }
-.cardC { top: 288px; }
-/* 第 4 张（精美样式颜色入口）带 if 包装（只在精美样式开时渲染），所以自带完整几何
-   （position + left/top + width/height）—— 手环 11 固件对「带 if 但无 CSS 规则」的 div
-   不布局其绝对定位子元素，不能只靠 .card 的合并规则。 */
-.cardD { position: absolute; left: 3px; top: 344px; width: 206px; height: 52px; }
+/* 流式卡片：position: relative + 0 偏移保持滚动列原点，同时满足带 if 卡片的完整几何规则 */
+.card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }
 .cardTop { width: 100%; height: 20px; flex-direction: row; align-items: center; justify-content: space-between; }
 .cTitle { font-size: 16px; color: #FFFFFF; }
 .arrow { font-size: 19px; color: rgba(255,255,255,0.55); }
 /* 开关状态字：与 set.ux / calculator 的 swRow 同一套写法（内联 style 三元 + 「开/关」），不用 <switch> */
 .swState { width: 40px; height: 20px; line-height: 20px; text-align: right; font-size: 15px; }
 .cSub { width: 100%; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }
+/* 末尾留白：滚到底时最后一张卡完整落在滚动视口内（不伸到「开始」按钮下方） */
+.pad { width: 212px; height: 16px; flex-shrink: 0; }
 /* 底部动作行：基线显式写 400（与 theme.css 同值，band10/band9 无变化）。
    这行字面量同时是 profiles/pro336.json 的替换对 find（Pro 上改到 408），改它会让 profile 漂移。 */
 .actRow { top: 400px; }
@@ -113,6 +128,18 @@ const DEFAULT_LEVEL = 7
 /** 精美样式缺省色（薄荷绿 #B9E7DD）：companionCfg.color 缺省与取色页的 DEFAULT_HEX 同一口径。
  *  单位统一 '#RRGGBB'（大写、带 #）—— 取色页写、本页读、clock.ux 收的都是这个口径。 */
 const DEFAULT_COLOR = '#B9E7DD'
+
+// 滚动内容高常量：与 CSS 的 .bright / .card / .pad 对齐，R17 要求 scroll 直接子容器显式给高
+const BRIGHT_H = 100    // .bright 96 + 下边距 4
+const CARD_H = 52       // .card 高
+const CARD_GAP = 4      // .card 下外边距
+const CARD_BASE = 4     // 跟随系统亮度 / 保持常亮 / 显示秒钟 / 精美样式
+const PAD_H = 16        // .pad 高
+
+function calcInnerH(followSystem, fancyOn) {
+  const cards = CARD_BASE + (fancyOn ? 1 : 0)
+  return (followSystem ? 0 : BRIGHT_H) + cards * (CARD_H + CARD_GAP) + PAD_H
+}
 
 /** 归一化成 '#RRGGBB'；不合法返回空串（老配置没有 color 字段 / 写进脏值时回落缺省） */
 function normColor(s) {
@@ -142,35 +169,41 @@ export default life({
     keepOn: true,
     secShow: true,
     fancyOn: false,
+    followSystem: false,
     colorHex: DEFAULT_COLOR,
     // 是否已经从 KV 读到了 color（冷启动读盘窗口内先别用缺省值把旧 color 冲掉）
     colorSynced: false,
-    dirty: false
+    dirty: false,
+    innerH: calcInnerH(false, false)
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     this.dirty = false
-    // 进入设置页就按当前档位预览亮度（同步路径；hold 的归属令牌保证转页两种时序都正确）
-    this.preview()
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
-    // 记住上次的档位、常亮与秒钟选择。dirty：读盘窗口内用户已手动改过时，别用旧值覆盖 UI
+    // 读完配置再统一预览：已落盘的 followSystem=true 时，冷启动也不会先抢一次亮度再放开。
+    // kv 就绪后 init 回调同步执行，正常进入页面的预览仍是同步路径。
     g.kv.init(() => {
-      if (!this.$valid || this.dirty) return
-      const cfg = g.kv.get('companionCfg', null)
-      if (!cfg || typeof cfg !== 'object') return
-      const lv = Number(cfg.level)
-      if (lv >= 1 && lv <= 10) this.level = Math.round(lv)
-      if (typeof cfg.keepOn === 'boolean') this.keepOn = cfg.keepOn
-      // 老配置没有 sec / fancy 字段：默认显示秒钟、简洁样式（与旧行为一致）
-      if (typeof cfg.sec === 'boolean') this.secShow = cfg.sec
-      if (typeof cfg.fancy === 'boolean') this.fancyOn = cfg.fancy
-      // 老配置没有 color 字段：回落缺省薄荷绿（取色页在同一 KV 键上写 '#RRGGBB'）
-      this.colorHex = normColor(cfg.color) || DEFAULT_COLOR
-      this.colorSynced = true
-      this.pct = this.level * 10
-      this.preview()
+      if (!page.$valid) return
+      if (!page.dirty) {
+        const cfg = g.kv.get('companionCfg', null)
+        if (cfg && typeof cfg === 'object') {
+          const lv = Number(cfg.level)
+          if (lv >= 1 && lv <= 10) page.level = Math.round(lv)
+          if (typeof cfg.keepOn === 'boolean') page.keepOn = cfg.keepOn
+          // 老配置没有 sec / fancy / followSystem 字段：默认显示秒钟、简洁样式、由快应用控制亮度
+          if (typeof cfg.sec === 'boolean') page.secShow = cfg.sec
+          if (typeof cfg.fancy === 'boolean') page.fancyOn = cfg.fancy
+          if (typeof cfg.followSystem === 'boolean') page.followSystem = cfg.followSystem
+          // 老配置没有 color 字段：回落缺省薄荷绿（取色页在同一 KV 键上写 '#RRGGBB'）
+          page.colorHex = normColor(cfg.color) || DEFAULT_COLOR
+          page.colorSynced = true
+          page.pct = page.level * 10
+        }
+      }
+      page.syncInnerH()
+      page.preview()
     })
   },
   onHide() {
@@ -182,13 +215,15 @@ export default life({
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     g.screen.releaseSoon('companion')
   },
-  /** 把当前档位应用到屏幕（设置页内即时预览） */
+  /** 把当前配置应用到屏幕（设置页内即时预览）；跟随系统亮度时只控常亮、不接管亮度 */
   preview() {
-    g.screen.hold({ keepOn: this.keepOn, value: valueOf(this.level) }, 'companion')
+    g.screen.hold({ bright: !this.followSystem, keepOn: this.keepOn, value: valueOf(this.level) }, 'companion')
+  },
+  syncInnerH() {
+    this.innerH = calcInnerH(this.followSystem, this.fancyOn)
   },
   /**
-   * 档位 / 常亮 / 秒钟 / 精美样式颜色落盘：改动即写，不只在「开始」时写。
-   * 原先只在 start() 里落盘，导致用户调完亮度直接返回 → 下次进来还是旧档位。
+   * 档位 / 常亮 / 秒钟 / 精美样式 / 跟随系统亮度 / 颜色落盘：改动即写，不只在「开始」时写。
    * cfg 是整份覆写，color 不能随手写成缺省值去覆盖用户选过的颜色 ——
    * 页面还没从 KV 同步过 color 时（冷启动读盘窗口），保留 KV 里的旧值。
    */
@@ -202,6 +237,7 @@ export default life({
         keepOn: page.keepOn,
         sec: page.secShow,
         fancy: page.fancyOn,
+        followSystem: page.followSystem,
         color: page.resolvedColor(prev)
       }
       g.kv.set('companionCfg', cfg)
@@ -214,7 +250,7 @@ export default life({
     const old = prev && typeof prev === 'object' ? normColor(prev.color) : ''
     return old || DEFAULT_COLOR
   },
-  /** 进取色页（第 4 张卡；写盘由取色页的「应用」负责，这里只导航） */
+  /** 进取色页（精美样式颜色卡；写盘由取色页的「应用」负责，这里只导航） */
   goColor() {
     g.haptic.short()
     g.router.push('/pages/colorpick')
@@ -240,6 +276,14 @@ export default life({
     this.preview()
     this.saveCfg()
   },
+  toggleFollow() {
+    g.haptic.short()
+    this.dirty = true
+    this.followSystem = !this.followSystem
+    this.syncInnerH()
+    this.preview()
+    this.saveCfg()
+  },
   toggleKeep() {
     g.haptic.short()
     this.dirty = true
@@ -257,15 +301,23 @@ export default life({
     g.haptic.short()
     this.dirty = true
     this.fancyOn = !this.fancyOn
+    this.syncInnerH()
     this.saveCfg()
   },
   start() {
     g.haptic.short()
     const page = this
-    const cfg = { level: this.level, keepOn: this.keepOn, sec: this.secShow, fancy: this.fancyOn }
+    const cfg = {
+      level: this.level,
+      keepOn: this.keepOn,
+      sec: this.secShow,
+      fancy: this.fancyOn,
+      followSystem: this.followSystem
+    }
     const value = valueOf(cfg.level)
-    // 先把亮度会话归属转给时钟页（同步）：设置页随即 onHide，它的延迟释放会被归属检查取消。
-    g.screen.hold({ keepOn: cfg.keepOn, value }, 'clock')
+    // 先把会话归属转给时钟页（同步）：设置页随即 onHide，它的延迟释放会被归属检查取消。
+    // 跟随系统亮度开启时只保留常亮，不把亮度交给快应用。
+    g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
     g.kv.init(() => {
       // color 取「当前已应用的」（companionCfg.color，缺省 #B9E7DD）：
       // 已同步过用页面值，否则保留 KV 里的旧值（冷启动读盘窗口内别写缺省）
@@ -277,6 +329,7 @@ export default life({
         keepOn: cfg.keepOn ? '1' : '0',
         showSec: cfg.sec ? '1' : '0',
         fancy: cfg.fancy ? '1' : '0',
+        followSystem: cfg.followSystem ? '1' : '0',
         color: cfg.color
       })
     })

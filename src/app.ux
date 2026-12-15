@@ -28,6 +28,7 @@ function normalizeLayout(mode) {
  * 页面写入已经会及时落盘；app 侧的空/过期快照会覆盖用户偏好。
  */
 const layoutState = {
+  session: 0,
   mode: 'grid',
   ready: false,
   watchers: []
@@ -44,12 +45,13 @@ function notifyLayout() {
 
 export default {
   onCreate() {
+    const session = ++layoutState.session
     layoutState.mode = 'grid'
     layoutState.ready = false
     layoutState.watchers = []
     // 初始化手机互传通道（全局一次），供「从手机传输」页面订阅消息
     try {
-      interconnectUtil.init()
+      interconnectUtil.start()
     } catch (e) {}
     // 推送收件箱：启动期只留这一份薄缓冲层，收到 OTP / 二维码推送先存着，
     // 等用户进入对应页面时由桥接层 claim 回放（落库 + 回执照旧，数据不丢）。
@@ -62,30 +64,32 @@ export default {
     // 无 restore_ready.flag 时只探测一次文件即回调，常规启动零阻塞；
     // 有暂存恢复包时在此完成 store/layout/notes/lyrics 落盘，之后 kv.init 读到的即恢复后的数据。
     restoreBoot.begin(() => {
-    // 快路径：先读 4 字节的布局标志，首页不必等整份 store.json 读完就能定布局。
-    // 随后 kv.init() 仍然以 KV 里的值为准（两者不一致时以 KV 为准并通知）。
-    layoutFlag.read((flag) => {
-      if (!flag) return
-      layoutState.mode = flag
-      layoutState.ready = true
-      notifyLayout()
-      try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
-      try { rebalance() } catch (e) {}
-    })
-    g.kv.init(() => {
-      const mode = normalizeLayout(g.kv.get('home', 'grid'))
-      if (!layoutState.ready) {
-        layoutState.mode = mode
-      } else if (mode !== layoutState.mode) {
-        // 布局标志与 KV 不一致（标志写失败或被外部改动）→ 以 KV 为准
-        layoutState.mode = mode
+      if (session !== layoutState.session) return
+      // 快路径：先读 4 字节的布局标志，首页不必等整份 store.json 读完就能定布局。
+      // 随后 kv.init() 仍然以 KV 里的值为准（两者不一致时以 KV 为准并通知）。
+      layoutFlag.read((flag) => {
+        if (session !== layoutState.session || !flag) return
+        layoutState.mode = flag
+        layoutState.ready = true
         notifyLayout()
-      }
-      layoutState.ready = true
-      notifyLayout()
-      try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
-      try { rebalance() } catch (e) {}
-    })
+        try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
+        try { rebalance() } catch (e) {}
+      })
+      g.kv.init(() => {
+        if (session !== layoutState.session) return
+        const mode = normalizeLayout(g.kv.get('home', 'grid'))
+        if (!layoutState.ready) {
+          layoutState.mode = mode
+        } else if (mode !== layoutState.mode) {
+          // 布局标志与 KV 不一致（标志写失败或被外部改动）→ 以 KV 为准
+          layoutState.mode = mode
+          notifyLayout()
+        }
+        layoutState.ready = true
+        notifyLayout()
+        try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
+        try { rebalance() } catch (e) {}
+      })
     })
   },
   getHomeLayout() {
@@ -114,15 +118,23 @@ export default {
     layoutState.ready = true
     notifyLayout()
   },
-  /**
-   * 应用退出兜底：把可能还开着的高亮/常亮会话收掉。
-   * 页面自己的 onDestroy 可能来不及执行（从桌面直接划掉应用），亮度与常亮会永久留在页面的值上。
-   * 只碰屏幕状态、不碰 KV（app.ux 既有约定：KV 只读不写）。
-   */
+  // 退出时兜底。息屏或暂时切后台仍保留导航和接收会话，不在这里写 KV。
   onDestroy() {
+    layoutState.session++
+    layoutState.watchers.length = 0
+    try { g.router.dispose() } catch (e) {}
+    try { g.clock.dispose() } catch (e) {}
+    try { g.lowPerf.dispose() } catch (e) {}
+    try { g.haptic.stop() } catch (e) {}
+    try { g.screen.leave() } catch (e) {}
+    // accelHub 仅在使用传感器后才加载，避免向启动路径引入传感器模块。
     try {
-      g.screen.leave()
+      globalThis.__bbAccelConsumer = null
+      const active = globalThis.__bbAccelSubbed
+      if (active) active.unsubscribe()
     } catch (e) {}
+    try { pushInbox.dispose() } catch (e) {}
+    try { interconnectUtil.dispose() } catch (e) {}
   }
 }
 </script>

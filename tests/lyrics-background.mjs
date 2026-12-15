@@ -76,6 +76,32 @@ test('渐变取色三点原样保存，非法数组不落盘，旧单色仍能�
     }
   }
   assert.deepEqual(gradientRows('#101B32', 520), [])
+  assert.ok(gradientRows(colors.join(','), 520, false).length <= 21)
+  assert.ok(gradientRows(colors.join(','), 520, true).length <= 13)
   saved.set(name, '#101B32')
   readBackground(docs, name, value => assert.equal(value, '#101B32'))
+})
+
+test('mistRows 与 fadeRows 用轻量纯色条带铺满舞台且无像素缝', async () => {
+  const { mistRows, fadeRows } = await import('../src/utils/lyricsBackground.js')
+  const mist = mistRows(100, 310)
+  assert.ok(mist.length > 0 && mist.length <= 12)
+  let y = 100
+  for (const row of mist) {
+    assert.equal(row.y, y)
+    assert.ok(row.h > 0)
+    assert.match(row.color, /^#[0-9a-fA-F]{6}$/)
+    y += row.h
+  }
+  assert.equal(y, 410)
+  assert.deepEqual(mistRows(100, 0), [])
+
+  const fade = fadeRows(100, 310, 212)
+  assert.equal(fade.length, 6)
+  for (const f of fade) {
+    assert.equal(f.width, 212)
+    assert.ok(f.top >= 100 && f.top + f.height <= 410)
+    assert.match(f.color, /^rgba\(16,27,50,0\.[\d]+\)$/)
+  }
+  assert.deepEqual(fadeRows(100, 30, 212), [])
 })

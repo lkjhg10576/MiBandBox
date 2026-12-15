@@ -351,6 +351,12 @@ function scanMemoryHygiene() {
         msg: '使用了 setInterval( 但文件内未调用 clearInterval(（必须成对清理，防定时器泄漏）'
       })
     }
+    if (/\.\s*\$watch\s*\(/.test(src)) {
+      problems.push({
+        file: rel,
+        msg: '手动 $watch 可能在应用退出后残留绑定方法。常量在初始化时读取，动态显隐优先用模板绑定。'
+      })
+    }
     if (
       (norm.startsWith('src/pages/lyrics/') || norm.startsWith('src/pages/notebook/')) &&
       /\bg\.fs\.(?:writeText|remove|rename)\b/.test(src)
@@ -438,7 +444,7 @@ function scanNavStoreContract() {
   if (!/preNap\s*\(/.test(routerSrc) || !/wakePrevious\s*\(/.test(routerSrc)) {
     problems.push({ file: 'src/utils/router.js', msg: 'router.js 未使用 preNap/wakePrevious（隐藏页的 awake 更新不生效，必须在离场前卸 UI）' })
   }
-  if (/markBackgrounded|consumeResume|resumeLast|navStore\.boot/.test(read('src/app.ux') + read('src/pages/home/home.ux') + read('src/utils/pageLife.js'))) {
+  if (/markBackgrounded|consumeResume|resumeLast|navStore\.boot/.test(read('src/app.ux') + read('src/pages/home/home.ux') + read('src/utils/pageLife.js') + read('src/utils/pageLifeHost.js'))) {
     problems.push({ file: 'src/utils/navStore.js', msg: '自动续页接口（boot/markBackgrounded/consumeResume/resumeLast）已整体移除（2026-11-28：正常退出被误判为崩溃、重开跳回最后页面），不得复用' })
   }
   for (const rel of walk('src', '.ux').concat(walk('src', '.js'))) {

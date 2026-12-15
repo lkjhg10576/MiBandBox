@@ -102,10 +102,11 @@ function freezeCurrent(state) {
   const f = store.frames[store.frames.length - 1]
   if (!f) return null
   f.frozen = true
-  let out = state
+  let out = null
   try {
     const text = JSON.stringify(state || null)
-    if (!text || text.length > CAP_LIMIT) out = null
+    // 快照可能含响应式数组、对象。只存纯数据，避免通过代理反向持有整页。
+    if (text && text.length <= CAP_LIMIT) out = JSON.parse(text)
   } catch (e) {
     out = null
   }
@@ -127,7 +128,7 @@ function setPending(frame) {
     route: frame.route,
     state: cap && cap.state !== undefined ? cap.state : null
   }
-  if (store.pendingTimer) clearTimeout(store.pendingTimer)
+  if (store.pendingTimer != null) clearTimeout(store.pendingTimer)
   store.pendingTimer = setTimeout(() => {
     store.pending = null
     store.pendingTimer = null
@@ -139,17 +140,22 @@ function takePending(route) {
   if (!p) return null
   if (route && p.route && route !== p.route) return null
   store.pending = null
-  if (store.pendingTimer) clearTimeout(store.pendingTimer)
+  if (store.pendingTimer != null) clearTimeout(store.pendingTimer)
   store.pendingTimer = null
   return p.state
 }
 
-function reset(route) {
-  store.frames = [{ id: 'f' + store.seq++, route: route || '/pages/home', params: {}, frozen: false }]
+function dispose() {
+  store.frames.length = 0
   store.capsules = {}
   store.pending = null
-  if (store.pendingTimer) clearTimeout(store.pendingTimer)
+  if (store.pendingTimer != null) clearTimeout(store.pendingTimer)
   store.pendingTimer = null
+}
+
+function reset(route) {
+  dispose()
+  store.frames.push({ id: 'f' + store.seq++, route: route || '/pages/home', params: {}, frozen: false })
 }
 
 function reconcile(route) {
@@ -190,6 +196,7 @@ export default {
   thaw,
   setPending,
   takePending,
+  dispose,
   reset,
   reconcile
 }

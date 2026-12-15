@@ -408,36 +408,40 @@
     ],
     "src/pages/companion/companion.ux": [
       [
-        "left: 12px; top: 76px; width: 110px;",
-        "left: 16px; top: 76px; width: 220px;"
+        ".body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }",
+        ".body { position: absolute; left: 0px; top: 76px; width: 432px; height: 356px; }"
       ],
       [
-        "left: 122px; top: 76px; width: 78px;",
-        "left: 246px; top: 76px; width: 170px;"
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 432px; flex-direction: column; }"
       ],
       [
-        "left: 6px; top: 94px; width: 200px;",
-        "left: 8px; top: 94px; width: 416px;"
+        ".bright { position: relative; left: 0px; top: 0px; width: 206px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }",
+        ".bright { position: relative; left: 0px; top: 0px; width: 416px; height: 96px; margin: 0px 8px 4px 8px; flex-direction: column; flex-shrink: 0; }"
       ],
       [
-        "left: 6px; top: 136px; width: 200px;",
-        "left: 8px; top: 136px; width: 416px;"
+        ".label { width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".label { width: 220px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ],
       [
-        "width: 56px;",
-        "width: 96px;"
+        ".pct { width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }",
+        ".pct { width: 170px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }"
       ],
       [
-        "width: 84px;",
-        "width: 196px;"
+        ".stepBtn { width: 56px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }",
+        ".stepBtn { width: 96px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }"
       ],
       [
-        "left: 3px; width: 206px;",
-        "left: 8px; width: 416px;"
+        ".stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }",
+        ".stepVal { width: 196px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }"
       ],
       [
-        "left: 3px; top: 344px; width: 206px;",
-        "left: 8px; top: 344px; width: 416px;"
+        ".card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }",
+        ".card { position: relative; left: 0px; top: 0px; width: 416px; height: 52px; margin: 0px 8px 4px 8px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 432px; height: 16px; flex-shrink: 0; }"
       ],
       [
         ".actRow { top: 400px; }",

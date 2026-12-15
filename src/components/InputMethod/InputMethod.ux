@@ -10,15 +10,14 @@
        不用 auto：Band 11 真机固件对 absolute 根节点的 auto 高度测量不可靠，且下层包装
        全 absolute 后根流内高度会塌成 0。overflow 恒 hidden，只裁掉根外的不可见内容。 -->
   <div class="page" style="flex-direction: column; height: {{hide ? '0px' : rootH + 'px'}}; top: {{rootTop}}px; overflow: hidden;">
-    <!-- 键盘内容懒建：外 if 保证键盘隐藏时整个子树不进 VDOM（chat/search 首进 1s 卡顿根因：
-         旧实现 show 只是不可见，200+ 节点/图片在进页瞬间全部创建），首次弹出才创建，
-         之后 keyboardCreated 保活、hide 切换只走内层 show 显隐，不重复重建。
+    <!-- 直接由 hide 门控键盘树，收起时卸下按键和图片，保留输入中的拼音及候选。
+         不手动监听 props，避免原生层在页面销毁后仍持有绑定方法。
          kbOuter/kbInner/kbBody/kbDown 四个包装层都必须带完整几何的 CSS 类
          （position + left/top + width/height）：Band 11 真机固件严格执行「带 if 的 div
          必须有 CSS 规则，否则其绝对定位子元素不被布局」这条 Vela 规则
          （docs/emulator-fix.md），缺类时按键区/控制栏/候选面板整棵不布局，
          只剩流内的完成栏 —— 手环 11 的键盘不弹就是这个原因。 -->
-    <div if="{{!hide || keyboardCreated}}" class="kbOuter">
+    <div if="{{!hide}}" class="kbOuter">
       <div show="{{!hide}}" class="kbInner">
       <!-- 「完成」栏：键盘态收起键盘的唯一入口。放在组件内部而不是页面模板里，是 Vela 4 的
            渲染层顺序坑：同一父容器里动态插入/show 翻转的节点会沉到静态兄弟之下（V5 无此问题），
@@ -79,7 +78,7 @@
             </div>
             <!-- rgb 键面（色卡页专用）：数字行 + 逗号行；逗号放行首，无需横滚即可达
                  （number 键面的全角逗号在横滚区末尾，band10 上够不着，见 Beta 245 记录）。
-                 键面进页即固定（watchKeyboardTypePropsChange 是空函数），与 hex 面同一套路。 -->
+                 键面进页即固定，与 hex 面同一套路。 -->
             <div if="{{rgbFlag}}" style="left: 3px; flex-direction: column;">
               <div static style="margin-left: 0px;margin-top: 0px;height: 60px;">
                 <text class="calbtn66" for="{{item in keys['rgb'][0]}}" @click="onSelect(item)">{{item}}</text>
@@ -238,9 +237,6 @@ export default {
     rgbFlag: false,
     numFlag_jp: false,
     upperFlag: false,
-    // 键盘子树是否已建入 DOM：首次弹出置 true 保活（之后 hide 只走 show 显隐，不重建）
-    keyboardCreated: false,
-    cvalList: [0, 1, 2, 3, 4],
     percent66: 0,
     // 胶囊屏(pill-shaped)设备的屏宽，用于把 192 宽键盘居中。
     // 取构建期常量 SCREEN.w（src/common/layout.js，由 apply-profile 按 profile 生成：
@@ -287,18 +283,10 @@ export default {
     },
   },
   onInit() {
-    // Initialize the loader independently of hide watchers (unreliable on some devices).
-    // Dictionary data is loaded on input; failed reads can retry on the next query.
     Object.defineProperty(this, "_dictionary", {
       value: createDictionaryLoader(this.dictionarypath), configurable: true
     });
-    if (this.maxlength) {
-      const tempCvalList = [];
-      for (let i = 0; i < this.maxlength; i++) {
-        tempCvalList.push(i);
-      }
-      this.cvalList = tempCvalList;
-    }
+    // keyboardtype 和 maxlength 由各调用方传常量，候选上限在 setResultListAll 读取。
     // number 模式直接落数字行：复用 numFlag，按键行与控制栏的 show 条件都已按它分支
     if (this.keyboardtype === "number") {
       this.numFlag = true;
@@ -317,10 +305,6 @@ export default {
     else this.shape = this.screentype;
     this.syncRoot();
     if (this.shape === "circle") this.syncKb();
-    if (!this.hide) this.keyboardCreated = true;
-    this.$watch("hide", "watchHidePropsChange");
-    this.$watch("maxlength", "watchMaxLengthPropsChange");
-    this.$watch("keyboardtype", "watchKeyboardTypePropsChange");
   },
   onDestroy() {
     this._dictionary.destroy();
@@ -329,6 +313,8 @@ export default {
     this.$emit("complete", { content: txt });
   },
   onDoneBar() {
+    // 若刚点完末键，等候选返回后再释放词库，重开时仍能继续选字。
+    this._dictionary.trim();
     this.$emit("close", {});
   },
   onRsSelect(txt) {
@@ -517,6 +503,7 @@ export default {
       }
       that.resultWordList = words;
       that.setResultListAll();
+      if (that.hide) that._dictionary.release();
     });
     // Keep warm queries synchronous; clear stale candidates only during I/O.
     if (!completed) this.clearCandidates();
@@ -550,28 +537,6 @@ export default {
     }
     this.clearWaiting();
     this.resetResultList();
-  },
-  watchHidePropsChange(newV, oldV) {
-    this.$emit("visibilityChange", { visible: newV });
-    if (newV === false) {
-      this.keyboardCreated = true;
-      this.resetResultList();
-    } else {
-      this._dictionary.release();
-      this.clearCandidates();
-    }
-  },
-  watchMaxLengthPropsChange(newV, oldV) {
-    if (newV) {
-      const tempCvalList = [];
-      for (let i = 0; i < newV; i++) {
-        tempCvalList.push(i);
-      }
-      this.cvalList = tempCvalList;
-    }
-  },
-  watchKeyboardTypePropsChange(newV, oldV) {
-    // 九键(T9)布局已移除，仅保留 QWERTY：keyboardtype 变化不再需要重置语言/候选状态
   },
   onVibrate() {
     if (this.vibratemode != "") {

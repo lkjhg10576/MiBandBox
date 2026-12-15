@@ -167,7 +167,11 @@ function handle(raw) {
 function init() {
   if (st.inited) return
   st.inited = true
-  pushInbox.claim('note', handle)
+  pushInbox.claim('note', handle, () => {
+    st.seen.length = st.subs.length = 0
+    st.lastNote = null
+    st.inited = false
+  })
 }
 
 function subscribe(fn) {

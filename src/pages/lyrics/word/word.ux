@@ -3,48 +3,44 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <div class="sky" style="background-color: {{ bg || '#101B32' }}; width: {{ scrW }}px; height: {{ scrH }}px;">
-      <div class="bgRow" for="{{ stripe in bgRows }}" tid="y"
-        style="top: {{ stripe.y }}px; width: {{ scrW }}px; height: {{ stripe.h }}px; background-color: {{ stripe.color }};"></div>
-      <img class="mist" if="{{ glow && !bg }}" src="/common/images/lyricMist.png"
-        style="top: {{ stageTop }}px; width: {{ scrW }}px; height: {{ stageH }}px;" />
+    <div class="sky" style="{{ skySt }}">
+      <div class="bgRow" for="{{ stripe in bgRows }}" tid="y" style="{{ stripe.st }}"></div>
     </div>
     <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
 
-    <text class="f timeBar" if="{{ !showMenu }}" style="width: {{ scrW }}px;">{{ timeText }}</text>
+    <text class="f timeBar" if="{{ !showMenu }}" style="{{ timeBarSt }}">{{ timeText }}</text>
 
-    <scroll id="lyrics" class="stage" if="{{ !showMenu }}" scroll-y="true" @scroll="onScroll"
-      style="top: {{ stageTop }}px; width: {{ scrW }}px; height: {{ stageH }}px;">
+    <scroll id="lyrics" class="stage" if="{{ !showMenu }}" scroll-y="true" @scroll="onScroll" style="{{ stageSt }}">
       <div class="sheet" style="width: {{ scrW }}px; height: {{ contentH }}px;">
-        <text class="f emptyT" if="{{ isEmpty }}" style="top: {{ emptyTop }}px; width: {{ scrW }}px;">（空歌词）</text>
-        <text class="lyT" for="{{ r in rows }}" tid="slot" @click="pickLine(r)"
-          style="left: {{ inset }}px; top: {{ r.y }}px; width: {{ textW }}px; height: {{ r.tr ? trPitch : pitch }}px; line-height: {{ r.tr ? trPitch : pitch }}px; font-size: {{ r.tr ? trFont : font }}px; color: {{ r.color }};">{{ r.text }}</text>
+        <text class="f emptyT" if="{{ isEmpty }}" style="{{ emptySt }}">（空歌词）</text>
+        <text class="lyT" for="{{ r in rows }}" tid="slot" @click="pickLine(r)" style="{{ r.st }}">{{ r.text }}</text>
         <!-- 外框限制在正文宽度内，允许羽化边缘滑出行尾。所有字层沿用底字的原点与行宽。 -->
-        <div class="inkClip" @click="pickInk" style="left: {{ inset }}px; top: {{ inkY }}px; width: {{ inkShow ? textW : 0 }}px; height: {{ inkShow ? pitch : 0 }}px;">
-          <text class="lyT ink" style="width: {{ textW }}px; height: {{ pitch }}px; line-height: {{ pitch }}px; font-size: {{ font }}px; color: #FFFFFF;">{{ prefix }}</text>
-          <div class="inkClip ink" style="width: {{ inkW }}px; height: {{ pitch }}px;">
-            <div class="inkClip ink" for="{{ band in feather }}" tid="inset" style="right: {{ band.inset }}px; height: {{ pitch }}px;">
-              <text class="lyT ink" style="width: {{ textW }}px; height: {{ pitch }}px; line-height: {{ pitch }}px; font-size: {{ font }}px; color: {{ band.color }};">{{ ink }}</text>
+        <div class="inkClip" if="{{ hasSweep }}" @click="pickInk" style="{{ inkOuterSt }}">
+          <text class="lyT ink" style="{{ prefixSt }}">{{ prefix }}</text>
+          <div class="inkClip ink" style="{{ inkBoxSt }}">
+            <div class="inkClip ink" for="{{ band in feather }}" tid="inset" style="{{ band.boxSt }}">
+              <text class="lyT ink" style="{{ band.txtSt }}">{{ ink }}</text>
             </div>
           </div>
         </div>
       </div>
     </scroll>
-    <img class="fade" if="{{ !showMenu && !bg }}" src="/common/images/lyricTop.png" style="top: {{ stageTop }}px; width: {{ scrW }}px;" />
-    <img class="fade" if="{{ !showMenu && !bg }}" src="/common/images/lyricBottom.png" style="top: {{ stageTop + stageH - 22 }}px; width: {{ scrW }}px;" />
+    <block if="{{ !showMenu && fadeRows.length }}">
+      <div class="fadeRow" for="{{ f in fadeRows }}" tid="y" style="{{ f.st }}"></div>
+    </block>
 
-    <div class="bar" if="{{ !showMenu }}" style="left: {{ barLeft }}px; top: {{ barTop }}px; width: {{ barW }}px;">
-      <div class="btn {{ playing ? 'on' : '' }}" style="width: {{ btnW }}px;" @click="togglePlay"><text class="f btnT">{{ playing ? '暂停' : (ended ? '重播' : '继续') }}</text></div>
-      <div class="btn dark" style="width: {{ btnW }}px;" @click="toggleMenu"><text class="f btnT">更多</text></div>
+    <div class="bar" if="{{ !showMenu }}" style="{{ barSt }}">
+      <div class="btn {{ playing ? 'on' : '' }}" style="{{ btnSt }}" @click="togglePlay"><text class="f btnT">{{ playing ? '暂停' : (ended ? '重播' : '继续') }}</text></div>
+      <div class="btn dark" style="{{ btnSt }}" @click="toggleMenu"><text class="f btnT">更多</text></div>
     </div>
 
-    <div class="menuWrap" if="{{ showMenu }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
-      <div class="mRow" style="left: {{ cardLeft }}px; top: {{ menuTop }}px; width: {{ cardW }}px; height: {{ menuRowH }}px;" @click="replay"><text class="f mT">重播</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow2" style="left: {{ cardLeft }}px; top: {{ menuTop + menuStep }}px; width: {{ cardW }}px; height: {{ menuRowH }}px;" @click="jumpFirst"><text class="f mT">跳到首句</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow3" style="left: {{ cardLeft }}px; top: {{ menuTop + menuStep * 2 }}px; width: {{ cardW }}px; height: {{ menuRowH }}px;" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
-      <div class="mRow mRow4" style="left: {{ cardLeft }}px; top: {{ menuTop + menuStep * 3 }}px; width: {{ cardW }}px; height: {{ menuRowH }}px;" @click="del"><text class="f mT" style="color: #FF6B6B;">{{ delStep === 0 ? '删除歌词' : '再次点击确认删除' }}</text><text class="f mArrow" style="color: #FF6B6B;">></text></div>
-      <text class="f mTip" if="{{ menuTipTop > 0 }}" style="top: {{ menuTipTop }}px; width: {{ scrW }}px;">暂停可滑看，点击歌词跳转</text>
-      <div class="mCancel" style="left: {{ cardLeft }}px; top: {{ barTop }}px; width: {{ cardW }}px;" @click="closeMenu"><text class="f mCancelT">取消</text></div>
+    <div class="menuWrap" if="{{ showMenu }}" style="{{ menuWrapSt }}">
+      <div class="mRow" style="{{ mRow1St }}" @click="replay"><text class="f mT">重播</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow2" style="{{ mRow2St }}" @click="jumpFirst"><text class="f mT">跳到首句</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow3" style="{{ mRow3St }}" @click="showmode"><text class="f mT">显示方式</text><text class="f mArrow">></text></div>
+      <div class="mRow mRow4" style="{{ mRow4St }}" @click="del"><text class="f mT" style="color: #FF6B6B;">{{ delStep === 0 ? '删除歌词' : '再次点击确认删除' }}</text><text class="f mArrow" style="color: #FF6B6B;">></text></div>
+      <text class="f mTip" if="{{ menuTipTop > 0 }}" style="{{ mTipSt }}">暂停可滑看，点击歌词跳转</text>
+      <div class="mCancel" style="{{ mCancelSt }}" @click="closeMenu"><text class="f mCancelT">取消</text></div>
     </div>
 
     <backbtn></backbtn>
@@ -56,12 +52,11 @@
 .bgRow { position: absolute; left: 0px; }
 .sky { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; background-color: #101B32; }
 .timeBar { position: absolute; left: 0px; top: 76px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
-.mist { position: absolute; left: 0px; }
 .stage { position: absolute; left: 0px; top: 100px; width: 212px; height: 310px; overflow: hidden; }
 .emptyT { position: absolute; left: 0px; top: 120px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.55); }
 .sheet { flex-shrink: 0; }
 .lyT { position: absolute; text-align: left; font-family: MiSans-Demibold; lines: 1; }
-.fade { position: absolute; left: 0px; width: 212px; height: 22px; }
+.fadeRow { position: absolute; left: 0px; }
 .inkClip { position: absolute; overflow: hidden; }
 .ink { left: 0px; top: 0px; }
 .bar { position: absolute; left: 18px; top: 420px; width: 176px; height: 44px; flex-direction: row; justify-content: space-between; }
@@ -82,7 +77,7 @@
 </style>
 
 <script>
-import { BACKGROUND_DIR, readBackground, gradientRows } from '../../../utils/lyricsBackground'
+import { BACKGROUND_DIR, readBackground, gradientRows, mistRows, fadeRows } from '../../../utils/lyricsBackground'
 import g from '../../../utils/g'
 import docs from '../../../utils/docs'
 import { parseLyricsDoc } from '../../../utils/lyricsDoc'
@@ -110,6 +105,30 @@ const CARD_W = SAFE.cardW
 const CARD_LEFT = Math.round((SCR_W - CARD_W) / 2)
 const M = lyricMetrics(SCREEN, SAFE)
 
+const SCR_W_PX = SCR_W + 'px'
+const SCR_H_PX = SCR_H + 'px'
+const CARD_W_PX = CARD_W + 'px'
+const CARD_LEFT_PX = CARD_LEFT + 'px'
+const INSET_PX = M.side + 'px'
+const TEXT_W_PX = M.width + 'px'
+const PITCH_PX = M.pitch + 'px'
+const FONT_PX = M.font + 'px'
+const DEFAULT_SKY_ST = { backgroundColor: '#101B32', width: SCR_W_PX, height: SCR_H_PX }
+const TIME_BAR_ST = { width: SCR_W_PX }
+const STAGE_ST = { top: M.top + 'px', width: SCR_W_PX, height: M.height + 'px' }
+const EMPTY_ST = { top: Math.round((M.height - 28) / 2) + 'px', width: SCR_W_PX }
+const PREFIX_ST = { width: TEXT_W_PX, height: PITCH_PX, lineHeight: PITCH_PX, fontSize: FONT_PX, color: '#FFFFFF' }
+const INK_HIDDEN_ST = { left: '0px', top: '0px', width: '0px', height: '0px' }
+const INK_BOX_ZERO_ST = { width: '0px', height: PITCH_PX }
+const BAR_ST = { left: M.barLeft + 'px', top: M.controls + 'px', width: M.barW + 'px' }
+const BTN_ST = { width: M.btnW + 'px' }
+const MENU_WRAP_ST = { width: SCR_W_PX, height: SCR_H_PX }
+const MROW_STS = [0, 1, 2, 3].map((i) => ({
+  left: CARD_LEFT_PX, top: (M.menuTop + M.menuStep * i) + 'px', width: CARD_W_PX, height: M.menuRowH + 'px'
+}))
+const MTIP_ST = { top: M.menuTipTop + 'px', width: SCR_W_PX }
+const MCANCEL_ST = { left: CARD_LEFT_PX, top: M.controls + 'px', width: CARD_W_PX }
+
 export default life({
   protected: { name: '' },
   private: {
@@ -118,34 +137,32 @@ export default life({
     docTitle: '歌词',
     timeText: '00:00 / 00:00',
     scrW: SCR_W,
-    scrH: SCR_H,
-    cardW: CARD_W,
-    cardLeft: CARD_LEFT,
-    stageTop: M.top,
-    stageH: M.height,
     contentH: M.height,
-    emptyTop: Math.round((M.height - 28) / 2),
-    barTop: M.controls,
-    barW: M.barW,
-    barLeft: M.barLeft,
-    btnW: M.btnW,
-    inset: M.side,
-    textW: M.width,
-    pitch: M.pitch,
-    font: M.font,
-    glow: false,
-    bg: '', bgRows: [],
-    trFont: M.trFont,
-    trPitch: M.trPitch,
-    menuTop: M.menuTop,
-    menuRowH: M.menuRowH,
-    menuStep: M.menuStep,
     menuTipTop: M.menuTipTop,
+    skySt: DEFAULT_SKY_ST,
+    timeBarSt: TIME_BAR_ST,
+    stageSt: STAGE_ST,
+    emptySt: EMPTY_ST,
+    prefixSt: PREFIX_ST,
+    inkOuterSt: INK_HIDDEN_ST,
+    inkBoxSt: INK_BOX_ZERO_ST,
+    barSt: BAR_ST,
+    btnSt: BTN_ST,
+    menuWrapSt: MENU_WRAP_ST,
+    mRow1St: MROW_STS[0],
+    mRow2St: MROW_STS[1],
+    mRow3St: MROW_STS[2],
+    mRow4St: MROW_STS[3],
+    mTipSt: MTIP_ST,
+    mCancelSt: MCANCEL_ST,
+    bgRows: [],
+    fadeRows: [],
     showMenu: false,
     delStep: 0,
     playing: false,
     ended: false,
     isEmpty: false,
+    hasSweep: false,
     rows: [],
     prefix: '',
     inkY: 0,
@@ -159,7 +176,8 @@ export default life({
     // 全曲和播放时钟不进入响应式数据，仅绑定视口附近的行。
     this._player = {
       sheet: null, window: null, frame: null, cursor: {}, timer: null, restore: null,
-      visible: false, resume: false, elapsed: 0, origin: 0, top: 0, target: null, loadId: 0, inkLine: -1
+      visible: false, resume: false, didScroll: false, elapsed: 0, origin: 0, top: 0, target: null,
+      loadId: 0, inkLine: -1, bgKey: null, stepMs: 50
     }
     this._deleting = false
   },
@@ -179,15 +197,46 @@ export default life({
         g.router.replace('/pages/lyrics/show', { name: this.name })
         return
       }
-      const low = g.lowPerf && g.lowPerf.peek()
+      const low = !!(g.lowPerf && g.lowPerf.peek())
+      const glow = !low && SCREEN.shape !== 'circle'
+      p.stepMs = low ? 80 : 50
+      if (p.lowPerf !== low) {
+        p.lowPerf = low
+        this.feather = lyricFeather(M.featherRadius, low).map((b) => ({
+          inset: b.inset,
+          boxSt: { right: b.inset + 'px', height: PITCH_PX },
+          txtSt: { width: TEXT_W_PX, height: PITCH_PX, lineHeight: PITCH_PX, fontSize: FONT_PX, color: b.color }
+        }))
+      }
       readBackground(docs, this.name, (color) => {
         if (!this.$valid || !p.visible || id !== p.loadId) return
-        this.bg = color.slice(0, 7)
-        this.bgRows = gradientRows(color, SCR_H, low)
+        const bgKey = (color || '') + '|' + (glow ? 1 : 0) + '|' + (low ? 1 : 0)
+        if (p.bgKey !== bgKey) {
+          p.bgKey = bgKey
+          const bg = color ? color.slice(0, 7) : ''
+          this.skySt = bg ? { backgroundColor: bg, width: SCR_W_PX, height: SCR_H_PX } : DEFAULT_SKY_ST
+          if (bg) {
+            this.bgRows = gradientRows(color, SCR_H, low).map((s) => ({
+              y: s.y,
+              st: { top: s.y + 'px', width: SCR_W_PX, height: s.h + 'px', backgroundColor: s.color }
+            }))
+            if (this.fadeRows.length) this.fadeRows = []
+          } else {
+            this.bgRows = glow
+              ? mistRows(M.top, M.height).map((s) => ({
+                y: s.y,
+                st: { top: s.y + 'px', width: SCR_W_PX, height: s.h + 'px', backgroundColor: s.color }
+              }))
+              : []
+            this.fadeRows = !low
+              ? fadeRows(M.top, M.height, SCR_W).map((f) => ({
+                y: f.top,
+                st: { top: f.top + 'px', width: f.width + 'px', height: f.height + 'px', backgroundColor: f.color }
+              }))
+              : []
+          }
+        }
       })
-      this.glow = !low && SCREEN.shape !== 'circle'
-      p.stepMs = low ? 64 : 32
-      this.feather = lyricFeather(M.featherRadius, low)
       brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
       this._ck = (s) => { if (this.$valid) this.clock = s }
       g.clock.sub(this._ck)
@@ -205,7 +254,15 @@ export default life({
   },
 
   onDestroy() {
+    const p = this._player
     this.deactivate()
+    if (p) {
+      p.sheet = null
+      p.window = null
+      p.frame = null
+      p.chars = null
+      p.cursor = null
+    }
     this._player = null
   },
 
@@ -213,6 +270,7 @@ export default life({
     const p = this._player
     if (!p || !p.visible) return
     p.visible = false
+    p.didScroll = false
     p.resume = this.playing
     this.cancelTick()
     if (p.resume) {
@@ -262,40 +320,48 @@ export default life({
     })
   },
 
-  updateWindow(top, force) {
+  updateWindow(top, force, frame) {
     const p = this._player
     const win = lyricWindow(p.sheet, top, force ? null : p.window)
-    if (win === p.window) return
+    if (win === p.window) return false
     const slots = p.window ? this.rows : []
-    syncLyricRows(slots, win, p.frame)
+    syncLyricRows(slots, win, frame || p.frame, p.sheet)
     if (!p.window) this.rows = slots
     p.window = win
+    return true
   },
 
   onScroll(e) {
     const p = this._player
     if (!p || !p.sheet || !p.visible || this.showMenu) return
     if (typeof e.scrollY !== 'number') return
-    p.top = Math.abs(e.scrollY)
+    const top = Math.abs(e.scrollY)
+    if (Math.abs(top - p.top) < 1 && p.window) return
+    p.top = top
     // 播放只向前走。动画结束后把预留的半屏移到前方，下一句到点时无需换窗。
     // 中间帧无需重新绑定文字，暂停拖动仍按当前位置双向补齐。
     if (this.playing) {
-      if (p.top === p.target) {
-        this.updateWindow(p.top + M.height / 2)
+      if (p.target != null && Math.abs(top - p.target) <= 1) {
+        this.updateWindow(top + M.height / 2)
         return
       }
-      if (coversLyrics(p.sheet, p.window, p.top)) return
+      if (coversLyrics(p.sheet, p.window, top)) return
     }
-    this.updateWindow(p.top)
+    this.updateWindow(top)
   },
 
-  moveTo(top, smooth) {
+  moveTo(top, smooth, forceScroll) {
     const p = this._player
     if (!smooth) this.updateWindow(top)
+    const prevTop = p.top
     p.top = top
     if (!p.visible || this.showMenu) return
+    if (!forceScroll && p.didScroll && Math.abs(prevTop - top) < 1) return
     const el = this.$element('lyrics')
-    if (el) el.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' })
+    if (el) {
+      p.didScroll = true
+      el.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' })
+    }
   },
 
   cancelRestore() {
@@ -309,7 +375,7 @@ export default life({
     this.cancelRestore()
     p.restore = setTimeout(() => {
       p.restore = null
-      if (this.$valid && p.visible && p.sheet && !this.showMenu) this.moveTo(p.top, false)
+      if (this.$valid && p.visible && p.sheet && !this.showMenu) this.moveTo(p.top, false, true)
     }, 32)
   },
 
@@ -319,49 +385,85 @@ export default life({
     const f = lyricFrame(p.sheet, ms, p.stepMs, p.cursor)
     p.frame = f
     p.elapsed = ms
-    if (p.window && (f.idx !== old.idx || f.brightThrough !== old.brightThrough)) {
-      syncLyricRows(this.rows, p.window, f)
-    }
-    if (!old || f.clip !== old.clip) {
-      this.inkW = f.clip ? f.clip + M.featherRadius : 0
-    }
-    const rowChanged = !old || f.inkRow !== old.inkRow
-    // 羽化层只绑定整行。密集字时和复杂字形只更新一层白字，空格也不再重绑羽化层。
-    const prefix = f.clip ? 0 : f.count
-    if (rowChanged && f.inkRow >= 0) {
-      this.inkY = p.sheet.rows[f.inkRow].y
-      p.chars = null
-    }
-    if (f.clip && p.inkRow !== f.inkRow) {
-      p.inkRow = f.inkRow
-      this.ink = p.sheet.rows[f.inkRow].text
-    }
-    if (prefix && (rowChanged || prefix !== p.prefix)) {
-      if (!p.chars) p.chars = codePoints(p.sheet.rows[f.inkRow].text)
-      this.prefix = p.chars.slice(0, prefix).join('')
-    } else if (!prefix && p.prefix) {
-      this.prefix = ''
-    }
-    p.prefix = prefix
-    const inkShow = f.inkRow >= 0
-    if (this.inkShow !== inkShow) this.inkShow = inkShow
-    p.inkLine = inkShow ? f.idx : -1
-    if (!old || old.second !== f.second || (old.idx < 0) !== (f.idx < 0)) {
-      this.timeText = f.idx < 0 ? '前奏 ' + formatMmSs(f.second * 1000)
-        : formatMmSs(ms) + ' / ' + formatMmSs(p.sheet.duration)
-    }
-    if (snap || f.target !== p.target) {
-      const smooth = !snap && Math.abs(f.target - p.top) < M.height
-      if (smooth && !coversLyrics(p.sheet, p.window, f.target)) {
-        this.updateWindow((p.top + f.target) / 2, true)
-      }
-      const move = snap ? ms : followAt(p.sheet, f, p.target, ms)
+    const hasSweep = p.sheet.hasSweep !== false
+    if (this.hasSweep !== hasSweep) this.hasSweep = hasSweep
+
+    const willMove = snap || f.target !== p.target
+    const smooth = !snap && Math.abs(f.target - p.top) < M.height
+    const move = !willMove ? ms : (snap ? ms : followAt(p.sheet, f, p.target, ms))
+    let synced = false
+
+    if (willMove) {
       if (move > ms) {
         f.wake = Math.min(f.wake, move)
       } else {
+        if (!smooth) {
+          if (this.updateWindow(f.target, false, f)) synced = true
+        } else if (!coversLyrics(p.sheet, p.window, f.target)) {
+          if (this.updateWindow((p.top + f.target) / 2, true, f)) synced = true
+        }
         p.target = f.target
         this.moveTo(f.target, smooth)
       }
+    }
+
+    if (!synced && p.window && (!old || f.idx !== old.idx || f.brightThrough !== old.brightThrough)) {
+      syncLyricRows(this.rows, p.window, f, p.sheet)
+    }
+
+    if (hasSweep) {
+      const inkShow = f.inkRow >= 0
+      const rowChanged = !old || f.inkRow !== old.inkRow
+      if (rowChanged && inkShow) {
+        const nextY = p.sheet.rows[f.inkRow].y
+        this.inkY = nextY
+        p.chars = null
+        this.inkOuterSt = { left: INSET_PX, top: nextY + 'px', width: TEXT_W_PX, height: PITCH_PX }
+      } else if (inkShow && !this.inkShow) {
+        this.inkOuterSt = { left: INSET_PX, top: this.inkY + 'px', width: TEXT_W_PX, height: PITCH_PX }
+      } else if (!inkShow && this.inkShow) {
+        this.inkOuterSt = INK_HIDDEN_ST
+      }
+      if (this.inkShow !== inkShow) this.inkShow = inkShow
+      p.inkLine = inkShow ? f.idx : -1
+
+      const nextW = f.clip ? f.clip + M.featherRadius : 0
+      if (snap || !old || !old.clip || !nextW || rowChanged || Math.abs(nextW - this.inkW) >= 2) {
+        if (this.inkW !== nextW) {
+          this.inkW = nextW
+          this.inkBoxSt = nextW ? { width: nextW + 'px', height: PITCH_PX } : INK_BOX_ZERO_ST
+        }
+      }
+      // 羽化层只绑定整行。密集字时和复杂字形只更新一层白字，空格也不再重绑羽化层。
+      const prefix = f.clip ? 0 : f.count
+      if (f.clip && p.inkRow !== f.inkRow) {
+        p.inkRow = f.inkRow
+        this.ink = p.sheet.rows[f.inkRow].text
+      }
+      if (prefix && (rowChanged || prefix !== p.prefix)) {
+        if (!p.chars) p.chars = codePoints(p.sheet.rows[f.inkRow].text)
+        this.prefix = p.chars.slice(0, prefix).join('')
+      } else if (!prefix && p.prefix) {
+        this.prefix = ''
+      }
+      p.prefix = prefix
+    } else {
+      if (this.inkShow) {
+        this.inkShow = false
+        this.inkOuterSt = INK_HIDDEN_ST
+      }
+      if (this.inkW) {
+        this.inkW = 0
+        this.inkBoxSt = INK_BOX_ZERO_ST
+      }
+      if (this.prefix) this.prefix = ''
+      p.prefix = 0
+      p.inkLine = -1
+    }
+
+    if (!old || old.second !== f.second || (old.idx < 0) !== (f.idx < 0)) {
+      this.timeText = f.idx < 0 ? '前奏 ' + formatMmSs(f.second * 1000)
+        : formatMmSs(ms) + ' / ' + formatMmSs(p.sheet.duration)
     }
   },
 
@@ -383,14 +485,18 @@ export default life({
   tick(snap) {
     const p = this._player
     if (!p || !p.visible || !this.$valid || !this.playing) return
-    const ms = Math.min(p.sheet.duration, Date.now() - p.origin)
+    const t0 = Date.now()
+    const ms = Math.min(p.sheet.duration, t0 - p.origin)
     this.renderAt(ms, snap)
     if (ms >= p.sheet.duration) {
       this.playing = false
       this.ended = true
       return
     }
-    const delay = Math.max(16, p.origin + p.frame.wake - Date.now())
+    const now = Date.now()
+    const spent = Math.max(0, now - t0)
+    const minDelay = spent >= 10 ? Math.min(p.stepMs || 50, spent + 16) : 16
+    const delay = Math.max(minDelay, p.origin + p.frame.wake - now)
     p.timer = setTimeout(() => {
       p.timer = null
       this.tick(false)
@@ -439,6 +545,7 @@ export default life({
   toggleMenu() {
     g.haptic.short()
     this.pause()
+    this._player.didScroll = false
     this.delStep = 0
     this.showMenu = true
     this.title = '歌词操作'

@@ -25,12 +25,13 @@ function advanceEm(ch) {
   return 1
 }
 
-// 由长到短叠加白字，合成亮度约为 8%、23%、43%、64%、83%、95%、100%。
-// 各层右侧缩进固定，播放时仅改变父容器宽度。
+// 仅用 3 层（低性能模式 2 层）白字叠加出半字过渡，避免多层全行文字重绘把 CPU 拉满。
+// 各层右侧缩进固定，播放时仅改变父容器宽度；末层使用纯白实色。
 export function lyricFeather(radius, low) {
-  const opacity = low ? [0.2, 0.44, 0.65, 1] : [0.08, 0.16, 0.26, 0.36, 0.52, 0.68, 1]
+  const opacity = low ? [0.42, 1] : [0.24, 0.56, 1]
   return opacity.map((a, i) => ({
-    inset: Math.round(2 * radius * i / (opacity.length - 1)), color: 'rgba(255,255,255,' + a + ')'
+    inset: Math.round(2 * radius * i / (opacity.length - 1)),
+    color: a === 1 ? '#FFFFFF' : 'rgba(255,255,255,' + a + ')'
   }))
 }
 
@@ -87,7 +88,7 @@ export function layoutLyrics(lines, metrics) {
     starts.push({ first: rows.length, count: main.length, target: y + center - focus, bottom: y + h })
     for (let k = 0; k < main.length; k++) {
       const r = main[k]
-      rows.push({ id: rows.length, line: i, y, tr: false, text: r.text, start: r.start, end: r.end,
+      rows.push({ id: rows.length, line: i, y, yPx: y + 'px', tr: false, text: r.text, start: r.start, end: r.end,
         sweep: line.ct.length > 0 && /^[\x20-\x7e\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af\uff01-\uff60]+$/.test(r.text) })
       y += m.pitch
     }
@@ -96,7 +97,7 @@ export function layoutLyrics(lines, metrics) {
       y += 3
     }
     for (let k = 0; k < tr.length; k++) {
-      rows.push({ id: rows.length, line: i, y, tr: true, text: tr[k].text })
+      rows.push({ id: rows.length, line: i, y, yPx: y + 'px', tr: true, text: tr[k].text })
       y += m.trPitch
     }
     y += m.gap
@@ -106,8 +107,18 @@ export function layoutLyrics(lines, metrics) {
   const duration = last ? Math.max(last.t + Math.max(2000, codePoints(last.text).length * 400), lastChar + 800) : 0
   // 至少覆盖两屏，另留一行给顶部被截断的文字。整曲只创建一次这些文本节点。
   const windowSize = Math.min(rows.length, Math.ceil(2 * m.height / minPitch) + 2)
+  let hasSweep = false
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].sweep || (lines[rows[i].line] && lines[rows[i].line].ct.length > 0)) {
+      hasSweep = true
+      break
+    }
+  }
   return { rows, starts, times, charTimes: lines.map(line => line.ct), duration, height: m.height, focus, font: m.font, windowSize,
-    featherRadius: m.featherRadius, contentH: Math.max(m.height, y - m.gap + m.height - focus) }
+    featherRadius: m.featherRadius, hasSweep,
+    sidePx: m.side + 'px', widthPx: m.width + 'px', pitchPx: m.pitch + 'px', fontPx: m.font + 'px',
+    trPitchPx: m.trPitch + 'px', trFontPx: m.trFont + 'px',
+    contentH: Math.max(m.height, y - m.gap + m.height - focus) }
 }
 
 /** 前后各保留至少半屏，滚动过程中可同时覆盖出发和到达位置。 */
@@ -135,29 +146,50 @@ export function coversLyrics(sheet, win, top) {
     (win.end === sheet.rows.length || win.bottom >= top + sheet.height)
 }
 
+function rowStyle(sheet, r, color) {
+  const hPx = r.tr ? sheet.trPitchPx : sheet.pitchPx
+  return {
+    left: sheet.sidePx,
+    top: r.yPx || (r.y + 'px'),
+    width: sheet.widthPx,
+    height: hPx,
+    lineHeight: hPx,
+    fontSize: r.tr ? sheet.trFontPx : sheet.fontPx,
+    color
+  }
+}
+
 // 每行按原始行号固定映射到一个槽。仅复写被回收的槽和真正变色的行，
-// 不让所有行的 style 同时订阅每次换句、折行的进度变化。
-export function syncLyricRows(slots, win, frame) {
+// 并将样式聚合成单对象 `st`，避免动态 CSS 串解析及多次触发同一节点的 watcher。
+export function syncLyricRows(slots, win, frame, sheet) {
   const focus = frame.idx
   const rows = win.rows
-  for (let i = 0; i < rows.length; i++) {
+  const n = rows.length
+  for (let i = 0; i < n; i++) {
     const r = rows[i]
-    const k = r.id % rows.length
+    const k = r.id % n
     const color = r.line === focus
       ? (r.tr ? '#DCE6F7' : (r.id <= frame.brightThrough ? '#FFFFFF' : '#8E9DB6'))
       : (r.tr || Math.abs(r.line - focus) > 1 ? '#76859F' : '#8998B0')
     const slot = slots[k]
     if (!slot) {
-      slots[k] = { slot: k, line: r.line, text: r.text, y: r.y, tr: r.tr, color }
+      const s = { slot: k, line: r.line, text: r.text, y: r.y, tr: r.tr, color }
+      if (sheet) s.st = rowStyle(sheet, r, color)
+      slots[k] = s
       continue
     }
-    if (slot.y !== r.y || slot.line !== r.line) {
+    const moved = slot.y !== r.y || slot.line !== r.line
+    const colored = slot.color !== color
+    if (moved) {
       slot.y = r.y
       slot.line = r.line
-      slot.text = r.text
+      if (slot.text !== r.text) slot.text = r.text
       if (slot.tr !== r.tr) slot.tr = r.tr
     }
-    if (slot.color !== color) slot.color = color
+    if (colored) slot.color = color
+    if (sheet && (moved || colored || !slot.st)) {
+      slot.st = rowStyle(sheet, r, color)
+    }
   }
 }
 

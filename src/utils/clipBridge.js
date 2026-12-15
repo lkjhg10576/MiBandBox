@@ -195,7 +195,11 @@ function handle(raw) {
 function init() {
   if (st.inited) return
   st.inited = true
-  pushInbox.claim('clip', handle)
+  pushInbox.claim('clip', handle, () => {
+    st.seen.length = st.subs.length = 0
+    st.lastEntry = null
+    st.inited = false
+  })
 }
 
 function list(cb) {

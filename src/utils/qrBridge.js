@@ -109,7 +109,10 @@ function init() {
   st.inited = true
 
   // 认领启动期间缓冲的二维码推送，原样回放（落库 + 回执照旧）
-  pushInbox.claim('qr', handle)
+  pushInbox.claim('qr', handle, () => {
+    st.subs.length = 0
+    st.inited = false
+  })
 }
 
 export default { init, handle, subscribe }

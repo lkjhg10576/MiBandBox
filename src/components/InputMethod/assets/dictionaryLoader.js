@@ -16,7 +16,7 @@ function defaultReadText(options) {
 }
 
 function createDictionaryLoader(root = DEFAULT_ROOT, readText = defaultReadText) {
-  let engine = createInputMethod()
+  let engine = null
   let pending = null
   let reading = false
   let generation = 0
@@ -26,7 +26,7 @@ function createDictionaryLoader(root = DEFAULT_ROOT, readText = defaultReadText)
   function pump() {
     if (reading || !pending || disposed) return
     const request = pending
-    if (language !== request.lang) {
+    if (!engine || language !== request.lang) {
       engine = createInputMethod()
       language = request.lang
     }
@@ -77,7 +77,7 @@ function createDictionaryLoader(root = DEFAULT_ROOT, readText = defaultReadText)
         const failed = pending
         pending = null
         // Release partial loads; the next input can retry without a stuck latch.
-        engine = createInputMethod()
+        engine = null
         console.warn('InputMethod dictionary read failed: ' + resource + ': ' + (error.message || error))
         failed.callback({ chars: [], matched: '', multi: null }, failed.word)
         return
@@ -97,7 +97,7 @@ function createDictionaryLoader(root = DEFAULT_ROOT, readText = defaultReadText)
   function release() {
     generation++
     pending = null
-    engine = createInputMethod()
+    engine = null
     language = ''
   }
 
@@ -107,6 +107,7 @@ function createDictionaryLoader(root = DEFAULT_ROOT, readText = defaultReadText)
       pending = { word, lang, callback }
       pump()
     },
+    trim() { if (!pending) release() },
     release,
     destroy() { release(); disposed = true }
   }

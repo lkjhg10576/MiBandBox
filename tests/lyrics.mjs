@@ -7,6 +7,7 @@ import { timesMessage } from '../plugin/bandbox-helper/src/protocol.js'
 import transfer from '../src/utils/lyricsTransfer.js'
 import { parseTimingText, normalizeTiming, uniformTiming, buildDisplayLines, codePoints } from '../src/utils/lyricsTiming.js'
 import { lyricMetrics, lyricFeather, layoutLyrics, lyricWindow, coversLyrics, syncLyricRows, lyricFrame, followAt, wrapLyric } from '../src/utils/lyricsLayout.js'
+import { gradientRows, mistRows, fadeRows } from '../src/utils/lyricsBackground.js'
 import { readerMetrics } from '../src/utils/lyricMetrics.js'
 
 function metrics(id) {
@@ -138,7 +139,7 @@ test('各屏幕高亮边缘在半字内由灰过渡到白，低性能模式减�
     const m = metrics(id)
     const full = lyricFeather(m.featherRadius, false)
     const low = lyricFeather(m.featherRadius, true)
-    assert.ok(low.length >= 4 && low.length < full.length)
+    assert.ok(low.length >= 2 && low.length < full.length && full.length <= 4)
     for (const layers of [full, low]) {
       assert.equal(layers[0].inset, 0)
       assert.ok(Math.abs(layers.at(-1).inset - m.font / 2) <= 1)
@@ -147,9 +148,11 @@ test('各屏幕高亮边缘在半字内由灰过渡到白，低性能模式减�
       for (const layer of layers) {
         assert.ok(layer.inset > prev)
         prev = layer.inset
-        const alpha = Number(layer.color.match(/^rgba\(255,255,255,([\d.]+)\)$/)[1])
+        const alpha = layer.color === '#FFFFFF'
+          ? 1
+          : Number(layer.color.match(/^rgba\(255,255,255,([\d.]+)\)$/)[1])
         const increase = (1 - light) * alpha
-        assert.ok(increase > 0 && increase < (layers === low ? 0.4 : 0.25))
+        assert.ok(increase > 0 && increase < 0.65)
         light += increase
       }
       assert.equal(light, 1)
@@ -337,7 +340,8 @@ test('真实播放页在长句滚动中不重建列表，密集外文只更新�
     .split('<script>')[1].split('</script>')[0].replace(/^import .*$/gm, '').replace('export default', 'return')
   const deps = {
     SCREEN: { w: 212, h: 520, shape: 'pill-shaped' }, SAFE: { cardW: 206 }, life: p => p,
-    lyricMetrics, lyricFrame, lyricWindow, syncLyricRows, coversLyrics, followAt, codePoints
+    lyricMetrics, lyricFeather, lyricFrame, lyricWindow, syncLyricRows, coversLyrics, followAt, codePoints,
+    gradientRows, mistRows, fadeRows
   }
   const page = new Function(...Object.keys(deps), source)(...Object.values(deps))
   const moves = []
@@ -417,7 +421,8 @@ test('逐字模式暂停翻看后点击指定句跳到该句开头并从该位�
   const promptMock = { showToast: (o) => toasts.push(o.message) }
   const deps = {
     SCREEN: { w: 212, h: 520, shape: 'pill-shaped' }, SAFE: { cardW: 206 }, life: p => p,
-    lyricMetrics, lyricFrame, lyricWindow, syncLyricRows, coversLyrics, followAt, codePoints,
+    lyricMetrics, lyricFeather, lyricFrame, lyricWindow, syncLyricRows, coversLyrics, followAt, codePoints,
+    gradientRows, mistRows, fadeRows,
     g: gMock, docs: docsMock, BACKGROUND_DIR: 'lyricsbg', prompt: promptMock
   }
   const page = new Function(...Object.keys(deps), source)(...Object.values(deps))
@@ -535,4 +540,135 @@ test('逐字模式暂停翻看后点击指定句跳到该句开头并从该位�
     delete globalThis.__bbNav
   }
   assert.ok(haptics >= 6)
+})
+
+test('逐字模式性能优化：单对象样式、followAt 不提前换窗、1px 扫亮合并、滚动去抖与跳转去重', () => {
+  const s = prepare(['第一句要长到换行再长一点', '第二句歌词内容', '第三句', ...Array(40).fill('填充行')], {
+    fmt: 'word',
+    lt: [0, 4000, 8000, ...Array(40).fill(0).map((_, i) => 12000 + i * 2000)],
+    ct: [Array.from('第一句要长到换行再长一点', (_, j) => j * 300), [4000, 4600, 5200, 5800, 6400, 7000, 7600], [], ...Array(40).fill([])]
+  })
+  assert.equal(s.hasSweep, true)
+  const slots = []
+  let win = lyricWindow(s, 0)
+  syncLyricRows(slots, win, lyricFrame(s, 0), s)
+  const st0 = slots[0].st
+  assert.equal(st0.left, s.sidePx)
+  assert.equal(st0.width, s.widthPx)
+  assert.equal(st0.height, s.pitchPx)
+  assert.equal(st0.lineHeight, s.pitchPx)
+  assert.equal(st0.fontSize, s.fontPx)
+  // 同一帧再次 sync 不得重建未变化槽的 st 引用
+  syncLyricRows(slots, win, lyricFrame(s, 0), s)
+  assert.equal(slots[0].st, st0)
+
+  const source = readFileSync(new URL('../src/pages/lyrics/word/word.ux', import.meta.url), 'utf8')
+    .split('<script>')[1].split('</script>')[0].replace(/^import .*$/gm, '').replace('export default', 'return')
+  let syncCalls = 0
+  let winCalls = 0
+  const trackedSync = (...args) => { syncCalls++; return syncLyricRows(...args) }
+  const trackedWin = (...args) => { winCalls++; return lyricWindow(...args) }
+  const deps = {
+    SCREEN: { w: 212, h: 520, shape: 'pill-shaped' }, SAFE: { cardW: 206 }, life: p => p,
+    lyricMetrics, lyricFeather, lyricFrame, lyricWindow: trackedWin, syncLyricRows: trackedSync, coversLyrics, followAt, codePoints,
+    gradientRows, mistRows, fadeRows, g: { haptic: { short: () => {} } }
+  }
+  const page = new Function(...Object.keys(deps), source)(...Object.values(deps))
+  const moves = []
+  Object.assign(page, page.private, {
+    $valid: true, playing: true, $element: () => ({ scrollTo: m => moves.push(m) })
+  })
+  page.onInit()
+  const p = page._player
+  p.visible = true
+  p.stepMs = 50
+  p.sheet = s
+
+  // 初始 snap 只 sync 一次
+  page.renderAt(0, true)
+  assert.equal(syncCalls, 1)
+  assert.equal(moves.length, 1)
+
+  // 1px 微步跳过 inkW 重写，>=2px 时才提交
+  const w0 = page.inkW
+  const f1 = lyricFrame(s, 10, 50, {})
+  const f2 = lyricFrame(s, 150, 50, {})
+  if (f1.clip && f1.clip + band.featherRadius - w0 < 2) {
+    page.renderAt(10, false)
+    assert.equal(page.inkW, w0)
+  }
+  assert.ok(f2.clip + band.featherRadius - w0 >= 2)
+  page.renderAt(150, false)
+  assert.equal(page.inkW, f2.clip + band.featherRadius)
+
+  // followAt 等待期不提前触发 updateWindow(..., true)
+  winCalls = 0
+  syncCalls = 0
+  p.window = { first: 0, end: 1, top: 0, bottom: 10, rows: s.rows.slice(0, 1) } // 人造不覆盖目标窗
+  page.renderAt(4000, false)
+  assert.equal(winCalls, 0)
+  assert.equal(syncCalls, 1)
+
+  // 暂停后亚像素滚动去重 & 已居中点击跳过多余 scrollTo
+  page.playing = false
+  winCalls = 0
+  p.window = lyricWindow(s, 0)
+  page.onScroll({ scrollY: -(p.top + 0.4) })
+  assert.equal(winCalls, 0)
+
+  const movesBefore = moves.length
+  const target1 = s.starts[1].target
+  page.onScroll({ scrollY: -target1 })
+  page.jumpToLine(1)
+  assert.equal(moves.length, movesBefore)
+
+  // 菜单关闭后 restorePosition 强制 scrollTo 恢复滚动条
+  page.toggleMenu()
+  assert.equal(p.didScroll, false)
+  page.showMenu = false
+  page.moveTo(target1, false, true)
+  assert.equal(moves.length, movesBefore + 1)
+
+  // 纯逐行歌词不启用 sweep 节点
+  const plainSheet = prepare(['纯文本第一行', '纯文本第二行'], null)
+  assert.equal(plainSheet.hasSweep, false)
+  p.sheet = plainSheet
+  p.window = null
+  p.frame = null
+  p.target = null
+  page.renderAt(0, true)
+  assert.equal(page.hasSweep, false)
+  assert.equal(page.inkShow, false)
+  assert.equal(page.inkW, 0)
+
+  // tick() 渲染耗时超过 10ms 时按 spent+16 让步，避免 16ms 死循环拉满 CPU
+  p.sheet = s
+  p.window = null
+  p.frame = null
+  p.target = null
+  page.playing = true
+  const delays = []
+  const origSetTimeout = globalThis.setTimeout
+  const origClearTimeout = globalThis.clearTimeout
+  const origNow = Date.now
+  let now = 10000
+  Date.now = () => now
+  globalThis.setTimeout = (fn, ms) => { delays.push(ms); return delays.length }
+  globalThis.clearTimeout = () => {}
+  const origRender = page.renderAt
+  page.renderAt = (ms, snap) => {
+    origRender.call(page, ms, snap)
+    now += 28
+  }
+  try {
+    p.origin = 10000
+    page.tick(true)
+    assert.equal(delays.at(-1), 44) // 28ms 耗时 + 16ms = 44ms，不落回 16ms 自旋
+  } finally {
+    Date.now = origNow
+    globalThis.setTimeout = origSetTimeout
+    globalThis.clearTimeout = origClearTimeout
+    page.renderAt = origRender
+    page.playing = false
+  }
 })

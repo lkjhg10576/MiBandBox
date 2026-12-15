@@ -25,17 +25,15 @@ export default {
     _lp: null
   },
   onInit() {
-    this.syncAlpha()
-    this.$watch('opacity', 'syncAlpha')
+    // 所有调用方都传常量。Vela 销毁组件后仍可能持有手动注册的属性监听。
+    const v = Number(this.opacity)
+    if (isFinite(v)) this.alpha = Math.max(0, Math.min(1, v))
     const comp = this
     if (g.lowPerf) {
       this._lp = (on) => {
         try { comp.off = !!on } catch (e) {}
       }
       g.lowPerf.sub(this._lp)
-      g.lowPerf.read((on) => {
-        if (comp._lp) comp.off = !!on
-      })
     }
   },
   onDestroy() {
@@ -43,11 +41,6 @@ export default {
       g.lowPerf.unsub(this._lp)
       this._lp = null
     }
-  },
-  syncAlpha() {
-    const v = Number(this.opacity)
-    if (isFinite(v)) this.alpha = Math.max(0, Math.min(1, v))
-    else this.alpha = 0.6
   }
 }
 </script>

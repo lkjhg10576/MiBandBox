@@ -38,7 +38,7 @@ const g =
 const KEY = '__bbPushInbox'
 
 function makeBucket() {
-  return { plain: [], chunk: [], handler: null }
+  return { plain: [], chunk: [], handler: null, release: null }
 }
 
 if (!g[KEY]) {
@@ -112,7 +112,9 @@ function handleHeartbeat(text) {
       return false
     }
     // 延迟一拍再发：部分固件不允许在 onmessage 回调内重入调用 send。
+    const owner = st.offMessage
     setTimeout(function () {
+      if (!owner || owner !== st.offMessage) return
       interconnectUtil.send(pong, () => {}, () => {})
     }, 0)
   }
@@ -140,12 +142,12 @@ function onRaw(text) {
   }
 }
 
-/** 订阅 interconnect（app.ux onCreate 里调用，紧跟 interconnectUtil.init 之后）。 */
+/** 订阅 interconnect（app.ux onCreate 里调用，紧跟 interconnectUtil.start 之后）。 */
 function init() {
   if (st.inited) return
   st.inited = true
-  interconnectUtil.onMessage(onRaw)
-  interconnectUtil.onStatus((s) => {
+  st.offMessage = interconnectUtil.onMessage(onRaw)
+  st.offStatus = interconnectUtil.onStatus((s) => {
     st.linkStatus = s
   })
   // 订阅之前就收到的最后一条：补处理一次，避免漏
@@ -153,16 +155,34 @@ function init() {
   if (cached) onRaw(cached)
 }
 
+// 仅在应用销毁时调用。页面切换期间仍须接收推送、续传分片。
+function dispose() {
+  if (st.offMessage) st.offMessage()
+  if (st.offStatus) st.offStatus()
+  st.offMessage = st.offStatus = null
+  st.inited = false
+  st.linkStatus = 0
+  for (const key in st.buckets) {
+    const b = st.buckets[key]
+    b.plain.length = b.chunk.length = 0
+    b.handler = null
+    try { if (b.release) b.release() } catch (e) {}
+    b.release = null
+  }
+}
+
 /**
  * 认领某个协议的缓冲消息并回放。
  * @param {'otp'|'qr'|'note'|'clip'} key 协议桶
  * @param {function(string):void} handler 桥接层的 handle
+ * @param {function():void} [release] 释放已加载协议的会话，不将协议模块引入启动包
  * @returns {number} 回放条数
  */
-function claim(key, handler) {
+function claim(key, handler, release) {
   const b = st.buckets[key]
   if (!b || typeof handler !== 'function') return 0
   b.handler = handler
+  b.release = release
   const list = b.plain.concat(b.chunk)
   b.plain.length = 0
   b.chunk.length = 0
@@ -185,4 +205,4 @@ function pendingCount(key) {
   return b ? b.plain.length + b.chunk.length : 0
 }
 
-export default { init, claim, latestStatus, pendingCount }
+export default { init, dispose, claim, latestStatus, pendingCount }
