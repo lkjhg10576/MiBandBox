@@ -625,8 +625,8 @@
     ],
     "src/pages/stock/stock.ux": [
       [
-        ".actRow { top: 400px; }",
-        ".actRow { top: 352px; }"
+        ".actRow { top: 418px; }",
+        ".actRow { top: 366px; }"
       ],
       [
         ".statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }",
@@ -646,79 +646,95 @@
       ],
       [
         ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;",
-        ".segRow { position: absolute; left: 137px; top: 92px; width: 206px; height: 26px;"
+        ".segRow { position: absolute; left: 137px; top: 92px; width: 206px; height: 24px;"
       ],
       [
         ".segBtn { width: 40px; height: 32px; border-radius: 16px;",
-        ".segBtn { width: 40px; height: 26px; border-radius: 13px;"
+        ".segBtn { width: 40px; height: 24px; border-radius: 12px;"
       ],
       [
         ".segArr { width: 40px; height: 32px; line-height: 32px;",
-        ".segArr { width: 40px; height: 26px; line-height: 26px;"
+        ".segArr { width: 40px; height: 24px; line-height: 24px;"
       ],
       [
         ".segName { width: 64px; height: 32px; line-height: 32px;",
-        ".segName { width: 64px; height: 26px; line-height: 26px;"
+        ".segName { width: 64px; height: 24px; line-height: 24px;"
       ],
       [
         ".modeBtn { width: 52px; height: 32px; border-radius: 16px;",
-        ".modeBtn { width: 52px; height: 26px; border-radius: 13px;"
+        ".modeBtn { width: 52px; height: 24px; border-radius: 12px;"
       ],
       [
         ".modeT { width: 52px; height: 32px; line-height: 32px;",
-        ".modeT { width: 52px; height: 26px; line-height: 26px;"
+        ".modeT { width: 52px; height: 24px; line-height: 24px;"
       ],
       [
-        ".listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 180px;",
-        ".listBox { position: absolute; left: 137px; top: 118px; width: 206px; height: 135px;"
+        ".listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 205px;",
+        ".listBox { position: absolute; left: 137px; top: 117px; width: 206px; height: 175px;"
       ],
       [
-        ".stockRow { width: 206px; height: 32px; margin-bottom: 4px;",
-        ".stockRow { width: 206px; height: 24px; margin-bottom: 3px;"
+        ".stockRow { width: 206px; height: 38px; margin-bottom: 3px; border-radius: 19px;",
+        ".stockRow { width: 206px; height: 33px; margin-bottom: 2px; border-radius: 16px;"
       ],
       [
-        ".stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px;",
-        ".stName { width: 68px; height: 24px; line-height: 24px; font-size: 15px;"
+        ".stLeft { width: 68px; height: 32px;",
+        ".stLeft { width: 68px; height: 29px;"
       ],
       [
-        ".stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px;",
-        ".stPrice { width: 68px; height: 24px; line-height: 24px; text-align: right; font-size: 16px;"
+        ".stName { width: 68px; height: 17px; line-height: 17px; font-size: 15px;",
+        ".stName { width: 68px; height: 15px; line-height: 15px; font-size: 14px;"
       ],
       [
-        ".pctPill { width: 54px; height: 24px; margin-left: 4px; border-radius: 12px;",
-        ".pctPill { width: 54px; height: 20px; margin-left: 4px; border-radius: 10px;"
+        ".stCode { width: 68px; height: 15px; line-height: 15px; font-size: 14px;",
+        ".stCode { width: 68px; height: 14px; line-height: 14px; font-size: 14px;"
       ],
       [
-        ".pctT { width: 54px; height: 24px; line-height: 24px;",
-        ".pctT { width: 54px; height: 20px; line-height: 20px;"
+        ".pctPill { width: 52px; height: 22px; border-radius: 11px;",
+        ".pctPill { width: 52px; height: 20px; border-radius: 10px;"
       ],
       [
-        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px;",
-        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 131px;"
+        ".pctT { width: 52px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; }",
+        ".pctT { width: 52px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; }"
       ],
       [
-        ".pager { position: absolute; left: 3px; top: 310px; width: 206px; height: 36px;",
-        ".pager { position: absolute; left: 137px; top: 253px; width: 206px; height: 32px;"
+        ".stRight { width: 74px; height: 32px;",
+        ".stRight { width: 74px; height: 29px;"
       ],
       [
-        ".pgBtn { width: 44px; height: 36px; border-radius: 18px;",
-        ".pgBtn { width: 44px; height: 32px; border-radius: 16px;"
+        ".stBuy { width: 74px; height: 17px; line-height: 17px; text-align: right; font-size: 14px;",
+        ".stBuy { width: 74px; height: 15px; line-height: 15px; text-align: right; font-size: 14px;"
       ],
       [
-        ".pgArr { width: 44px; height: 36px; line-height: 36px;",
-        ".pgArr { width: 44px; height: 32px; line-height: 32px;"
+        ".stPrice { width: 74px; height: 15px; line-height: 15px; text-align: right; font-size: 14px;",
+        ".stPrice { width: 74px; height: 14px; line-height: 14px; text-align: right; font-size: 14px;"
       ],
       [
-        ".foot1 { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px;",
-        ".foot1 { position: absolute; left: 137px; top: 287px; width: 206px; height: 16px; line-height: 16px;"
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 201px;",
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 171px;"
       ],
       [
-        ".foot2 { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px;",
-        ".foot2 { position: absolute; left: 137px; top: 303px; width: 206px; height: 16px; line-height: 16px;"
+        ".pager { position: absolute; left: 3px; top: 335px; width: 206px; height: 32px;",
+        ".pager { position: absolute; left: 137px; top: 293px; width: 206px; height: 28px;"
       ],
       [
-        ".foot3 { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px;",
-        ".foot3 { position: absolute; left: 137px; top: 319px; width: 206px; height: 16px; line-height: 16px;"
+        ".pgBtn { width: 44px; height: 32px; border-radius: 16px;",
+        ".pgBtn { width: 44px; height: 28px; border-radius: 14px;"
+      ],
+      [
+        ".pgArr { width: 44px; height: 32px; line-height: 32px;",
+        ".pgArr { width: 44px; height: 28px; line-height: 28px;"
+      ],
+      [
+        ".foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;",
+        ".foot1 { position: absolute; left: 137px; top: 322px; width: 206px; height: 14px; line-height: 14px; text-align: center; font-size: 14px;"
+      ],
+      [
+        ".foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;",
+        ".foot2 { position: absolute; left: 137px; top: 336px; width: 206px; height: 14px; line-height: 14px; text-align: center; font-size: 14px;"
+      ],
+      [
+        ".foot3 { position: absolute; left: 3px; top: 400px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;",
+        ".foot3 { position: absolute; left: 137px; top: 350px; width: 206px; height: 14px; line-height: 14px; text-align: center; font-size: 14px;"
       ]
     ],
     "src/pages/exchange/exchange.ux": [

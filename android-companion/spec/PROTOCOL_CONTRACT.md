@@ -769,7 +769,7 @@ else                           → {ok:true, text:normalized}
 | type | 方向 | 业务字段 | 参考体积 |
 |---|---|---|---|
 | `stock_req` | 手环→手机 | `group`、`force` | 120 B |
-| `stock_res` | 手机→手环 | `ok, group, src, tz, quoteAt, fetchedAt, cached, items[{code,name,price,pct}]` | 1.6 KB |
+| `stock_res` | 手机→手环 | `ok, group, src, tz, quoteAt, fetchedAt, cached, items[{code,name,price,pct,buy?}]` | 1.6 KB |
 | `stock_push` | 手机→手环 | 同 `stock_res`（`type` 不同） | 1.6 KB |
 | `fx_req` | 手环→手机 | `base`、`force` | 100 B |
 | `fx_res` | 手机→手环 | `ok, base, src, date, fetchedAt, cached, items[{code,name,rate,inv,u}]` | 1 KB |
@@ -811,8 +811,10 @@ else                           → {ok:true, text:normalized}
 | `name` | string | 非空；超过 12 单元截断 |
 | `price` | string | 数字字符串（可选符号 + 至多一个小数点，至少一位数字），≤24 单元；保留源精度（A 股 2 位、港股 3 位、美股 2 位） |
 | `pct` | string | 涨跌幅，**带符号、不带 `%`**；归一化为两位小数：正 `+0.82`、负 `-1.03`、平 `0.00`；原值带 `%` 会被去掉后重新格式化 |
+| `buy` | string | **可选**（2026-12-17 增量）；买入价，正数数字字符串（同 `price` 规则，≤24 单元，保留源精度）；缺省/非法归一化为空串且**不丢弃条目**；空串不输出该字段（未设置买入价的帧与旧版逐字节一致）。仅自选组由手机端在添加时设置，内置指数无买入价 |
 
 - 涨跌方向由手环按 `pct` 正负推导（`pctSign`：1/-1/0），**不单独传 `up`**。
+- `buy` 只作展示（手环右上角「买入价」，未设置为 `--`），不参与涨跌方向；旧手环忽略未知 field，旧手机不传时手环按未设置显示。
 - 无效条目（缺 code/name/price/pct、数字非法、代码超长）**整条丢弃**；剩余有效条目不足 1 条时，响应归一化为 `ok=false`、`reason='source-error'`、`msg='暂无行情数据'`。
 - 名称/代码/数字均为 UTF-16 代码单元计数；字节上限另按 UTF-8 计。
 
@@ -965,6 +967,7 @@ else                           → {ok:true, text:normalized}
 {"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-2b3c","ok":true,"group":"hk","src":"tencent","tz":"HK","quoteAt":"12-11 18:31","fetchedAt":"12-13 19:35","cached":true,"items":[{"code":"hkHSI","name":"恒生指数","price":"22227.410","pct":"-0.88"},{"code":"hkHSTECH","name":"恒生科技","price":"3560.250","pct":"+0.31"}]}
 {"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-3c4d","ok":false,"group":"us","reason":"source-timeout","msg":"行情源超时，已回退缓存","cached":false}
 {"app":"bandbox-feed","v":1,"type":"stock_push","id":"fd-push-m1x2k3-9x2k","ok":true,"group":"us","src":"eastmoney","tz":"US","quoteAt":"12-11 16:40","fetchedAt":"12-13 21:10","cached":false,"items":[{"code":"usDJI","name":"道琼斯","price":"48993.88","pct":"-0.31"},{"code":"usIXIC","name":"纳斯达克","price":"23587.96","pct":"+1.09"}]}
+{"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-4d5e","ok":true,"group":"custom","src":"tencent","tz":"CN","quoteAt":"12-11 16:14","fetchedAt":"12-13 20:05","cached":false,"items":[{"code":"sh600519","name":"贵州茅台","price":"1500.00","pct":"+1.25","buy":"1450.00"},{"code":"hk00700","name":"腾讯控股","price":"400.000","pct":"-0.50"}]}
 {"app":"bandbox-feed","v":1,"type":"fx_res","id":"fd-fx-4d5e","ok":true,"base":"CNY","src":"frankfurter","date":"2026-12-13","fetchedAt":"12-13 20:05","cached":false,"items":[{"code":"USD","name":"美元","rate":"0.14982","inv":"6.6747","u":1},{"code":"JPY","name":"日元","rate":"24.172","inv":"0.041370","u":100},{"code":"KRW","name":"韩元","rate":"198.44","inv":"0.005039","u":1000}]}
 {"app":"bandbox-feed","v":1,"type":"fx_res","id":"fd-fx-5e6f","ok":true,"base":"CNY","src":"frankfurter","date":"2026-12-12","fetchedAt":"12-12 20:05","cached":true,"items":[{"code":"USD","name":"美元","rate":"0.14982","inv":"6.6747","u":1}]}
 {"app":"bandbox-feed","v":1,"type":"fx_res","id":"fd-fx-6f70","ok":false,"base":"CNY","reason":"phone-offline","msg":"手机当前无网络","cached":false}
@@ -987,3 +990,4 @@ else                           → {ok:true, text:normalized}
 - `./android-companion/gradlew -p android-companion testDebugUnitTest --tests com.lkjhg.bandbox.feature.feeds.FeedProtocolTest` → `BUILD SUCCESSFUL`；`android-companion/app/build/test-results/testDebugUnitTest/TEST-com.lkjhg.bandbox.feature.feeds.FeedProtocolTest.xml` 记录 `tests="21" failures="0" errors="0" skipped="0"`。
 - 2026-12-16 复核修复：移除汇率 `date ≠ 本地当天` 的附加 stale 规则（`date` 仅作「汇率日」展示，Frankfurter 在 UTC 0 点翻篇）；`isFxStale` 与 `isStockStale` 同口径，`today` 参数保留但不参与判定。复跑 `node tools/test-feed-protocol.mjs` → 25 passed, 0 failed；`node tools/test-feed-bridge.mjs` → 14 passed, 0 failed；Kotlin `FeedProtocolTest` → `tests="21" failures="0" errors="0"`。
 - 未做真机/蓝牙链路验证（本契约只冻结字段与编解码逻辑；上行可用性、8KB 帧耗时属 WP0/WP2 真机范围）。
+- 2026-12-17 增量：`items[]` 新增可选 `buy`（自选股买入价，仅非空时输出）；双端协议/测试/共享 fixture（`stock_res_custom.json`）同步更新，JS 单测 26/17/14 通过，Kotlin feeds 单测 88 项通过。

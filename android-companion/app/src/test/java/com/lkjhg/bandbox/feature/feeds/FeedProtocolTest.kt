@@ -315,6 +315,44 @@ class FeedProtocolTest {
     }
 
     @Test
+    fun `stock custom buy fixture and wire format`() {
+        val checked = FeedProtocol.validateStockRes(fixture("stock_res_custom.json"))
+        assertTrue(checked.ok)
+        val res = checked.res!!
+        assertEquals("custom", res.group)
+        assertEquals(2, res.items.size)
+        assertEquals("sh600519", res.items[0].code)
+        assertEquals("1450.00", res.items[0].buy)
+        assertEquals("缺省 buy 不丢弃条目", "", res.items[1].buy)
+
+        assertEquals("1450.00", FeedProtocol.normalizeBuy(" 1450.00 "))
+        assertEquals("", FeedProtocol.normalizeBuy("abc"))
+        assertEquals("", FeedProtocol.normalizeBuy("0"))
+        assertEquals("", FeedProtocol.normalizeBuy("-1"))
+        assertEquals("", FeedProtocol.normalizeBuy(null))
+
+        val wire = FeedProtocol.stockPushMessage(
+            group = "custom",
+            src = "tencent",
+            tz = "CN",
+            quoteAt = "12-11 16:14",
+            fetchedAt = "12-13 20:05",
+            items = listOf(
+                FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00"),
+                FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50"),
+            ),
+        )
+        assertNotNull(wire)
+        val obj = JsonParser.parseString(wire!!).asJsonObject
+        val items = obj.getAsJsonArray("items")
+        assertEquals("1450.00", items[0].asJsonObject.get("buy").asString)
+        assertFalse("未设置买入价不输出 buy 字段", items[1].asJsonObject.has("buy"))
+        val wireRes = FeedProtocol.validateStockRes(wire).res!!
+        assertEquals("1450.00", wireRes.items[0].buy)
+        assertEquals("", wireRes.items[1].buy)
+    }
+
+    @Test
     fun `stock_res cached and error fixtures`() {
         val cached = FeedProtocol.validateStockRes(fixture("stock_res_cached.json")).res!!
         assertTrue(cached.ok)

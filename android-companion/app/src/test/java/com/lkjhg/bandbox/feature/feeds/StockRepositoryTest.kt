@@ -266,6 +266,47 @@ class StockRepositoryTest {
     }
 
     @Test
+    fun `custom group attaches buy prices and cached reads pick up changes`() = runBlocking {
+        val store = FeedTestSupport.MemoryKeyValueStore()
+        val settings = FeedSettings(store)
+        settings.saveCustomStockCodes(
+            listOf("sh600519", "hk00700"),
+            mapOf("sh600519" to "贵州茅台", "hk00700" to "腾讯控股"),
+            mapOf("sh600519" to "1450.00"),
+        )
+        var now = FeedTestSupport.NOW
+        val customBody = FeedTestSupport.readFixture("tencent_custom.txt")
+        val cnBody = FeedTestSupport.readFixture("tencent_cn.txt")
+        val http = FeedTestSupport.FakeHttp { url, _ ->
+            if (url.contains("q=sh600519,hk00700")) FeedTestSupport.ok(customBody) else FeedTestSupport.ok(cnBody)
+        }
+        val repo = FeedTestSupport.stockRepository(http, store = store, settings = settings, clock = { now })
+
+        val fresh = repo.get("custom")
+        assertTrue(fresh.ok)
+        assertFalse(fresh.cached)
+        assertEquals("1450.00", fresh.items.first { it.code == "sh600519" }.buy)
+        assertEquals("", fresh.items.first { it.code == "hk00700" }.buy)
+
+        // TTL 内改买入价：读缓存也返回最新买入价。
+        settings.saveCustomStockCodes(
+            listOf("sh600519", "hk00700"),
+            settings.customStockNames(),
+            mapOf("sh600519" to "1480.00", "hk00700" to "420.000"),
+        )
+        now += 10_000L
+        val cached = repo.get("custom")
+        assertTrue(cached.cached)
+        assertEquals("1480.00", cached.items.first { it.code == "sh600519" }.buy)
+        assertEquals("420.000", cached.items.first { it.code == "hk00700" }.buy)
+
+        // 内置分组不带买入价（即便自选里配置了同一代码）。
+        val cn = repo.get("cn")
+        assertTrue(cn.ok)
+        assertTrue(cn.items.all { it.buy.isEmpty() })
+    }
+
+    @Test
     fun `custom watchlist edits invalidate cache key`() = runBlocking {
         val store = FeedTestSupport.MemoryKeyValueStore()
         val settings = FeedSettings(store)

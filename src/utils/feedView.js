@@ -82,11 +82,9 @@ export function pctTone(mode, pct) {
     : { color: downColor, bg: downBg }
 }
 
-/** 现价长度分档：长数字/窄屏降一档字号（14）避免溢出，短数字 16。 */
-export function priceFontSize(price, narrow) {
-  if (narrow === true) return 14
-  const s = String(price == null ? '' : price)
-  return s.length >= 8 ? 14 : 16
+/** 买入价显示文本：未设置（空串）显示占位 --。 */
+export function buyText(buy) {
+  return typeof buy === 'string' && buy ? buy : '--'
 }
 
 /** 「最后更新 hh:mm」：优先 fetchedAt 的 HH:mm，无则 savedAt 本地时间。 */
@@ -352,7 +350,7 @@ export default {
   groupName,
   shiftGroup,
   pctTone,
-  priceFontSize,
+  buyText,
   hmText,
   stockSrcLabel,
   fxSrcLabel,

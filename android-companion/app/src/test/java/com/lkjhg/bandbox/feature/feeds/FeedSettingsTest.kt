@@ -68,6 +68,42 @@ class FeedSettingsTest {
     }
 
     @Test
+    fun `custom stock buys persist normalize and prune with codes`() {
+        val settings = settings()
+        val saved = settings.saveCustomStockCodes(
+            listOf("sh600519", "hk00700", "usAAPL"),
+            mapOf("sh600519" to "贵州茅台", "hk00700" to "腾讯控股", "usAAPL" to "苹果"),
+            mapOf("sh600519" to "1450.00", "hk00700" to " 420.000 ", "usAAPL" to "abc"),
+        )
+        assertEquals(3, saved.size)
+        assertEquals(mapOf("sh600519" to "1450.00", "hk00700" to "420.000"), settings.customStockBuys())
+
+        // 删除一只后买入价随之清理。
+        settings.saveCustomStockCodes(
+            listOf("hk00700"),
+            settings.customStockNames(),
+            settings.customStockBuys(),
+        )
+        assertEquals(mapOf("hk00700" to "420.000"), settings.customStockBuys())
+
+        // 缺省 buys 时沿用旧值（不因改名/补名丢失买入价）。
+        settings.saveCustomStockCodes(listOf("hk00700", "sh600519"))
+        assertEquals("420.000", settings.customStockBuys()["hk00700"])
+        assertNull(settings.customStockBuys()["sh600519"])
+
+        // 显式传入 buys 覆盖旧值。
+        settings.saveCustomStockCodes(
+            listOf("hk00700"),
+            settings.customStockNames(),
+            mapOf("hk00700" to "410.5"),
+        )
+        assertEquals(mapOf("hk00700" to "410.5"), settings.customStockBuys())
+
+        settings.saveCustomStockCodes(emptyList())
+        assertTrue(settings.customStockBuys().isEmpty())
+    }
+
+    @Test
     fun `fx base and quotes are normalized and capped`() {
         val settings = settings()
         assertEquals("CNY", settings.fxBase())

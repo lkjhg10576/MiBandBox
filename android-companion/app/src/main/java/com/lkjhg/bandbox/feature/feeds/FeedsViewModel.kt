@@ -46,7 +46,9 @@ class FeedsViewModel(
         val notice: String? = null,
         val customCodes: List<String> = emptyList(),
         val customNames: Map<String, String> = emptyMap(),
+        val customBuys: Map<String, String> = emptyMap(),
         val customInput: String = "",
+        val buyInput: String = "",
         val inputError: String? = null,
         val searching: Boolean = false,
         val searchItems: List<StockSearchItem> = emptyList(),
@@ -72,6 +74,7 @@ class FeedsViewModel(
         StockCardState(
             customCodes = settings.customStockCodes(),
             customNames = settings.customStockNames(),
+            customBuys = settings.customStockBuys(),
         ),
     )
     val stock: StateFlow<StockCardState> = _stock.asStateFlow()
@@ -158,6 +161,25 @@ class FeedsViewModel(
         loadStock(force = false)
     }
 
+    /** 买入价输入变化（可选，添加自选时生效）。 */
+    fun onBuyInputChange(value: String) {
+        _stock.update { it.copy(buyInput = value, inputError = null) }
+    }
+
+    /**
+     * 校验买入价输入：空 → ''（不设置）；合法正数 → 归一化值；非法 → null 并带提示。
+     * 返回 (是否合法, 归一化买入价, 错误提示)。
+     */
+    private fun parseBuyInput(raw: String): Triple<Boolean, String, String?> {
+        val text = raw.trim()
+        if (text.isEmpty()) return Triple(true, "", null)
+        val normalized = FeedProtocol.normalizeBuy(text)
+        if (normalized.isEmpty()) {
+            return Triple(false, "", "买入价无效，请输入正数（如 1500.00）")
+        }
+        return Triple(true, normalized, null)
+    }
+
     /** 搜索输入变化：更新文本并防抖 300ms 后自动搜索（至少 2 个字符）。 */
     fun onCustomInputChange(value: String) {
         _stock.update {
@@ -221,7 +243,7 @@ class FeedsViewModel(
         }
     }
 
-    /** 点击搜索结果：加入自选（带名称），清空搜索，并在手环在线时自动同步到手环。 */
+    /** 点击搜索结果：加入自选（带名称，可带买入价），清空搜索，并在手环在线时自动同步到手环。 */
     fun addSearchItem(item: StockSearchItem) {
         val state = _stock.value
         if (state.customCodes.contains(item.code)) {
@@ -232,13 +254,21 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = "自选最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只") }
             return
         }
+        val buy = parseBuyInput(state.buyInput)
+        if (!buy.first) {
+            _stock.update { it.copy(inputError = buy.third) }
+            return
+        }
         val names = state.customNames + (item.code to item.name)
-        val saved = settings.saveCustomStockCodes(state.customCodes + item.code, names)
+        val buys = if (buy.second.isEmpty()) state.customBuys else state.customBuys + (item.code to buy.second)
+        val saved = settings.saveCustomStockCodes(state.customCodes + item.code, names, buys)
         _stock.update {
             it.copy(
                 customCodes = saved,
                 customNames = settings.customStockNames(),
+                customBuys = settings.customStockBuys(),
                 customInput = "",
+                buyInput = "",
                 inputError = null,
                 searchItems = emptyList(),
                 searchError = null,
@@ -270,12 +300,20 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = "自选最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只") }
             return
         }
-        val saved = settings.saveCustomStockCodes(state.customCodes + code, state.customNames)
+        val buy = parseBuyInput(state.buyInput)
+        if (!buy.first) {
+            _stock.update { it.copy(inputError = buy.third) }
+            return
+        }
+        val buys = if (buy.second.isEmpty()) state.customBuys else state.customBuys + (code to buy.second)
+        val saved = settings.saveCustomStockCodes(state.customCodes + code, state.customNames, buys)
         _stock.update {
             it.copy(
                 customCodes = saved,
                 customNames = settings.customStockNames(),
+                customBuys = settings.customStockBuys(),
                 customInput = "",
+                buyInput = "",
                 inputError = null,
                 searchItems = emptyList(),
                 searchError = null,
@@ -325,9 +363,17 @@ class FeedsViewModel(
     fun removeCustomCode(code: String) {
         val state = _stock.value
         val names = state.customNames.filterKeys { it != code }
-        val saved = settings.saveCustomStockCodes(state.customCodes.filter { it != code }, names)
+        val buys = state.customBuys.filterKeys { it != code }
+        val saved = settings.saveCustomStockCodes(state.customCodes.filter { it != code }, names, buys)
         _stock.update {
-            it.copy(customNames = settings.customStockNames(), customCodes = saved, snapshot = null, error = null, notice = null)
+            it.copy(
+                customNames = settings.customStockNames(),
+                customBuys = settings.customStockBuys(),
+                customCodes = saved,
+                snapshot = null,
+                error = null,
+                notice = null,
+            )
         }
         if (state.group == "custom") reloadStock()
         scheduleAutoPushCustom()

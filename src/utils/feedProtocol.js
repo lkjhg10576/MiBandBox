@@ -533,6 +533,12 @@ export function normalizeInv(raw) {
   return normalizePositiveNumber(raw, true)
 }
 
+/** 买入价（可选）：正数数字字符串（保留源精度）；空/非法返回空串，不丢弃条目。 */
+export function normalizeBuy(raw) {
+  if (typeof raw !== 'string') return ''
+  return normalizePositiveNumber(raw, true)
+}
+
 function normalizePositiveNumber(raw, positiveOnly) {
   if (typeof raw !== 'string') return ''
   const s = trimText(raw)
@@ -685,7 +691,8 @@ function normalizeStockItem(item) {
     code: code,
     name: truncateText(name, MAX_STOCK_NAME),
     price: price,
-    pct: pct
+    pct: pct,
+    buy: normalizeBuy(item.buy)
   }
 }
 
@@ -944,6 +951,13 @@ function fitFrame(json) {
   return t.ok ? t.json : null
 }
 
+/** 线格式条目：buy 为空（未设置买入价）时不输出该字段，保持旧帧字节不变。 */
+function stockWireItem(item) {
+  const out = { code: item.code, name: item.name, price: item.price, pct: item.pct }
+  if (item.buy) out.buy = item.buy
+  return out
+}
+
 function buildStock(type, id, opts) {
   const o = opts && typeof opts === 'object' ? opts : {}
   const cached = o.cached === true
@@ -979,7 +993,7 @@ function buildStock(type, id, opts) {
     quoteAt: o.quoteAt,
     fetchedAt: o.fetchedAt,
     cached: cached,
-    items: items
+    items: items.map(stockWireItem)
   }))
 }
 
@@ -1104,6 +1118,7 @@ export default {
   normalizePrice,
   normalizeRate,
   normalizeInv,
+  normalizeBuy,
   fxDisplayUnit,
   formatFxValue,
   updatedHm,

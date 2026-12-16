@@ -106,6 +106,7 @@ fun FeedsScreen() {
             onRefresh = vm::refreshStock,
             onPush = vm::pushStock,
             onCustomInput = vm::onCustomInputChange,
+            onBuyInput = vm::onBuyInputChange,
             onAddCustom = vm::addCustomCode,
             onRemoveCustom = vm::removeCustomCode,
             onSearchNow = vm::searchNow,
@@ -186,6 +187,7 @@ private fun StockFeedCard(
     onRefresh: () -> Unit,
     onPush: () -> Unit,
     onCustomInput: (String) -> Unit,
+    onBuyInput: (String) -> Unit,
     onAddCustom: () -> Unit,
     onRemoveCustom: (String) -> Unit,
     onSearchNow: () -> Unit,
@@ -330,6 +332,7 @@ private fun StockFeedCard(
             CustomStockEditor(
                 state = state,
                 onCustomInput = onCustomInput,
+                onBuyInput = onBuyInput,
                 onAddCustom = onAddCustom,
                 onRemoveCustom = onRemoveCustom,
                 onSearchNow = onSearchNow,
@@ -361,14 +364,22 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem) {
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = item.name,
-            style = BandBoxTheme.typography.body,
-            color = palette.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                style = BandBoxTheme.typography.body,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item.buy.isNotBlank()) {
+                Text(
+                    text = "买入 ${item.buy}",
+                    style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                    color = palette.textSecondary,
+                )
+            }
+        }
         Spacer(Modifier.width(8.dp))
         Text(
             text = item.price,
@@ -392,6 +403,7 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem) {
 private fun CustomStockEditor(
     state: FeedsViewModel.StockCardState,
     onCustomInput: (String) -> Unit,
+    onBuyInput: (String) -> Unit,
     onAddCustom: () -> Unit,
     onRemoveCustom: (String) -> Unit,
     onSearchNow: () -> Unit,
@@ -419,6 +431,7 @@ private fun CustomStockEditor(
                 RemovableStockChip(
                     name = state.customNames[code].orEmpty(),
                     code = code,
+                    buy = state.customBuys[code].orEmpty(),
                 ) { onRemoveCustom(code) }
             }
         }
@@ -443,8 +456,16 @@ private fun CustomStockEditor(
             compact = true,
         )
     }
+    Spacer(Modifier.height(6.dp))
+    OutlinedTextField(
+        value = state.buyInput,
+        onValueChange = onBuyInput,
+        placeholder = { Text("买入价（可选，如 1450.00）") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
     Text(
-        text = "可直接输入 sh600519 / hk00700 / usAAPL 点「搜索」加入；输入名称或拼音会自动搜索。",
+        text = "可直接输入 sh600519 / hk00700 / usAAPL 点「搜索」加入；输入名称或拼音会自动搜索。买入价在添加时写入并同步到手环，留空表示不设置。",
         style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
         color = palette.textSecondary,
         modifier = Modifier.padding(top = 4.dp),
@@ -500,7 +521,7 @@ private fun CustomStockEditor(
 }
 
 @Composable
-private fun RemovableStockChip(name: String, code: String, onRemove: () -> Unit) {
+private fun RemovableStockChip(name: String, code: String, buy: String, onRemove: () -> Unit) {
     val palette = BandBoxTheme.palette
     Row(
         modifier = Modifier
@@ -528,6 +549,14 @@ private fun RemovableStockChip(name: String, code: String, onRemove: () -> Unit)
                 text = code,
                 style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
                 color = palette.textPrimary,
+            )
+        }
+        if (buy.isNotBlank()) {
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = "买 $buy",
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
+                color = palette.brandPrimary,
             )
         }
         Spacer(Modifier.width(6.dp))

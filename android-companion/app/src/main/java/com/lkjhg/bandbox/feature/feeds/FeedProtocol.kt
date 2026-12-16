@@ -21,6 +21,7 @@ import kotlin.random.Random
  * 单帧 UTF-8 上限 8192 字节，不分片、无 crc：
  *   手环→手机 stock_req { id, group, force }
  *   手机→手环 stock_res / stock_push { id, ok, group, src, tz, quoteAt, fetchedAt, cached, items[] }
+ *   （items[] 为 code / name / price / pct / 可选 buy；buy 为空时不出现在线格式里）
  *   手环→手机 fx_req    { id, base, force }
  *   手机→手环 fx_res / fx_push       { id, ok, base, src, date, fetchedAt, cached, items[] }
  *
@@ -158,6 +159,8 @@ object FeedProtocol {
         val name: String,
         val price: String,
         val pct: String,
+        /** 买入价（可选，自选股由用户设置）：正数数字字符串，空串表示未设置。 */
+        val buy: String = "",
     )
 
     data class FxItem(
@@ -502,6 +505,9 @@ object FeedProtocol {
     fun normalizeRate(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
 
     fun normalizeInv(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
+
+    /** 买入价（可选）：正数数字字符串（保留源精度）；空/非法返回空串，不丢弃条目。 */
+    fun normalizeBuy(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
 
     private fun normalizeNumber(raw: String?, positiveOnly: Boolean): String {
         val s = (raw ?: "").trim()
@@ -1156,12 +1162,17 @@ object FeedProtocol {
         return if (trimmed.ok) trimmed.json else null
     }
 
-    private fun stockItemMap(item: StockItem): Map<String, Any?> = linkedMapOf(
-        "code" to item.code,
-        "name" to item.name,
-        "price" to item.price,
-        "pct" to item.pct,
-    )
+    private fun stockItemMap(item: StockItem): Map<String, Any?> {
+        val out = linkedMapOf<String, Any?>(
+            "code" to item.code,
+            "name" to item.name,
+            "price" to item.price,
+            "pct" to item.pct,
+        )
+        val buy = normalizeBuy(item.buy)
+        if (buy.isNotEmpty()) out["buy"] = buy
+        return out
+    }
 
     private fun fxItemMap(item: FxItem): Map<String, Any?> = linkedMapOf(
         "code" to item.code,
@@ -1183,7 +1194,7 @@ object FeedProtocol {
             if (price.isEmpty()) continue
             val pct = normalizePct(item.pct)
             if (pct.isEmpty()) continue
-            out.add(StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct))
+            out.add(StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct, normalizeBuy(item.buy)))
         }
         return out
     }
@@ -1233,7 +1244,8 @@ object FeedProtocol {
         if (price.isEmpty()) return null
         val pct = normalizePct(obj.string("pct"))
         if (pct.isEmpty()) return null
-        return StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct)
+        val buy = normalizeBuy(obj.string("buy"))
+        return StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct, buy)
     }
 
     private fun readFxItems(element: JsonElement?): List<FxItem> {

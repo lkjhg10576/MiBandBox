@@ -22,13 +22,19 @@
       <div class="modeBtn glassPill" @click="toggleColor"><text class="f modeT">{{ colorLabel }}</text></div>
     </div>
 
-    <!-- 每页固定 5 条（自选超过 5 条用 pager） -->
+    <!-- 每页固定 5 条（自选超过 5 条用 pager）；卡片两行三列：左 名称/代码、中 涨跌、右 买入价/现价 -->
     <div class="listBox">
       <div class="stockRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}">
-        <text class="f stName">{{ $item.name }}</text>
-        <text class="f stPrice" style="font-size: {{ $item.priceSize }}px;">{{ $item.price }}</text>
+        <div class="stLeft">
+          <text class="f stName">{{ $item.name }}</text>
+          <text class="f stCode">{{ $item.code }}</text>
+        </div>
         <div class="pctPill" style="background-color: {{ $item.pctBg }};">
           <text class="f pctT" style="color: {{ $item.pctColor }};">{{ $item.pct }}</text>
+        </div>
+        <div class="stRight">
+          <text class="f stBuy">{{ $item.buy }}</text>
+          <text class="f stPrice">{{ $item.price }}</text>
         </div>
       </div>
       <div class="empty" if="{{ items.length === 0 }}">
@@ -57,8 +63,8 @@
 @import '../../common/styles/actrow.css';
 
 /* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
-   y76..96 状态、96..128 分组、128..308 列表（5×32+4×4）、310..346 翻页、
-   346..400 三行页脚（行高 18）、400..448 底部刷新键。 */
+   y76..96 状态、96..128 分组、128..333 列表（5×(38+3)）、335..367 翻页、
+   368..416 三行页脚（行高 16）、418..466 底部刷新键。 */
 .statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }
 .statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
 .statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
@@ -71,27 +77,31 @@
 .modeBtn { width: 52px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
 .modeT { width: 52px; height: 32px; line-height: 32px; text-align: center; font-size: 14px; color: #FFFFFF; }
 
-.listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 180px; flex-direction: column; }
-.stockRow { width: 206px; height: 32px; margin-bottom: 4px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 6px; flex-shrink: 0; }
-.stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.pctPill { width: 54px; height: 24px; margin-left: 4px; border-radius: 12px; align-items: center; justify-content: center; }
-.pctT { width: 54px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; }
-.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px; align-items: center; justify-content: center; flex-direction: column; }
+.listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 205px; flex-direction: column; }
+.stockRow { width: 206px; height: 38px; margin-bottom: 3px; border-radius: 19px; flex-direction: row; align-items: center; padding: 0px 6px; flex-shrink: 0; }
+.stLeft { width: 68px; height: 32px; flex-direction: column; justify-content: center; }
+.stName { width: 68px; height: 17px; line-height: 17px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.stCode { width: 68px; height: 15px; line-height: 15px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.pctPill { width: 52px; height: 22px; border-radius: 11px; align-items: center; justify-content: center; }
+.pctT { width: 52px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; }
+.stRight { width: 74px; height: 32px; flex-direction: column; justify-content: center; }
+.stBuy { width: 74px; height: 17px; line-height: 17px; text-align: right; font-size: 14px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
+.stPrice { width: 74px; height: 15px; line-height: 15px; text-align: right; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 201px; align-items: center; justify-content: center; flex-direction: column; }
 .emptyT { font-size: 18px; color: rgba(255,255,255,0.72); }
 .emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }
 
-.pager { position: absolute; left: 3px; top: 310px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
-.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
-.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pager { position: absolute; left: 3px; top: 335px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pgBtn { width: 44px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; }
 .pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
 
-.foot1 { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
-.foot2 { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
-.foot3 { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.foot3 { position: absolute; left: 3px; top: 400px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
 
 /* 基线动作键 top；pro336 / band9 / rw432 / 圆屏 profile 按各自底栏改写这一行。 */
-.actRow { top: 400px; }
+.actRow { top: 418px; }
 </style>
 
 <script>
@@ -102,9 +112,8 @@ import feedBridge from '../../utils/feedBridge'
 import feedCache from '../../utils/feedCache'
 import feedView from '../../utils/feedView'
 import pager from '../../utils/pager'
-import { SCREEN } from '../../common/layout.js'
 
-/* 每页条数唯一真源 pager.SIZE；列表区 180px = 5×32 + 4×4。 */
+/* 每页条数唯一真源 pager.SIZE；列表区 205px = 5×(38+3)。 */
 
 export default life({
   private: {
@@ -185,7 +194,8 @@ export default life({
     const gname = feed.normalizeGroup(group) || feed.DEFAULT_STOCK_GROUP
     this.group = gname
     this.groupName = feedView.groupName(gname)
-    this._seq++
+    // Vela 页面 VM 不初始化下划线开头的 private 初值：显式兜底 0，否则 ++ 得 NaN 守卫恒 false
+    this._seq = (this._seq || 0) + 1
     const seq = this._seq
     const page = this
 
@@ -194,7 +204,7 @@ export default life({
       // 缓存比当前内存记录新（含页面隐藏期间手机 push 写入的 feedStock）才应用；
       // 否则保留内存里更新的数据，仍照常发 force=1 请求。
       const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
-      if (rec && (!page.record || cachedAt > page._recordAt)) page.applyRecord(rec, true)
+      if (rec && (!page.record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
       page.startRequest()
     })
   },
@@ -309,11 +319,12 @@ export default life({
       const tone = feedView.pctTone(this.colorMode, it.pct)
       rows.push({
         name: it.name,
+        code: it.code,
         price: it.price,
+        buy: feedView.buyText(it.buy),
         pct: it.pct,
         pctColor: tone.color,
-        pctBg: tone.bg,
-        priceSize: feedView.priceFontSize(it.price, SCREEN.w < 200)
+        pctBg: tone.bg
       })
     }
     this.items = rows
