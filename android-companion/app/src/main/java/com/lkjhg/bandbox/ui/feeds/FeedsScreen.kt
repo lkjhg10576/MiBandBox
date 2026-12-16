@@ -40,6 +40,7 @@ import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.feature.feeds.FeedProtocol
 import com.lkjhg.bandbox.feature.feeds.FeedsViewModel
+import com.lkjhg.bandbox.feature.feeds.StockSearchItem
 import com.lkjhg.bandbox.feature.feeds.StockUniverse
 import com.lkjhg.bandbox.ui.components.BandBoxCard
 import com.lkjhg.bandbox.ui.components.IconTile
@@ -107,6 +108,8 @@ fun FeedsScreen() {
             onCustomInput = vm::onCustomInputChange,
             onAddCustom = vm::addCustomCode,
             onRemoveCustom = vm::removeCustomCode,
+            onSearchNow = vm::searchNow,
+            onAddSearchItem = vm::addSearchItem,
         )
 
         FxFeedCard(
@@ -185,6 +188,8 @@ private fun StockFeedCard(
     onCustomInput: (String) -> Unit,
     onAddCustom: () -> Unit,
     onRemoveCustom: (String) -> Unit,
+    onSearchNow: () -> Unit,
+    onAddSearchItem: (StockSearchItem) -> Unit,
 ) {
     val palette = BandBoxTheme.palette
     val snapshot = state.snapshot
@@ -327,6 +332,8 @@ private fun StockFeedCard(
                 onCustomInput = onCustomInput,
                 onAddCustom = onAddCustom,
                 onRemoveCustom = onRemoveCustom,
+                onSearchNow = onSearchNow,
+                onAddSearchItem = onAddSearchItem,
             )
         }
 
@@ -387,17 +394,19 @@ private fun CustomStockEditor(
     onCustomInput: (String) -> Unit,
     onAddCustom: () -> Unit,
     onRemoveCustom: (String) -> Unit,
+    onSearchNow: () -> Unit,
+    onAddSearchItem: (StockSearchItem) -> Unit,
 ) {
     val palette = BandBoxTheme.palette
     Text(
-        text = "自选代码（最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只；美股区分大小写）",
+        text = "自选股票（最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只；支持代码 / 名称 / 拼音搜索）",
         style = BandBoxTheme.typography.bodySecondary,
         color = palette.textSecondary,
     )
     Spacer(Modifier.height(6.dp))
     if (state.customCodes.isEmpty()) {
         Text(
-            text = "还没有自选代码，添加后切到「自选」即可查看。",
+            text = "还没有自选股票，搜索后点击结果即可加入，切到「自选」查看。",
             style = BandBoxTheme.typography.bodySecondary,
             color = palette.textSecondary,
         )
@@ -407,7 +416,10 @@ private fun CustomStockEditor(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             for (code in state.customCodes) {
-                RemovableCodeChip(code) { onRemoveCustom(code) }
+                RemovableStockChip(
+                    name = state.customNames[code].orEmpty(),
+                    code = code,
+                ) { onRemoveCustom(code) }
             }
         }
     }
@@ -416,25 +428,161 @@ private fun CustomStockEditor(
         OutlinedTextField(
             value = state.customInput,
             onValueChange = onCustomInput,
-            placeholder = { Text("sh000001 / hk00700 / usAAPL") },
+            placeholder = { Text("600519 / 贵州茅台 / gzmt / sh600519") },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
         SecondaryButton(
-            text = "添加",
-            onClick = onAddCustom,
-            enabled = state.customInput.isNotBlank(),
+            text = if (state.searching) "搜索中…" else "搜索",
+            onClick = {
+                if (StockUniverse.normalizeCustomCode(state.customInput) != null) onAddCustom() else onSearchNow()
+            },
+            enabled = state.customInput.isNotBlank() && !state.searching,
             fillMaxWidth = false,
             compact = true,
         )
     }
+    Text(
+        text = "可直接输入 sh600519 / hk00700 / usAAPL 点「搜索」加入；输入名称或拼音会自动搜索。",
+        style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+        color = palette.textSecondary,
+        modifier = Modifier.padding(top = 4.dp),
+    )
     state.inputError?.let {
         Spacer(Modifier.height(4.dp))
         Text(
             text = it,
             style = BandBoxTheme.typography.bodySecondary,
             color = palette.stockUp,
+        )
+    }
+    state.searchError?.let {
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = it,
+            style = BandBoxTheme.typography.bodySecondary,
+            color = palette.stockUp,
+        )
+    }
+    if (state.searching) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "搜索中…",
+            style = BandBoxTheme.typography.bodySecondary,
+            color = palette.textSecondary,
+        )
+    } else if (state.searchAttempted && state.searchItems.isEmpty() && state.searchError == null) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "未找到匹配的股票，可尝试完整代码（如 sh600519）。",
+            style = BandBoxTheme.typography.bodySecondary,
+            color = palette.textSecondary,
+        )
+    }
+    if (state.searchItems.isNotEmpty()) {
+        Spacer(Modifier.height(6.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.surfaceSubtle),
+        ) {
+            for (item in state.searchItems) {
+                SearchResultRow(
+                    item = item,
+                    added = state.customCodes.contains(item.code),
+                    onClick = { onAddSearchItem(item) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemovableStockChip(name: String, code: String, onRemove: () -> Unit) {
+    val palette = BandBoxTheme.palette
+    Row(
+        modifier = Modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(palette.surfaceSubtle)
+            .clickable { onRemove() }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (name.isNotBlank()) {
+            Text(
+                text = name,
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+                color = palette.textPrimary,
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = code,
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
+                color = palette.textSecondary,
+            )
+        } else {
+            Text(
+                text = code,
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+                color = palette.textPrimary,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = "×",
+            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 15.sp),
+            color = palette.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun SearchResultRow(
+    item: StockSearchItem,
+    added: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = BandBoxTheme.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !added) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.name,
+                    style = BandBoxTheme.typography.body,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (item.kind.isNotBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = item.kind,
+                        style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
+                        color = palette.textSecondary,
+                    )
+                }
+            }
+            Text(
+                text = item.code,
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                color = palette.textSecondary,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = if (added) "已添加" else "＋ 添加",
+            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+            color = if (added) palette.textSecondary else palette.brandPrimary,
         )
     }
 }

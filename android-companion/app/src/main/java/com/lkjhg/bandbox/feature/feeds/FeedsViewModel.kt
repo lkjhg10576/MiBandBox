@@ -9,6 +9,8 @@ import com.lkjhg.bandbox.core.di.AppContainer
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +33,7 @@ class FeedsViewModel(
     private val feedHub: FeedHub,
     private val settings: FeedSettings,
     private val client: CompanionClient,
+    private val stockSearchRepository: StockSearchRepository,
 ) : ViewModel() {
 
     /** 股指卡不可变状态。 */
@@ -42,8 +45,13 @@ class FeedsViewModel(
         val error: String? = null,
         val notice: String? = null,
         val customCodes: List<String> = emptyList(),
+        val customNames: Map<String, String> = emptyMap(),
         val customInput: String = "",
         val inputError: String? = null,
+        val searching: Boolean = false,
+        val searchItems: List<StockSearchItem> = emptyList(),
+        val searchError: String? = null,
+        val searchAttempted: Boolean = false,
     )
 
     /** 汇率卡不可变状态。 */
@@ -60,7 +68,12 @@ class FeedsViewModel(
         val inputError: String? = null,
     )
 
-    private val _stock = MutableStateFlow(StockCardState(customCodes = settings.customStockCodes()))
+    private val _stock = MutableStateFlow(
+        StockCardState(
+            customCodes = settings.customStockCodes(),
+            customNames = settings.customStockNames(),
+        ),
+    )
     val stock: StateFlow<StockCardState> = _stock.asStateFlow()
 
     private val _fx = MutableStateFlow(
@@ -77,12 +90,17 @@ class FeedsViewModel(
     /** 请求代次与在途标记：切换分组 / 改配置时旧请求的结果必须作废。 */
     private var stockRequestSeq = 0
     private var stockInFlightGroup: String? = null
+    private var searchJob: Job? = null
+    private var searchSeq = 0
+    private var autoPushJob: Job? = null
+    private var autoPushPending = false
     private var fxRequestSeq = 0
     private var fxInFlightBase: String? = null
 
     init {
         loadStock(force = false)
         loadFx(force = false)
+        backfillCustomNames()
     }
 
     // ------------------------------------------------------------------
@@ -140,15 +158,108 @@ class FeedsViewModel(
         loadStock(force = false)
     }
 
+    /** 搜索输入变化：更新文本并防抖 300ms 后自动搜索（至少 2 个字符）。 */
     fun onCustomInputChange(value: String) {
-        _stock.update { it.copy(customInput = value, inputError = null) }
+        _stock.update {
+            it.copy(
+                customInput = value,
+                inputError = null,
+                searchError = null,
+                searchAttempted = false,
+            )
+        }
+        searchJob?.cancel()
+        val query = value.trim()
+        // 已输入完整带前缀代码时直接等用户点「搜索」加入，不自动搜索。
+        if (query.length < 2 || StockUniverse.normalizeCustomCode(query) != null) {
+            searchSeq++
+            _stock.update { it.copy(searching = false, searchItems = emptyList()) }
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            runSearch(query)
+        }
+    }
+
+    /** 立即搜索当前输入（「搜索」按钮 / 回车）。 */
+    fun searchNow() {
+        searchJob?.cancel()
+        val query = _stock.value.customInput.trim()
+        if (query.isEmpty()) {
+            _stock.update { it.copy(inputError = "请输入股票代码、名称或拼音") }
+            return
+        }
+        searchJob = viewModelScope.launch { runSearch(query) }
+    }
+
+    private suspend fun runSearch(query: String) {
+        val request = ++searchSeq
+        _stock.update { it.copy(searching = true, searchError = null, searchAttempted = false) }
+        val result = withContext(Dispatchers.IO) {
+            try {
+                stockSearchRepository.search(query)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                StockSearchResult(
+                    ok = false,
+                    query = query,
+                    reason = FeedProtocol.REASONS.INTERNAL,
+                    msg = "手机端内部错误",
+                )
+            }
+        }
+        if (request != searchSeq) return
+        _stock.update {
+            it.copy(
+                searching = false,
+                searchItems = if (result.ok) result.items else emptyList(),
+                searchError = if (result.ok) null else (result.msg ?: FeedProtocol.reasonText(result.reason)),
+                searchAttempted = true,
+            )
+        }
+    }
+
+    /** 点击搜索结果：加入自选（带名称），清空搜索，并在手环在线时自动同步到手环。 */
+    fun addSearchItem(item: StockSearchItem) {
+        val state = _stock.value
+        if (state.customCodes.contains(item.code)) {
+            _stock.update { it.copy(inputError = "已在自选列表") }
+            return
+        }
+        if (state.customCodes.size >= FeedProtocol.MAX_STOCK_ITEMS) {
+            _stock.update { it.copy(inputError = "自选最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只") }
+            return
+        }
+        val names = state.customNames + (item.code to item.name)
+        val saved = settings.saveCustomStockCodes(state.customCodes + item.code, names)
+        _stock.update {
+            it.copy(
+                customCodes = saved,
+                customNames = settings.customStockNames(),
+                customInput = "",
+                inputError = null,
+                searchItems = emptyList(),
+                searchError = null,
+                searchAttempted = false,
+                searching = false,
+                snapshot = null,
+                error = null,
+            )
+        }
+        searchSeq++
+        searchJob?.cancel()
+        if (state.group == "custom") reloadStock()
+        scheduleAutoPushCustom()
     }
 
     fun addCustomCode() {
         val state = _stock.value
         val code = StockUniverse.normalizeCustomCode(state.customInput)
         if (code == null) {
-            _stock.update { it.copy(inputError = "代码无效，示例：sh000001 / hk00700 / usAAPL") }
+            // 不是完整带前缀代码（如 600519 / 贵州茅台 / gzmt）：按搜索处理。
+            searchNow()
             return
         }
         if (state.customCodes.contains(code)) {
@@ -159,20 +270,119 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = "自选最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只") }
             return
         }
-        val saved = settings.saveCustomStockCodes(state.customCodes + code)
+        val saved = settings.saveCustomStockCodes(state.customCodes + code, state.customNames)
         _stock.update {
-            it.copy(customCodes = saved, customInput = "", inputError = null, snapshot = null, error = null)
+            it.copy(
+                customCodes = saved,
+                customNames = settings.customStockNames(),
+                customInput = "",
+                inputError = null,
+                searchItems = emptyList(),
+                searchError = null,
+                searchAttempted = false,
+                searching = false,
+                snapshot = null,
+                error = null,
+            )
         }
+        searchSeq++
+        searchJob?.cancel()
         if (state.group == "custom") reloadStock()
+        if (!state.customNames.containsKey(code)) lookupCustomName(code)
+        scheduleAutoPushCustom()
+    }
+
+    /**
+     * 补齐自选展示名：直接输入完整代码加入（或旧版本遗留）的条目没有名称，
+     * 逐条异步反查一次，查到就落库并刷新 chip 显示；查不到保持只显示代码。
+     */
+    private fun backfillCustomNames() {
+        val state = _stock.value
+        for (code in state.customCodes) {
+            if (!state.customNames.containsKey(code)) lookupCustomName(code)
+        }
+    }
+
+    private fun lookupCustomName(code: String) {
+        viewModelScope.launch {
+            val name = try {
+                withContext(Dispatchers.IO) { stockSearchRepository.lookupName(code) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } ?: return@launch
+            val state = _stock.value
+            if (!state.customCodes.contains(code) || state.customNames.containsKey(code)) return@launch
+            val names = state.customNames + (code to name)
+            settings.saveCustomStockCodes(state.customCodes, names)
+            _stock.update {
+                it.copy(customNames = settings.customStockNames())
+            }
+        }
     }
 
     fun removeCustomCode(code: String) {
         val state = _stock.value
-        val saved = settings.saveCustomStockCodes(state.customCodes.filter { it != code })
+        val names = state.customNames.filterKeys { it != code }
+        val saved = settings.saveCustomStockCodes(state.customCodes.filter { it != code }, names)
         _stock.update {
-            it.copy(customCodes = saved, snapshot = null, error = null, notice = null)
+            it.copy(customNames = settings.customStockNames(), customCodes = saved, snapshot = null, error = null, notice = null)
         }
         if (state.group == "custom") reloadStock()
+        scheduleAutoPushCustom()
+    }
+
+    /**
+     * 自选变化后的自动同步：合并防抖（连续增删只推最终列表），推送中再次变化则标记 pending，
+     * 本轮结束后补推一次。手环未连接时只给提示、不排队（手动「同步到手环」仍可用）。
+     */
+    private fun scheduleAutoPushCustom() {
+        autoPushPending = true
+        if (autoPushJob?.isActive == true) return
+        autoPushJob = viewModelScope.launch {
+            delay(AUTO_PUSH_DEBOUNCE_MS)
+            while (autoPushPending) {
+                autoPushPending = false
+                pushCustomIfConnected()
+            }
+        }
+    }
+
+    private suspend fun pushCustomIfConnected() {
+        if (client.connection.value != ConnectionState.CONNECTED) {
+            _stock.update { it.copy(notice = "已更新自选（手环未连接，连接后可点同步到手环）") }
+            return
+        }
+        if (_stock.value.customCodes.isEmpty()) return
+        if (_stock.value.pushing) {
+            // 手动「同步到手环」进行中：等它结束再补推，避免空转。
+            autoPushPending = true
+            delay(AUTO_PUSH_RETRY_MS)
+            return
+        }
+        _stock.update { it.copy(pushing = true, notice = null) }
+        val result = try {
+            withContext(Dispatchers.IO) { feedHub.pushStock("custom") }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            FeedHub.FeedPushResult(
+                ok = false,
+                type = FeedProtocol.TYPES.STOCK_PUSH,
+                error = "手机端内部错误",
+            )
+        }
+        _stock.update {
+            it.copy(
+                pushing = false,
+                notice = if (result.ok) {
+                    "自选已同步到手环（${result.byteLength} 字节）"
+                } else {
+                    "同步失败：${result.error ?: "未知错误"}"
+                },
+            )
+        }
     }
 
     fun pushStock() {
@@ -201,6 +411,8 @@ class FeedsViewModel(
                     },
                 )
             }
+            // 手动同步期间若自选又变过，结束后补推最终列表。
+            if (autoPushPending) scheduleAutoPushCustom()
         }
     }
 
@@ -349,6 +561,10 @@ class FeedsViewModel(
     }
 
     companion object {
+        const val SEARCH_DEBOUNCE_MS = 300L
+        const val AUTO_PUSH_DEBOUNCE_MS = 250L
+        const val AUTO_PUSH_RETRY_MS = 300L
+
         fun factory(): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 FeedsViewModel(
@@ -357,6 +573,7 @@ class FeedsViewModel(
                     feedHub = AppContainer.feedHub,
                     settings = AppContainer.feedSettings,
                     client = AppContainer.client,
+                    stockSearchRepository = AppContainer.stockSearchRepository,
                 )
             }
         }

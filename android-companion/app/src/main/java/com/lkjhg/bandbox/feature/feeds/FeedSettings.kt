@@ -34,11 +34,32 @@ class FeedSettings(private val store: KeyValueStore) {
         return out
     }
 
+    /** 自选代码 → 展示名（仅存用户搜索选中的名称，不存行情数据；缺省时界面回退显示代码）。 */
+    fun customStockNames(): Map<String, String> {
+        val raw = store.getString(KEY_STOCK_NAMES) ?: return emptyMap()
+        val obj = try {
+            val element: JsonElement = JsonParser.parseString(raw)
+            if (!element.isJsonObject) null else element.asJsonObject
+        } catch (_: Exception) {
+            null
+        } ?: return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        for ((key, value) in obj.entrySet()) {
+            val code = StockUniverse.normalizeCustomCode(key) ?: continue
+            if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) continue
+            val name = value.asString.trim()
+            if (name.isEmpty()) continue
+            out[code] = truncateName(name)
+        }
+        return out
+    }
+
     /**
      * 保存自选列表；返回实际落库的（去重、截断后的）列表。
      * 非法代码直接丢弃，调用方需要逐条提示时先用 [StockUniverse.normalizeCustomCode] 校验。
+     * [names] 提供时一并更新展示名（只保留仍在自选里的代码）；缺省时沿用旧名。
      */
-    fun saveCustomStockCodes(codes: List<String>): List<String> {
+    fun saveCustomStockCodes(codes: List<String>, names: Map<String, String>? = null): List<String> {
         val normalized = ArrayList<String>()
         for (code in codes) {
             val item = StockUniverse.normalizeCustomCode(code) ?: continue
@@ -46,8 +67,18 @@ class FeedSettings(private val store: KeyValueStore) {
             if (!normalized.contains(item)) normalized.add(item)
         }
         store.putString(KEY_STOCK_CUSTOM, gson.toJson(normalized))
+        val existing = if (names == null) customStockNames() else emptyMap()
+        val merged = LinkedHashMap<String, String>()
+        for (code in normalized) {
+            val name = (names?.get(code) ?: existing[code])?.trim().orEmpty()
+            if (name.isNotEmpty()) merged[code] = truncateName(name)
+        }
+        if (merged.isEmpty()) store.remove(KEY_STOCK_NAMES) else store.putString(KEY_STOCK_NAMES, gson.toJson(merged))
         return normalized
     }
+
+    private fun truncateName(name: String): String =
+        if (name.length <= StockSearchParsers.MAX_NAME_CHARS) name else name.substring(0, StockSearchParsers.MAX_NAME_CHARS)
 
     // ------------------------------------------------------------------
     // 汇率：基准币 + 关注币种（最多 12）
@@ -119,6 +150,7 @@ class FeedSettings(private val store: KeyValueStore) {
 
     companion object {
         const val KEY_STOCK_CUSTOM = "feeds.stock.custom"
+        const val KEY_STOCK_NAMES = "feeds.stock.names"
         const val KEY_FX_BASE = "feeds.fx.base"
         const val KEY_FX_QUOTES = "feeds.fx.quotes"
 

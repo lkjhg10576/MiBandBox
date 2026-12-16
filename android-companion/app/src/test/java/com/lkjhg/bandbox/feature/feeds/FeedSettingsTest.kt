@@ -42,6 +42,32 @@ class FeedSettingsTest {
     }
 
     @Test
+    fun `custom stock names persist and prune removed codes`() {
+        val settings = settings()
+        val saved = settings.saveCustomStockCodes(
+            listOf("sh600519", "hk00700"),
+            mapOf("sh600519" to "贵州茅台", "hk00700" to "腾讯控股", "usAAPL" to "苹果"),
+        )
+        assertEquals(listOf("sh600519", "hk00700"), saved)
+        assertEquals(
+            mapOf("sh600519" to "贵州茅台", "hk00700" to "腾讯控股"),
+            settings.customStockNames(),
+        )
+
+        // 删除一只后只保留剩余代码的名称。
+        settings.saveCustomStockCodes(listOf("hk00700"), settings.customStockNames())
+        assertEquals(mapOf("hk00700" to "腾讯控股"), settings.customStockNames())
+
+        // 缺省 names 时沿用旧名；全部删除时清掉名称键。
+        settings.saveCustomStockCodes(listOf("hk00700", "usAAPL"))
+        assertEquals("腾讯控股", settings.customStockNames()["hk00700"])
+        assertNull(settings.customStockNames()["usAAPL"])
+        settings.saveCustomStockCodes(emptyList())
+        assertTrue(settings.customStockNames().isEmpty())
+        assertEquals(emptyList<String>(), settings.customStockCodes())
+    }
+
+    @Test
     fun `fx base and quotes are normalized and capped`() {
         val settings = settings()
         assertEquals("CNY", settings.fxBase())
