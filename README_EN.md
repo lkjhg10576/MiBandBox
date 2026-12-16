@@ -3,7 +3,7 @@
 
   <h1>BandBox · The Xiaomi Band Toolbox</h1>
 
-  <p><b>48 local tools, packed into the 212 × 520 strip screen on your wrist.</b></p>
+  <p><b>50 local tools, packed into the 212 × 520 strip screen on your wrist.</b></p>
   <p>Fully offline · No fees · No accounts · No closed-source dependencies · MIT licensed</p>
 
   <p>
@@ -17,10 +17,10 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.2</code> (versionCode 400) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.2</code> (versionCode 403) · Built with Vela JS Quick Apps</p>
 </div>
 
-<img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 48 local tools for Xiaomi Band" />
+<img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 50 local tools for Xiaomi Band" />
 
 ---
 
@@ -28,13 +28,13 @@
 
 BandBox is a **fully local** toolbox built for the **Xiaomi Band 10 / 10 NFC / 11 / 11 NFC** (212 × 520 narrow strip display), the **Xiaomi Band 9 Pro / 10 Pro** (336 × 480 rectangular display), the **Xiaomi Band 9** (192 × 490 capsule display), and the **REDMI Watch 5 / 5 eSIM / 6** (432 × 514 square display), plus the round-display **Xiaomi Watch S3 / S4 / S4 Sport** (466 × 466), **S4 41mm / S5 41mm** (466 × 466 at 352 ppi, its own package) and **S5 46mm** (480 × 480). Each form factor ships as its own package (same app package name, pick the one for your device). Band 11 uses the same package as Band 10 (identical 212 × 520 geometry) and is supported since `0.1.2-271`; REDMI Watch 5 / 5 eSIM / 6 (`rw432`) has completed full simulator UI and sensor E2E verification and ships with upcoming Beta builds. The three round-display packages (`watch466`, `watch466_41`, `watch480`) join the Beta from this round on: safe areas are tightened box by box with the circle equation, while emulator runs and 41 mm physical legibility still await real-device checks.
 
-A band screen is narrow and tiny — usually it only shows the time and your steps. BandBox squeezes 48 small tools into that space: a calculator, a notebook, countdowns, a lunar calendar, QR codes, Morse code, a wooden fish, a marquee, local lyrics, TOTP codes…
+A band screen is narrow and tiny — usually it only shows the time and your steps. BandBox squeezes 50 small tools into that space: a calculator, a notebook, countdowns, a lunar calendar, QR codes, Morse code, a wooden fish, a marquee, local lyrics, TOTP codes…
 
-The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online.
+The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online. For the new **Info feed** category, the companion fetches stock quotes and reference FX rates and pushes them to the band; the band itself does not go online, and FX conversion works offline from the local cache.
 
 | Highlights | Details |
 | --- | --- |
-| Tools | **48**, covering everyday, notes, fun and system-information use cases |
+| Tools | **50**, covering everyday, notes, fun and system-information use cases |
 | Network requests on the band | **0** (no third-party APIs, no telemetry, no ads) |
 | Accounts / payments | **0** (no login, no subscription, no activation) |
 | Closed-source dependencies | **0** (nothing but the optional official AstroBox plugin) |

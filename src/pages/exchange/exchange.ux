@@ -1,0 +1,471 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <pagehead title="{{ pickerView ? pickerTitle : titleText }}" clock="{{ clock }}" noback="{{ pickerView }}"></pagehead>
+
+    <!-- 换算视图：版式与单位换算 convert.ux 一致（两行币种卡 + 数值输入/结果）。
+         卡片只做背景，前景文字/按钮必须是 .page 的直接子元素，避免 Vela 按卡片裁剪。 -->
+    <div class="card from obsidianCard" if="{{ !pickerView }}"></div>
+    <text class="f unitName" if="{{ !pickerView }}">{{ fromLabel }}</text>
+    <div class="chev" if="{{ !pickerView }}" @click="pick('from')"><text class="f chevT">›</text></div>
+    <div class="valueBox" if="{{ !pickerView }}" @click="openPad">
+      <text class="f input" if="{{ hasInput }}">{{ input }}</text>
+      <text class="f placeholder" if="{{ emptyInput }}">点击输入</text>
+    </div>
+
+    <div class="sep" if="{{ !pickerView }}"></div>
+
+    <div class="card to obsidianCard" if="{{ !pickerView }}"></div>
+    <text class="f unitName unitNameTo" if="{{ !pickerView }}">{{ toLabel }}</text>
+    <div class="chev chevTo" if="{{ !pickerView }}" @click="pick('to')"><text class="f chevT">›</text></div>
+    <div class="valueBox valueTo" if="{{ !pickerView }}">
+      <text class="f result">{{ result }}</text>
+    </div>
+
+    <!-- 状态/操作提示（刷新中、手机未连接等优先覆盖） -->
+    <text class="f hint" if="{{ !pickerView }}">{{ hintText }}</text>
+    <text class="f meta" if="{{ !pickerView }}">参考汇率，非实时成交价</text>
+
+    <!-- 最后更新时间在刷新键上方；距当前超过 1 小时标红高亮（updateColor 运行期切换） -->
+    <text class="f updText" if="{{ !pickerView }}" style="color: {{ updateColor }};">{{ updateText }}</text>
+    <div class="actRow" if="{{ !pickerView }}" @click="refresh"><text class="f actRowT">{{ refreshLabel }}</text></div>
+
+    <!-- 币种选择视图（照单位换算 picker 并入，互斥 if 切视图） -->
+    <scroll class="list" scroll-y="true" bounces="true" if="{{ pickerView }}">
+      <div class="rows" style="height: {{ rowsHeight }}px;">
+        <div class="row obsidianRow" for="{{ rows }}" @click="choose($item)">
+          <div class="rMain">
+            <div class="rTop">
+              <text class="f rName">{{ $item.name }}</text>
+              <text class="f rSym">{{ $item.code }}</text>
+            </div>
+            <text class="f rSub">{{ $item.sub }}</text>
+          </div>
+          <text class="f rCheck">{{ $item.check }}</text>
+        </div>
+      </div>
+    </scroll>
+    <text class="f pickFoot" if="{{ pickerView }}">{{ pickFoot }}</text>
+
+    <backbtn if="{{ !pickerView }}"></backbtn>
+    <!-- picker 视图的原位返回钮：页头此时 noback，硬件返回由 pageLife beforeBack 关视图 -->
+    <div class="pvBack" if="{{ pickerView }}" @click="closePicker"><img class="pvBackIcon" src="/common/back.png" /></div>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+@import '../../common/styles/actrow.css';
+
+/* 与单位换算 convert.ux 同一套换算卡几何：
+   卡 90..194 / 218..322、提示 330..348、参考声明 352..370、
+   最后更新 374..394（在刷新键上方）、底部刷新键 400..448。 */
+.card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; }
+.from { top: 90px; }
+.to { top: 218px; }
+.unitName { position: absolute; left: 18px; top: 100px; width: 140px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.unitNameTo { top: 228px; }
+.chev { position: absolute; left: 165px; top: 98px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }
+.chevTo { top: 226px; }
+.chevT { width: 28px; height: 28px; line-height: 28px; text-align: center; font-size: 18px; color: #FFFFFF; }
+.valueBox { position: absolute; left: 18px; top: 136px; width: 174px; height: 46px; }
+.valueTo { top: 264px; }
+.input { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.placeholder { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }
+.result { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
+.sep { position: absolute; left: 16px; top: 206px; width: 180px; height: 1px; background-color: rgba(255,255,255,0.12); }
+.hint { position: absolute; left: 3px; top: 330px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.meta { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.updText { position: absolute; left: 3px; top: 374px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+
+/* 基线动作键 top；pro336 / rw432 / 圆屏 profile 按各自底栏改写这一行。 */
+.actRow { top: 400px; }
+
+/* ===== 币种选择视图（版式沿用单位换算 picker） ===== */
+.list { position: absolute; left: 3px; top: 90px; width: 206px; height: 342px; }
+.rows { width: 206px; flex-direction: column; }
+.row {
+  width: 206px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 22px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0px 14px;
+}
+.rMain { width: 150px; height: 38px; flex-direction: column; justify-content: center; }
+.rTop { width: 150px; height: 20px; flex-direction: row; align-items: center; }
+.rName { width: 100px; height: 20px; line-height: 20px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.rSym { width: 48px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.rSub { width: 150px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.rCheck { width: 20px; height: 20px; line-height: 20px; text-align: center; font-size: 16px; color: #0D6EFF; }
+.pickFoot { position: absolute; left: 3px; top: 438px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+/* picker 视图原位返回钮：几何同 BackBtn.ux（四机型一致，无替换对） */
+.pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }
+.pvBackIcon { width: 18px; height: 18px; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import life from '../../utils/pageLife'
+import feed from '../../utils/feedProtocol'
+import feedBridge from '../../utils/feedBridge'
+import feedCache from '../../utils/feedCache'
+import feedView from '../../utils/feedView'
+import numInputSession from '../../utils/numInputSession'
+import inputResult from '../../utils/inputResult'
+
+const AMOUNT_FIELD = 'fxAmount'
+const HINT_DEFAULT = '点数值输入 · 点 › 换币种'
+
+export default life({
+  private: {
+    _ck: null,
+    _sub: null,
+    clock: '--:--',
+    titleText: '汇率换算',
+    pickerView: false,
+    pickerTitle: '汇率 · 选择币种',
+    pickSlot: 'from',
+    current: '',
+    rows: [],
+    rowsHeight: 0,
+    base: 'CNY',
+    record: null,
+    currencies: [],
+    fromCode: 'CNY',
+    toCode: 'USD',
+    fromLabel: '元  CNY',
+    toLabel: '美元  USD',
+    input: '',
+    hasInput: false,
+    emptyInput: true,
+    result: '—',
+    hintText: HINT_DEFAULT,
+    updateText: '尚未更新',
+    updateColor: 'rgba(255,255,255,0.55)',
+    outdated: false,
+    waiting: false,
+    waitingText: feed.WAITING_TEXT,
+    refreshLabel: '刷新',
+    botErr: '',
+    pickFoot: '等待手机同步',
+    _seq: 0,
+    _recordAt: 0,
+    _skipNext: false
+  },
+
+  onShow() {
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    this._ck = (s) => {
+      if (!page.$valid) return
+      page.clock = s
+      page.updateStatus()
+    }
+    g.clock.sub(this._ck)
+
+    if (!this._sub) {
+      this._sub = feedBridge.subscribe((ev) => {
+        if (page.$valid) page.onPush(ev)
+      })
+    }
+    feedBridge.init()
+
+    if (!this.currencies.length) {
+      this.base = feed.DEFAULT_FX_BASE
+      this.currencies = feedView.fxCurrencies(null)
+      this.reconcileSelection()
+      this.applyCurrencies()
+    }
+
+    // 从 pages/numinput 返回：双通道取结果（同步内存优先，文件兜底）；不联网。
+    const syncRes = numInputSession.take(AMOUNT_FIELD)
+    if (syncRes) {
+      this.applyAmount(syncRes.value)
+      inputResult.clear()
+    } else {
+      inputResult.take((r) => {
+        if (r && r.field === AMOUNT_FIELD && page.$valid) page.applyAmount(r.value)
+      })
+    }
+
+    // 进页自动向手机请求最新数据；金额键盘往返期间不重复发请求。
+    const skip = this._skipNext && !!this.record
+    this._skipNext = false
+    this.loadFx(!skip)
+  },
+
+  onHide() {
+    this.unsubscribe()
+  },
+
+  onDestroy() {
+    this.unsubscribe()
+    feedBridge.cancel('fx')
+  },
+
+  unsubscribe() {
+    if (this._ck) {
+      g.clock.unsub(this._ck)
+      this._ck = null
+    }
+    if (this._sub) {
+      this._sub()
+      this._sub = null
+    }
+  },
+
+  /** picker 视图里硬件返回先关视图，不退出页面。 */
+  beforeBack() {
+    if (this.pickerView) {
+      this.closePicker()
+      return true
+    }
+    return false
+  },
+
+  /** 读本地缓存 → 先渲染 → 按需发 force=1 请求。 */
+  loadFx(sendRequest) {
+    // Vela 页面 VM 不初始化下划线开头的 private 初值：显式兜底 0，否则 ++ 得 NaN 守卫恒 false
+    this._seq = (this._seq || 0) + 1
+    const seq = this._seq
+    const page = this
+    if (!sendRequest) {
+      this.waiting = feedBridge.isBusy('fx')
+      this.refreshLabel = this.waiting ? '刷新中…' : '刷新'
+    }
+    feedCache.readFx((rec) => {
+      if (!page.$valid || page._seq !== seq) return
+      const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
+      if (rec && (!page.record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
+      page.recompute()
+      page.updateStatus()
+      if (sendRequest) page.startRequest()
+    })
+  },
+
+  startRequest() {
+    if (feedBridge.isBusy('fx')) {
+      this.waiting = true
+      this.botErr = ''
+      this.updateStatus()
+      return
+    }
+    const page = this
+    const sent = feedBridge.request('fx', { base: this.base || feed.DEFAULT_FX_BASE, force: 1 }, (r) => {
+      if (page.$valid) page.onRes(r)
+    })
+    this.botErr = ''
+    if (!sent) {
+      this.waiting = false
+      this.botErr = '手机未连接'
+      this.updateStatus()
+      return
+    }
+    this.waiting = true
+    this.updateStatus()
+  },
+
+  onRes(r) {
+    this.waiting = false
+    if (!r || r.canceled) {
+      this.updateStatus()
+      return
+    }
+    if (r.ok && r.res) {
+      if (r.res.ok) {
+        this.applyRecord(r.res, false)
+        this.botErr = ''
+      } else {
+        this.botErr = r.res.msg || feed.reasonText(r.res.reason)
+      }
+      this.updateStatus()
+      return
+    }
+    this.botErr = r.timeout ? '手机未响应' : (r.invalid ? '响应异常' : '手机未连接')
+    this.updateStatus()
+  },
+
+  onPush(ev) {
+    if (!ev || ev.kind !== 'fx' || !ev.res) return
+    const res = ev.res
+    if (res.ok) {
+      this.applyRecord(res, false)
+      this.botErr = ''
+    } else {
+      this.botErr = res.msg || feed.reasonText(res.reason)
+    }
+    this.updateStatus()
+  },
+
+  /** 应用一帧可用数据：重建币种表、保持已选币种（失效才回退）、立即重算换算结果。 */
+  applyRecord(rec, fromCache) {
+    this.record = rec || null
+    this._recordAt = fromCache
+      ? (rec && rec.savedAt ? rec.savedAt : 0)
+      : Date.now()
+    this.base = rec && feed.normalizeBase(rec.base) ? feed.normalizeBase(rec.base) : feed.DEFAULT_FX_BASE
+    this.currencies = feedView.fxCurrencies(rec)
+    this.reconcileSelection()
+    this.applyCurrencies()
+    this.updateFoot()
+  },
+
+  /** 保证 from/to 都存在于币种表且不相等（只有单币种时才允许相等）。 */
+  reconcileSelection() {
+    const list = this.currencies
+    if (!feedView.fxFind(list, this.fromCode)) this.fromCode = this.base
+    if (!feedView.fxFind(list, this.fromCode) && list.length) this.fromCode = list[0].code
+    if (this.toCode === this.fromCode || !feedView.fxFind(list, this.toCode)) {
+      let pick = ''
+      if (this.fromCode !== 'USD' && feedView.fxFind(list, 'USD')) pick = 'USD'
+      if (!pick) {
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].code !== this.fromCode) {
+            pick = list[i].code
+            break
+          }
+        }
+      }
+      this.toCode = pick || this.fromCode
+    }
+  },
+
+  /** 同步两张卡的币种名并重算结果。 */
+  applyCurrencies() {
+    const f = feedView.fxFind(this.currencies, this.fromCode)
+    const t = feedView.fxFind(this.currencies, this.toCode)
+    this.fromLabel = f ? (f.name + '  ' + f.code) : this.fromCode
+    this.toLabel = t ? (t.name + '  ' + t.code) : this.toCode
+    this.recompute()
+    if (this.pickerView) this.build()
+  },
+
+  recompute() {
+    this.hasInput = this.input !== ''
+    this.emptyInput = !this.hasInput
+    const f = feedView.fxFind(this.currencies, this.fromCode)
+    const t = feedView.fxFind(this.currencies, this.toCode)
+    const out = feedView.fxConvert(this.input, f, t)
+    this.result = out || '—'
+  },
+
+  /** 底部最后更新时间 / 提示 / 刷新键文案。超过 1 小时 updateColor 切红。 */
+  updateStatus() {
+    const now = Date.now()
+    if (this.record) {
+      const stamp = feedView.fxUpdatedStamp(this.record, now)
+      this.updateText = stamp ? '最后更新 ' + stamp : '最后更新 —'
+      this.outdated = feedView.isFxOutdated(this.record, now, feedView.FX_OUTDATED_MS)
+      this.updateColor = this.outdated ? '#FF4D4F' : 'rgba(255,255,255,0.72)'
+    } else {
+      this.updateText = '尚未更新'
+      this.outdated = false
+      this.updateColor = 'rgba(255,255,255,0.55)'
+    }
+    if (this.waiting) this.hintText = this.waitingText
+    else if (this.botErr) this.hintText = this.botErr
+    else this.hintText = HINT_DEFAULT
+    this.refreshLabel = this.waiting ? '刷新中…' : '刷新'
+  },
+
+  updateFoot() {
+    const rec = this.record
+    if (!rec) {
+      this.pickFoot = '等待手机同步'
+      return
+    }
+    if (rec.src === 'er-api') {
+      this.pickFoot = feedView.fxFooterSrc(rec.src)
+      return
+    }
+    const date = typeof rec.date === 'string' && rec.date.length >= 10 ? rec.date.substring(5) : ''
+    this.pickFoot = (date ? '汇率日 ' + date : '汇率日 —') + ' · ' + feedView.fxSrcLabel(rec.src)
+  },
+
+  applyAmount(value) {
+    const text = String(value == null ? '' : value)
+    if (!text) return
+    this.input = text
+    this.recompute()
+    g.haptic.short()
+  },
+
+  openPad() {
+    g.haptic.short()
+    this._skipNext = true
+    g.router.push('/pages/numinput', {
+      field: AMOUNT_FIELD,
+      title: '金额',
+      value: '',
+      type: 'decimal',
+      allowDecimal: '1',
+      allowNegative: '0',
+      maxLen: '12',
+      min: 0,
+      hint: this.input ? ('当前 ' + this.input + '，可重新输入') : '输入金额，如 100'
+    })
+  },
+
+  pick(slot) {
+    g.haptic.short()
+    this.pickSlot = slot === 'to' ? 'to' : 'from'
+    this.current = this.pickSlot === 'to' ? this.toCode : this.fromCode
+    this.pickerTitle = '汇率 · 选择币种'
+    this.pickerView = true
+    this.build()
+  },
+
+  closePicker() {
+    this.pickerView = false
+  },
+
+  build() {
+    const rows = []
+    for (let i = 0; i < this.currencies.length; i++) {
+      const c = this.currencies[i]
+      rows.push({
+        code: c.code,
+        name: c.name,
+        sub: feedView.fxSubText(c, this.base),
+        check: c.code === this.current ? '✓' : ''
+      })
+    }
+    this.rows = rows
+    this.rowsHeight = rows.length * 50 + 16
+  },
+
+  choose(item) {
+    if (!item || !item.code) return
+    g.haptic.short()
+    if (this.pickSlot === 'to') {
+      if (item.code === this.fromCode) {
+        const oldTo = this.toCode
+        this.fromCode = oldTo
+      }
+      this.toCode = item.code
+    } else {
+      if (item.code === this.toCode) {
+        const oldFrom = this.fromCode
+        this.toCode = oldFrom
+      }
+      this.fromCode = item.code
+    }
+    this.pickerView = false
+    this.applyCurrencies()
+  },
+
+  refresh() {
+    if (this.waiting) return
+    g.haptic.short()
+    this.botErr = ''
+    this.updateStatus()
+    this.startRequest()
+  }
+})
+</script>

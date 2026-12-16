@@ -49,7 +49,9 @@ const apps = [
   { id: 'remote', name: '翻页器', route: '/pages/remote', icon: '/common/icons/remote.png', desc: '五键 · 手机翻页' },
   { id: 'clipboard', name: '剪贴板同步', route: '/pages/clipboard', icon: '/common/icons/clipboard.png', desc: '手机推送 · 一键转存' },
   { id: 'backup', name: '数据备份', route: '/pages/backup', icon: '/common/icons/backup.png', desc: '全量备份 · 冷启动恢复' },
-  { id: 'ledger', name: '记账', route: '/pages/ledger', icon: '/common/icons/ledger.png', desc: '收支 · 预算 · 月报' }
+  { id: 'ledger', name: '记账', route: '/pages/ledger', icon: '/common/icons/ledger.png', desc: '收支 · 预算 · 月报' },
+  { id: 'stock', name: '股指行情', route: '/pages/stock', icon: '/common/icons/stock.png', desc: 'A 股 · 港美股 · 自选' },
+  { id: 'exchange', name: '汇率换算', route: '/pages/exchange', icon: '/common/icons/exchange.png', desc: '参考汇率 · 离线换算' }
 ]
 
 export default apps

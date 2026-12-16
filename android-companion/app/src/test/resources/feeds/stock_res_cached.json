@@ -1,0 +1,1 @@
+{"app":"bandbox-feed","v":1,"type":"stock_res","id":"fd-mk-2b3c","ok":true,"group":"hk","src":"tencent","tz":"HK","quoteAt":"12-11 18:31","fetchedAt":"12-13 19:35","cached":true,"items":[{"code":"hkHSI","name":"恒生指数","price":"22227.410","pct":"-0.88"},{"code":"hkHSTECH","name":"恒生科技","price":"3560.250","pct":"+0.31"}]}

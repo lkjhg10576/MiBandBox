@@ -1,0 +1,382 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="股指行情" clock="{{ clock }}"></pagehead>
+
+    <!-- 状态位：刷新中优先；否则顶部红字「最后更新 hh:mm」+ 右侧错误/离线提示 -->
+    <div class="statusRow">
+      <text class="f statusWait" if="{{ waiting }}">{{ waitingText }}</text>
+      <text class="f statusMain" if="{{ !waiting && statusMain }}">{{ statusMain }}</text>
+      <text class="f statusErr" if="{{ !waiting && statusErr }}">{{ statusErr }}</text>
+    </div>
+
+    <!-- 分组切换（‹ A股 ›）+ 红涨/绿涨配色切换（KV stockColorMode） -->
+    <div class="segRow">
+      <div class="segBtn glassPill" @click="prevGroup"><text class="f segArr">‹</text></div>
+      <text class="f segName">{{ groupName }}</text>
+      <div class="segBtn glassPill" @click="nextGroup"><text class="f segArr">›</text></div>
+      <div class="modeBtn glassPill" @click="toggleColor"><text class="f modeT">{{ colorLabel }}</text></div>
+    </div>
+
+    <!-- 每页固定 5 条（自选超过 5 条用 pager） -->
+    <div class="listBox">
+      <div class="stockRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}">
+        <text class="f stName">{{ $item.name }}</text>
+        <text class="f stPrice" style="font-size: {{ $item.priceSize }}px;">{{ $item.price }}</text>
+        <div class="pctPill" style="background-color: {{ $item.pctBg }};">
+          <text class="f pctT" style="color: {{ $item.pctColor }};">{{ $item.pct }}</text>
+        </div>
+      </div>
+      <div class="empty" if="{{ items.length === 0 }}">
+        <text class="f emptyT">需要手机伴侣</text>
+        <text class="f emptyS">{{ emptyHint }}</text>
+      </div>
+    </div>
+
+    <div class="pager" if="{{ pageCount > 1 }}">
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <text class="f foot1">{{ foot1 }}</text>
+    <text class="f foot2">数据仅供参考，不构成投资建议</text>
+    <text class="f foot3">{{ foot3 }}</text>
+
+    <div class="actRow" @click="refresh"><text class="f actRowT">{{ waiting ? '刷新中…' : '刷新' }}</text></div>
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+@import '../../common/styles/actrow.css';
+
+/* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
+   y76..96 状态、96..128 分组、128..308 列表（5×32+4×4）、310..346 翻页、
+   346..400 三行页脚（行高 18）、400..448 底部刷新键。 */
+.statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }
+.statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
+.statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+.segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
+.segBtn { width: 40px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.segArr { width: 40px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: #FFFFFF; }
+.segName { width: 64px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.modeBtn { width: 52px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.modeT { width: 52px; height: 32px; line-height: 32px; text-align: center; font-size: 14px; color: #FFFFFF; }
+
+.listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 180px; flex-direction: column; }
+.stockRow { width: 206px; height: 32px; margin-bottom: 4px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 6px; flex-shrink: 0; }
+.stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.pctPill { width: 54px; height: 24px; margin-left: 4px; border-radius: 12px; align-items: center; justify-content: center; }
+.pctT { width: 54px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; }
+.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px; align-items: center; justify-content: center; flex-direction: column; }
+.emptyT { font-size: 18px; color: rgba(255,255,255,0.72); }
+.emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }
+
+.pager { position: absolute; left: 3px; top: 310px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+
+.foot1 { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.foot2 { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.foot3 { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+/* 基线动作键 top；pro336 / band9 / rw432 / 圆屏 profile 按各自底栏改写这一行。 */
+.actRow { top: 400px; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import life from '../../utils/pageLife'
+import feed from '../../utils/feedProtocol'
+import feedBridge from '../../utils/feedBridge'
+import feedCache from '../../utils/feedCache'
+import feedView from '../../utils/feedView'
+import pager from '../../utils/pager'
+import { SCREEN } from '../../common/layout.js'
+
+/* 每页条数唯一真源 pager.SIZE；列表区 180px = 5×32 + 4×4。 */
+
+export default life({
+  private: {
+    _ck: null,
+    _sub: null,
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    group: 'cn',
+    groupName: 'A股',
+    colorMode: 'cn',
+    colorLabel: '红涨',
+    waiting: false,
+    waitingText: feed.WAITING_TEXT,
+    statusMain: '',
+    statusErr: '',
+    stale: false,
+    record: null,
+    all: [],
+    items: [],
+    page: 1,
+    pageCount: 1,
+    foot1: '行情 — · 更新 —',
+    foot3: '等待手机同步',
+    emptyHint: '在手机伴侣「信息流」同步行情',
+    _seq: 0,
+    _recordAt: 0
+  },
+
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    this.applyColorMode(g.kv.get('stockColorMode', 'cn'))
+    g.kv.init(() => {
+      if (page.$valid) page.applyColorMode(g.kv.get('stockColorMode', 'cn'))
+    })
+
+    if (!this._sub) {
+      this._sub = feedBridge.subscribe((ev) => {
+        if (page.$valid) page.onPush(ev)
+      })
+    }
+    feedBridge.init()
+    this.loadGroup(this.group)
+  },
+
+  onHide() {
+    this.unsubscribe()
+  },
+
+  onDestroy() {
+    this.unsubscribe()
+    feedBridge.cancel('stock')
+  },
+
+  unsubscribe() {
+    if (this._ck) {
+      g.clock.unsub(this._ck)
+      this._ck = null
+    }
+    if (this._sub) {
+      this._sub()
+      this._sub = null
+    }
+  },
+
+  applyColorMode(mode) {
+    this.colorMode = mode === 'intl' ? 'intl' : 'cn'
+    this.colorLabel = this.colorMode === 'intl' ? '绿涨' : '红涨'
+    this.renderPage()
+  },
+
+  /** 读当前分组缓存 → 先渲染（标 stale）→ 立刻发 force=1 请求。 */
+  loadGroup(group) {
+    const gname = feed.normalizeGroup(group) || feed.DEFAULT_STOCK_GROUP
+    this.group = gname
+    this.groupName = feedView.groupName(gname)
+    // Vela 页面 VM 不初始化下划线开头的 private 初值：显式兜底 0，否则 ++ 得 NaN 守卫恒 false
+    this._seq = (this._seq || 0) + 1
+    const seq = this._seq
+    const page = this
+
+    feedCache.readStock(gname, (rec) => {
+      if (!page.$valid || page._seq !== seq || page.group !== gname) return
+      // 缓存比当前内存记录新（含页面隐藏期间手机 push 写入的 feedStock）才应用；
+      // 否则保留内存里更新的数据，仍照常发 force=1 请求。
+      const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
+      if (rec && (!page.record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
+      page.startRequest()
+    })
+  },
+
+  startRequest() {
+    if (feedBridge.isBusy('stock')) {
+      this.waiting = true
+      this.statusErr = ''
+      return
+    }
+    const page = this
+    const sent = feedBridge.request('stock', { group: this.group, force: 1 }, (r) => {
+      if (page.$valid) page.onRes(r)
+    })
+    if (!sent) {
+      this.waiting = false
+      this.statusErr = '手机未连接'
+      this.markStale()
+      return
+    }
+    this.waiting = true
+    this.statusErr = ''
+  },
+
+  onRes(r) {
+    this.waiting = false
+    if (!r || r.canceled) return
+    if (r.ok && r.res) {
+      if (r.res.group && r.res.group !== this.group) return
+      if (r.res.ok) {
+        this.applyRecord(r.res, false)
+        this.statusErr = ''
+      } else {
+        this.statusErr = r.res.msg || feed.reasonText(r.res.reason)
+        this.markStale()
+      }
+      return
+    }
+    this.statusErr = r.timeout ? '手机未响应' : (r.invalid ? '响应异常' : '手机未连接')
+    this.markStale()
+  },
+
+  onPush(ev) {
+    if (!ev || ev.kind !== 'stock' || !ev.res) return
+    const res = ev.res
+    if (res.group && res.group !== this.group) return
+    if (res.ok) {
+      this.applyRecord(res, false)
+      this.statusErr = ''
+    } else {
+      this.statusErr = res.msg || feed.reasonText(res.reason)
+      this.markStale()
+    }
+  },
+
+  /**
+   * 应用一帧可用数据。fromCache=true 表示进页先画的本地缓存（即使 cached=false
+   * 也按「尚未收到新鲜应答」标 stale）。cached=true 与 date 跨日由 isStockStale 判定。
+   */
+  applyRecord(rec, fromCache) {
+    this.record = rec || null
+    this._recordAt = fromCache
+      ? (rec && rec.savedAt ? rec.savedAt : 0)
+      : Date.now()
+    const items = rec && Array.isArray(rec.items) ? rec.items : []
+    this.all = items
+    this.pageCount = pager.count(items.length)
+    this.page = pager.clamp(this.page, this.pageCount)
+    this.renderPage()
+
+    const stale = fromCache
+      ? true
+      : (rec ? feed.isStockStale(rec, false) : true)
+    this.stale = stale
+    this.statusMain = stale ? this.staleText(rec) : ''
+    this.updateFooter()
+  },
+
+  staleText(rec) {
+    const hm = rec ? feedView.hmText(rec, rec.savedAt) : ''
+    return hm ? '最后更新 ' + hm : ''
+  },
+
+  markStale() {
+    const rec = this.record
+    this.stale = true
+    this.statusMain = this.staleText(rec)
+    this.updateFooter()
+  },
+
+  updateFooter() {
+    const rec = this.record
+    if (!rec) {
+      this.foot1 = '行情 — · 更新 —'
+      this.foot3 = '等待手机同步'
+      return
+    }
+    const quote = rec.quoteAt || '—'
+    const hm = feedView.hmText(rec, rec.savedAt) || '—'
+    this.foot1 = '行情 ' + quote + ' · 更新 ' + hm
+    const src = feedView.stockSrcLabel(rec.src)
+    const delay = rec.tz === 'HK' || rec.tz === 'US' ? ' · 港美股可能延时' : ' · 行情数据'
+    this.foot3 = src + delay
+  },
+
+  renderPage() {
+    const start = pager.start(this.page)
+    const rows = []
+    for (let i = 0; i < pager.SIZE; i++) {
+      const it = this.all[start + i]
+      if (!it) break
+      const tone = feedView.pctTone(this.colorMode, it.pct)
+      rows.push({
+        name: it.name,
+        price: it.price,
+        pct: it.pct,
+        pctColor: tone.color,
+        pctBg: tone.bg,
+        priceSize: feedView.priceFontSize(it.price, SCREEN.w < 200)
+      })
+    }
+    this.items = rows
+  },
+
+  switchGroup(group) {
+    if (!group || group === this.group) return
+    g.haptic.short()
+    feedBridge.cancel('stock')
+    this.waiting = false
+    this.record = null
+    this._recordAt = 0
+    this.all = []
+    this.page = 1
+    this.pageCount = 1
+    this.statusMain = ''
+    this.statusErr = ''
+    this.stale = false
+    this.renderPage()
+    this.updateFooter()
+    this.loadGroup(group)
+  },
+
+  prevGroup() {
+    this.switchGroup(feedView.shiftGroup(this.group, -1))
+  },
+
+  nextGroup() {
+    this.switchGroup(feedView.shiftGroup(this.group, 1))
+  },
+
+  toggleColor() {
+    g.haptic.short()
+    this.colorMode = this.colorMode === 'intl' ? 'cn' : 'intl'
+    this.colorLabel = this.colorMode === 'intl' ? '绿涨' : '红涨'
+    g.kv.set('stockColorMode', this.colorMode)
+    g.kv.flush()
+    this.renderPage()
+  },
+
+  prevPage() {
+    this.turn(-1)
+  },
+
+  nextPage() {
+    this.turn(1)
+  },
+
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.page = next
+    this.renderPage()
+  },
+
+  refresh() {
+    if (this.waiting) return
+    g.haptic.short()
+    this.statusMain = ''
+    this.statusErr = ''
+    this.startRequest()
+  }
+})
+</script>
