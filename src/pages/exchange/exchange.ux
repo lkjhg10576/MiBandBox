@@ -231,7 +231,8 @@ export default life({
 
   /** 读本地缓存 → 先渲染 → 按需发 force=1 请求。 */
   loadFx(sendRequest) {
-    this._seq++
+    // Vela 页面 VM 不初始化下划线开头的 private 初值：显式兜底 0，否则 ++ 得 NaN 守卫恒 false
+    this._seq = (this._seq || 0) + 1
     const seq = this._seq
     const page = this
     if (!sendRequest) {
@@ -241,7 +242,7 @@ export default life({
     feedCache.readFx((rec) => {
       if (!page.$valid || page._seq !== seq) return
       const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
-      if (rec && (!page.record || cachedAt > page._recordAt)) page.applyRecord(rec, true)
+      if (rec && (!page.record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
       page.recompute()
       page.updateStatus()
       if (sendRequest) page.startRequest()
