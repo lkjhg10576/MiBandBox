@@ -723,84 +723,92 @@
     ],
     "src/pages/exchange/exchange.ux": [
       [
+        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
+        ".pvBack { position: absolute; left: 115px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+      ],
+      [
+        ".rows { width: 206px; flex-direction: column; }",
+        ".rows { width: 315px; flex-direction: column;   margin-left: 83px;\n}"
+      ],
+      [
+        ".row {\n  width: 206px;\n  height: 44px;\n  margin-bottom: 6px;\n  border-radius: 22px;\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0px 14px;\n}",
+        ".row {\n  width: 315px;\n  height: 44px;\n  margin-bottom: 6px;\n  border-radius: 22px;\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0px 14px;\n}"
+      ],
+      [
         ".actRow { top: 400px; }",
         ".actRow { top: 352px; }"
       ],
       [
-        ".baseRow { position: absolute; left: 3px; top: 84px; width: 206px; height: 36px; }",
-        ".baseRow { position: absolute; left: 137px; top: 84px; width: 206px; height: 32px; }"
+        ".card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; }",
+        ".card { position: absolute; left: 137px; width: 206px; height: 82px; border-radius: 26px; }"
       ],
       [
-        ".viewHint { position: absolute; left: 0px; top: 0px; width: 144px; height: 18px; line-height: 18px; font-size: 15px;",
-        ".viewHint { position: absolute; left: 0px; top: 0px; width: 144px; height: 16px; line-height: 16px; font-size: 14px;"
+        ".from { top: 90px; }",
+        ".from { top: 92px; }"
       ],
       [
-        ".convText { position: absolute; left: 0px; top: 18px; width: 144px; height: 18px; line-height: 18px;",
-        ".convText { position: absolute; left: 0px; top: 16px; width: 144px; height: 16px; line-height: 16px;"
+        ".to { top: 218px; }",
+        ".to { top: 196px; }"
       ],
       [
-        ".viewBtn { position: absolute; left: 146px; top: 2px; width: 60px; height: 32px; border-radius: 16px;",
-        ".viewBtn { position: absolute; left: 146px; top: 0px; width: 60px; height: 32px; border-radius: 16px;"
+        ".unitName { position: absolute; left: 18px; top: 100px; width: 140px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".unitName { position: absolute; left: 152px; top: 98px; width: 140px; height: 24px; line-height: 24px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".listBox { position: absolute; left: 3px; top: 124px; width: 206px; height: 180px;",
-        ".listBox { position: absolute; left: 137px; top: 116px; width: 206px; height: 135px;"
+        ".unitNameTo { top: 228px; }",
+        ".unitNameTo { top: 202px; }"
       ],
       [
-        ".fxRow { width: 206px; height: 32px; margin-bottom: 4px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 10px;",
-        ".fxRow { width: 206px; height: 24px; margin-bottom: 3px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 10px;"
+        ".chev { position: absolute; left: 165px; top: 98px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }",
+        ".chev { position: absolute; left: 299px; top: 96px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }"
       ],
       [
-        ".fxName { width: 116px; height: 32px; line-height: 32px;",
-        ".fxName { width: 116px; height: 24px; line-height: 24px;"
+        ".chevTo { top: 226px; }",
+        ".chevTo { top: 200px; }"
       ],
       [
-        ".fxValue { width: 70px; height: 32px; line-height: 32px; text-align: right; font-size: 18px;",
-        ".fxValue { width: 70px; height: 24px; line-height: 24px; text-align: right; font-size: 16px;"
+        ".valueBox { position: absolute; left: 18px; top: 136px; width: 174px; height: 46px; }",
+        ".valueBox { position: absolute; left: 152px; top: 126px; width: 174px; height: 44px; }"
       ],
       [
-        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px;",
-        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 131px;"
+        ".valueTo { top: 264px; }",
+        ".valueTo { top: 230px; }"
       ],
       [
-        ".pager { position: absolute; left: 3px; top: 306px; width: 206px; height: 36px;",
-        ".pager { position: absolute; left: 137px; top: 251px; width: 206px; height: 32px;"
+        ".input { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".input { width: 174px; height: 44px; line-height: 44px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".pgBtn { width: 44px; height: 36px; border-radius: 18px;",
-        ".pgBtn { width: 44px; height: 32px; border-radius: 16px;"
+        ".placeholder { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }",
+        ".placeholder { width: 174px; height: 44px; line-height: 44px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }"
       ],
       [
-        ".pgArr { width: 44px; height: 36px; line-height: 36px;",
-        ".pgArr { width: 44px; height: 32px; line-height: 32px;"
+        ".result { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }",
+        ".result { width: 174px; height: 44px; line-height: 44px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".footDate { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px;",
-        ".footDate { position: absolute; left: 137px; top: 287px; width: 206px; height: 16px; line-height: 16px;"
+        ".sep { position: absolute; left: 16px; top: 206px; width: 180px; height: 1px; background-color: rgba(255,255,255,0.12); }",
+        ".sep { position: absolute; left: 150px; top: 185px; width: 180px; height: 1px; background-color: rgba(255,255,255,0.12); }"
       ],
       [
-        ".footDisc { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px;",
-        ".footDisc { position: absolute; left: 137px; top: 303px; width: 206px; height: 16px; line-height: 16px;"
+        ".hint { position: absolute; left: 3px; top: 330px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
+        ".hint { position: absolute; left: 137px; top: 282px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".footSrc { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px;",
-        ".footSrc { position: absolute; left: 137px; top: 319px; width: 206px; height: 16px; line-height: 16px;"
+        ".meta { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
+        ".meta { position: absolute; left: 137px; top: 304px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".botRow { position: absolute; left: 3px; top: 448px; width: 206px; height: 18px; }",
-        ".botRow { position: absolute; left: 137px; top: 400px; width: 206px; height: 14px; }"
+        ".updText { position: absolute; left: 3px; top: 374px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }",
+        ".updText { position: absolute; left: 137px; top: 326px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".botWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 18px; line-height: 18px;",
-        ".botWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 14px; line-height: 14px;"
+        ".list { position: absolute; left: 3px; top: 90px; width: 206px; height: 342px; }",
+        ".list { position: absolute; left: 0px; top: 92px; width: 480px; height: 296px; }"
       ],
       [
-        ".botMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 18px; line-height: 18px;",
-        ".botMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 14px; line-height: 14px;"
-      ],
-      [
-        ".botErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 18px; line-height: 18px;",
-        ".botErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 14px; line-height: 14px;"
+        ".pickFoot { position: absolute; left: 3px; top: 438px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
+        ".pickFoot { position: absolute; left: 137px; top: 390px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
       ]
     ],
     "src/pages/companion/companion.ux": [

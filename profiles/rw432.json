@@ -3074,20 +3074,20 @@
       [".actRow { top: 400px; }", ".actRow { top: 436px; }"]
     ],
     "src/pages/exchange/exchange.ux": [
-      [".fxName { width: 116px;", ".fxName { width: 292px;"],
-      [".fxValue { width: 70px;", ".fxValue { width: 104px;"],
-      [".viewHint { position: absolute; left: 0px; top: 0px; width: 144px;", ".viewHint { position: absolute; left: 0px; top: 0px; width: 330px;"],
-      [".convText { position: absolute; left: 0px; top: 18px; width: 144px;", ".convText { position: absolute; left: 0px; top: 18px; width: 330px;"],
-      [".viewBtn { position: absolute; left: 146px;", ".viewBtn { position: absolute; left: 346px;"],
-      [".actBtn { width: 99px;", ".actBtn { width: 200px;"],
-      [".botWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 18px; line-height: 18px;", ".botWait { position: absolute; left: 0px; top: 0px; width: 416px; height: 16px; line-height: 16px;"],
-      [".botMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 18px; line-height: 18px;", ".botMain { position: absolute; left: 0px; top: 0px; width: 200px; height: 16px; line-height: 16px;"],
-      [".botErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 18px; line-height: 18px;", ".botErr { position: absolute; left: 204px; top: 0px; width: 200px; height: 16px; line-height: 16px;"],
-      [".botRow { position: absolute; left: 3px; top: 448px; width: 206px; height: 18px; }", ".botRow { position: absolute; left: 8px; top: 484px; width: 416px; height: 16px; }"],
-      [".emptyS { width: 190px;", ".emptyS { width: 390px;"],
-      ["width: 206px", "width: 416px"],
-      ["left: 3px", "left: 8px"],
-      [".actRow { top: 400px; }", ".actRow { top: 436px; }"]
+      [".meta { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px;", ".meta { position: absolute; left: 8px; top: 384px; width: 416px; height: 18px; line-height: 18px;"],
+      [".updText { position: absolute; left: 3px; top: 374px; width: 206px; height: 20px; line-height: 20px;", ".updText { position: absolute; left: 8px; top: 410px; width: 416px; height: 20px; line-height: 20px;"],
+      [".actRow { top: 400px; }", ".actRow { top: 436px; }"],
+      ["left: 16px; top: 206px; width: 180px;", "left: 24px; top: 206px; width: 384px;"],
+      ["left: 3px;", "left: 8px;"],
+      ["width: 206px;", "width: 416px;"],
+      ["left: 165px;", "left: 376px;"],
+      ["width: 140px;", "width: 340px;"],
+      ["width: 174px;", "width: 380px;"],
+      [".rMain { width: 150px;", ".rMain { width: 360px;"],
+      [".rTop { width: 150px;", ".rTop { width: 360px;"],
+      [".rSub { width: 150px;", ".rSub { width: 360px;"],
+      ["width: 100px;", "width: 300px;"],
+      ["width: 48px;", "width: 56px;"]
     ]
   }
 }

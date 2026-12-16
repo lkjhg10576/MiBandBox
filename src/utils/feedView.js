@@ -190,6 +190,155 @@ export function convertLine(amount, item, base) {
   return text + ' ' + item.code + ' = ' + out + ' ' + code
 }
 
+/** 汇率数据超过该时长（毫秒）视为过旧，界面标红提醒。 */
+export const FX_OUTDATED_MS = 60 * 60 * 1000
+
+/** 解析协议短时间 `MM-DD HH:mm` 为本地毫秒时间戳；非法返回 0。
+ *  年份按 nowMs 当年推断，若解析结果比当前时间超前 1 天以上则按上一年（跨年缓存）。 */
+export function parseShortStamp(value, nowMs) {
+  if (!feed.isShortTime(value)) return 0
+  const now = typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now()
+  const month = Number(value.substring(0, 2))
+  const day = Number(value.substring(3, 5))
+  const hour = Number(value.substring(6, 8))
+  const minute = Number(value.substring(9, 11))
+  const year = new Date(now).getFullYear()
+  let ts = new Date(year, month - 1, day, hour, minute, 0, 0).getTime()
+  if (!Number.isFinite(ts)) return 0
+  if (ts > now + 24 * 60 * 60 * 1000) {
+    ts = new Date(year - 1, month - 1, day, hour, minute, 0, 0).getTime()
+  }
+  return Number.isFinite(ts) ? ts : 0
+}
+
+/** 最后更新时间文本片段 `MM-DD HH:mm`：优先 fetchedAt，无则 savedAt 本地时间。 */
+export function fxUpdatedStamp(rec, nowMs) {
+  if (!rec) return ''
+  if (feed.isShortTime(rec.fetchedAt)) return rec.fetchedAt
+  const ms = typeof rec.savedAt === 'number' && rec.savedAt > 0 ? rec.savedAt : 0
+  if (!ms) return ''
+  const d = new Date(ms)
+  if (!Number.isFinite(d.getTime())) return ''
+  return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+    pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+}
+
+/** 最后更新的毫秒时间戳：优先 fetchedAt（协议短时间），无则 savedAt；未知返回 0。 */
+export function fxUpdatedAt(rec, nowMs) {
+  if (!rec) return 0
+  if (feed.isShortTime(rec.fetchedAt)) return parseShortStamp(rec.fetchedAt, nowMs)
+  const ms = typeof rec.savedAt === 'number' && rec.savedAt > 0 ? rec.savedAt : 0
+  return ms
+}
+
+/** 最后更新时间距 nowMs 是否超过 maxAgeMs（默认 1 小时）；无记录/无时间戳不标旧。 */
+export function isFxOutdated(rec, nowMs, maxAgeMs) {
+  if (!rec) return false
+  const now = typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now()
+  const at = fxUpdatedAt(rec, now)
+  if (!at) return false
+  const limit = typeof maxAgeMs === 'number' && maxAgeMs > 0 ? maxAgeMs : FX_OUTDATED_MS
+  return now - at > limit
+}
+
+/**
+ * 汇率的币种表（含基准币与全部报价币种），供换算页选择与离线换算。
+ * 基准币 inv=1（1 基准币 = 1 基准币）；报价币种 inv = 1 单位该币种折合多少基准币。
+ * 无有效数据时返回常见币种占位（inv=0），仅便于先选币种，换算结果为 —。
+ */
+export function fxCurrencies(rec) {
+  const base = rec && feed.normalizeBase(rec.base) ? feed.normalizeBase(rec.base) : feed.DEFAULT_FX_BASE
+  const list = [{ code: base, name: baseLabel(base), rate: '1', inv: 1, base: true }]
+  const items = rec && Array.isArray(rec.items) ? rec.items : []
+  let count = 0
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]
+    if (!it) continue
+    const code = feed.normalizeBase(it.code)
+    if (!code || code === base) continue
+    let dup = false
+    for (let j = 0; j < list.length; j++) {
+      if (list[j].code === code) { dup = true; break }
+    }
+    if (dup) continue
+    const inv = Number(it.inv)
+    if (!Number.isFinite(inv) || inv <= 0) continue
+    const rate = typeof it.rate === 'string' && it.rate ? it.rate : ''
+    const name = typeof it.name === 'string' && it.name ? it.name : code
+    list.push({ code: code, name: name, rate: rate, inv: inv, base: false })
+    count++
+  }
+  if (count > 0) return list
+
+  const codes = ['CNY', 'USD', 'EUR', 'HKD', 'JPY', 'GBP', 'KRW', 'AUD', 'CAD', 'SGD', 'TWD']
+  const out = []
+  for (let i = 0; i < codes.length; i++) {
+    const c = codes[i]
+    out.push({ code: c, name: baseLabel(c), rate: '', inv: c === base ? 1 : 0, base: c === base })
+  }
+  let hasBase = false
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].code === base) { hasBase = true; break }
+  }
+  if (!hasBase) out.unshift({ code: base, name: baseLabel(base), rate: '', inv: 1, base: true })
+  return out
+}
+
+/** 在币种表里按 code 找项；找不到返回 null。 */
+export function fxFind(list, code) {
+  if (!Array.isArray(list) || !code) return null
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] && list[i].code === code) return list[i]
+  }
+  return null
+}
+
+function formatConverted(v) {
+  if (v === 0) return '0'
+  const abs = Math.abs(v)
+  if (abs >= 1e12 || abs < 0.0001) {
+    const parts = v.toExponential(4).split('e')
+    let mant = parts[0]
+    if (mant.indexOf('.') >= 0) mant = mant.replace(/0+$/, '').replace(/\.$/, '')
+    return mant + 'e' + parts[1]
+  }
+  if (abs >= 1) return v.toFixed(2)
+  if (abs >= 0.01) return v.toFixed(4)
+  return v.toFixed(6)
+}
+
+/**
+ * 任意两币种间离线换算：amount × (from.inv / to.inv)。
+ * 非法输入 / 缺汇率（inv<=0）返回空串；不发起任何请求。
+ */
+export function fxConvert(amountText, from, to) {
+  if (!from || !to) return ''
+  const text = String(amountText == null ? '' : amountText).replace(/^\s+|\s+$/g, '')
+  if (!text || !feed.isNumericText(text)) return ''
+  const n = Number(text)
+  if (!Number.isFinite(n) || n < 0) return ''
+  const invFrom = Number(from.inv)
+  const invTo = Number(to.inv)
+  if (!Number.isFinite(invFrom) || invFrom <= 0) return ''
+  if (!Number.isFinite(invTo) || invTo <= 0) return ''
+  const v = n * invFrom / invTo
+  if (!Number.isFinite(v)) return ''
+  return formatConverted(v)
+}
+
+/** 币种选择行副标题：基准币 / 1 基准币 = x 该币种 / 1 该币种 = x 基准币 / 等待数据。 */
+export function fxSubText(cur, base) {
+  if (!cur) return ''
+  if (cur.base) return '基准货币'
+  const b = typeof base === 'string' && base ? base : feed.DEFAULT_FX_BASE
+  if (cur.rate) {
+    const rate = formatRate(cur.rate)
+    if (rate) return '1 ' + b + ' = ' + rate + ' ' + cur.code
+  }
+  if (cur.inv > 0) return '1 ' + cur.code + ' = ' + formatConverted(cur.inv) + ' ' + b
+  return '等待汇率数据'
+}
+
 /** 在 items 里按 code 找下标（不用 .find）。 */
 export function indexOfCode(items, code) {
   if (!Array.isArray(items) || !code) return -1
@@ -214,5 +363,14 @@ export default {
   fxRow,
   fxRows,
   convertLine,
-  indexOfCode
+  indexOfCode,
+  FX_OUTDATED_MS,
+  parseShortStamp,
+  fxUpdatedStamp,
+  fxUpdatedAt,
+  isFxOutdated,
+  fxCurrencies,
+  fxFind,
+  fxConvert,
+  fxSubText
 }
