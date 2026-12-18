@@ -76,7 +76,7 @@
       </list-item>
     </list>
 
-    <div class="pager pagerBot" if="{{ pickerView }}">
+    <div class="pager pagerBot" if="{{ pickerView && !isCircle }}">
       <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
       <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
       <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
