@@ -124,11 +124,6 @@ class FeedsViewModel(
 
     fun refreshStock() = loadStock(force = true)
 
-    fun refreshAll() {
-        refreshStock()
-        refreshFx()
-    }
-
     private fun loadStock(force: Boolean) {
         val group = _stock.value.group
         // 同一分组只保留一个在途请求；切组 / 改自选时用 [reloadStock] 先作废旧请求。

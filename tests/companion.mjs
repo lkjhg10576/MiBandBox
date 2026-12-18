@@ -7,6 +7,7 @@ import companionGeo, { fancyFor, pomodoroFor, visibleHalfAt } from '../src/utils
 import time from '../src/utils/time.js'
 import color from '../src/utils/color.js'
 import numInputSession from '../src/utils/numInputSession.js'
+import { textWidth } from '../src/utils/textMetrics.js'
 
 const { phaseAt, settings, FOCUS_COLOR, REST_COLOR } = pomodoro
 
@@ -47,12 +48,15 @@ test('分屏数字、状态行及包含目标日和电量的右栏落在各机�
     assert.equal(p.rowH, f.rowH)
     assert.ok(p.digitH <= companionGeo.FD_CAP && p.digitH >= 60)
     assert.equal(p.inkH, p.digitH - companionGeo.FD_INSET)
-    const widths = companionGeo.fancyWidths(p.digitH)
+    const widths = p.widths
+    assert.ok(Array.isArray(widths) && widths.length === 10, file + ' 分屏缺少数字宽表')
     assert.ok(widths.every(w => w % 2 === 1), file + ' 分屏数字用奇数宽，避免右侧笔画被削薄')
     assert.equal(p.timeRowW, 4 * (Math.max(...widths) + p.track) + p.dotD)
     assert.ok(p.countTop + p.digitH < p.splitTop && p.splitTop + 2 < p.timeTop)
-    assert.ok(p.timeLeft + p.timeRowW + p.gap <= p.rowW - p.infoRight - p.infoW)
-    assert.ok(p.infoW >= 5.6 * p.statusFont && p.infoW >= p.batGroupW)
+    assert.equal(p.timeLeft + p.timeRowW + p.gap, p.rowW - p.infoRight - p.infoW)
+    assert.ok(p.gap >= 12 && p.gap <= 30, file + ' 时间行未横向拓宽，右侧留白 ' + p.gap + 'px 过大')
+    assert.equal(p.infoW, Math.max(f.infoW, Math.ceil(textWidth('休息中 99/99轮', p.statusFont))))
+    assert.ok(p.infoW >= p.batGroupW)
     assert.equal(p.infoH, p.dateLineH + p.midGrpH + p.batLineH + p.statusH + 3 * p.rowGap)
     for (const [x, top, bottom] of [
       [p.padL + p.timeLeft, p.countTop, p.timeTop + p.digitH],
@@ -148,7 +152,7 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
   assert.equal(screen.keepOn, true)
   assert.equal(digits(p.count), '01:00')
   assert.equal(digits(p), '23:59')
-  assert.equal(p.phaseText, '专注中 1轮')
+  assert.equal(p.phaseText, '专注中 1/2轮')
   assert.equal(p.batText, '100%')
   assert.equal(p.midText, '123天')
   for (let i = 0; i < 7; i++) p.maskReady()
@@ -168,13 +172,13 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
   assert.equal(digits(p), '00:00')
   assert.equal(p.day, '18')
   assert.equal(digits(p.count), '00:55')
-  assert.equal(p.phaseText, '休息中 1轮')
+  assert.equal(p.phaseText, '休息中 1/2轮')
   assert.equal(p.countBg, REST_COLOR)
   assert.equal(vibrations, 1)
   p.onHide()
   now = p.startedAt + 240000
   p.onShow()
-  assert.equal(p.phaseText, '已完成 2轮')
+  assert.equal(p.phaseText, '已完成 2/2轮')
   assert.equal(digits(p.count), '00:00')
   assert.ok(Math.max(...timers.values()) > 10000)
   now += 60000

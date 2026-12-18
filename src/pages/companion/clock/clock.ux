@@ -1,6 +1,7 @@
 <template>
   <!-- 桌面显示页：整页点按退出（textShow 的范式），没有 PageHead。
-       番茄钟复用精美样式，左侧上下分为倒计时和时钟，电量下方显示阶段与轮次。
+       番茄钟复用精美样式，左侧上下分为倒计时和时钟（两行按 pomodoroFor 的
+       widths 横向拓宽铺满左半屏），电量下方显示阶段与轮次。
        三种版式：简洁样式由 companionGeo 按机型选（geo.rows）：
          · 矮横条（band10）：左列几号 + 周几，右列 HH:MM:SS + 电量；两列上排/下排行高相同 → 字顶对齐。
          · 高横条（Pro）：上排「几号 + 周几（左）/ 电量（右）」，下排整行大号 HH:MM:SS。
@@ -257,7 +258,7 @@ import life from '../../../utils/pageLife'
 const G = companionGeo.build()
 // 精美样式几何（时间行 + 右栏）与每个数字在当前显示字高下的墨迹宽（「1」窄）
 function face(geo) {
-  geo.widths = companionGeo.fancyWidths(geo.digitH)
+  if (!geo.widths) geo.widths = companionGeo.fancyWidths(geo.digitH)
   geo.inks = geo.widths.map((w) => Math.max(1, w - 2 * companionGeo.FD_INSET))
   return geo
 }
@@ -476,7 +477,7 @@ export default life({
       this.round = state.round
       const done = state.phase === 'done'
       const rest = state.phase === 'rest'
-      this.phaseText = (done ? '已完成' : rest ? '休息中' : '专注中') + ' ' + state.round + '轮'
+      this.phaseText = (done ? '已完成' : rest ? '休息中' : '专注中') + ' ' + state.round + '/' + this.plan.rounds + '轮'
       this.phaseColor = done ? '#62DCA4' : rest ? REST_COLOR : FOCUS_COLOR
       if (this.maskCount >= 8) this.countBg = this.phaseColor
     }

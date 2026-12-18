@@ -25,8 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +59,9 @@ import com.lkjhg.bandbox.ui.theme.FeatureColors
 /**
  * 信息流（Tab 根页）。
  *
- * 结构：顶部红色保活提示（逐字见 [FeedNotices.KEEPALIVE]）→ 分类胶囊 →
- * 股指卡（分组 / 行情列表 / 自选编辑 / 刷新 / 同步）→ 汇率卡（基准币 / 币种 /
- * 汇率列表 / 刷新 / 同步）→ 热搜 / 快递 / RSS 占位卡。
+ * 结构：顶部红色保活提示（逐字见 [FeedNotices.KEEPALIVE]）与分类页签固定在页头下方，
+ * 点选页签只渲染对应功能界面：股指卡（分组 / 行情列表 / 自选编辑 / 刷新 / 同步）/
+ * 汇率卡（基准币 / 币种 / 汇率列表 / 刷新 / 同步）/ 热搜 / 快递 / RSS 占位卡。
  *
  * 数据来自手机端直连的免 Key 公开接口（腾讯 / 东财 / Frankfurter），
  * 手环端只收裁剪后的紧凑帧；这里展示的只是手机侧缓存与最近一次上游结果。
@@ -73,83 +75,85 @@ fun FeedsScreen() {
     val fx by vm.fx.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val connected = connection == ConnectionState.CONNECTED
-    var selectedCategory by remember { mutableStateOf("全部") }
+    var selectedTab by rememberSaveable { mutableStateOf(FeedTab.DEFAULT) }
+    val contentScrollState = key(selectedTab) { rememberScrollState() }
+    val refreshAction: (() -> Unit)? = when (selectedTab) {
+        FeedTab.STOCK -> vm::refreshStock
+        FeedTab.FX -> vm::refreshFx
+        FeedTab.HOT, FeedTab.EXPRESS, FeedTab.RSS -> null
+    }
 
     PageScaffold(
         title = "信息流",
         actions = {
-            IconButton(onClick = { vm.refreshAll() }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh),
-                    contentDescription = "刷新",
-                    tint = palette.textPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
+            if (refreshAction != null) {
+                IconButton(onClick = refreshAction) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_refresh),
+                        contentDescription = "刷新",
+                        tint = palette.textPrimary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         },
+        header = {
+            KeepAliveNotice()
+            FeedCategoryRow(
+                selected = selectedTab,
+                onSelect = { selectedTab = it },
+            )
+        },
+        scrollState = contentScrollState,
     ) {
-        KeepAliveNotice()
-
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FeedCategoryChip("全部", selectedCategory == "全部") { selectedCategory = "全部" }
-            FeedCategoryChip("股指", selectedCategory == "股指") { selectedCategory = "股指" }
-            FeedCategoryChip("汇率", selectedCategory == "汇率") { selectedCategory = "汇率" }
-            FeedCategoryChip("热搜", selectedCategory == "热搜") { selectedCategory = "热搜" }
-            FeedCategoryChip("快递", selectedCategory == "快递") { selectedCategory = "快递" }
-            FeedCategoryChip("RSS", selectedCategory == "RSS") { selectedCategory = "RSS" }
+        when (selectedTab) {
+            FeedTab.STOCK -> StockFeedCard(
+                state = stock,
+                connected = connected,
+                colors = features.stock,
+                onSelectGroup = vm::selectGroup,
+                onRefresh = vm::refreshStock,
+                onPush = vm::pushStock,
+                onCustomInput = vm::onCustomInputChange,
+                onBuyInput = vm::onBuyInputChange,
+                onSharesInput = vm::onSharesInputChange,
+                onAddCustom = vm::addCustomCode,
+                onRemoveCustom = vm::removeCustomCode,
+                onUpdateHolding = vm::updateCustomHolding,
+                onSearchNow = vm::searchNow,
+                onAddSearchItem = vm::addSearchItem,
+            )
+            FeedTab.FX -> FxFeedCard(
+                state = fx,
+                connected = connected,
+                colors = features.exchange,
+                onRefresh = vm::refreshFx,
+                onPush = vm::pushFx,
+                onBaseInput = vm::onBaseInputChange,
+                onApplyBase = vm::applyBase,
+                onQuoteInput = vm::onQuoteInputChange,
+                onAddQuote = vm::addQuote,
+                onRemoveQuote = vm::removeQuote,
+            )
+            FeedTab.HOT -> FeedPlaceholderCard(
+                title = "热搜榜",
+                iconRes = R.drawable.ic_hot,
+                colors = features.hot,
+                description = "多平台聚合 · 手机裁剪后下发\n微博 / 知乎 / B站 / 百度",
+            )
+            FeedTab.EXPRESS -> FeedPlaceholderCard(
+                title = "快递查询",
+                iconRes = R.drawable.ic_express,
+                colors = features.express,
+                description = "手机代理查询 · 取件码高亮同步\n支持手动添加包裹与取件码",
+            )
+            FeedTab.RSS -> FeedPlaceholderCard(
+                title = "RSS 阅读",
+                iconRes = R.drawable.ic_rss,
+                colors = features.rss,
+                description = "OPML 导入 · 正文清洗分页下发\n手机解析，手环轻阅读",
+            )
         }
-
-        StockFeedCard(
-            state = stock,
-            connected = connected,
-            colors = features.stock,
-            onSelectGroup = vm::selectGroup,
-            onRefresh = vm::refreshStock,
-            onPush = vm::pushStock,
-            onCustomInput = vm::onCustomInputChange,
-            onBuyInput = vm::onBuyInputChange,
-            onSharesInput = vm::onSharesInputChange,
-            onAddCustom = vm::addCustomCode,
-            onRemoveCustom = vm::removeCustomCode,
-            onUpdateHolding = vm::updateCustomHolding,
-            onSearchNow = vm::searchNow,
-            onAddSearchItem = vm::addSearchItem,
-        )
-
-        FxFeedCard(
-            state = fx,
-            connected = connected,
-            colors = features.exchange,
-            onRefresh = vm::refreshFx,
-            onPush = vm::pushFx,
-            onBaseInput = vm::onBaseInputChange,
-            onApplyBase = vm::applyBase,
-            onQuoteInput = vm::onQuoteInputChange,
-            onAddQuote = vm::addQuote,
-            onRemoveQuote = vm::removeQuote,
-        )
-
-        FeedPlaceholderCard(
-            title = "快递查询",
-            iconRes = R.drawable.ic_express,
-            colors = features.express,
-            description = "手机代理查询 · 取件码高亮同步\n支持手动添加包裹与取件码",
-        )
-        FeedPlaceholderCard(
-            title = "热搜榜",
-            iconRes = R.drawable.ic_hot,
-            colors = features.hot,
-            description = "多平台聚合 · 手机裁剪后下发\n微博 / 知乎 / B站 / 百度",
-        )
-        FeedPlaceholderCard(
-            title = "RSS 阅读",
-            iconRes = R.drawable.ic_rss,
-            colors = features.rss,
-            description = "OPML 导入 · 正文清洗分页下发\n手机解析，手环轻阅读",
-        )
     }
 }
 
@@ -1126,6 +1130,28 @@ internal fun sourceLabel(src: String): String = when (src) {
     "mock" -> "模拟通道"
     "" -> "未知来源"
     else -> src
+}
+
+/** 分类页签行：横向排布 [FeedTab] 全集，选中项高亮，点选切换当前功能界面。 */
+@Composable
+private fun FeedCategoryRow(
+    selected: FeedTab,
+    onSelect: (FeedTab) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (tab in FeedTab.entries) {
+            FeedCategoryChip(
+                label = tab.label,
+                selected = selected == tab,
+                onClick = { onSelect(tab) },
+            )
+        }
+    }
 }
 
 /**
