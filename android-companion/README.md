@@ -91,7 +91,9 @@ BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的�
 
 - 资源：`app/src/main/assets/device_art/<asset>.webp`，一台机型一张（当前 52 台：
   小米 / Redmi 手表 + 手环）。取「小米运动健康」3.62.0 机型图包的 `big_preview`
-  （设备详情预览图，带表盘），按 alpha 裁剪、加 12px 透明边后缩到 600px 高转 WebP。
+  （设备详情预览图，带表盘），按 alpha 裁剪、加 12px 透明边后缩到 450px 高
+  （首页 96×150dp 在 xxhdpi 下的显示尺寸）转 WebP（quality=80 / alpha-quality=75，
+  52 张合计约 0.59 MB，原 600px/quality=92 约 1.47 MB）。
 - 匹配：`core/device/DeviceArtCatalog.kt`。设备名先做规范化（全角转半角、小写、
   去空白 / 标点、去「模拟」），再按「整名相等优先、否则最长别名包含」匹配；
   中文名、英文蓝牙名、型号代码（`o66cn` 等）都在别名里，变体（Pro / 陶瓷 /
@@ -151,6 +153,13 @@ cd android-companion
 - 本机 SDK 路径写在被 `.gitignore` 忽略的 `local.properties`（`sdk.dir=...`），不入库。
 - 当前工作区已跑过 `testDebugUnitTest assembleDebug assembleRelease`，20 个单测 XML 全绿。
 - 依赖版本刻意内联冻结（`build.gradle.kts` 注释：frozen versions, do not bump）。
+- **release 体积优化**：`isMinifyEnabled = true` + `isShrinkResources = true`，并在
+  `gradle.properties` 显式固定 `android.enableR8.fullMode=true`（R8 完全模式：压缩 +
+  混淆 + 优化）；资源只保留 `zh` / `zh-rCN` 语言配置，`packaging` 剔除无用元数据。
+  Gson 反射模型类与小穿戴 SDK 的 keep 规则见 `app/proguard-rules.pro`（别再把整个
+  `core.**` 包 keep 掉，那会让 mock 通道等 release 用不到的代码留在包里）。
+- 发行包参考体积：R8 开启前 9.4 MB（dex 24.5 MB 未压缩），开启后约 2.1 MB
+  （dex 2.9 MB 未压缩；模拟器安装后 `/data/app` 约 5.2 MB，含 ART vdex/odex）。
 - 没有 `app/libs/*.aar` 时，开源构建仍可正常 `assembleDebug`（全部 SDK 访问走反射）；
   `assembleRelease` 会明确报错要求 AAR + 发行签名，不会静默出无 SDK 的正式包。
 

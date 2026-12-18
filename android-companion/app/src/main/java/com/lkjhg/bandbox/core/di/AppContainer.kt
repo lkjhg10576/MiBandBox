@@ -88,8 +88,11 @@ object AppContainer {
                 }
                 if (resolved.equals(WearCompanionClient.MODE_XIAOMI, ignoreCase = true)) {
                     XiaomiWearTransport(logs, xiaomiBridge)
-                } else {
+                } else if (BuildConfig.DEBUG) {
                     MockWearTransport(logs = logs)
+                } else {
+                    // Release builds are fixed to the real Xiaomi Wear channel.
+                    XiaomiWearTransport(logs, xiaomiBridge)
                 }
             },
         )

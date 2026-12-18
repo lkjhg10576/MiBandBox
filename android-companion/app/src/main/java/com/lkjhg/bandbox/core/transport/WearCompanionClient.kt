@@ -2,6 +2,7 @@ package com.lkjhg.bandbox.core.transport
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.log.LogBus
 import com.lkjhg.bandbox.core.log.LogDirection
 import com.lkjhg.bandbox.core.settings.SettingsStore
@@ -76,10 +77,12 @@ class WearCompanionClient(
     private val settings: SettingsStore,
     private val logs: LogBus,
     private val transportFactory: (String) -> WearTransport = { mode ->
-        if (mode.equals(MODE_XIAOMI, ignoreCase = true)) {
-            XiaomiWearTransport(logs)
-        } else {
+        // Release builds never use the mock transport (the R8 full-mode build strips
+        // the unreachable MockWearTransport class entirely).
+        if (BuildConfig.DEBUG && !mode.equals(MODE_XIAOMI, ignoreCase = true)) {
             MockWearTransport(logs = logs)
+        } else {
+            XiaomiWearTransport(logs)
         }
     },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
