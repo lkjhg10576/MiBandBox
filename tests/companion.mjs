@@ -199,3 +199,48 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
     assert.equal(timers.size, 0)
   }
 })
+
+test('桌面伴侣长按 1 秒才短振退出，轻触与提前松手不退出', () => {
+  const now = new Date(2026, 11, 18, 12, 0, 0).getTime()
+  let vibrations = 0, backs = 0, seq = 0
+  const timers = new Map()
+  const env = {
+    Date: class extends Date { constructor() { super(now) } static now() { return now } },
+    g: {
+      time,
+      haptic: { short() { vibrations++ }, long() {} },
+      router: { back() { backs++ } },
+      screen: { hold() {}, releaseSoon() {} }
+    },
+    battery: { getStatus({ success }) { success({ level: 1 }) } },
+    homeEvents: { load(cb) { cb({}) } },
+    setTimeout(cb, ms) { const id = ++seq; timers.set(id, { cb, ms }); return id },
+    clearTimeout(id) { timers.delete(id) }
+  }
+  const p = page('clock/clock', env)
+  p.onInit()
+  p.onShow()
+  timers.clear()
+  p.onTouchStart()
+  assert.equal(timers.size, 1)
+  const [, short] = [...timers][0]
+  assert.equal(short.ms, 1000)
+  p.onTouchEnd()
+  assert.equal(timers.size, 0)
+  assert.equal(vibrations, 0)
+  assert.equal(backs, 0)
+  p.onTouchStart()
+  const [longId, long] = [...timers][0]
+  assert.equal(long.ms, 1000)
+  timers.delete(longId)
+  long.cb()
+  assert.equal(vibrations, 1)
+  assert.equal(backs, 1)
+  assert.equal(timers.size, 0)
+  p.onTouchStart()
+  p.onHide()
+  assert.equal(timers.size, 0)
+  assert.equal(vibrations, 1)
+  assert.equal(backs, 1)
+  p.onDestroy()
+})

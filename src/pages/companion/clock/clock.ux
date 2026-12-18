@@ -1,5 +1,5 @@
 <template>
-  <!-- 桌面显示页：整页点按退出（textShow 的范式），没有 PageHead。
+  <!-- 桌面显示页：整页长按 1 秒退出（短振提示后返回），轻触不退出，没有 PageHead。
        番茄钟复用精美样式，左侧上下分为倒计时和时钟（两行按 pomodoroFor 的
        widths 横向拓宽铺满左半屏），电量下方显示阶段与轮次。
        三种版式：简洁样式由 companionGeo 按机型选（geo.rows）：
@@ -11,7 +11,7 @@
        （彩色底容器 + 反相遮罩位图 fdm_*.png，颜色随 color 路由参数 = 设置页取色）
        + 右栏信息列（周几几号 / 目标日倒计时 / 分隔线 / 电量），固定 HH:MM，秒钟开关不作用；
        几何在 companionGeo 的 layoutFancy（geoF）。 -->
-  <div class="page" @click="back"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <div class="landWrap">
       <div class="clockCol" style="width: {{ geo.stripW }}px; height: {{ geo.stripH }}px;">
         <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式） ===== -->
@@ -157,7 +157,7 @@
           </div>
         </div>
 
-        <text class="f exitHint" style="width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">轻触退出</text>
+        <text class="f exitHint" style="width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">长按 1 秒退出</text>
       </div>
     </div>
   </div></div>
@@ -299,10 +299,12 @@ function normColor(c) {
 }
 
 // 走时定时器与分级刷新缓存放模块作用域（本页同时只有一个实例）：onHide / onDestroy 都清。
+const EXIT_HOLD_MS = 1000
 let alignTimer = null
 let tickTimer = null
 let minuteTimer = null
 let maskTimer = null
+let exitTimer = null
 let lastHM = null
 let lastSec = null
 let lastDay = null
@@ -323,6 +325,10 @@ function stopTimers() {
   if (maskTimer) {
     clearTimeout(maskTimer)
     maskTimer = null
+  }
+  if (exitTimer) {
+    clearTimeout(exitTimer)
+    exitTimer = null
   }
 }
 
@@ -568,9 +574,21 @@ export default life({
       })
     } catch (e) {}
   },
-  back() {
-    g.haptic.short()
-    g.router.back()
+  onTouchStart() {
+    if (exitTimer) clearTimeout(exitTimer)
+    const page = this
+    exitTimer = setTimeout(() => {
+      exitTimer = null
+      if (!page.$valid) return
+      g.haptic.short()
+      g.router.back()
+    }, EXIT_HOLD_MS)
+  },
+  onTouchEnd() {
+    if (exitTimer) {
+      clearTimeout(exitTimer)
+      exitTimer = null
+    }
   }
 })
 </script>
