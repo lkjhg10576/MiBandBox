@@ -58,6 +58,7 @@
  */
 import { SCREEN, COMPANION } from '../common/layout.js'
 import { CIRCLE, RECT, halfWidthAtY } from './circleGeo.js'
+import { textWidth } from './textMetrics.js'
 
 /** 数字格 / 冒号格的字宽（单位 em，含粗体度量余量） */
 const DIGIT_EM = 0.6
@@ -530,36 +531,87 @@ export function buildFancy() {
   return fancyFor(SCREEN)
 }
 
-/** 沿用精美样式的安全外框与右栏字号。左侧两行等高，右侧预留「休息中 99轮」。
- *  高屏可以增加字高，圆屏还要给两排数字的外侧四角留出弧边。 */
+/** 状态行最坏文案（宽度决定右栏列宽）；字号相对电量字号收一档，
+ *  因为「x轮」变「x/y轮」后同样字号会挤占时间行的横向空间。 */
+const STATUS_SAMPLE = '休息中 99/99轮'
+const STATUS_RATIO = 0.85
+
+/**
+ * 番茄钟时间行的横向拓宽：字高被上下两行锁死（跑道屏 band10 只有 81px），
+ * 自然字宽撑不满屏宽，剩余横向空间全部分给数字（字高不变，遮罩图靠 clock.ux 的
+ * 静态 scaleX 类横向拉宽——Vela <image> 的 object-fit 没有 fill，只能 contain/cover，
+ * 直接铺满会被 cover 居中裁掉字形）。字宽/字距/冒号点径按同一比例 k 放大并向上取奇
+ * （奇数宽避免旋转后右笔画被削薄一像素）；冒号点心距仍锁 0.32×字高，避免竖排散开。
+ * 宽数字宽 W 从自然值起每次 +2，取 timeRowW ≤ availW 的最大档；natWidths 是图片元素
+ * 实际使用的自然宽（round 取整，宽高比误差最小），clock.ux 用 fw/nat 选拉伸类。
+ */
+function stretchPomodoroMetrics(cap, availW) {
+  const baseW = scaledDigitWidth(FD_MAX_SRC_W, cap)
+  const baseTrack = Math.max(1, Math.round(cap * FANCY.trackRatio))
+  const baseDotD = Math.max(2, Math.round(cap * FANCY.dotRatio))
+  const centerDist = Math.round(cap * (FANCY.dotRatio + FANCY.dotGapRatio))
+  const inkH = Math.max(1, cap - FD_INSET)
+  // 遮罩图按自然比例显示的宽度（round 让 61×190 的源图在显示字高下宽高比误差最小）。
+  // Vela <image> 只支持 contain/cover/none/scale-down（没有 fill），直接画进拉宽后的盒子会
+  // 被 cover 居中裁掉上下；所以图片保持自然宽度，再用静态 scaleX 类横向拉到目标盒宽。
+  const natWidths = FD_SRC_W.map((srcW) => Math.max(1, Math.round(srcW * cap / FD_SRC_H)))
+  let best = null
+  for (let W = baseW; ; W += 2) {
+    const k = W / baseW
+    const track = Math.max(1, Math.round(baseTrack * k))
+    const dotD = Math.max(2, Math.round(baseDotD * k))
+    const dotGap = Math.max(2, centerDist - dotD)
+    const timeRowW = 4 * (W + track) + dotD
+    if (timeRowW > availW) break
+    const widths = FD_SRC_W.map((srcW) => {
+      if (srcW === FD_MAX_SRC_W) return W
+      const n = Math.max(1, Math.round(scaledDigitWidth(srcW, cap) * k))
+      return n % 2 === 0 ? n + 1 : n
+    })
+    best = { digitW: W, widths, natWidths, track, dotD, dotGap, inkH, timeRowW }
+  }
+  return best
+}
+
+/** 沿用精美样式的安全外框与右栏字号。左侧两行等高，右侧预留「休息中 99/99轮」。
+ *  右栏贴右、时间行贴左：左右各自取满足药丸/圆屏可见宽的最小内缩（不再整组居中），
+ *  剩余横向空间经 stretchPomodoroMetrics 横向拓宽时间行，字高按「两行 + 分隔间隙
+ *  落在行高内」从大往小试。 */
 export function pomodoroFor(screen, drawableH) {
   const f = fancyFor(screen, drawableH)
-  const statusFont = f.batFont
+  const statusFont = Math.max(1, Math.floor(f.batFont * STATUS_RATIO))
   const statusH = Math.ceil(statusFont * 1.3)
-  const infoW = Math.max(f.infoW, statusFont * 6)
+  const statusW = Math.ceil(textWidth(STATUS_SAMPLE, statusFont))
+  const infoW = Math.max(f.infoW, statusW)
   const infoH = f.infoH + f.rowGap + statusH
   const splitGap = 2 * f.rowGap
-  const gap = Math.round(f.digitH * 0.22)
-  // 允许在原比例上多试一个像素的字宽，让手环两行能取到 25px / 23px。
-  const targetH = Math.floor((f.stripH * FANCY.hCap - splitGap) / 2)
-  const maxH = Math.min(targetH + Math.floor(FD_SRC_H / FD_MAX_SRC_W), FD_CAP)
+  const maxBlockH = 2 * f.rowH - f.stripH
+  const maxH = Math.min(FD_CAP, Math.max(1, Math.floor((maxBlockH - splitGap) / 2)))
+  const needI = boxHalf(f.stripH, infoH)
+  let infoRight = 0
+  while (infoRight <= f.rowW && needI > visibleHalfAt(f.stripW - f.padR - infoRight, f.stripH, screen.h, screen.shape)) infoRight++
   for (let h = maxH; h > 0; h--) {
     // 奇数宽源图缩到偶数宽时，旋转后的右笔画会少约 1px。宽数字和窄「1」都要对齐。
     const digitW = scaledDigitWidth(FD_MAX_SRC_W, h)
     if (digitW % 2 === 0 || scaledDigitWidth(FD_SRC_W[1], h) % 2 === 0) continue
     const digits = digitMetrics(h, digitW)
-    const inset = Math.floor((f.rowW - digits.timeRowW - gap - infoW) / 2)
-    if (inset < 0) continue
     const blockH = 2 * h + splitGap
-    const edge = f.padL + inset
-    if (boxHalf(f.stripH, blockH) > visibleHalfAt(edge, f.stripH, screen.h, screen.shape)) continue
-    if (boxHalf(f.stripH, infoH) > visibleHalfAt(f.stripW - edge, f.stripH, screen.h, screen.shape)) continue
     const countTop = Math.floor((f.stripH - blockH) / 2)
     if (countTop + blockH > f.rowH) continue
+    const needT = boxHalf(f.stripH, blockH)
+    let edge = f.padL
+    while (edge <= f.stripW / 2 && needT > visibleHalfAt(edge, f.stripH, screen.h, screen.shape)) edge++
+    if (needT > visibleHalfAt(edge, f.stripH, screen.h, screen.shape)) continue
+    const timeLeft = edge - f.padL
+    const availW = f.rowW - timeLeft - infoRight - infoW - FANCY.gapMin
+    const wide = stretchPomodoroMetrics(h, availW)
+    if (!wide || wide.timeRowW < digits.timeRowW) continue
+    const gap = f.rowW - timeLeft - infoRight - wide.timeRowW - infoW
+    if (gap < FANCY.gapMin) continue
     return {
-      ...f, ...digits, digitH: h, colonW: digits.dotD,
-      countTop, splitTop: Math.floor(f.stripH / 2) - 1, timeTop: countTop + h + splitGap, timeLeft: inset,
-      gap, infoRight: inset, infoW, divW: infoW, infoH,
+      ...f, ...wide, digitH: h, colonW: wide.dotD, timeW: wide.timeRowW,
+      countTop, splitTop: Math.floor(f.stripH / 2) - 1, timeTop: countTop + h + splitGap, timeLeft,
+      gap, infoRight, infoW, divW: infoW, infoH,
       infoTop: Math.floor((f.stripH - infoH) / 2), statusFont, statusH
     }
   }
@@ -582,7 +634,7 @@ export function buildPomodoro() {
  *     这使时间宽约 82% 屏宽，远大于旧左右版式（64%），且 380 源图仍是缩小，不糊。
  *   · 日期行（周几 + 几号）在时间上方；目标日倒计时若存在，夹在日期与时间之间
  *     （无倒计时时日期下移一段，回到紧贴时间上方）。
- *   · 电量行在时间下方；再下面是「轻触退出 · 双击转屏」提示（14px）。
+ *   · 电量行在时间下方；再下面是「长按 1 秒退出 · 双击转屏」提示（14px）。
  * 全部数值由 S 缩放导出，三套圆屏同一公式；横向 left 由页面按实际内容宽居中。
  */
 const FANCY_CIRCLE = {
@@ -695,7 +747,7 @@ export function fancyCircleFor(screen) {
   const W = Math.min(screen.w, screen.h)
   const H = Math.max(screen.w, screen.h)
   const hintTop = W - p.hintH - p.hintBottom
-  // 提示文案「轻触退出 · 双击转屏」在 14px 下约 130px，按 170 留余量
+  // 提示文案「长按 1 秒退出 · 双击转屏」在 14px 下约 150px，按 170 留余量
   const HINT_W = 170
 
   let m = null
@@ -863,7 +915,7 @@ export function simpleCircleFor(screen) {
   const W = Math.min(screen.w, screen.h)
   const H = Math.max(screen.w, screen.h)
   const hintTop = W - p.hintH - p.hintBottom
-  // 提示文案「轻触退出 · 双击转屏」在 14px 下约 130px，按 170 留余量（与精美版式同口径）
+  // 提示文案「长按 1 秒退出 · 双击转屏」在 14px 下约 150px，按 170 留余量（与精美版式同口径）
   const HINT_W = 170
 
   let m = null

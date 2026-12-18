@@ -40,7 +40,7 @@ val watchVersionName =
 // Last versionCode used by a packaged build. scripts/package.sh keeps this in
 // sync (auto "max used + 1" when --version-code is omitted), so plain Gradle
 // builds without -P do not fall back to a stale code.
-val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 17
+val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 18
 
 // Debug defaults to the mock channel; release defaults to the real Xiaomi Wear
 // channel. -PbandboxTransport=mock|xiaomi overrides for special builds.

@@ -9,6 +9,7 @@ import color from '../src/utils/color.js'
 import numInputSession from '../src/utils/numInputSession.js'
 import { SCREEN, SHAPE } from '../src/common/layout.js'
 import { nextDeg } from '../src/utils/marqueeState.js'
+import { textWidth } from '../src/utils/textMetrics.js'
 
 const { phaseAt, settings, FOCUS_COLOR, REST_COLOR } = pomodoro
 
@@ -49,12 +50,15 @@ test('分屏数字、状态行及包含目标日和电量的右栏落在各机�
     assert.equal(p.rowH, f.rowH)
     assert.ok(p.digitH <= companionGeo.FD_CAP && p.digitH >= 60)
     assert.equal(p.inkH, p.digitH - companionGeo.FD_INSET)
-    const widths = companionGeo.fancyWidths(p.digitH)
+    const widths = p.widths
+    assert.ok(Array.isArray(widths) && widths.length === 10, file + ' 分屏缺少数字宽表')
     assert.ok(widths.every(w => w % 2 === 1), file + ' 分屏数字用奇数宽，避免右侧笔画被削薄')
     assert.equal(p.timeRowW, 4 * (Math.max(...widths) + p.track) + p.dotD)
     assert.ok(p.countTop + p.digitH < p.splitTop && p.splitTop + 2 < p.timeTop)
-    assert.ok(p.timeLeft + p.timeRowW + p.gap <= p.rowW - p.infoRight - p.infoW)
-    assert.ok(p.infoW >= 5.6 * p.statusFont && p.infoW >= p.batGroupW)
+    assert.equal(p.timeLeft + p.timeRowW + p.gap, p.rowW - p.infoRight - p.infoW)
+    assert.ok(p.gap >= 12 && p.gap <= 30, file + ' 时间行未横向拓宽，右侧留白 ' + p.gap + 'px 过大')
+    assert.equal(p.infoW, Math.max(f.infoW, Math.ceil(textWidth('休息中 99/99轮', p.statusFont))))
+    assert.ok(p.infoW >= p.batGroupW)
     assert.equal(p.infoH, p.dateLineH + p.midGrpH + p.batLineH + p.statusH + 3 * p.rowGap)
     for (const [x, top, bottom] of [
       [p.padL + p.timeLeft, p.countTop, p.timeTop + p.digitH],
@@ -146,11 +150,21 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
   const digits = r => r.h1 + r.h2 + ':' + r.m1 + r.m2
   p.onInit()
   p.onShow()
+  // 番茄钟横向拓宽：图片元素按自然宽 nw* 放、挂静态 scaleX 类 mc*（Vela <image> 无 object-fit fill）
+  assert.equal(p.count.fw1, 43)
+  assert.equal(p.count.nw1, 26)
+  assert.equal(p.count.mc1, 'fs1654')
+  assert.equal(p.count.fw2, 25)
+  assert.equal(p.count.nw2, 15)
+  assert.equal(p.count.mc2, 'fs1667')
+  assert.equal(p.fw1, 43)
+  assert.equal(p.nw1, 26)
+  assert.equal(p.mc1, 'fs1654')
   assert.equal(screen.bright, false)
   assert.equal(screen.keepOn, true)
   assert.equal(digits(p.count), '01:00')
   assert.equal(digits(p), '23:59')
-  assert.equal(p.phaseText, '专注中 1轮')
+  assert.equal(p.phaseText, '专注中 1/2轮')
   assert.equal(p.batText, '100%')
   assert.equal(p.midText, '123天')
   for (let i = 0; i < 7; i++) p.maskReady()
@@ -170,13 +184,13 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
   assert.equal(digits(p), '00:00')
   assert.equal(p.day, '18')
   assert.equal(digits(p.count), '00:55')
-  assert.equal(p.phaseText, '休息中 1轮')
+  assert.equal(p.phaseText, '休息中 1/2轮')
   assert.equal(p.countBg, REST_COLOR)
   assert.equal(vibrations, 1)
   p.onHide()
   now = p.startedAt + 240000
   p.onShow()
-  assert.equal(p.phaseText, '已完成 2轮')
+  assert.equal(p.phaseText, '已完成 2/2轮')
   assert.equal(digits(p.count), '00:00')
   assert.ok(Math.max(...timers.values()) > 10000)
   now += 60000
@@ -192,8 +206,104 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
     assert.equal(normal.pomo, false)
     assert.equal(normal.useFancy, fancy === '1')
     assert.equal(normal.geoF.timeLeft, 0)
+    assert.equal(normal.nw1, normal.fw1)
+    assert.equal(normal.mc1, '')
     assert.equal(digits(normal), '00:04')
     normal.onDestroy()
     assert.equal(timers.size, 0)
   }
+})
+
+test('桌面伴侣长按 1 秒才短振退出，轻触与提前松手不退出', () => {
+  const now = new Date(2026, 11, 18, 12, 0, 0).getTime()
+  let vibrations = 0, backs = 0, seq = 0
+  const timers = new Map()
+  const env = {
+    Date: class extends Date { constructor() { super(now) } static now() { return now } },
+    g: {
+      time,
+      haptic: { short() { vibrations++ }, long() {} },
+      router: { back() { backs++ } },
+      screen: { hold() {}, releaseSoon() {} }
+    },
+    battery: { getStatus({ success }) { success({ level: 1 }) } },
+    homeEvents: { load(cb) { cb({}) } },
+    setTimeout(cb, ms) { const id = ++seq; timers.set(id, { cb, ms }); return id },
+    clearTimeout(id) { timers.delete(id) }
+  }
+  const p = page('clock/clock', env)
+  p.onInit()
+  p.onShow()
+  timers.clear()
+  p.onTouchStart()
+  assert.equal(timers.size, 1)
+  const [, short] = [...timers][0]
+  assert.equal(short.ms, 1000)
+  p.onTouchEnd()
+  assert.equal(timers.size, 0)
+  assert.equal(vibrations, 0)
+  assert.equal(backs, 0)
+  p.onTouchStart()
+  const [longId, long] = [...timers][0]
+  assert.equal(long.ms, 1000)
+  timers.delete(longId)
+  long.cb()
+  assert.equal(vibrations, 1)
+  assert.equal(backs, 1)
+  assert.equal(timers.size, 0)
+  p.onTouchStart()
+  p.onHide()
+  assert.equal(timers.size, 0)
+  assert.equal(vibrations, 1)
+  assert.equal(backs, 1)
+  p.onDestroy()
+})
+
+test('圆屏双击转屏：双击旋转 90° 并取消退出计时，长按 1 秒仍退出', () => {
+  let now = new Date(2026, 11, 19, 12, 0, 0).getTime()
+  let vibrations = 0, backs = 0, seq = 0
+  const timers = new Map()
+  const env = {
+    SHAPE: 'circle',
+    SCREEN: { w: 466, h: 466, shape: 'circle' },
+    Date: class extends Date { constructor() { super(now) } static now() { return now } },
+    g: {
+      time,
+      haptic: { short() { vibrations++ }, long() {} },
+      router: { back() { backs++ } },
+      screen: { hold() {}, releaseSoon() {} }
+    },
+    battery: { getStatus({ success }) { success({ level: 1 }) } },
+    homeEvents: { load(cb) { cb({}) } },
+    setTimeout(cb, ms) { const id = ++seq; timers.set(id, { cb, ms }); return id },
+    clearTimeout(id) { timers.delete(id) }
+  }
+  const p = page('clock/clock', env)
+  assert.equal(p.isCircle, true)
+  p.onInit()
+  p.onShow()
+  timers.clear()
+  // 第一下：启动长按退出计时
+  p.onTouchStart()
+  assert.equal(timers.size, 1)
+  assert.equal(vibrations, 0)
+  // 300ms 内第二下：双击转屏，取消退出计时、不退出
+  now += 100
+  p.onTouchStart()
+  assert.equal(timers.size, 0)
+  assert.equal(p.deg, 180)
+  assert.equal(p.rotCls, 'fcRot180')
+  assert.equal(vibrations, 1)
+  assert.equal(backs, 0)
+  // 双击后再按：重新启动退出计时，长按 1 秒才退出
+  now += 1000
+  p.onTouchStart()
+  assert.equal(timers.size, 1)
+  const [id, t] = [...timers][0]
+  assert.equal(t.ms, 1000)
+  timers.delete(id)
+  t.cb()
+  assert.equal(vibrations, 2)
+  assert.equal(backs, 1)
+  p.onDestroy()
 })
