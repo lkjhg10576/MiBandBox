@@ -6,13 +6,13 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="今日饮食" clock="{{ clock }}"></pagehead>
-    <div class="card glassCard" @click="rollEat">
+    <div class="card glassCard" @click="tapEat">
       <text class="f cLabel">吃什么</text>
       <text class="f cVal">{{ eatText }}</text>
       <text class="f cHint">轻触换一个</text>
     </div>
 
-    <div class="card card2 glassCard" @click="rollDrink">
+    <div class="card card2 glassCard" @click="tapDrink">
       <text class="f cLabel">喝什么</text>
       <text class="f cVal" style="color: #5B9DFF;">{{ drinkText }}</text>
       <text class="f cHint">轻触换一个</text>
@@ -112,6 +112,11 @@ export default life({
     }, 55)
     this.rollTimers.push(t)
   },
+  tapEat() {
+    if (this.eating) return
+    g.haptic.short()
+    this.rollEat()
+  },
   rollEat() {
     if (this.eating) return
     this.eating = true
@@ -124,6 +129,11 @@ export default life({
         this.eating = false
       }
     )
+  },
+  tapDrink() {
+    if (this.drinking) return
+    g.haptic.short()
+    this.rollDrink()
   },
   rollDrink() {
     if (this.drinking) return

@@ -1,0 +1,234 @@
+<import name="pagehead" src="../../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="股票详情" clock="{{ clock }}"></pagehead>
+
+    <scroll class="body" scroll-y="true" bounces="true">
+      <div class="inner" style="height: {{ innerH }}px;">
+        <div class="heroCard {{ lowPerf ? 'solidHero' : 'glassHero' }}">
+          <text class="f heroName">{{ name }}</text>
+          <text class="f heroCode">{{ dispCode }}</text>
+          <text class="f heroLbl">当前价格</text>
+          <text class="f heroPrice">{{ price }}</text>
+          <div class="heroPctRow">
+            <text class="f heroPctLbl">股票涨跌</text>
+            <div class="pctPill" style="background-color: {{ pctBg }};">
+              <text class="f pctT" style="color: {{ pctColor }};">{{ pct }}</text>
+            </div>
+          </div>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}">
+          <text class="f fLbl">买入价格</text>
+          <text class="f fVal">{{ buy }}</text>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}">
+          <text class="f fLbl">已买入数</text>
+          <text class="f fVal">{{ shares }}</text>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}">
+          <text class="f fLbl">买入时总额</text>
+          <text class="f fVal">{{ buyTotal }}</text>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}">
+          <text class="f fLbl">当前总额</text>
+          <text class="f fVal">{{ curTotal }}</text>
+        </div>
+
+        <div class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" style="background-color: {{ pnlBg }};">
+          <text class="f fLbl">盈亏状态</text>
+          <text class="f fVal" style="color: {{ pnlColor }};">{{ pnlText }}</text>
+        </div>
+
+        <div class="pad"></div>
+      </div>
+    </scroll>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../../common/styles/theme.css';
+
+/* 详情页几何常量（R17）：inner 内容高 = 主卡 + 5 张字段卡 + 末尾留白 */
+.body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
+.inner { width: 206px; margin: 0px 3px 0px 3px; flex-direction: column; }
+.heroCard { width: 206px; height: 164px; margin: 0px 0px 8px 0px; border-radius: 26px; padding: 12px 14px; flex-direction: column; flex-shrink: 0; }
+.heroName { width: 178px; height: 26px; line-height: 26px; font-size: 20px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.heroCode { width: 178px; height: 18px; line-height: 18px; margin-top: 2px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.heroLbl { width: 178px; height: 18px; line-height: 18px; margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.65); }
+.heroPrice { width: 178px; height: 30px; line-height: 30px; margin-top: 2px; font-size: 24px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.heroPctRow { width: 178px; height: 28px; margin-top: 8px; flex-direction: row; align-items: center; justify-content: space-between; }
+.heroPctLbl { width: 76px; height: 28px; line-height: 28px; font-size: 15px; color: rgba(255,255,255,0.65); }
+.pctPill { width: 80px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; }
+.pctT { width: 80px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }
+
+.card { width: 206px; height: 64px; margin: 0px 0px 6px 0px; border-radius: 22px; padding: 9px 14px; flex-direction: column; flex-shrink: 0; }
+.fLbl { width: 178px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.65); }
+.fVal { width: 178px; height: 26px; line-height: 26px; margin-top: 2px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.pad { width: 206px; height: 48px; flex-shrink: 0; }
+</style>
+
+<script>
+import g from '../../../utils/g'
+import life from '../../../utils/pageLife'
+import feed from '../../../utils/feedProtocol'
+import feedBridge from '../../../utils/feedBridge'
+import feedCache from '../../../utils/feedCache'
+import feedView from '../../../utils/feedView'
+
+const HERO_H = 164
+const HERO_GAP = 8
+const CARD_H = 64
+const CARD_GAP = 6
+const CARD_COUNT = 5
+const PAD_H = 48
+const INNER_H = HERO_H + HERO_GAP + CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H
+
+function pnlCardBg(sign, lowPerf) {
+  if (sign > 0) return lowPerf ? '#3A181B' : 'rgba(255,77,79,0.16)'
+  if (sign < 0) return lowPerf ? '#143322' : 'rgba(46,204,113,0.16)'
+  return lowPerf ? '#141C2E' : 'rgba(20, 32, 58, 0.56)'
+}
+
+export default life({
+  protected: {
+    group: '',
+    code: ''
+  },
+  private: {
+    _ck: null,
+    _sub: null,
+    _seq: 0,
+    _itemAt: 0,
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    innerH: INNER_H,
+    name: '--',
+    dispCode: '--',
+    price: '--',
+    pct: '--',
+    pctColor: 'rgba(255,255,255,0.72)',
+    pctBg: '#262626',
+    buy: '--',
+    shares: '--',
+    buyTotal: '--',
+    curTotal: '--',
+    pnlText: '--',
+    pnlColor: 'rgba(255,255,255,0.72)',
+    pnlBg: 'rgba(20, 32, 58, 0.56)'
+  },
+
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    if (!this._sub) {
+      this._sub = feedBridge.subscribe((ev) => {
+        if (page.$valid) page.onPush(ev)
+      })
+    }
+    feedBridge.init()
+
+    this.loadItem()
+  },
+
+  onHide() {
+    this.unsubscribe()
+  },
+
+  onDestroy() {
+    this.unsubscribe()
+  },
+
+  unsubscribe() {
+    if (this._ck) {
+      g.clock.unsub(this._ck)
+      this._ck = null
+    }
+    if (this._sub) {
+      this._sub()
+      this._sub = null
+    }
+  },
+
+  loadItem() {
+    const root = typeof globalThis !== 'undefined' ? globalThis : (typeof global !== 'undefined' ? global : null)
+    const sess = root && root.__bbStockDetail ? root.__bbStockDetail : null
+    const gname = feed.normalizeGroup(this.group) ||
+      (sess && feed.normalizeGroup(sess.group)) ||
+      feed.DEFAULT_STOCK_GROUP
+    const targetCode = this.code || (sess && sess.code) || ''
+    if (!this.group) this.group = gname
+    if (!this.code && targetCode) this.code = targetCode
+
+    let sessAt = 0
+    if (sess && sess.item && sess.code === targetCode && sess.group === gname) {
+      sessAt = sess.savedAt || 0
+      this.applyStockItem(sess.item, sessAt)
+    } else if (targetCode) {
+      this.dispCode = targetCode
+    }
+
+    this._seq = (this._seq || 0) + 1
+    const seq = this._seq
+    const page = this
+    feedCache.readStock(gname, (rec) => {
+      if (!page.$valid || page._seq !== seq) return
+      if (!rec || !Array.isArray(rec.items)) {
+        if (!page._itemAt) page.applyStockItem(targetCode ? { code: targetCode } : null, 0)
+        return
+      }
+      const idx = feedView.indexOfCode(rec.items, targetCode)
+      if (idx < 0) {
+        if (!page._itemAt) page.applyStockItem(targetCode ? { code: targetCode } : null, 0)
+        return
+      }
+      const recAt = rec.savedAt || 0
+      if (!page._itemAt || recAt >= page._itemAt) {
+        page.applyStockItem(rec.items[idx], recAt || Date.now())
+      }
+    })
+  },
+
+  onPush(ev) {
+    if (!ev || ev.kind !== 'stock' || !ev.res || !ev.res.ok) return
+    const res = ev.res
+    const gname = feed.normalizeGroup(this.group) || feed.DEFAULT_STOCK_GROUP
+    if (res.group && res.group !== gname) return
+    const idx = feedView.indexOfCode(res.items, this.code)
+    if (idx >= 0) {
+      this.applyStockItem(res.items[idx], Date.now())
+    }
+  },
+
+  applyStockItem(item, at) {
+    const view = feedView.stockDetail(item)
+    this._itemAt = at || 0
+    this.name = view.name
+    this.dispCode = view.code !== '--' ? view.code : (this.code || '--')
+    this.price = view.price
+    this.pct = view.pct
+    this.pctColor = view.pctColor
+    this.pctBg = view.pctBg
+    this.buy = view.buy
+    this.shares = view.shares
+    this.buyTotal = view.buyTotal
+    this.curTotal = view.curTotal
+    this.pnlText = view.pnlText
+    this.pnlColor = view.pnlColor
+    this.pnlBg = pnlCardBg(view.pnlSign, this.lowPerf)
+  }
+})
+</script>

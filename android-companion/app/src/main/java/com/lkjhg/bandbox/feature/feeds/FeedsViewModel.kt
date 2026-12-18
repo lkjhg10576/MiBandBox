@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.lkjhg.bandbox.core.di.AppContainer
 import com.lkjhg.bandbox.core.transport.CompanionClient
 import com.lkjhg.bandbox.core.transport.ConnectionState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,7 +35,9 @@ class FeedsViewModel(
     private val settings: FeedSettings,
     private val client: CompanionClient,
     private val stockSearchRepository: StockSearchRepository,
+    private val scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
+    private val scope: CoroutineScope get() = scopeOverride ?: viewModelScope
 
     /** 股指卡不可变状态。 */
     data class StockCardState(
@@ -47,8 +50,10 @@ class FeedsViewModel(
         val customCodes: List<String> = emptyList(),
         val customNames: Map<String, String> = emptyMap(),
         val customBuys: Map<String, String> = emptyMap(),
+        val customShares: Map<String, String> = emptyMap(),
         val customInput: String = "",
         val buyInput: String = "",
+        val sharesInput: String = "",
         val inputError: String? = null,
         val searching: Boolean = false,
         val searchItems: List<StockSearchItem> = emptyList(),
@@ -75,6 +80,7 @@ class FeedsViewModel(
             customCodes = settings.customStockCodes(),
             customNames = settings.customStockNames(),
             customBuys = settings.customStockBuys(),
+            customShares = settings.customStockShares(),
         ),
     )
     val stock: StateFlow<StockCardState> = _stock.asStateFlow()
@@ -130,7 +136,7 @@ class FeedsViewModel(
         stockInFlightGroup = group
         val request = ++stockRequestSeq
         _stock.update { it.copy(loading = true, error = null, notice = null) }
-        viewModelScope.launch {
+        scope.launch {
             val snapshot = withContext(Dispatchers.IO) {
                 try {
                     stockRepository.get(group, force = force)
@@ -166,8 +172,13 @@ class FeedsViewModel(
         _stock.update { it.copy(buyInput = value, inputError = null) }
     }
 
+    /** 买入股数输入变化（可选，添加自选时生效）。 */
+    fun onSharesInputChange(value: String) {
+        _stock.update { it.copy(sharesInput = value, inputError = null) }
+    }
+
     /**
-     * 校验买入价输入：空 → ''（不设置）；合法正数 → 归一化值；非法 → null 并带提示。
+     * 校验买入价输入：空 → ''（不设置）；合法正数 → 归一化值；非法 → false 并带提示。
      * 返回 (是否合法, 归一化买入价, 错误提示)。
      */
     private fun parseBuyInput(raw: String): Triple<Boolean, String, String?> {
@@ -176,6 +187,19 @@ class FeedsViewModel(
         val normalized = FeedProtocol.normalizeBuy(text)
         if (normalized.isEmpty()) {
             return Triple(false, "", "买入价无效，请输入正数（如 1500.00）")
+        }
+        return Triple(true, normalized, null)
+    }
+
+    /**
+     * 校验买入股数输入：空 → ''（不设置）；合法正数 → 归一化值；非法 → false 并带提示。
+     */
+    private fun parseSharesInput(raw: String): Triple<Boolean, String, String?> {
+        val text = raw.trim()
+        if (text.isEmpty()) return Triple(true, "", null)
+        val normalized = FeedProtocol.normalizeShares(text)
+        if (normalized.isEmpty()) {
+            return Triple(false, "", "买入股数无效，请输入正数（如 100）")
         }
         return Triple(true, normalized, null)
     }
@@ -198,7 +222,7 @@ class FeedsViewModel(
             _stock.update { it.copy(searching = false, searchItems = emptyList()) }
             return
         }
-        searchJob = viewModelScope.launch {
+        searchJob = scope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             runSearch(query)
         }
@@ -212,7 +236,7 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = "请输入股票代码、名称或拼音") }
             return
         }
-        searchJob = viewModelScope.launch { runSearch(query) }
+        searchJob = scope.launch { runSearch(query) }
     }
 
     private suspend fun runSearch(query: String) {
@@ -259,16 +283,24 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = buy.third) }
             return
         }
+        val shares = parseSharesInput(state.sharesInput)
+        if (!shares.first) {
+            _stock.update { it.copy(inputError = shares.third) }
+            return
+        }
         val names = state.customNames + (item.code to item.name)
         val buys = if (buy.second.isEmpty()) state.customBuys else state.customBuys + (item.code to buy.second)
-        val saved = settings.saveCustomStockCodes(state.customCodes + item.code, names, buys)
+        val sharesMap = if (shares.second.isEmpty()) state.customShares else state.customShares + (item.code to shares.second)
+        val saved = settings.saveCustomStockCodes(state.customCodes + item.code, names, buys, sharesMap)
         _stock.update {
             it.copy(
                 customCodes = saved,
                 customNames = settings.customStockNames(),
                 customBuys = settings.customStockBuys(),
+                customShares = settings.customStockShares(),
                 customInput = "",
                 buyInput = "",
+                sharesInput = "",
                 inputError = null,
                 searchItems = emptyList(),
                 searchError = null,
@@ -305,15 +337,23 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = buy.third) }
             return
         }
+        val shares = parseSharesInput(state.sharesInput)
+        if (!shares.first) {
+            _stock.update { it.copy(inputError = shares.third) }
+            return
+        }
         val buys = if (buy.second.isEmpty()) state.customBuys else state.customBuys + (code to buy.second)
-        val saved = settings.saveCustomStockCodes(state.customCodes + code, state.customNames, buys)
+        val sharesMap = if (shares.second.isEmpty()) state.customShares else state.customShares + (code to shares.second)
+        val saved = settings.saveCustomStockCodes(state.customCodes + code, state.customNames, buys, sharesMap)
         _stock.update {
             it.copy(
                 customCodes = saved,
                 customNames = settings.customStockNames(),
                 customBuys = settings.customStockBuys(),
+                customShares = settings.customStockShares(),
                 customInput = "",
                 buyInput = "",
+                sharesInput = "",
                 inputError = null,
                 searchItems = emptyList(),
                 searchError = null,
@@ -342,7 +382,7 @@ class FeedsViewModel(
     }
 
     private fun lookupCustomName(code: String) {
-        viewModelScope.launch {
+        scope.launch {
             val name = try {
                 withContext(Dispatchers.IO) { stockSearchRepository.lookupName(code) }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -360,15 +400,48 @@ class FeedsViewModel(
         }
     }
 
+    /** 修改已加入自选股的买入价与股数；校验失败返回错误文案，成功返回 null 并自动同步手环。 */
+    fun updateCustomHolding(code: String, buyRaw: String, sharesRaw: String): String? {
+        val state = _stock.value
+        if (!state.customCodes.contains(code)) return null
+        val buy = parseBuyInput(buyRaw)
+        if (!buy.first) return buy.third
+        val shares = parseSharesInput(sharesRaw)
+        if (!shares.first) return shares.third
+        val buys = if (buy.second.isEmpty()) {
+            state.customBuys.filterKeys { it != code }
+        } else {
+            state.customBuys + (code to buy.second)
+        }
+        val sharesMap = if (shares.second.isEmpty()) {
+            state.customShares.filterKeys { it != code }
+        } else {
+            state.customShares + (code to shares.second)
+        }
+        settings.saveCustomStockCodes(state.customCodes, state.customNames, buys, sharesMap)
+        _stock.update {
+            it.copy(
+                customBuys = settings.customStockBuys(),
+                customShares = settings.customStockShares(),
+                inputError = null,
+            )
+        }
+        if (state.group == "custom") reloadStock()
+        scheduleAutoPushCustom()
+        return null
+    }
+
     fun removeCustomCode(code: String) {
         val state = _stock.value
         val names = state.customNames.filterKeys { it != code }
         val buys = state.customBuys.filterKeys { it != code }
-        val saved = settings.saveCustomStockCodes(state.customCodes.filter { it != code }, names, buys)
+        val sharesMap = state.customShares.filterKeys { it != code }
+        val saved = settings.saveCustomStockCodes(state.customCodes.filter { it != code }, names, buys, sharesMap)
         _stock.update {
             it.copy(
                 customNames = settings.customStockNames(),
                 customBuys = settings.customStockBuys(),
+                customShares = settings.customStockShares(),
                 customCodes = saved,
                 snapshot = null,
                 error = null,
@@ -386,7 +459,7 @@ class FeedsViewModel(
     private fun scheduleAutoPushCustom() {
         autoPushPending = true
         if (autoPushJob?.isActive == true) return
-        autoPushJob = viewModelScope.launch {
+        autoPushJob = scope.launch {
             delay(AUTO_PUSH_DEBOUNCE_MS)
             while (autoPushPending) {
                 autoPushPending = false
@@ -435,7 +508,7 @@ class FeedsViewModel(
         if (_stock.value.pushing) return
         val group = _stock.value.group
         _stock.update { it.copy(pushing = true, notice = null) }
-        viewModelScope.launch {
+        scope.launch {
             val result = try {
                 withContext(Dispatchers.IO) { feedHub.pushStock(group) }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -479,7 +552,7 @@ class FeedsViewModel(
         fxInFlightBase = base
         val request = ++fxRequestSeq
         _fx.update { it.copy(loading = true, error = null, notice = null) }
-        viewModelScope.launch {
+        scope.launch {
             val snapshot = withContext(Dispatchers.IO) {
                 try {
                     fxRepository.get(base, force = force)
@@ -576,7 +649,7 @@ class FeedsViewModel(
     fun pushFx() {
         if (_fx.value.pushing) return
         _fx.update { it.copy(pushing = true, notice = null) }
-        viewModelScope.launch {
+        scope.launch {
             val result = try {
                 withContext(Dispatchers.IO) { feedHub.pushFx() }
             } catch (e: kotlinx.coroutines.CancellationException) {

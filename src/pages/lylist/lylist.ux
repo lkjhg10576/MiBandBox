@@ -88,6 +88,7 @@ export default life({
     })
   },
   open(item) {
+    g.haptic.short()
     g.router.push('/pages/lyrics/show', { name: item.name })
   },
   create() {

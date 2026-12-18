@@ -176,7 +176,7 @@
 </template>
 
 <script>
-import vibrator from "@system.vibrator";
+import g from "../../utils/g";
 import { createDictionaryLoader } from "./assets/dictionaryLoader.js";
 import { SCREEN, SHAPE, IME } from "../../common/layout.js";
 import { CIRCLE, keyboardRows, keyboardRootGeometry, fitBox } from "../../utils/circleGeo.js";
@@ -313,6 +313,7 @@ export default {
     this.$emit("complete", { content: txt });
   },
   onDoneBar() {
+    this.onVibrate();
     // 若刚点完末键，等候选返回后再释放词库，重开时仍能继续选字。
     this._dictionary.trim();
     this.$emit("close", {});
@@ -539,8 +540,10 @@ export default {
     this.resetResultList();
   },
   onVibrate() {
-    if (this.vibratemode != "") {
-      vibrator.vibrate({ mode: this.vibratemode });
+    // 走全局触感闸门：开时按键短振，关时操作反馈静默；vibratemode 为 long 时仍走长振
+    if (this.vibratemode != "" && g && g.haptic) {
+      if (this.vibratemode === "long") g.haptic.long();
+      else g.haptic.short();
     }
   },
   handelScroll(event) {

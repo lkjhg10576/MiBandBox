@@ -718,6 +718,7 @@ export default life({
       return
     }
     if (!item.route) return
+    g.haptic.short()
     g.router.push(item.route)
   },
   onLong(item) {
@@ -728,6 +729,7 @@ export default life({
     g.router.push('/pages/toolact', { id: item.id })
   },
   openDays() {
+    g.haptic.short()
     g.router.push('/pages/daysmatter/list')
   }
 })

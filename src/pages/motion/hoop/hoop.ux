@@ -203,7 +203,7 @@ export default life({
       const cueMs = g.haptic.ready()
       hoop.muteFor(cueMs + 300)
     } else if (ev.type === 'score') {
-      g.haptic.long()
+      g.haptic.rawLong()
       this.hoopIn()
       // 计入持久统计（今日/总计已投进）；存档没读好前不开张，丢不了正常局
       if (stats) {

@@ -82,6 +82,7 @@ export default life({
   open(item) {
     if (Date.now() - lastLongAt < 800) return
     if (!item || !item.id) return
+    g.haptic.short()
     g.router.push('/pages/toolact', { id: item.id })
   },
   onLong(item) {

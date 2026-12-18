@@ -77,6 +77,9 @@ export default {
       })
       g.kv.init(() => {
         if (session !== layoutState.session) return
+        // 全局触感开关也要在首个可交互页面前同步到内存，否则冷启动后第一次点按
+        // 会按默认「开」振一下（用户存档里是关）
+        try { if (g.haptic && g.haptic.readFeedback) g.haptic.readFeedback() } catch (e) {}
         const mode = normalizeLayout(g.kv.get('home', 'grid'))
         if (!layoutState.ready) {
           layoutState.mode = mode

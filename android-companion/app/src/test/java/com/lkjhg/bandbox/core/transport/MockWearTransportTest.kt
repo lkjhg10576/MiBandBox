@@ -318,6 +318,18 @@ class MockWearTransportTest {
         assertEquals("US", res.tz)
         assertEquals(2, res.items.size)
         assertEquals("usDJI", res.items.first().code)
+
+        val customReplies = mock().handle(
+            MockWearTransport.APP_FEED,
+            feedRequest("stock_req", "\"group\":\"custom\",\"force\":1", id = "fd-custom-1"),
+            atMillis = 1_700_000_000_000L,
+        )
+        val customRes = FeedProtocol.validateStockRes(customReplies.single().json).res!!
+        assertTrue(customRes.ok)
+        assertEquals("1450.00", customRes.items[0].buy)
+        assertEquals("100", customRes.items[0].shares)
+        assertEquals("420.000", customRes.items[1].buy)
+        assertEquals("200", customRes.items[1].shares)
     }
 
     @Test

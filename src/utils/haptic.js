@@ -10,6 +10,14 @@
  * 两档定义（不加中间档：弱强两档与设备能力一一对应，够用且不会做不出中间手感）：
  *   弱   一次短振
  *   强   一次长振
+ *
+ * 全局「全局触感」开关（KV 键 hapticOn，默认开）：
+ *   - 关掉后所有「操作反馈」类调用（short / long / pattern）静默；
+ *   - 振动为主的功能输出不受影响：beat / ready / stop、以及按功能语义显式走
+ *     rawShort / rawLong / rawPattern 的调用（节拍器、振动器、摩斯电码播放、
+ *     体感游戏、魔方计时提示等）；
+ *   - 设置页「全局触感」卡片读写本模块的 readFeedback / toggleFeedback，
+ *     app.ux 读完 KV 后调 readFeedback 同步内存态。
  */
 import vibrator from '@system.vibrator'
 
@@ -24,6 +32,22 @@ export const LEVEL_ORDER = ['weak', 'strong']
 
 /** 强弱以外的取值一律按强档处理（与节拍器默认档位一致） */
 const DEFAULT_LEVEL = 'strong'
+
+/** 全局触感 KV 键（默认开；只有显式 false 才关闭操作反馈） */
+export const FEEDBACK_KEY = 'hapticOn'
+let feedbackOn = true
+
+/** 取全局 KV（经 global.__bb 单例；测试环境无 KV 时返回 null） */
+function prefKv() {
+  const root =
+    typeof globalThis !== 'undefined'
+      ? globalThis
+      : typeof global !== 'undefined'
+        ? global
+        : null
+  const bb = root && root.__bb
+  return bb && bb.kv && typeof bb.kv.get === 'function' ? bb.kv : null
+}
 
 let timers = []
 
@@ -48,12 +72,24 @@ function vibrateMode(mode) {
   } catch (e) {}
 }
 
-function short() {
+/** 功能输出：跳过全局触感开关，始终振动（振动类工具/事件提示专用） */
+function rawShort() {
   vibrateMode('short')
 }
 
-function long() {
+function rawLong() {
   vibrateMode('long')
+}
+
+/** 操作反馈：受「全局触感」开关控制 */
+function short() {
+  if (!feedbackOn) return
+  rawShort()
+}
+
+function long() {
+  if (!feedbackOn) return
+  rawLong()
 }
 
 /** 「已就绪」提示振的目标时长：拉长到 1s，跟普通长振明确拉开差距 */
@@ -76,7 +112,7 @@ function ready() {
     cancelTask()
     if (startPulse(READY_MS, 1)) return READY_MS
   }
-  pattern(Math.ceil(READY_MS / READY_TICK_MS), READY_TICK_MS, 'long')
+  rawPattern(Math.ceil(READY_MS / READY_TICK_MS), READY_TICK_MS, 'long')
   return READY_MS
 }
 
@@ -149,15 +185,27 @@ function label(level) {
   return LEVELS[level] ? LEVELS[level].label : LEVELS[DEFAULT_LEVEL].label
 }
 
-function pattern(count, gap, mode) {
+/** 排程一组脉冲（内部实现，不经过全局开关） */
+function schedulePattern(count, gap, mode) {
   clearTimers()
   const n = Math.max(1, Math.min(12, count || 1))
   for (let i = 0; i < n; i++) {
     later(function () {
-      if (mode === 'long') long()
-      else short()
+      if (mode === 'long') rawLong()
+      else rawShort()
     }, i * (gap || 250))
   }
+}
+
+/** 操作反馈节奏：受「全局触感」开关控制 */
+function pattern(count, gap, mode) {
+  if (!feedbackOn) return
+  schedulePattern(count, gap, mode)
+}
+
+/** 功能输出节奏：绕过全局触感开关（体感游戏空仓、节拍测定结束等） */
+function rawPattern(count, gap, mode) {
+  schedulePattern(count, gap, mode)
 }
 
 function stop() {
@@ -165,7 +213,49 @@ function stop() {
   cancelTask()
 }
 
+/** 当前是否允许操作反馈（默认 true） */
+function isFeedbackOn() {
+  return feedbackOn
+}
+
+/** 直接设置内存开关（恢复默认设置 / app 启动同步用） */
+function setFeedback(on) {
+  feedbackOn = on !== false
+  return feedbackOn
+}
+
+/** 从 KV 读回开关；KV 尚未就绪时经 kv.init 等读盘完成 */
+function readFeedback(cb) {
+  const kv = prefKv()
+  if (!kv || typeof kv.init !== 'function') {
+    if (typeof cb === 'function') cb(feedbackOn)
+    return
+  }
+  kv.init(function () {
+    feedbackOn = kv.get(FEEDBACK_KEY, true) !== false
+    if (typeof cb === 'function') cb(feedbackOn)
+  })
+}
+
+/** 设置页开关：取反并立即落盘 */
+function toggleFeedback(cb) {
+  const kv = prefKv()
+  if (!kv || typeof kv.init !== 'function') {
+    feedbackOn = !feedbackOn
+    if (typeof cb === 'function') cb(feedbackOn)
+    return
+  }
+  kv.init(function () {
+    const next = kv.get(FEEDBACK_KEY, true) === false
+    feedbackOn = next
+    kv.set(FEEDBACK_KEY, next)
+    kv.flush()
+    if (typeof cb === 'function') cb(next)
+  })
+}
+
 export default {
-  short, long, ready, pattern, stop, beat, label,
+  short, long, rawShort, rawLong, ready, pattern, rawPattern, stop, beat, label,
+  isFeedbackOn, setFeedback, readFeedback, toggleFeedback, FEEDBACK_KEY,
   LEVELS, LEVEL_ORDER, READY_MS, LONG_MS, READY_TICK_MS
 }

@@ -97,6 +97,7 @@ export default life({
     })
   },
   open(item) {
+    g.haptic.short()
     g.router.push('/pages/notebook/show', { name: item.name })
   },
   create() {

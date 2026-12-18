@@ -5,10 +5,13 @@
  * list-item），手环上要 8~25s 才出首帧。分页后每页最多 5 个节点，
  * 翻页时按需重建，首帧只付出 5 项的代价。
  *
+ * 股指行情卡片是双倍行高（1 张占原 2 张的空间），单页只放 2 张，走 STOCK_SIZE。
+ *
  * 首页也走同一口径：单栏/双栏每页 8 项，三栏（Pro 等大屏）每页 9 项。
  * 首页翻页时整页丢弃上一页节点、只挂当前页，等价于「切换页面」。
  */
 const SIZE = 5
+const STOCK_SIZE = 2
 const HOME_SIZE = 8
 const HOME_3COL_SIZE = 9
 
@@ -37,4 +40,4 @@ function start(page, size) {
   return (p > 1 ? p - 1 : 0) * s
 }
 
-export default { SIZE, HOME_SIZE, HOME_3COL_SIZE, homeSize, count, clamp, start }
+export default { SIZE, STOCK_SIZE, HOME_SIZE, HOME_3COL_SIZE, homeSize, count, clamp, start }

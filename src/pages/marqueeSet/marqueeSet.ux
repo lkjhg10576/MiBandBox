@@ -152,6 +152,7 @@ export default life({
     g.haptic.short()
   },
   save() {
+    g.haptic.short()
     if (!this.text) {
       prompt.showToast({ message: '请先输入文字', duration: 1400 })
       return

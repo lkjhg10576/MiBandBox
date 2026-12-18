@@ -7,6 +7,8 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonSyntaxException
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -21,7 +23,7 @@ import kotlin.random.Random
  * 单帧 UTF-8 上限 8192 字节，不分片、无 crc：
  *   手环→手机 stock_req { id, group, force }
  *   手机→手环 stock_res / stock_push { id, ok, group, src, tz, quoteAt, fetchedAt, cached, items[] }
- *   （items[] 为 code / name / price / pct / 可选 buy；buy 为空时不出现在线格式里）
+ *   （items[] 为 code / name / price / pct / 可选 buy / 可选 shares；为空时不出现在线格式里）
  *   手环→手机 fx_req    { id, base, force }
  *   手机→手环 fx_res / fx_push       { id, ok, base, src, date, fetchedAt, cached, items[] }
  *
@@ -161,6 +163,17 @@ object FeedProtocol {
         val pct: String,
         /** 买入价（可选，自选股由用户设置）：正数数字字符串，空串表示未设置。 */
         val buy: String = "",
+        /** 已买入股数（可选，自选股由用户设置）：正数数字字符串，空串表示未设置。 */
+        val shares: String = "",
+    )
+
+    data class StockHolding(
+        val buy: String,
+        val shares: String,
+        val buyTotal: String,
+        val curTotal: String,
+        val pnlText: String,
+        val pnlSign: Int,
     )
 
     data class FxItem(
@@ -508,6 +521,45 @@ object FeedProtocol {
 
     /** 买入价（可选）：正数数字字符串（保留源精度）；空/非法返回空串，不丢弃条目。 */
     fun normalizeBuy(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
+
+    /** 已买入股数（可选）：正数数字字符串（保留源精度）；空/非法返回空串，不丢弃条目。 */
+    fun normalizeShares(raw: String?): String = normalizeNumber(raw, positiveOnly = true)
+
+    /** 计算自选股持仓总额与盈亏（金额四舍五入保留 2 位小数，正赚负亏）。 */
+    fun computeStockHolding(item: StockItem): StockHolding {
+        val buy = normalizeBuy(item.buy)
+        val shares = normalizeShares(item.shares)
+        val price = normalizePrice(item.price)
+        val buyNum = buy.toBigDecimalOrNull()
+        val sharesNum = shares.toBigDecimalOrNull()
+        val priceNum = price.toBigDecimalOrNull()
+        val buyTotalBd = if (buyNum != null && sharesNum != null) {
+            buyNum.multiply(sharesNum).setScale(2, RoundingMode.HALF_UP)
+        } else {
+            null
+        }
+        val curTotalBd = if (priceNum != null && sharesNum != null) {
+            priceNum.multiply(sharesNum).setScale(2, RoundingMode.HALF_UP)
+        } else {
+            null
+        }
+        val diff = if (buyTotalBd != null && curTotalBd != null) curTotalBd.subtract(buyTotalBd) else null
+        val pnlSign = diff?.signum() ?: 0
+        val pnlText = when {
+            diff == null -> "--"
+            pnlSign > 0 -> "赚 +${diff.toPlainString()}"
+            pnlSign < 0 -> "亏 ${diff.toPlainString()}"
+            else -> "持平 0.00"
+        }
+        return StockHolding(
+            buy = buy.ifEmpty { "--" },
+            shares = shares.ifEmpty { "--" },
+            buyTotal = buyTotalBd?.toPlainString() ?: "--",
+            curTotal = curTotalBd?.toPlainString() ?: "--",
+            pnlText = pnlText,
+            pnlSign = pnlSign,
+        )
+    }
 
     private fun normalizeNumber(raw: String?, positiveOnly: Boolean): String {
         val s = (raw ?: "").trim()
@@ -1171,6 +1223,8 @@ object FeedProtocol {
         )
         val buy = normalizeBuy(item.buy)
         if (buy.isNotEmpty()) out["buy"] = buy
+        val shares = normalizeShares(item.shares)
+        if (shares.isNotEmpty()) out["shares"] = shares
         return out
     }
 
@@ -1194,7 +1248,16 @@ object FeedProtocol {
             if (price.isEmpty()) continue
             val pct = normalizePct(item.pct)
             if (pct.isEmpty()) continue
-            out.add(StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct, normalizeBuy(item.buy)))
+            out.add(
+                StockItem(
+                    code = code,
+                    name = truncateText(name, MAX_STOCK_NAME),
+                    price = price,
+                    pct = pct,
+                    buy = normalizeBuy(item.buy),
+                    shares = normalizeShares(item.shares),
+                ),
+            )
         }
         return out
     }
@@ -1245,7 +1308,8 @@ object FeedProtocol {
         val pct = normalizePct(obj.string("pct"))
         if (pct.isEmpty()) return null
         val buy = normalizeBuy(obj.string("buy"))
-        return StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct, buy)
+        val shares = normalizeShares(obj.string("shares"))
+        return StockItem(code, truncateText(name, MAX_STOCK_NAME), price, pct, buy, shares)
     }
 
     private fun readFxItems(element: JsonElement?): List<FxItem> {

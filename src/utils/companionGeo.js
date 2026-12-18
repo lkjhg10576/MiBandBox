@@ -138,6 +138,10 @@ export const FD_INSET = 1
 /** 最宽数字的源墨迹宽（时间行宽试算用） */
 const FD_MAX_SRC_W = Math.max.apply(null, FD_SRC_W)
 
+function scaledDigitWidth(srcW, cap) {
+  return Math.max(1, Math.ceil(srcW * cap / FD_CAP))
+}
+
 /**
  * 每个数字在给定显示字高下的墨迹宽（「1」明显窄，其余同宽）。
  *
@@ -149,7 +153,7 @@ const FD_MAX_SRC_W = Math.max.apply(null, FD_SRC_W)
  * @returns {number[]} 10 个数字的显示宽
  */
 export function fancyWidths(cap) {
-  return FD_SRC_W.map((w) => Math.max(1, Math.ceil((w * cap) / FD_CAP)))
+  return FD_SRC_W.map((w) => scaledDigitWidth(w, cap))
 }
 
 /** 应用可绘制高度（主题安全区）：band10 / pro336 实测 466；band9（192×490）竖屏收窄带同比例，436。
@@ -350,6 +354,19 @@ function layoutRows(stripW, stripH) {
   }
 }
 
+/** 两行共用精美样式字距、冒号和内缩规则。普通模式沿用原版外框试算宽度，
+ *  分屏按向上取整的最大墨迹宽预留整行空间。 */
+function digitMetrics(cap, digitW) {
+  const track = Math.max(1, Math.round(cap * FANCY.trackRatio))
+  const dotD = Math.max(2, Math.round(cap * FANCY.dotRatio))
+  return {
+    digitW, track, dotD,
+    dotGap: Math.max(2, Math.round(cap * FANCY.dotGapRatio)),
+    inkH: Math.max(1, cap - FD_INSET),
+    timeRowW: 4 * (digitW + track) + dotD
+  }
+}
+
 /**
  * 精美样式在给定字高下的全部几何：时间行（上界）+ 右栏信息列。
  * 右栏宽 = 各行内容宽的max（日期组 / 倒计时 / 电量组）—— 列宽跟着内容走，
@@ -359,11 +376,6 @@ function fancyMetrics(cap) {
   const p = FANCY
   // 数字显示宽 = 源墨迹宽等比缩放（每位数字宽窄不同，「1」明显窄）
   const digitW = Math.round((FD_MAX_SRC_W * cap) / FD_CAP)
-  const track = Math.max(1, Math.round(cap * p.trackRatio))
-  const dotD = Math.max(2, Math.round(cap * p.dotRatio))
-  const dotGap = Math.max(2, Math.round(cap * p.dotGapRatio))
-  const timeRowW = 4 * digitW + dotD + 4 * track
-
   const dateFont = Math.max(1, Math.round(cap * p.dateRatio))
   const dateLineH = Math.round(dateFont * 1.25)
   const midFont = Math.max(1, Math.round(cap * p.midRatio))
@@ -382,13 +394,7 @@ function fancyMetrics(cap) {
   const rowGap = Math.max(2, Math.round(cap * p.rowGapRatio))
 
   return {
-    digitW,
-    // 彩色底（.fInk）的尺寸：比容器右/下各内缩 FD_INSET，图像远边的采样污染落在黑底上
-    inkH: Math.max(1, cap - FD_INSET),
-    track,
-    dotD,
-    dotGap,
-    timeRowW,
+    ...digitMetrics(cap, digitW),
     dateFont,
     dateLineH,
     midFont,
@@ -478,6 +484,8 @@ function layoutFancy(stripW, stripH, screenH, shape) {
     hintH: p.hintH,
     hintFont: p.hintFont,
     digitH: cap,
+    timeLeft: 0,
+    infoRight: 0,
     /** 数字盒 / 右栏的 margin-top（纵向居中；clock.ux 的 .fbody 是 align-items:flex-start） */
     timeTop,
     infoTop,
@@ -506,6 +514,45 @@ export function buildFancy() {
   return fancyFor(SCREEN)
 }
 
+/** 沿用精美样式的安全外框与右栏字号。左侧两行等高，右侧预留「休息中 99轮」。
+ *  高屏可以增加字高，圆屏还要给两排数字的外侧四角留出弧边。 */
+export function pomodoroFor(screen, drawableH) {
+  const f = fancyFor(screen, drawableH)
+  const statusFont = f.batFont
+  const statusH = Math.ceil(statusFont * 1.3)
+  const infoW = Math.max(f.infoW, statusFont * 6)
+  const infoH = f.infoH + f.rowGap + statusH
+  const splitGap = 2 * f.rowGap
+  const gap = Math.round(f.digitH * 0.22)
+  // 允许在原比例上多试一个像素的字宽，让手环两行能取到 25px / 23px。
+  const targetH = Math.floor((f.stripH * FANCY.hCap - splitGap) / 2)
+  const maxH = Math.min(targetH + Math.floor(FD_CAP / FD_MAX_SRC_W), FD_CAP)
+  for (let h = maxH; h > 0; h--) {
+    // 奇数宽源图缩到偶数宽时，旋转后的右笔画会少约 1px。宽数字和窄「1」都要对齐。
+    const digitW = scaledDigitWidth(FD_MAX_SRC_W, h)
+    if (digitW % 2 === 0 || scaledDigitWidth(FD_SRC_W[1], h) % 2 === 0) continue
+    const digits = digitMetrics(h, digitW)
+    const inset = Math.floor((f.rowW - digits.timeRowW - gap - infoW) / 2)
+    if (inset < 0) continue
+    const blockH = 2 * h + splitGap
+    const edge = f.padL + inset
+    if (boxHalf(f.stripH, blockH) > visibleHalfAt(edge, f.stripH, screen.h, screen.shape)) continue
+    if (boxHalf(f.stripH, infoH) > visibleHalfAt(f.stripW - edge, f.stripH, screen.h, screen.shape)) continue
+    const countTop = Math.floor((f.stripH - blockH) / 2)
+    if (countTop + blockH > f.rowH) continue
+    return {
+      ...f, ...digits, digitH: h, colonW: digits.dotD, timeW: digits.timeRowW,
+      countTop, splitTop: Math.floor(f.stripH / 2) - 1, timeTop: countTop + h + splitGap, timeLeft: inset,
+      gap, infoRight: inset, infoW, divW: infoW, infoH,
+      infoTop: Math.floor((f.stripH - infoH) / 2), statusFont, statusH
+    }
+  }
+}
+
+export function buildPomodoro() {
+  return pomodoroFor(SCREEN)
+}
+
 /**
  * 按给定屏幕算几何（导出给单测：各机型都算一遍，不必物化 profile）。
  * @param {{w:number,h:number}} screen 竖屏尺寸
@@ -524,6 +571,6 @@ export function build() {
 }
 
 export default {
-  build, buildFancy, layoutFor, fancyFor, visibleHalfAt, fancyWidths,
+  build, buildFancy, buildPomodoro, layoutFor, fancyFor, visibleHalfAt, fancyWidths,
   FD_SRC_W, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
 }

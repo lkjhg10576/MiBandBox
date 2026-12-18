@@ -422,6 +422,7 @@ export default life({
   },
 
   closePicker() {
+    g.haptic.short()
     this.pickerView = false
   },
 

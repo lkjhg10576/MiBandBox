@@ -144,7 +144,7 @@ export default life({
     this.hint = '点按钮再测一次'
     g.screen.leave()
     // 结束双响同样走弱档（两记短振）
-    g.haptic.pattern(2, 160)
+    g.haptic.rawPattern(2, 160)
   }
 })
 </script>

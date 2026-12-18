@@ -211,8 +211,12 @@ export default life({
     g.screen.leave()
   },
   toggle() {
-    if (this.playing) this.stop()
-    else this.start()
+    if (this.playing) {
+      this.stop()
+      g.haptic.short()
+    } else {
+      this.start()
+    }
   },
   openBpmPad() {
     this.resumeAfterPad = this.playing

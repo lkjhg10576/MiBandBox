@@ -106,6 +106,7 @@ export default life({
   start() {
     // 防重入：连点按钮只产生一个倒计时
     if (this.state !== 'idle' && this.state !== 'done') return
+    g.haptic.short()
     this.state = 'countdown'
     this.count = 0
     this.big = '3'

@@ -270,6 +270,7 @@ export default life({
     this.lastTap = 0
   },
   onTap() {
+    g.haptic.short()
     const now = Date.now()
     if (this.tapTimer) {
       clearTimeout(this.tapTimer)
@@ -291,7 +292,6 @@ export default life({
   rotate90() {
     this.deg = marqueeState.nextDeg(this.deg)
     this.syncLayout()
-    g.haptic.short()
     this.startScroll()
   },
   back() {

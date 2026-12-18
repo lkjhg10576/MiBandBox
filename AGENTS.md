@@ -116,6 +116,15 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - 「没有目标日」= `homeEvents.load` 返回 `best` 为空（空列表、日期全非法都算）。
 - 卡片隐藏用 `if="{{ showToday }}"`（容器型 show 动态翻转不可靠）；列表换 `.appsUp` 类：band10 `top 92 / height 394`，Pro 由 profile 替换对 394→348。394 = 常驻态 304 + 卡 88 + 2 间距；两态底部对齐（band10 486 / Pro 440）。改目标日卡高度同步这两个数。
 
+## 全局触感开关
+
+设置页「全局触感」卡片：KV 键 `hapticOn`（默认开，只有显式 false 才关闭；恢复默认设置复位为开）。
+
+- 操作反馈一律走 `g.haptic.short()` / `long()` / `pattern()`，受开关控制（关 = 静默）；新增点按操作必须显式调用 `short()`（页头返回、返回钮、列表项、导航卡、输入法按键同样适用），不要把操作反馈写成 `raw*`。
+- 振动为主的功能输出走 `g.haptic.rawShort()` / `rawLong()` / `rawPattern()`，不受开关影响：振动器输出、摩斯电码播放与点划、体感游戏事件（开枪/进球/空仓）、反应力触觉触发、魔方计时起表/收表、节拍测定结束提示。`beat()` / `ready()` / `stop()` 本身就是功能输出，天然不受开关影响。
+- `InputMethod.ux` 不再直接调 `vibrator.vibrate`，按键反馈统一走 `g.haptic` 闸门；calculator 的本地 `calcVib` 在全局开时独立生效，全局关时与所有操作反馈一起静默。
+- 开关读写统一走 `haptic.js` 的 `readFeedback()` / `toggleFeedback()` / `setFeedback()`；`app.ux` 在 `kv.init` 回调里同步一次（防冷启动首按按默认开振一下）。设置页卡片新增/删除要同步 `CARD_COUNT` 与 `test-home-paging.mjs` 断言。
+
 ## 首页工具分页（grid / grid2 / list）
 
 首页工具列表改成「整页切换」：不渐进补挂，单栏/双栏每页 8 项、三栏（Pro 等大屏）9 项；翻页时只替换当前页数据源，上一页节点整页丢弃。

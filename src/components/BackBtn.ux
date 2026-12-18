@@ -24,6 +24,7 @@
 import g from '../utils/g'
 export default {
   go() {
+    g.haptic.short()
     g.router.back()
   }
 }

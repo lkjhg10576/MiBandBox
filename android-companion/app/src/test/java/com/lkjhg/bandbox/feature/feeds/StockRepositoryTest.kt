@@ -266,13 +266,14 @@ class StockRepositoryTest {
     }
 
     @Test
-    fun `custom group attaches buy prices and cached reads pick up changes`() = runBlocking {
+    fun `custom group attaches buy prices and shares and cached reads pick up changes`() = runBlocking {
         val store = FeedTestSupport.MemoryKeyValueStore()
         val settings = FeedSettings(store)
         settings.saveCustomStockCodes(
             listOf("sh600519", "hk00700"),
             mapOf("sh600519" to "贵州茅台", "hk00700" to "腾讯控股"),
             mapOf("sh600519" to "1450.00"),
+            mapOf("sh600519" to "100"),
         )
         var now = FeedTestSupport.NOW
         val customBody = FeedTestSupport.readFixture("tencent_custom.txt")
@@ -286,24 +287,29 @@ class StockRepositoryTest {
         assertTrue(fresh.ok)
         assertFalse(fresh.cached)
         assertEquals("1450.00", fresh.items.first { it.code == "sh600519" }.buy)
+        assertEquals("100", fresh.items.first { it.code == "sh600519" }.shares)
         assertEquals("", fresh.items.first { it.code == "hk00700" }.buy)
+        assertEquals("", fresh.items.first { it.code == "hk00700" }.shares)
 
-        // TTL 内改买入价：读缓存也返回最新买入价。
+        // TTL 内改买入价与股数：读缓存也返回最新持仓。
         settings.saveCustomStockCodes(
             listOf("sh600519", "hk00700"),
             settings.customStockNames(),
             mapOf("sh600519" to "1480.00", "hk00700" to "420.000"),
+            mapOf("sh600519" to "200", "hk00700" to "300"),
         )
         now += 10_000L
         val cached = repo.get("custom")
         assertTrue(cached.cached)
         assertEquals("1480.00", cached.items.first { it.code == "sh600519" }.buy)
+        assertEquals("200", cached.items.first { it.code == "sh600519" }.shares)
         assertEquals("420.000", cached.items.first { it.code == "hk00700" }.buy)
+        assertEquals("300", cached.items.first { it.code == "hk00700" }.shares)
 
-        // 内置分组不带买入价（即便自选里配置了同一代码）。
+        // 内置分组不带买入价与股数（即便自选里配置了同一代码）。
         val cn = repo.get("cn")
         assertTrue(cn.ok)
-        assertTrue(cn.items.all { it.buy.isEmpty() })
+        assertTrue(cn.items.all { it.buy.isEmpty() && it.shares.isEmpty() })
     }
 
     @Test

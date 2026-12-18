@@ -315,7 +315,7 @@ class FeedProtocolTest {
     }
 
     @Test
-    fun `stock custom buy fixture and wire format`() {
+    fun `stock custom buy and shares fixture wire format and holding math`() {
         val checked = FeedProtocol.validateStockRes(fixture("stock_res_custom.json"))
         assertTrue(checked.ok)
         val res = checked.res!!
@@ -323,13 +323,22 @@ class FeedProtocolTest {
         assertEquals(2, res.items.size)
         assertEquals("sh600519", res.items[0].code)
         assertEquals("1450.00", res.items[0].buy)
+        assertEquals("100", res.items[0].shares)
         assertEquals("缺省 buy 不丢弃条目", "", res.items[1].buy)
+        assertEquals("缺省 shares 不丢弃条目", "", res.items[1].shares)
 
         assertEquals("1450.00", FeedProtocol.normalizeBuy(" 1450.00 "))
         assertEquals("", FeedProtocol.normalizeBuy("abc"))
         assertEquals("", FeedProtocol.normalizeBuy("0"))
         assertEquals("", FeedProtocol.normalizeBuy("-1"))
         assertEquals("", FeedProtocol.normalizeBuy(null))
+
+        assertEquals("100", FeedProtocol.normalizeShares(" 100 "))
+        assertEquals("2.5", FeedProtocol.normalizeShares("2.5"))
+        assertEquals("", FeedProtocol.normalizeShares("abc"))
+        assertEquals("", FeedProtocol.normalizeShares("0"))
+        assertEquals("", FeedProtocol.normalizeShares("-10"))
+        assertEquals("", FeedProtocol.normalizeShares(null))
 
         val wire = FeedProtocol.stockPushMessage(
             group = "custom",
@@ -338,7 +347,7 @@ class FeedProtocolTest {
             quoteAt = "12-11 16:14",
             fetchedAt = "12-13 20:05",
             items = listOf(
-                FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00"),
+                FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00", "100"),
                 FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50"),
             ),
         )
@@ -346,10 +355,40 @@ class FeedProtocolTest {
         val obj = JsonParser.parseString(wire!!).asJsonObject
         val items = obj.getAsJsonArray("items")
         assertEquals("1450.00", items[0].asJsonObject.get("buy").asString)
+        assertEquals("100", items[0].asJsonObject.get("shares").asString)
         assertFalse("未设置买入价不输出 buy 字段", items[1].asJsonObject.has("buy"))
+        assertFalse("未设置股数不输出 shares 字段", items[1].asJsonObject.has("shares"))
         val wireRes = FeedProtocol.validateStockRes(wire).res!!
         assertEquals("1450.00", wireRes.items[0].buy)
+        assertEquals("100", wireRes.items[0].shares)
         assertEquals("", wireRes.items[1].buy)
+        assertEquals("", wireRes.items[1].shares)
+
+        val win = FeedProtocol.computeStockHolding(wireRes.items[0])
+        assertEquals("1450.00", win.buy)
+        assertEquals("100", win.shares)
+        assertEquals("145000.00", win.buyTotal)
+        assertEquals("150000.00", win.curTotal)
+        assertEquals("赚 +5000.00", win.pnlText)
+        assertEquals(1, win.pnlSign)
+
+        val lose = FeedProtocol.computeStockHolding(
+            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50", "420.000", "200"),
+        )
+        assertEquals("84000.00", lose.buyTotal)
+        assertEquals("80000.00", lose.curTotal)
+        assertEquals("亏 -4000.00", lose.pnlText)
+        assertEquals(-1, lose.pnlSign)
+
+        val partial = FeedProtocol.computeStockHolding(
+            FeedProtocol.StockItem("usAAPL", "苹果", "200.00", "+0.50", "", "10"),
+        )
+        assertEquals("--", partial.buy)
+        assertEquals("10", partial.shares)
+        assertEquals("--", partial.buyTotal)
+        assertEquals("2000.00", partial.curTotal)
+        assertEquals("--", partial.pnlText)
+        assertEquals(0, partial.pnlSign)
     }
 
     @Test

@@ -95,6 +95,7 @@ export default {
   go() {
     // noback：首页（无上级可回）与整屏点按类页面（手速测试/节拍测定，点按即计数）退出头部返回
     if (this.noback) return
+    g.haptic.short()
     g.router.back()
   }
 }

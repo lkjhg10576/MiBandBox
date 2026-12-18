@@ -42,8 +42,9 @@ data class StockSnapshot(
  * - 上游请求按仓库串行（`Mutex`），并用 [RateLimiter] 限制同一 host 的请求间隔；
  * - 任何失败都优先回退「最后一次成功缓存」，回退帧 `cached=true`；
  * - 只有本次真实上游成功才 `cached=false`；
- * - 输出已裁剪为协议 `items{code,name,price,pct,buy}`，名称 ≤ 12 字符；
- *   `buy` 仅自选组从 [FeedSettings.customStockBuys] 取值（内置指数无买入价）。
+ * - 输出已裁剪为协议 `items{code,name,price,pct,buy,shares}`，名称 ≤ 12 字符；
+ *   `buy` / `shares` 仅自选组从 [FeedSettings.customStockBuys] / [FeedSettings.customStockShares]
+ *   取值（内置指数无持仓字段）。
  *
  * 无 Android 依赖，构造参数可注入假 HTTP / 假时钟，JVM 单测直接覆盖。
  */
@@ -114,7 +115,7 @@ class StockRepository(
         fresh: Boolean,
         cacheKey: String,
     ): StockSnapshot {
-        val items = applyBuys(group, toItems(quotes))
+        val items = applyHoldings(group, toItems(quotes))
         if (items.isEmpty()) {
             return failure(group, FeedProtocol.REASONS.SOURCE_ERROR, "暂无行情数据")
         }
@@ -150,8 +151,16 @@ class StockRepository(
         if (cached == null || cached.items.isEmpty()) {
             return failure(group, FeedProtocol.REASONS.SOURCE_ERROR, "缓存不可用")
         }
-        // 旧缓存可能缺 buy（Gson 反射置 null）或写入后又改过买入价：读缓存时统一清洗并挂当前配置。
-        val items = applyBuys(group, cached.items.map { it.copy(buy = FeedProtocol.normalizeBuy(it.buy)) })
+        // 旧缓存可能缺 buy/shares（Gson 反射置 null）或写入后又改过持仓：读缓存时统一清洗并挂当前配置。
+        val items = applyHoldings(
+            group,
+            cached.items.map {
+                it.copy(
+                    buy = FeedProtocol.normalizeBuy(it.buy),
+                    shares = FeedProtocol.normalizeShares(it.shares),
+                )
+            },
+        )
         return StockSnapshot(
             ok = true,
             group = group,
@@ -208,11 +217,17 @@ class StockRepository(
         else -> "CN"
     }
 
-    /** 自选组按代码挂当前买入价；内置分组保持无买入价（buy 为空）。 */
-    private fun applyBuys(group: String, items: List<FeedProtocol.StockItem>): List<FeedProtocol.StockItem> {
-        if (group != "custom") return items.map { it.copy(buy = "") }
+    /** 自选组按代码挂当前买入价与已买入股数；内置分组保持空串。 */
+    private fun applyHoldings(group: String, items: List<FeedProtocol.StockItem>): List<FeedProtocol.StockItem> {
+        if (group != "custom") return items.map { it.copy(buy = "", shares = "") }
         val buys = settings.customStockBuys()
-        return items.map { item -> item.copy(buy = buys[item.code] ?: "") }
+        val sharesMap = settings.customStockShares()
+        return items.map { item ->
+            item.copy(
+                buy = buys[item.code] ?: "",
+                shares = sharesMap[item.code] ?: "",
+            )
+        }
     }
 
     private fun toItems(quotes: List<StockQuote>): List<FeedProtocol.StockItem> {

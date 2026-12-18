@@ -50,13 +50,20 @@
           </div>
           <text class="f cSub">{{ lowPerfHint }}</text>
         </div>
+        <div class="card {{ cardCls }}" style="background-color: {{ hapticBg }};" @click="toggleHaptic">
+          <div class="cardTop">
+            <text class="f cTitle">全局触感</text>
+            <text class="f swState" style="color: {{ hapticOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ hapticOn ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">{{ hapticHint }}</text>
+        </div>
         <div class="card cardAbout {{ cardCls }}" @click="goAbout">
           <div class="cardTop">
             <text class="f cTitle">关于 BandBox</text>
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">版本 0.2.2</text>
-          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 404</text>
+          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 409</text>
         </div>
         <div class="card {{ cardCls }}" @click="reset">
           <div class="cardTop">
@@ -75,7 +82,7 @@
 <style>
 @import '../../common/styles/theme.css';
 
-/* 卡片八张：内容高 8×(76+8)+48+22，超出两机型的 body（band10 418 / Pro 358），
+/* 卡片九张：内容高 9×(76+8)+48+22，超出两机型的 body（band10 418 / Pro 358），
    所以 body 改成 scroll（同 about.ux 的 .body + .inner），别再改回普通 div。
    内容高必须显式写进 .inner（style="height: {{ innerH }}px;"）：Vela 的 scroll 不给内容高
    就按视口高裁 —— 卡片被 flex 压扁（文字挤在一起）、整页滚不动（2026-11-22 修的就是这个）。
@@ -116,7 +123,7 @@ import life from '../../utils/pageLife'
  */
 const CARD_H = 76      // .card 高
 const CARD_GAP = 8     // .card 下外边距
-const CARD_COUNT = 8   // 模板里的 .card 个数
+const CARD_COUNT = 9   // 模板里的 .card 个数
 const PAD_H = 48       // .pad 高：末尾留白，保证滚到底时最后一张卡完整可见
 const ABOUT_EXTRA = 22 // 「关于 BandBox」卡（.cardAbout 98px）比普通卡（76px）高出的部分
 const INNER_H = CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H + ABOUT_EXTRA
@@ -141,16 +148,20 @@ export default life({
     todayHint: '首页顶部常驻显示',
     lowPerf: false,
     lowPerfHint: '开启后关闭光晕与透明',
+    hapticOn: true,
+    hapticHint: '点按操作有短振反馈',
     cardCls: 'glassCard',
     catBg: 'rgba(20, 32, 58, 0.58)',
     todayBg: 'rgba(20, 32, 58, 0.58)',
     lowPerfBg: 'rgba(20, 32, 58, 0.58)',
+    hapticBg: 'rgba(20, 32, 58, 0.58)',
     resetHint: '连按两次清空偏好设置',
     resetStep: 0,
     kvDirty: false,
     catBusy: false,
     todayBusy: false,
     lowPerfBusy: false,
+    hapticBusy: false,
     innerH: INNER_H,
     timer: null
   },
@@ -159,6 +170,7 @@ export default life({
     this.catBusy = false
     this.todayBusy = false
     this.lowPerfBusy = false
+    this.hapticBusy = false
     this.kvDirty = false
     if (g.lowPerf) {
       this.applyLowPerf(g.lowPerf.peek())
@@ -168,6 +180,12 @@ export default life({
       if (!page.$valid) return
       page.applyTodayMode(on)
     })
+    if (g.haptic && g.haptic.readFeedback) {
+      g.haptic.readFeedback((on) => {
+        if (!page.$valid) return
+        page.applyHapticMode(on)
+      })
+    }
     if (g.lowPerf) {
       g.lowPerf.read((on) => {
         if (!page.$valid) return
@@ -206,6 +224,7 @@ export default life({
     this.catBg = this.catOn ? onBg : offBg
     this.todayBg = this.todayAuto ? onBg : offBg
     this.lowPerfBg = lp ? onBg : offBg
+    this.hapticBg = this.hapticOn ? onBg : offBg
   },
   /** 布局模式 → 两张卡的显示字段（首页样式 + 工具分类开关） */
   applyMode(mode) {
@@ -220,12 +239,15 @@ export default life({
     g.router.push('/pages/set/transfer')
   },
   goStyle() {
+    g.haptic.short()
     g.router.push('/pages/hset')
   },
   goHide() {
+    g.haptic.short()
     g.router.push('/pages/toolhide')
   },
   goAbout() {
+    g.haptic.short()
     g.router.push('/pages/about')
   },
   /**
@@ -295,10 +317,28 @@ export default life({
       g.haptic.short()
     })
   },
+  /** 全局触感：开 = 所有点按操作给短振反馈；关 = 操作反馈静默（振动类功能不受影响） */
+  applyHapticMode(on) {
+    this.hapticOn = on === true
+    this.hapticHint = this.hapticOn ? '点按操作有短振反馈' : '点按操作不再振动'
+    this.syncCardColors()
+  },
+  toggleHaptic() {
+    if (this.hapticBusy || !g.haptic || !g.haptic.toggleFeedback) return
+    this.hapticBusy = true
+    const page = this
+    g.haptic.toggleFeedback((on) => {
+      if (!page.$valid) return
+      page.applyHapticMode(on)
+      page.hapticBusy = false
+      g.haptic.short()
+    })
+  },
   reset() {
     if (this.resetStep === 0) {
       this.resetStep = 1
       this.resetHint = '再次点击确认恢复'
+      g.haptic.short()
       return
     }
     g.kv.reset()
@@ -310,12 +350,15 @@ export default life({
       app.setHomeLayout('grid')
     }
     if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify()
+    if (g.haptic && g.haptic.setFeedback) g.haptic.setFeedback(true)
     this.resetStep = 0
     this.resetHint = '连按两次清空偏好设置'
     this.applyMode('grid')
     this.applyTodayMode(false)
     this.applyLowPerf(g.lowPerf ? g.lowPerf.isDefaultOn() : false)
+    this.applyHapticMode(true)
     this.hideCountText = '未隐藏任何工具'
+    g.haptic.short()
     prompt.showToast({ message: '已恢复默认设置', duration: 1600 })
   }
 })

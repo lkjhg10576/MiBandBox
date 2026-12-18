@@ -1262,24 +1262,12 @@
         "width: 154px"
       ],
       [
-        "width: 188px",
-        "width: 168px"
+        ".playBtn { position: absolute; left: 26px; top: 220px;",
+        ".playBtn { position: absolute; left: 16px; top: 220px;"
       ],
       [
-        "left: 26px",
-        "left: 16px"
-      ],
-      [
-        "top: 276px",
-        "top: 268px"
-      ],
-      [
-        "top: 322px",
-        "top: 312px"
-      ],
-      [
-        "top: 420px",
-        "top: 408px"
+        ".kGap { margin-right: 6px; }",
+        ".kGap { margin-right: 5px; }"
       ]
     ],
     "src/pages/motion/motion.ux": [
@@ -2840,26 +2828,29 @@
       [".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;", ".segRow { position: absolute; left: 3px; top: 94px; width: 186px; height: 28px;"],
       [".segBtn { width: 40px; height: 32px; border-radius: 16px;", ".segBtn { width: 36px; height: 28px; border-radius: 14px;"],
       [".segArr { width: 40px; height: 32px; line-height: 32px;", ".segArr { width: 36px; height: 28px; line-height: 28px;"],
-      [".segName { width: 64px; height: 32px; line-height: 32px;", ".segName { width: 60px; height: 28px; line-height: 28px;"],
-      [".modeBtn { width: 52px; height: 32px; border-radius: 16px;", ".modeBtn { width: 48px; height: 28px; border-radius: 14px;"],
-      [".modeT { width: 52px; height: 32px; line-height: 32px;", ".modeT { width: 48px; height: 28px; line-height: 28px;"],
+      [".segName { width: 126px; height: 32px; line-height: 32px;", ".segName { width: 114px; height: 28px; line-height: 28px;"],
       [".listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 205px;", ".listBox { position: absolute; left: 3px; top: 122px; width: 186px; height: 180px;"],
-      [".stockRow { width: 206px; height: 38px; margin-bottom: 3px; border-radius: 19px;", ".stockRow { width: 186px; height: 34px; margin-bottom: 2px; border-radius: 17px;"],
-      [".stLeft { width: 68px; height: 32px;", ".stLeft { width: 64px; height: 32px;"],
-      [".stName { width: 68px; height: 17px; line-height: 17px; font-size: 15px;", ".stName { width: 64px; height: 17px; line-height: 17px; font-size: 15px;"],
-      [".stCode { width: 68px; height: 15px; line-height: 15px; font-size: 14px;", ".stCode { width: 64px; height: 15px; line-height: 15px; font-size: 14px;"],
-      [".pctPill { width: 52px; height: 22px; border-radius: 11px;", ".pctPill { width: 44px; height: 22px; border-radius: 11px;"],
-      [".pctT { width: 52px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; }", ".pctT { width: 44px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; }"],
-      [".stRight { width: 74px; height: 32px;", ".stRight { width: 66px; height: 32px;"],
-      [".stBuy { width: 74px; height: 17px; line-height: 17px; text-align: right; font-size: 14px;", ".stBuy { width: 66px; height: 17px; line-height: 17px; text-align: right; font-size: 14px;"],
-      [".stPrice { width: 74px; height: 15px; line-height: 15px; text-align: right; font-size: 14px;", ".stPrice { width: 66px; height: 15px; line-height: 15px; text-align: right; font-size: 14px;"],
+      [".stockRow { width: 206px; height: 79px; margin-bottom: 3px; border-radius: 24px;", ".stockRow { width: 186px; height: 70px; margin-bottom: 2px; border-radius: 22px;"],
+      [".stLeft { width: 104px; height: 56px;", ".stLeft { width: 92px; height: 51px;"],
+      [".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;", ".stName { width: 92px; height: 20px; line-height: 20px; font-size: 16px;"],
+      [".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;", ".pctPill { width: 60px; height: 26px; margin-top: 5px; border-radius: 13px;"],
+      [".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }", ".pctT { width: 60px; height: 26px; line-height: 26px; text-align: center; font-size: 14px; }"],
+      [".stRight { width: 74px; height: 56px;", ".stRight { width: 68px; height: 51px;"],
+      [".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;", ".stBuy { width: 68px; height: 20px; line-height: 20px; text-align: right; font-size: 14px;"],
+      [".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;", ".stPrice { width: 68px; height: 20px; line-height: 20px; margin-top: 5px; text-align: right; font-size: 16px;"],
       [".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 201px;", ".empty { position: absolute; left: 0px; top: 0px; width: 186px; height: 176px;"],
       [".emptyS { width: 190px;", ".emptyS { width: 170px;"],
       [".pager { position: absolute; left: 3px; top: 335px; width: 206px; height: 32px;", ".pager { position: absolute; left: 3px; top: 304px; width: 186px; height: 32px;"],
       [".foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;", ".foot1 { position: absolute; left: 3px; top: 337px; width: 186px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;"],
       [".foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;", ".foot2 { position: absolute; left: 3px; top: 353px; width: 186px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;"],
-      [".foot3 { position: absolute; left: 3px; top: 400px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;", ".foot3 { position: absolute; left: 3px; top: 369px; width: 186px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;"],
-      [".actRow { top: 418px; }", ".actRow { top: 388px; }"]
+      [".actRow { top: 418px; }", ".actRow { top: 388px; }"],
+      [".actRow { left: 13px; width: 186px; }", ".actRow { left: 13px; width: 166px; }"]
+    ],
+    "src/pages/stock/detail/detail.ux": [
+      ["width: 212px", "width: 192px"],
+      ["height: 418px", "height: 388px"],
+      ["width: 206px", "width: 186px"],
+      ["width: 178px", "width: 158px"]
     ],
     "src/pages/exchange/exchange.ux": [
       ["width: 206px", "width: 186px"],

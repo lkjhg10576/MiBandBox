@@ -68,39 +68,48 @@ class FeedSettingsTest {
     }
 
     @Test
-    fun `custom stock buys persist normalize and prune with codes`() {
+    fun `custom stock buys and shares persist normalize and prune with codes`() {
         val settings = settings()
         val saved = settings.saveCustomStockCodes(
             listOf("sh600519", "hk00700", "usAAPL"),
             mapOf("sh600519" to "贵州茅台", "hk00700" to "腾讯控股", "usAAPL" to "苹果"),
             mapOf("sh600519" to "1450.00", "hk00700" to " 420.000 ", "usAAPL" to "abc"),
+            mapOf("sh600519" to " 100 ", "hk00700" to "200", "usAAPL" to "-5"),
         )
         assertEquals(3, saved.size)
         assertEquals(mapOf("sh600519" to "1450.00", "hk00700" to "420.000"), settings.customStockBuys())
+        assertEquals(mapOf("sh600519" to "100", "hk00700" to "200"), settings.customStockShares())
 
-        // 删除一只后买入价随之清理。
+        // 删除一只后买入价与股数随之清理。
         settings.saveCustomStockCodes(
             listOf("hk00700"),
             settings.customStockNames(),
             settings.customStockBuys(),
+            settings.customStockShares(),
         )
         assertEquals(mapOf("hk00700" to "420.000"), settings.customStockBuys())
+        assertEquals(mapOf("hk00700" to "200"), settings.customStockShares())
 
-        // 缺省 buys 时沿用旧值（不因改名/补名丢失买入价）。
+        // 缺省 buys / shares 时沿用旧值（不因改名/补名丢失持仓）。
         settings.saveCustomStockCodes(listOf("hk00700", "sh600519"))
         assertEquals("420.000", settings.customStockBuys()["hk00700"])
+        assertEquals("200", settings.customStockShares()["hk00700"])
         assertNull(settings.customStockBuys()["sh600519"])
+        assertNull(settings.customStockShares()["sh600519"])
 
-        // 显式传入 buys 覆盖旧值。
+        // 显式传入 buys / shares 覆盖旧值。
         settings.saveCustomStockCodes(
             listOf("hk00700"),
             settings.customStockNames(),
             mapOf("hk00700" to "410.5"),
+            mapOf("hk00700" to "350"),
         )
         assertEquals(mapOf("hk00700" to "410.5"), settings.customStockBuys())
+        assertEquals(mapOf("hk00700" to "350"), settings.customStockShares())
 
         settings.saveCustomStockCodes(emptyList())
         assertTrue(settings.customStockBuys().isEmpty())
+        assertTrue(settings.customStockShares().isEmpty())
     }
 
     @Test

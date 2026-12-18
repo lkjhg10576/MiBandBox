@@ -57,13 +57,14 @@ class FeedSettings(private val store: KeyValueStore) {
     /**
      * 保存自选列表；返回实际落库的（去重、截断后的）列表。
      * 非法代码直接丢弃，调用方需要逐条提示时先用 [StockUniverse.normalizeCustomCode] 校验。
-     * [names] 提供时一并更新展示名，[buys] 提供时一并更新买入价（都只保留仍在自选里的代码）；
-     * 缺省时沿用旧值。
+     * [names] 提供时一并更新展示名，[buys] 提供时一并更新买入价，
+     * [shares] 提供时一并更新已买入股数（都只保留仍在自选里的代码）；缺省时沿用旧值。
      */
     fun saveCustomStockCodes(
         codes: List<String>,
         names: Map<String, String>? = null,
         buys: Map<String, String>? = null,
+        shares: Map<String, String>? = null,
     ): List<String> {
         val normalized = ArrayList<String>()
         for (code in codes) {
@@ -86,12 +87,24 @@ class FeedSettings(private val store: KeyValueStore) {
             if (buy.isNotEmpty()) mergedBuys[code] = buy
         }
         if (mergedBuys.isEmpty()) store.remove(KEY_STOCK_BUYS) else store.putString(KEY_STOCK_BUYS, gson.toJson(mergedBuys))
+        val existingShares = if (shares == null) customStockShares() else emptyMap()
+        val mergedShares = LinkedHashMap<String, String>()
+        for (code in normalized) {
+            val share = FeedProtocol.normalizeShares(shares?.get(code) ?: existingShares[code])
+            if (share.isNotEmpty()) mergedShares[code] = share
+        }
+        if (mergedShares.isEmpty()) store.remove(KEY_STOCK_SHARES) else store.putString(KEY_STOCK_SHARES, gson.toJson(mergedShares))
         return normalized
     }
 
     /** 自选代码 → 买入价（正数数字字符串，保留源精度；未设置不出现在表里）。 */
-    fun customStockBuys(): Map<String, String> {
-        val raw = store.getString(KEY_STOCK_BUYS) ?: return emptyMap()
+    fun customStockBuys(): Map<String, String> = readCustomNumberMap(KEY_STOCK_BUYS, FeedProtocol::normalizeBuy)
+
+    /** 自选代码 → 已买入股数（正数数字字符串，保留源精度；未设置不出现在表里）。 */
+    fun customStockShares(): Map<String, String> = readCustomNumberMap(KEY_STOCK_SHARES, FeedProtocol::normalizeShares)
+
+    private fun readCustomNumberMap(key: String, normalize: (String?) -> String): Map<String, String> {
+        val raw = store.getString(key) ?: return emptyMap()
         val obj = try {
             val element: JsonElement = JsonParser.parseString(raw)
             if (!element.isJsonObject) null else element.asJsonObject
@@ -99,12 +112,12 @@ class FeedSettings(private val store: KeyValueStore) {
             null
         } ?: return emptyMap()
         val out = LinkedHashMap<String, String>()
-        for ((key, value) in obj.entrySet()) {
-            val code = StockUniverse.normalizeCustomCode(key) ?: continue
+        for ((entryKey, value) in obj.entrySet()) {
+            val code = StockUniverse.normalizeCustomCode(entryKey) ?: continue
             if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) continue
-            val buy = FeedProtocol.normalizeBuy(value.asString)
-            if (buy.isEmpty()) continue
-            out[code] = buy
+            val normalized = normalize(value.asString)
+            if (normalized.isEmpty()) continue
+            out[code] = normalized
         }
         return out
     }
@@ -184,6 +197,7 @@ class FeedSettings(private val store: KeyValueStore) {
         const val KEY_STOCK_CUSTOM = "feeds.stock.custom"
         const val KEY_STOCK_NAMES = "feeds.stock.names"
         const val KEY_STOCK_BUYS = "feeds.stock.buys"
+        const val KEY_STOCK_SHARES = "feeds.stock.shares"
         const val KEY_FX_BASE = "feeds.fx.base"
         const val KEY_FX_QUOTES = "feeds.fx.quotes"
 

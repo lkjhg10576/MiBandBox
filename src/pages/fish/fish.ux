@@ -200,6 +200,7 @@ export default life({
   },
   reset() {
     if (this.delStep === 0) {
+      g.haptic.short()
       this.delStep = 1
       return
     }
