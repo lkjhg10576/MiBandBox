@@ -522,10 +522,12 @@ const STATUS_RATIO = 0.85
 
 /**
  * 番茄钟时间行的横向拓宽：字高被上下两行锁死（跑道屏 band10 只有 81px），
- * 自然字宽撑不满屏宽，剩余横向空间全部分给数字（字高不变，遮罩图靠
- * object-fit: fill 横向拉宽）。字宽/字距/冒号点径按同一比例 k 放大并向上取奇
+ * 自然字宽撑不满屏宽，剩余横向空间全部分给数字（字高不变，遮罩图靠 clock.ux 的
+ * 静态 scaleX 类横向拉宽——Vela <image> 的 object-fit 没有 fill，只能 contain/cover，
+ * 直接铺满会被 cover 居中裁掉字形）。字宽/字距/冒号点径按同一比例 k 放大并向上取奇
  * （奇数宽避免旋转后右笔画被削薄一像素）；冒号点心距仍锁 0.32×字高，避免竖排散开。
- * 宽数字宽 W 从自然值起每次 +2，取 timeRowW ≤ availW 的最大档。
+ * 宽数字宽 W 从自然值起每次 +2，取 timeRowW ≤ availW 的最大档；natWidths 是图片元素
+ * 实际使用的自然宽（round 取整，宽高比误差最小），clock.ux 用 fw/nat 选拉伸类。
  */
 function stretchPomodoroMetrics(cap, availW) {
   const baseW = scaledDigitWidth(FD_MAX_SRC_W, cap)
@@ -533,6 +535,10 @@ function stretchPomodoroMetrics(cap, availW) {
   const baseDotD = Math.max(2, Math.round(cap * FANCY.dotRatio))
   const centerDist = Math.round(cap * (FANCY.dotRatio + FANCY.dotGapRatio))
   const inkH = Math.max(1, cap - FD_INSET)
+  // 遮罩图按自然比例显示的宽度（round 让 61×190 的源图在显示字高下宽高比误差最小）。
+  // Vela <image> 只支持 contain/cover/none/scale-down（没有 fill），直接画进拉宽后的盒子会
+  // 被 cover 居中裁掉上下；所以图片保持自然宽度，再用静态 scaleX 类横向拉到目标盒宽。
+  const natWidths = FD_SRC_W.map((srcW) => Math.max(1, Math.round(srcW * cap / FD_CAP)))
   let best = null
   for (let W = baseW; ; W += 2) {
     const k = W / baseW
@@ -546,7 +552,7 @@ function stretchPomodoroMetrics(cap, availW) {
       const n = Math.max(1, Math.round(scaledDigitWidth(srcW, cap) * k))
       return n % 2 === 0 ? n + 1 : n
     })
-    best = { digitW: W, widths, track, dotD, dotGap, inkH, timeRowW }
+    best = { digitW: W, widths, natWidths, track, dotD, dotGap, inkH, timeRowW }
   }
   return best
 }

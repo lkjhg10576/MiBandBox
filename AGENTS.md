@@ -194,16 +194,17 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 
 设置页「精美样式」开关（KV `companionCfg.fancy`）：时钟页换表盘风版式——左侧自绘数字时间（固定 HH:MM，秒钟开关不作用），右侧信息列（周几+几号 / 目标日倒计时 / 分隔线 / 电量徽标），三机型同一套公式。
 
-- **字形 = 反相遮罩位图 + 彩色底容器（唯一方案，禁 div 拼字形）**。每位数字 3 节点：`position:absolute` 的 `.fDigit` 容器（**恒黑底 #000000**）+ 内层彩色底 `.fInk`（运行时取色）+ `<img class="fMask" src="/common/images/fdm_N.png">`（正好铺满容器）。冒号是两个圆点 div。遮罩 PNG **RGB 恒纯黑、alpha = 255 − 墨迹 alpha**（合成 = 彩底 × 字形 alpha，任意 #RRGGBB 取色生效且保平滑边缘）。
+- **字形 = 反相遮罩位图 + 彩色底容器（唯一方案，禁 div 拼字形）**。每位数字 3 节点：`position:absolute` 的 `.fDigit` 容器（**恒黑底 #000000**）+ 内层彩色底 `.fInk`（运行时取色）+ `<img class="fMask" src="/common/images/fdm_N.png">`（fancy 模式正好铺满容器，番茄钟拓宽见下）。冒号是两个圆点 div。遮罩 PNG **RGB 恒纯黑、alpha = 255 − 墨迹 alpha**（合成 = 彩底 × 字形 alpha，任意 #RRGGBB 取色生效且保平滑边缘）。
 - **页面底色必须保持纯黑 #000000**（遮罩黑底靠无缝）；将来改底色必须同步遮罩底色或换方案，否则露黑矩形。
 - **上色时序**：4 张遮罩 `oncomplete` 全到（或 400ms 兜底定时器）才把 `digBg` 切成取色，否则闪彩色方块。
 - **字形真源 `tools/gen-assets/gen.py`**（tools/ 不入库）：`--fancy-masks` 出 `fdm_0..9.png`（**图必须正好等于墨迹盒，禁黑边/留白**），实测宽抄进 `companionGeo.js` 的 `FD_SRC_W`；`--fancy-preview` 出三档预览对照图。
 - `FD_CAP=190` **只缩不放**；`layoutFancy.maxH = min(floor(stripH×0.78), FD_CAP)`；显示宽 = **ceil**(FD_SRC_W×显示字高/FD_CAP)（盒子小于缩放宽会在左缘露 1px 缝）。
-- **彩色底内缩 FD_INSET=1px（勿回退）**：`.fInk` 比容器左/右/下各内缩 1px（宽 fw−2、高 digitH−1），遮罩图正好铺满容器（fw×digitH）——兜住真机远边半纹素采样污染（右/下 L 形彩线，模拟器复现不出）与 band9 149px 缩放左缘半透细线。`tools/test-companion-geo.mjs` 已锁几何契约。
+- **彩色底内缩 FD_INSET=1px（勿回退）**：`.fInk` 比容器左/右/下各内缩 1px（宽 fw−2、高 digitH−1），遮罩图元素按 `nw*` 宽摆放（fancy 模式 `nw*=fw*` 正好铺满容器；番茄钟 `nw*<fw*` 再经 `.fs*` 静态 scaleX 拉到 `fw*`）——兜住真机远边半纹素采样污染（右/下 L 形彩线，模拟器复现不出）与 band9 149px 缩放左缘半透细线。`tools/test-companion-geo.mjs` 已锁几何契约。
 - **禁遮罩加黑边 / 图放大到容器外（负偏移）**——真机触发旋转容器里绝对定位子图的裁剪，数字被削块。
 - **数字按各自墨迹宽紧排**（fw1..4 + l1..4），禁固定格宽（「1」两侧出空洞）。比例参数（归一化到字高，来自参考图实测）：墨迹宽 0.322 / 笔画粗 0.106 / 字距 0.0625 / 冒号点径 0.098 / 心距 0.32 / 白字墨迹高 0.144；`FD_R=26` 由 IoU 比对定（0.89~0.97），改形状先复核。
 - 右栏宽 `infoW` = 三组最大宽，分隔线铺满、列内左对齐；`dateRatio=0.17` 按「中文字形墨迹只有字号 ~0.85」反推。时间行/右栏**绝对定位**（`.fTime`/`.fInfo` 用 left/top + timeTop/infoTop），非 flex space-between。`onInit()` 直接算好首帧（颜色/时间/日期），别只靠 onShow。
-- **番茄钟版式（`pomodoroFor`）**：左列上下两行等宽数字（倒计时 + 当前时间），右栏在精美样式信息列基础上加阶段/轮次行（`专注中/休息中/已完成 x/y轮`）。右栏贴右、时间行贴左（各自取满足药丸/圆屏可见宽的最小内缩，不再整组居中）；字高上限按「两行 + 分隔间隙落在行高内」从大往小试，字高定死后横向剩余空间经 `stretchPomodoroMetrics` 等比拉宽数字盒/字距/冒号点径（**横向拓宽、字高不变**，遮罩图靠 `object-fit: fill` 横向拉伸；宽数字与「1」保持奇数宽；冒号点心距锁 0.32×字高），时间行右侧只留 `gapMin` 级别的缝——跑道屏（band10/band9）字高受限时不再在中间空出一大块。状态行按最坏文案「休息中 99/99轮」定宽，`statusFont = floor(batFont × 0.85)`（文案变长，收一档把空间让给时间）。
+- **番茄钟版式（`pomodoroFor`）**：左列上下两行等宽数字（倒计时 + 当前时间），右栏在精美样式信息列基础上加阶段/轮次行（`专注中/休息中/已完成 x/y轮`）。右栏贴右、时间行贴左（各自取满足药丸/圆屏可见宽的最小内缩，不再整组居中）；字高上限按「两行 + 分隔间隙落在行高内」从大往小试，字高定死后横向剩余空间经 `stretchPomodoroMetrics` 等比拉宽数字盒/字距/冒号点径（**横向拓宽、字高不变**；宽数字与「1」保持奇数宽；冒号点心距锁 0.32×字高），时间行右侧只留 `gapMin` 级别的缝——跑道屏（band10/band9）字高受限时不再在中间空出一大块。状态行按最坏文案「休息中 99/99轮」定宽，`statusFont = floor(batFont × 0.85)`（文案变长，收一档把空间让给时间）。
+- **Vela `<image>` 没有 `object-fit: fill`**（官方只有 contain/cover/none/scale-down，默认 cover）：盒子与源图宽高比不一致时会被 cover 居中裁掉（番茄钟横向拓宽曾因此把数字上下削掉）。横向拉伸只能靠静态 `scaleX` 类（动态 transform 被 Vela 丢弃）：遮罩图元素宽度用自然宽 `nw*`（`natWidths`，round 让宽高比误差最小）并把 `.fDigit` 框撑到 `fw*`，图片挂 `.fs<round(fw/nat×1000)>` 类（`transform-origin: 0 0; transform: scaleX(k)`）；普通精美样式 `nw* == fw*`、类为空串。`.fs*` 类表在 `clock.ux` 按 ratio 命名，`test-companion-geo` 对全部 profile 反查缺类/数值漂移。
 - 10 张遮罩约 19KB；**禁转调色板 PNG**（PNG8 发毛红线）。
 
 ## 键盘态「完成」栏在 InputMethod 组件内

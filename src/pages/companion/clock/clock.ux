@@ -90,11 +90,11 @@
           <div class="fTime countRow" if="{{ pomo }}" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.countTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
             <div class="fDigit" style="left: {{ count.l1 }}px; top: 0px; width: {{ count.fw1 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc1 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ count.h1 }}.png" style="width: {{ count.fw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc1 }}" src="/common/images/fdm_{{ count.h1 }}.png" style="width: {{ count.nw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ count.l2 }}px; top: 0px; width: {{ count.fw2 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc2 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ count.h2 }}.png" style="width: {{ count.fw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc2 }}" src="/common/images/fdm_{{ count.h2 }}.png" style="width: {{ count.nw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fColon" style="left: {{ count.lc }}px; top: 0px; width: {{ geoF.colonW }}px; height: {{ geoF.digitH }}px;">
               <div class="fDot" style="width: {{ geoF.dotD }}px; height: {{ geoF.dotD }}px; background-color: {{ countBg }};"></div>
@@ -103,22 +103,22 @@
             </div>
             <div class="fDigit" style="left: {{ count.l3 }}px; top: 0px; width: {{ count.fw3 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc3 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ count.m1 }}.png" style="width: {{ count.fw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc3 }}" src="/common/images/fdm_{{ count.m1 }}.png" style="width: {{ count.nw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ count.l4 }}px; top: 0px; width: {{ count.fw4 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc4 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ count.m2 }}.png" style="width: {{ count.fw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc4 }}" src="/common/images/fdm_{{ count.m2 }}.png" style="width: {{ count.nw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
           </div>
           <div class="splitLine" if="{{ pomo }}" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.splitTop }}px; width: {{ geoF.timeRowW }}px;"></div>
           <div class="fTime" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.timeTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
             <div class="fDigit" style="left: {{ l1 }}px; top: 0px; width: {{ fw1 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc1 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ h1 }}.png" style="width: {{ fw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc1 }}" src="/common/images/fdm_{{ h1 }}.png" style="width: {{ nw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ l2 }}px; top: 0px; width: {{ fw2 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc2 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ h2 }}.png" style="width: {{ fw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc2 }}" src="/common/images/fdm_{{ h2 }}.png" style="width: {{ nw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fColon" style="left: {{ lc }}px; top: 0px; width: {{ geoF.colonW }}px; height: {{ geoF.digitH }}px;">
               <div class="fDot" style="width: {{ geoF.dotD }}px; height: {{ geoF.dotD }}px; background-color: {{ digBg }};"></div>
@@ -127,11 +127,11 @@
             </div>
             <div class="fDigit" style="left: {{ l3 }}px; top: 0px; width: {{ fw3 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc3 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ m1 }}.png" style="width: {{ fw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc3 }}" src="/common/images/fdm_{{ m1 }}.png" style="width: {{ nw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ l4 }}px; top: 0px; width: {{ fw4 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc4 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask" src="/common/images/fdm_{{ m2 }}.png" style="width: {{ fw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc4 }}" src="/common/images/fdm_{{ m2 }}.png" style="width: {{ nw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
           </div>
           <div class="fInfo" style="right: {{ geoF.infoRight }}px; top: {{ geoF.infoTop }}px; width: {{ geoF.infoW }}px; height: {{ geoF.infoH }}px;">
@@ -224,10 +224,23 @@
 .fDigit { position: absolute; background-color: #000000; }
 /* 彩色底：左/右/下各内缩 1px（left:1px，宽高由 fc* / geoF.inkH 内联给），躲在容器黑底里 */
 .fInk { position: absolute; left: 1px; top: 0px; }
-/* 遮罩图：**正好铺满容器**（尺寸 = fw × digitH，不要外扩、不要负 left/top、不要 absolute）。
+/* 遮罩图：按自然宽高比放在容器内（width = 自然宽，见 writeDigits 的 nw*），
    图像远边的半纹素采样污染由「彩色底内缩 1px」兜住（见 .fDigit/.fInk）。
-   object-fit: fill 兜住「按比例缩放」的引擎差异。 */
-.fMask { object-fit: fill; }
+   Vela <image> 的 object-fit 只有 contain/cover/none/scale-down（默认 cover），没有 fill：
+   番茄钟横向拓宽的盒子比源图宽，直接铺满会被 cover 上下裁掉字形；
+   所以图片保持自然宽度，再用下列静态 scaleX 类横向拉到目标盒宽（动态 transform 会被 Vela 丢弃）。 */
+.fMask { object-fit: cover; }
+/* 番茄钟数字横向拉伸：类名 = fs + round(目标宽/自然宽×1000)，值与 companionGeo 的
+   pomodoroFor 各机型几何对应（band10/band9/pro336/rw432/圆屏）；test-companion-geo 校验不漂移 */
+.fs1020 { transform-origin: 0 0; transform: scaleX(1.02); }
+.fs1047 { transform-origin: 0 0; transform: scaleX(1.047); }
+.fs1080 { transform-origin: 0 0; transform: scaleX(1.08); }
+.fs1186 { transform-origin: 0 0; transform: scaleX(1.186); }
+.fs1240 { transform-origin: 0 0; transform: scaleX(1.24); }
+.fs1654 { transform-origin: 0 0; transform: scaleX(1.654); }
+.fs1667 { transform-origin: 0 0; transform: scaleX(1.667); }
+.fs1923 { transform-origin: 0 0; transform: scaleX(1.923); }
+.fs1955 { transform-origin: 0 0; transform: scaleX(1.955); }
 /* 冒号：两个圆点 div（颜色同数字），不占图片资产 */
 .fColon { position: absolute; flex-direction: column; align-items: center; justify-content: center; }
 .fDot { border-radius: 50%; flex-shrink: 0; }
@@ -265,10 +278,14 @@ function face(geo) {
 const GF = face(companionGeo.buildFancy())
 let splitFace = null
 
-/** HH:MM 和 MM:SS 共用紧排算法。只改原有字段，每秒不重建数字节点。 */
+/** HH:MM 和 MM:SS 共用紧排算法。只改原有字段，每秒不重建数字节点。
+ *  fw* = 目标盒宽（番茄钟为横向拓宽后的宽），fc* = 彩色底宽（fw − 2×FD_INSET），
+ *  nw* = 遮罩图自然宽（图片元素宽度；fancy 模式 = fw，番茄钟比 fw 窄），
+ *  mc* = 静态 scaleX 类名（番茄钟把自然宽图片拉到 fw，fancy 模式为空串）。 */
 function writeDigits(row, text, geo) {
   const widths = geo.widths
   const inks = geo.inks
+  const nat = geo.natWidths
   row.h1 = text.charAt(0)
   row.h2 = text.charAt(1)
   row.m1 = text.charAt(3)
@@ -281,6 +298,15 @@ function writeDigits(row, text, geo) {
   row.fc2 = inks[row.h2]
   row.fc3 = inks[row.m1]
   row.fc4 = inks[row.m2]
+  const imgs = [row.h1, row.h2, row.m1, row.m2]
+  for (let i = 0; i < 4; i++) {
+    const d = imgs[i]
+    const fw = widths[d]
+    const iw = nat ? nat[d] : fw
+    const k = i + 1
+    row['nw' + k] = iw
+    row['mc' + k] = iw === fw ? '' : 'fs' + Math.round(fw / iw * 1000)
+  }
   row.l1 = 0
   row.l2 = row.fw1 + geo.track
   row.lc = row.l2 + row.fw2 + geo.track
