@@ -446,87 +446,117 @@
       ],
       [
         ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".segRow { position: absolute; left: 91px; top: 96px; width: 284px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }"
+        ".segRow { position: absolute; left: 91px; top: 96px; width: 284px; height: 24px; flex-direction: row; align-items: center; justify-content: space-between; }"
       ],
       [
         ".segBtn { width: 40px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }",
-        ".segBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }"
+        ".segBtn { width: 44px; height: 24px; border-radius: 12px; align-items: center; justify-content: center; }"
       ],
       [
         ".segArr { width: 40px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: #FFFFFF; }",
-        ".segArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; color: #FFFFFF; }"
+        ".segArr { width: 44px; height: 24px; line-height: 24px; text-align: center; font-size: 22px; color: #FFFFFF; }"
       ],
       [
-        ".segName { width: 64px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".segName { width: 80px; height: 36px; line-height: 36px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+        ".segName { width: 126px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
+        ".segName { width: 184px; height: 24px; line-height: 24px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
-        ".modeBtn { width: 52px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }",
-        ".modeBtn { width: 64px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }"
+        ".listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 205px;",
+        ".listBox { position: absolute; left: 91px; top: 121px; width: 284px; height: 155px;"
       ],
       [
-        ".modeT { width: 52px; height: 32px; line-height: 32px; text-align: center; font-size: 14px; color: #FFFFFF; }",
-        ".modeT { width: 64px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: #FFFFFF; }"
+        ".stockRow { width: 206px; height: 79px; margin-bottom: 3px; border-radius: 24px;",
+        ".stockRow { width: 284px; height: 60px; margin-bottom: 2px; border-radius: 20px;"
       ],
       [
-        ".listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 180px; flex-direction: column; }",
-        ".listBox { position: absolute; left: 91px; top: 134px; width: 284px; height: 134px; flex-direction: column; }"
+        ".stLeft { width: 104px; height: 56px;",
+        ".stLeft { width: 136px; height: 44px;"
       ],
       [
-        ".stockRow { width: 206px; height: 32px; margin-bottom: 4px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 6px; flex-shrink: 0; }",
-        ".stockRow { width: 284px; height: 25px; margin-bottom: 2px; border-radius: 12px; flex-direction: row; align-items: center; padding: 0px 10px; flex-shrink: 0; }"
+        ".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;",
+        ".stName { width: 136px; height: 18px; line-height: 18px; font-size: 15px;"
       ],
       [
-        ".stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".stName { width: 104px; height: 25px; line-height: 25px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+        ".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;",
+        ".pctPill { width: 60px; height: 22px; margin-top: 4px; border-radius: 11px;"
       ],
       [
-        ".stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".stPrice { width: 88px; height: 25px; line-height: 25px; text-align: right; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+        ".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }",
+        ".pctT { width: 60px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; }"
       ],
       [
-        ".pctPill { width: 54px; height: 24px; margin-left: 4px; border-radius: 12px; align-items: center; justify-content: center; }",
-        ".pctPill { width: 66px; height: 19px; margin-left: 6px; border-radius: 9px; align-items: center; justify-content: center; }"
+        ".stRight { width: 74px; height: 56px;",
+        ".stRight { width: 128px; height: 44px;"
       ],
       [
-        ".pctT { width: 54px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; }",
-        ".pctT { width: 66px; height: 19px; line-height: 19px; text-align: center; font-size: 14px; }"
+        ".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;",
+        ".stBuy { width: 128px; height: 18px; line-height: 18px; text-align: right; font-size: 14px;"
       ],
       [
-        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px; align-items: center; justify-content: center; flex-direction: column; }",
-        ".empty { position: absolute; left: 0px; top: 0px; width: 284px; height: 134px; align-items: center; justify-content: center; flex-direction: column; }"
+        ".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;",
+        ".stPrice { width: 128px; height: 20px; line-height: 20px; margin-top: 4px; text-align: right; font-size: 15px;"
       ],
       [
-        ".emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }",
-        ".emptyS { width: 248px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }"
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 201px;",
+        ".empty { position: absolute; left: 0px; top: 0px; width: 284px; height: 151px;"
       ],
       [
-        ".pager { position: absolute; left: 3px; top: 310px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".pager { position: absolute; left: 91px; top: 270px; width: 284px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }"
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 248px;"
       ],
       [
-        ".pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }",
-        ".pgBtn { width: 44px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }"
+        ".pager { position: absolute; left: 3px; top: 335px; width: 206px; height: 32px;",
+        ".pager { position: absolute; left: 91px; top: 277px; width: 284px; height: 28px;"
       ],
       [
-        ".pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }",
-        ".pgArr { width: 44px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; }"
+        ".pgBtn { width: 44px; height: 32px; border-radius: 16px;",
+        ".pgBtn { width: 44px; height: 28px; border-radius: 14px;"
       ],
       [
-        ".foot1 { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }",
-        ".foot1 { position: absolute; left: 91px; top: 304px; width: 284px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }"
+        ".pgArr { width: 44px; height: 32px; line-height: 32px;",
+        ".pgArr { width: 44px; height: 28px; line-height: 28px;"
       ],
       [
-        ".foot2 { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".foot2 { position: absolute; left: 91px; top: 322px; width: 284px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+        ".foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px;",
+        ".foot1 { position: absolute; left: 91px; top: 306px; width: 284px; height: 14px; line-height: 14px;"
       ],
       [
-        ".foot3 { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".foot3 { position: absolute; left: 91px; top: 340px; width: 284px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+        ".foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px;",
+        ".foot2 { position: absolute; left: 91px; top: 320px; width: 284px; height: 14px; line-height: 14px;"
       ],
       [
-        ".actRow { top: 400px; }",
-        ".actRow { top: 362px; height: 36px; border-radius: 18px; }"
+        ".actRow { top: 418px; }",
+        ".actRow { top: 350px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 101px; width: 264px; }"
+      ]
+    ],
+    "src/pages/stock/detail/detail.ux": [
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }",
+        ".body { position: absolute; left: 0px; top: 96px; width: 466px; height: 296px; }"
+      ],
+      [
+        ".inner { width: 206px; margin: 0px 3px 0px 3px; flex-direction: column; }",
+        ".inner { width: 284px; margin: 0px 3px 0px 91px; flex-direction: column; }"
+      ],
+      [
+        ".heroCard { width: 206px; height: 164px; margin: 0px 0px 8px 0px; border-radius: 26px; padding: 12px 14px; flex-direction: column; flex-shrink: 0; }",
+        ".heroCard { width: 284px; height: 164px; margin: 0px 0px 8px 0px; border-radius: 26px; padding: 12px 14px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".card { width: 206px; height: 64px; margin: 0px 0px 6px 0px; border-radius: 22px; padding: 9px 14px; flex-direction: column; flex-shrink: 0; }",
+        ".card { width: 284px; height: 64px; margin: 0px 0px 6px 0px; border-radius: 22px; padding: 9px 14px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 206px; height: 48px; flex-shrink: 0; }",
+        ".pad { width: 284px; height: 48px; flex-shrink: 0; }"
+      ],
+      [
+        "width: 178px;",
+        "width: 256px;"
       ]
     ],
     "src/pages/exchange/exchange.ux": [
@@ -651,24 +681,52 @@
     ],
     "src/pages/morseCode/morseCode.ux": [
       [
-        ".inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 64px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }",
-        ".inputCard { position: absolute; left: 130px; top: 80px; width: 206px; height: 64px; border-radius: 26px; padding: 6px 16px; flex-direction: column;   align-items: center;\n}"
+        ".codeCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 132px; border-radius: 26px; padding: 6px 16px; flex-direction: column; align-items: center; }",
+        ".codeCard { position: absolute; left: 91px; top: 96px; width: 284px; height: 104px; border-radius: 26px; padding: 6px 14px; flex-direction: column; align-items: center; }"
       ],
       [
-        ".morseCard { position: absolute; left: 3px; top: 152px; width: 206px; height: 116px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }",
-        ".morseCard { position: absolute; left: 130px; top: 152px; width: 206px; height: 116px; border-radius: 26px; padding: 8px 16px; flex-direction: column;   align-items: center;\n}"
+        ".playBtn { position: absolute; left: 26px; top: 220px; width: 160px; height: 44px; border-radius: 22px;",
+        ".playBtn { position: absolute; left: 153px; top: 202px; width: 160px; height: 38px; border-radius: 19px;"
       ],
       [
-        ".playRow { position: absolute; left: 3px; top: 276px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }",
-        ".playRow { position: absolute; left: 130px; top: 276px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }"
+        ".decCard { position: absolute; left: 3px; top: 270px; width: 206px; height: 166px; border-radius: 26px; padding: 6px 16px; flex-direction: column; align-items: center; }",
+        ".decCard { position: absolute; left: 91px; top: 242px; width: 284px; height: 156px; border-radius: 26px; padding: 6px 14px; flex-direction: column; align-items: center; }"
       ],
       [
-        ".tapArea { position: absolute; left: 26px; top: 322px; width: 160px; height: 90px; border-radius: 45px; align-items: center; justify-content: center; flex-direction: column; }",
-        ".tapArea { position: absolute; left: 153px; top: 302px; width: 160px; height: 90px; border-radius: 45px; align-items: center; justify-content: center; flex-direction: column; }"
+        ".inputRow { height: 44px;",
+        ".inputRow { height: 42px;"
       ],
       [
-        ".manualRow { position: absolute; left: 12px; top: 420px; width: 188px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".manualRow { position: absolute; left: 139px; top: 360px; width: 188px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }"
+        ".iText { height: 26px; line-height: 26px;",
+        ".iText { height: 24px; line-height: 24px;"
+      ],
+      [
+        ".morseScroll { height: 52px;",
+        ".morseScroll { height: 26px;"
+      ],
+      [
+        ".morsePlace { height: 52px; line-height: 52px;",
+        ".morsePlace { height: 26px; line-height: 26px;"
+      ],
+      [
+        ".outScroll { height: 48px; margin-top: 4px;",
+        ".outScroll { height: 44px; margin-top: 2px;"
+      ],
+      [
+        ".outText { font-size: 19px; line-height: 24px;",
+        ".outText { font-size: 18px; line-height: 22px;"
+      ],
+      [
+        ".outPlace { height: 48px; line-height: 48px;",
+        ".outPlace { height: 44px; line-height: 44px;"
+      ],
+      [
+        ".pendRow { height: 22px; margin-top: 3px;",
+        ".pendRow { height: 22px; margin-top: 2px;"
+      ],
+      [
+        ".keyRow { height: 40px; margin-top: 4px;",
+        ".keyRow { height: 40px; margin-top: 3px;"
       ],
       [
         "width: 174px;",

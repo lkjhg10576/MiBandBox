@@ -159,7 +159,7 @@ export default life({
       if (!page.$valid || runState.model.phase !== 'waiting') return
       runState.model = reaction.arm(runState.model, Date.now())
       if (runState.model.mode === 'haptic') {
-        g.haptic.long()
+        g.haptic.rawLong()
       }
       page.syncView()
     }, delayMs)

@@ -190,6 +190,7 @@ export default life({
   },
   pick(mode) {
     if (this.picking) return
+    g.haptic.short()
     this.picking = true
     this.current = mode
     const app = layoutApi.api(this)

@@ -287,8 +287,7 @@
     "src/pages/morseCode/morseCode.ux": [
       ["width: 206px", "width: 330px"],
       ["width: 174px", "width: 298px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 12px", "left: 74px"]
+      [".playBtn { position: absolute; left: 26px; top: 220px;", ".playBtn { position: absolute; left: 88px; top: 220px;"]
     ],
     "src/pages/wasteSorting/wasteSorting.ux": [
       ["width: 206px", "width: 330px"],
@@ -827,14 +826,25 @@
       ["this.barW = 174", "this.barW = 298"]
     ],
     "src/pages/stock/stock.ux": [
-      [".stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px;", ".stName { width: 140px; height: 32px; line-height: 32px; font-size: 15px;"],
-      [".stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px;", ".stPrice { width: 110px; height: 32px; line-height: 32px; text-align: right; font-size: 16px;"],
+      [".stLeft { width: 104px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }", ".stLeft { width: 170px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }"],
+      [".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;", ".stName { width: 170px; height: 22px; line-height: 22px; font-size: 17px;"],
+      [".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;", ".pctPill { width: 72px; height: 28px; margin-top: 6px; border-radius: 14px;"],
+      [".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }", ".pctT { width: 72px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }"],
+      [".stRight { width: 74px; height: 56px; flex-direction: column; justify-content: center; }", ".stRight { width: 128px; height: 56px; flex-direction: column; justify-content: center; }"],
+      [".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;", ".stBuy { width: 128px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;"],
+      [".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;", ".stPrice { width: 128px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;"],
       [".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;", ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px; height: 20px; line-height: 20px;"],
       [".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;", ".statusErr { position: absolute; left: 204px; top: 0px; width: 120px; height: 20px; line-height: 20px;"],
-      ["width: 54px", "width: 58px"],
+      [".segName { width: 126px; height: 32px; line-height: 32px;", ".segName { width: 250px; height: 32px; line-height: 32px;"],
+      [".actRow { left: 13px; width: 186px; }", ".actRow { left: 13px; width: 310px; }"],
       ["width: 190px", "width: 310px"],
+      ["width: 206px", "width: 330px"]
+    ],
+    "src/pages/stock/detail/detail.ux": [
+      ["width: 212px", "width: 336px"],
+      ["height: 418px", "height: 358px"],
       ["width: 206px", "width: 330px"],
-      [".actRow { top: 400px; }", ".actRow { top: 408px; }"]
+      ["width: 178px", "width: 302px"]
     ],
     "src/pages/exchange/exchange.ux": [
       ["width: 206px", "width: 330px"],

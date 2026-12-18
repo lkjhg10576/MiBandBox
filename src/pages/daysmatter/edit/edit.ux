@@ -276,6 +276,7 @@ export default life({
     })
   },
   pickDate() {
+    g.haptic.short()
     pickState.date = ''
     g.router.push('/pages/daysmatter/inputdate', { date: this.date })
   },
@@ -322,10 +323,12 @@ export default life({
   },
   del() {
     if (!this.id) {
+      g.haptic.short()
       g.router.back()
       return
     }
     if (this.delStep === 0) {
+      g.haptic.short()
       this.delStep = 1
       return
     }

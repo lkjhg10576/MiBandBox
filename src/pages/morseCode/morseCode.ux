@@ -4,38 +4,52 @@
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="摩斯密码" clock="{{ clock }}"></pagehead>
-    <div class="inputCard obsidianCard" @click="openInput">
-      <text class="f iLabel">文本</text>
-      <text class="f iText" if="{{ text }}">{{ text }}</text>
-      <text class="f iPlace" if="{{ !text }}">仅支持英文/数字/符号</text>
-    </div>
 
-    <div class="morseCard obsidianCard" style="{{ cardStyle }}">
+    <!-- 原文 + 电码合并成一张卡：点原文区进输入页，电码区可滚（内容高显式给） -->
+    <div class="codeCard obsidianCard">
+      <div class="inputRow" @click="openInput">
+        <text class="f iLabel">原文</text>
+        <text class="f iText" if="{{ text }}">{{ text }}</text>
+        <text class="f iPlace" if="{{ !text }}">点击输入原文</text>
+      </div>
       <text class="f mLabel">电码</text>
-      <scroll class="morseScroll" scroll-y="true" bounces="true" style="{{ scrollStyle }}">
+      <scroll class="morseScroll" scroll-y="true" bounces="true">
         <!-- 电码内容必须显式给高：Vela 的 scroll 不给子容器高度就按视口高裁，
              一长串电码（30 字原文能编出上百个符号）超出视口的部分既滚不到也看不见 -->
         <div class="morseInner" style="height: {{ morseH }}px;">
-          <text class="f morse">{{ code || '·- 等待输入' }}</text>
+          <text class="f morse" if="{{ code }}">{{ code }}</text>
+          <text class="f morsePlace" if="{{ !code }}">输入原文后生成电码</text>
         </div>
       </scroll>
     </div>
 
-    <div class="playRow" style="{{ playStyle }}">
-      <div class="pBtn" @click="play"><text class="f pBtnT">{{ playing ? '播放中' : '播放' }}</text></div>
-      <div class="pBtn" style="background-color: #3A2020; border: 1px solid rgba(255, 138, 128, 0.22);" @click="stop"><text class="f pBtnT">停止</text></div>
-      <div class="pBtn obsidianCard" style="background-color: #141C2E;" @click="clearManual"><text class="f pBtnT">清空</text></div>
+    <div class="playBtn {{ playing ? 'playStop' : '' }}" @click="togglePlay">
+      <text class="f playT">{{ playing ? '停止' : '播放' }}</text>
     </div>
 
-    <div class="tapArea obsidianCard" style="{{ tapStyle }}" @touchstart="touchStart" @touchend="touchEnd">
-      <text class="f tapSym">{{ flash || '·' }}</text>
-      <text class="f tapHint">{{ playing ? status : '按住为划，轻点为点' }}</text>
-    </div>
-
-    <div class="manualRow" style="{{ manualStyle }}">
-      <div class="mBtn obsidianCard" @click="addDot"><text class="f mBtnT">点 ·</text></div>
-      <div class="mBtn obsidianCard" @click="addDash"><text class="f mBtnT">划 -</text></div>
-      <text class="f manual">{{ manual || '—' }}</text>
+    <!-- 下方敲电码 → 自动按码表译成英文（停顿定字，空格分词） -->
+    <div class="decCard obsidianCard">
+      <div class="decHead">
+        <text class="f decTitle">译码</text>
+        <div class="decBtn" @click="delTap"><text class="f decBtnT">删除</text></div>
+        <div class="decBtn" @click="clearTap"><text class="f decBtnT">清空</text></div>
+      </div>
+      <scroll class="outScroll" scroll-y="true" bounces="true">
+        <!-- 译文内容必须显式给高（同电码区），多行译文超出两行视口时可滚 -->
+        <div class="outInner" style="height: {{ outH }}px;">
+          <text class="f outText" if="{{ decoded }}">{{ decoded }}</text>
+          <text class="f outPlace" if="{{ !decoded }}">点按键 · 停顿译字</text>
+        </div>
+      </scroll>
+      <div class="pendRow">
+        <text class="f pend">{{ pendingText }}</text>
+        <text class="f prev">{{ preview }}</text>
+      </div>
+      <div class="keyRow">
+        <div class="kBtn kGap" @click="addDot"><text class="f kSym">·</text></div>
+        <div class="kBtn kGap" @click="addDash"><text class="f kSym">−</text></div>
+        <div class="kBtn" @click="spaceTap"><text class="f kWord">空格</text></div>
+      </div>
     </div>
 
     <backbtn></backbtn>
@@ -44,29 +58,37 @@
 
 <style>
 @import '../../common/styles/theme.css';
-/* 纵向节奏：band10 基线（.page 顶 = 0）；
-   圆屏四个块的 top/高由 data 上的 *Style 串覆写（见 CIRCLE_STYLE），
-   全部内容落在 contentBottom 之上、互不压盖。 */
-.inputCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 64px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
-.iLabel { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.6); }
-.iText { width: 174px; height: 32px; line-height: 32px; font-size: 18px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.iPlace { width: 174px; height: 32px; line-height: 32px; font-size: 15px; color: rgba(255,255,255,0.45); text-overflow: ellipsis; lines: 1; }
-.morseCard { position: absolute; left: 3px; top: 152px; width: 206px; height: 116px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
-.mLabel { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: #4E87FF; }
-.morseScroll { width: 174px; height: 78px; }
+.codeCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 132px; border-radius: 26px; padding: 6px 16px; flex-direction: column; align-items: center; }
+.inputRow { height: 44px; width: 174px; flex-direction: column; }
+.iLabel { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.iText { height: 26px; line-height: 26px; width: 174px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.iPlace { width: 174px; height: 26px; line-height: 26px; font-size: 15px; color: rgba(255,255,255,0.45); text-overflow: ellipsis; lines: 1; }
+.mLabel { width: 174px; height: 18px; line-height: 18px; margin-top: 2px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.morseScroll { height: 52px; margin-top: 2px; width: 174px; }
 /* 电码内容容器：宽度跟 .morseScroll 走，高度按符号数估算后写在 style 上 */
 .morseInner { width: 174px; flex-direction: column; flex-shrink: 0; }
 .morse { width: 174px; font-size: 18px; line-height: 26px; color: #FFFFFF; letter-spacing: 1px; }
-.playRow { position: absolute; left: 3px; top: 276px; width: 206px; height: 40px; flex-direction: row; justify-content: space-between; }
-.pBtn { width: 64px; height: 38px; border-radius: 19px; background-color: #0D6EFF; align-items: center; justify-content: center; }
-.pBtnT { font-size: 14px; color: #FFFFFF; }
-.tapArea { position: absolute; left: 26px; top: 322px; width: 160px; height: 90px; border-radius: 45px; align-items: center; justify-content: center; flex-direction: column; }
-.tapSym { width: 160px; height: 44px; line-height: 44px; text-align: center; font-size: 36px; color: #0D6EFF; }
-.tapHint { width: 160px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.4); }
-.manualRow { position: absolute; left: 12px; top: 420px; width: 188px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
-.mBtn { width: 44px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; }
-.mBtnT { font-size: 14px; color: #FFFFFF; }
-.manual { width: 100px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.morsePlace { height: 52px; line-height: 52px; width: 174px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.45); }
+.playBtn { position: absolute; left: 26px; top: 220px; width: 160px; height: 44px; border-radius: 22px; background-color: #0D6EFF; align-items: center; justify-content: center; }
+.playStop { background-color: #3A2020; border: 1px solid rgba(255, 138, 128, 0.24); }
+.playT { font-size: 17px; color: #FFFFFF; }
+.decCard { position: absolute; left: 3px; top: 270px; width: 206px; height: 166px; border-radius: 26px; padding: 6px 16px; flex-direction: column; align-items: center; }
+.decHead { height: 28px; width: 174px; flex-direction: row; align-items: center; }
+.decTitle { flex: 1; height: 28px; line-height: 28px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.decBtn { width: 46px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.10); margin-left: 4px; align-items: center; justify-content: center; }
+.decBtnT { font-size: 14px; color: #FFFFFF; }
+.outScroll { height: 48px; margin-top: 4px; width: 174px; }
+.outInner { width: 174px; flex-direction: column; flex-shrink: 0; }
+.outText { font-size: 19px; line-height: 24px; width: 174px; color: #FFFFFF; }
+.outPlace { height: 48px; line-height: 48px; width: 174px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.45); }
+.pendRow { height: 22px; margin-top: 3px; width: 174px; flex-direction: row; align-items: center; }
+.pend { flex: 1; height: 22px; line-height: 22px; font-size: 17px; color: #9FC4FF; letter-spacing: 1px; text-overflow: ellipsis; lines: 1; }
+.prev { width: 64px; height: 22px; line-height: 22px; text-align: right; font-size: 18px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.keyRow { height: 40px; margin-top: 4px; width: 174px; flex-direction: row; align-items: center; }
+.kBtn { flex: 1; height: 40px; border-radius: 20px; background-color: #1B2A44; border: 1px solid rgba(255,255,255,0.10); align-items: center; justify-content: center; }
+.kGap { margin-right: 6px; }
+.kSym { width: 40px; height: 28px; line-height: 28px; text-align: center; font-size: 24px; color: #FFFFFF; }
+.kWord { width: 40px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.82); }
 </style>
 
 <script>
@@ -75,7 +97,7 @@ import morse from '../../data/morse'
 import textInput from '../../utils/textInput'
 import textMetrics from '../../utils/textMetrics'
 import inputResult from '../../utils/inputResult'
-import { TEXT, SHAPE, SAFE, SCREEN } from '../../common/layout.js'
+import { TEXT } from '../../common/layout.js'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
@@ -90,95 +112,111 @@ const MORSE_FONT = 18
 const MORSE_LINE = 26
 const MORSE_SPACING = 1
 
-/** 圆屏纵向节奏（band10 基线：输入卡 80..144 / 电码卡 152..268 / 播放行 276..316 /
- *  触摸板 322..412 / 手动行 420..452）。
- *  圆屏 contentBottom 收到 406/398/414，基线 420 的手动行会压到触摸板上 32px
- *  （复核：tapArea 310..400 与 manualRow 368..400 重叠）。
- *  这里按 contentBottom 重排：手动行贴 bottom，触摸板吃掉剩余高度，电码卡同步升高，
- *  依次递进且留 4~8px 间距；非圆屏四个 style 串为空串（像素不变）。 */
-const IS_CIRCLE = SHAPE === 'circle'
-/** 圆屏主卡/播放行宽度：466/480 上 206 两侧各留 85~130px（窄柱），改 SAFE.cardW 居中 */
-const CARD_W = SAFE.cardW
-const CARD_LEFT = (SCREEN.w - CARD_W) / 2
-const MOS_MORSE_TOP = 152
-const MOS_PLAY_TOP = 254
-const MOS_TAP_TOP = 300
-const MOS_MANUAL_H = 32
-const MOS_MANUAL_TOP = SAFE.contentBottom - MOS_MANUAL_H
-const MOS_TAP_H = Math.max(56, MOS_MANUAL_TOP - 4 - MOS_TAP_TOP)
-const MOS_MORSE_H = MOS_PLAY_TOP - 8 - MOS_MORSE_TOP
-/** 电码卡上下内边距 8+8 + 标签行 20 = 36，剩余才是 scroll 视口（多给会溢出被裁） */
-const MOS_SCROLL_H = MOS_MORSE_H - 36
-const CIRCLE_STYLE = IS_CIRCLE
-  ? {
-    card: 'top: ' + MOS_MORSE_TOP + 'px; height: ' + MOS_MORSE_H + 'px; width: ' + CARD_W + 'px; left: ' + CARD_LEFT + 'px;',
-    scroll: 'height: ' + MOS_SCROLL_H + 'px;',
-    play: 'top: ' + MOS_PLAY_TOP + 'px; width: ' + CARD_W + 'px; left: ' + CARD_LEFT + 'px;',
-    tap: 'top: ' + MOS_TAP_TOP + 'px; height: ' + MOS_TAP_H + 'px;',
-    manual: 'top: ' + MOS_MANUAL_TOP + 'px;'
-  }
-  : { card: '', scroll: '', play: '', tap: '', manual: '' }
+/** 下方敲码自动译字：停顿超过该时间把当前点划串按码表提交为一个字符 */
+const LETTER_GAP = 700
+/** 译文排版参数（与 CSS 的 .outText 对齐：字号 19 / 行高 24） */
+const OUT_FONT = 19
+const OUT_LINE = 24
+const OUT_MIN_H = OUT_LINE * 2
+const OUT_MAX = 40
+const PEND_MAX = 8
 
 export default life({
   data: {
     _ck: null,
+    _gone: false,
     clock: '--:--',
     text: '',
     code: '',
-    manual: '',
-    flash: '',
-    status: '',
+    pending: '',
+    pendingText: '',
+    preview: '',
+    decoded: '',
     playing: false,
-    timers: [],
-    startAt: 0,
     morseWarned: false,
     morseH: MORSE_LINE * 2,
-    timer: null,
-    cardStyle: CIRCLE_STYLE.card,
-    scrollStyle: CIRCLE_STYLE.scroll,
-    playStyle: CIRCLE_STYLE.play,
-    tapStyle: CIRCLE_STYLE.tap,
-    manualStyle: CIRCLE_STYLE.manual
+    outH: OUT_MIN_H,
+    playTimer: null,
+    tapTimer: null
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
     this.morseWarned = false
-    this.syncMorseHeight()
-    // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
-    // 必须在下面任何初始化之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果。
-    // 本页没有 KV/文件重载、也没有 protected 参数赋值，故不存在会在返回时覆盖刚取回值的初始化。
-    inputResult.take((r) => {
-      if (!r || r.field !== 'morseText') return
-      const raw = String(r.value || '')
-      const clean = textInput.sanitizeMorse(raw)
-      if (clean !== raw.toUpperCase() && !this.morseWarned) {
-        this.morseWarned = true
-        prompt.showToast({ message: '摩斯密码仅支持英文、数字和常用符号', duration: 1800 })
-      }
-      this.text = textInput.clamp(clean, 30, false)
-      this.code = morse.encode(this.text)
-      this.syncMorseHeight()
-    })
+    this._gone = false
+    // 重复进入 onShow 时先退订旧回调，避免时钟订阅残留
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     const page = this
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
+    this.syncMorseHeight()
+    this.syncOutHeight()
+    this.refreshPending()
+    // 从输入页返回（或被系统打断后恢复）时，把没译完的码串重新排队自动定字
+    if (this.pending) this.scheduleTap()
+    // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
+    // 必须在下面任何初始化之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果。
+    inputResult.take((r) => {
+      if (!r || r.field !== 'morseText') return
+      if (!page.$valid || page._gone) return
+      const raw = String(r.value || '')
+      const clean = textInput.sanitizeMorse(raw)
+      if (clean !== raw.toUpperCase() && !page.morseWarned) {
+        page.morseWarned = true
+        prompt.showToast({ message: '摩斯密码仅支持英文、数字和常用符号', duration: 1800 })
+      }
+      page.text = textInput.clamp(clean, 30, false)
+      page.code = morse.encode(page.text)
+      page.syncMorseHeight()
+    })
   },
   onHide() {
-    this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this.teardown()
   },
   onDestroy() {
-    this.stop()
+    this.teardown()
+    this.releaseMemory()
+  },
+  /** 离场（隐藏或销毁）统一清理：停播放、停译码定时器、退订时钟、停触感 */
+  teardown() {
+    this.stopPlayback()
+    this.cancelTap()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /** 页面销毁后清空数据引用，让 ViewModel 持有的字符串尽快被回收 */
+  releaseMemory() {
+    this._gone = true
+    this.text = ''
+    this.code = ''
+    this.pending = ''
+    this.pendingText = ''
+    this.preview = ''
+    this.decoded = ''
+    this.clock = '--:--'
+    this.morseH = MORSE_LINE * 2
+    this.outH = OUT_MIN_H
+    this.playTimer = null
+    this.tapTimer = null
   },
   /**
    * 电码内容的显式高度：Vela 的 scroll 不给内容高就按视口高裁，
-   * 一长串电码（30 字原文能编出上百个符号）超出 78px 视口的部分既滚不到也看不见。
+   * 一长串电码（30 字原文能编出上百个符号）超出 52px 视口的部分既滚不到也看不见。
    * 高度按符号数估算（textMetrics），宁可高估留一段空白，也不要把电码底部裁掉。
    */
   syncMorseHeight() {
-    const s = this.code || '·- 等待输入'
-    this.morseH = textMetrics.textHeight(s, TEXT.morseW, MORSE_FONT, MORSE_LINE, MORSE_SPACING)
+    if (!this.code) {
+      this.morseH = MORSE_LINE * 2
+      return
+    }
+    this.morseH = textMetrics.textHeight(this.code, TEXT.morseW, MORSE_FONT, MORSE_LINE, MORSE_SPACING)
+  },
+  /** 译文内容显式高度（scroll 视口 48px = 两行） */
+  syncOutHeight() {
+    if (!this.decoded) {
+      this.outH = OUT_MIN_H
+      return
+    }
+    const h = textMetrics.textHeight(this.decoded, TEXT.morseW, OUT_FONT, OUT_LINE)
+    this.outH = Math.max(OUT_MIN_H, h)
   },
   openInput() {
     g.haptic.short()
@@ -191,12 +229,17 @@ export default life({
       hint: '仅支持英文、数字和常用符号，最多 30 字'
     })
   },
-  play() {
+  togglePlay() {
+    if (this.playing) {
+      this.stopPlayback()
+      g.haptic.short()
+      return
+    }
     if (!this.text) {
       this.openInput()
       return
     }
-    this.stop()
+    this.stopPlayback()
     this.code = morse.encode(this.text)
     this.syncMorseHeight()
     const seq = []
@@ -214,71 +257,123 @@ export default life({
       if (wi < words.length - 1) seq.push('word')
     })
     this.playing = true
-    this.status = '准备播放'
     this.runSeq(seq, 0)
   },
   runSeq(seq, i) {
     if (!this.playing) return
     if (i >= seq.length) {
       this.playing = false
-      this.status = '播放完成'
-      this.flash = ''
+      this.playTimer = null
       return
     }
     const token = seq[i]
     let delay = GAP
     if (token === 'dot') {
       delay = DOT
-      this.flash = '·'
-      this.status = '播放中 ' + (i + 1) + '/' + seq.length
-      g.haptic.short()
+      g.haptic.rawShort()
     } else if (token === 'dash') {
       delay = DASH
-      this.flash = '-'
-      this.status = '播放中 ' + (i + 1) + '/' + seq.length
-      g.haptic.long()
+      g.haptic.rawLong()
     } else if (token === 'char') {
       delay = CHAR_GAP
-      this.flash = ''
     } else if (token === 'word') {
       delay = WORD_GAP
-      this.flash = ''
     } else {
       delay = GAP
-      this.flash = ''
     }
-    const t = setTimeout(() => this.runSeq(seq, i + 1), delay)
-    this.timers.push(t)
+    // 单定时器复用的递归链：每步只保留一个未决句柄，不在数组里累积已触发句柄
+    this.playTimer = setTimeout(() => {
+      this.playTimer = null
+      if (!this.playing || this._gone) return
+      this.runSeq(seq, i + 1)
+    }, delay)
   },
-  stop() {
+  /** 停播放并释放唯一播放定时器/触感任务 */
+  stopPlayback() {
     this.playing = false
-    this.flash = ''
-    this.status = ''
-    this.timers.forEach((t) => clearTimeout(t))
-    this.timers = []
-    g.haptic.stop()
+    if (this.playTimer) {
+      clearTimeout(this.playTimer)
+      this.playTimer = null
+    }
+    if (g.haptic && g.haptic.stop) g.haptic.stop()
   },
-  touchStart() {
-    this.startAt = Date.now()
+  /** 当前未定字码串的显示与即时字母预览 */
+  refreshPending() {
+    const p = this.pending
+    this.pendingText = p ? p.replace(/\./g, '·').replace(/-/g, '−').split('').join(' ') : ''
+    this.preview = p ? '→ ' + (morse.decodeLetter(p) || '?') : ''
   },
-  touchEnd() {
-    const ms = Date.now() - this.startAt
-    if (ms >= 250) this.addDash()
-    else this.addDot()
+  addSym(sym) {
+    if (this.pending.length >= PEND_MAX) return
+    this.pending += sym
+    this.refreshPending()
+    this.scheduleTap()
   },
   addDot() {
-    this.manual = (this.manual + '·').slice(-18)
-    this.flash = '·'
-    g.haptic.short()
+    this.addSym('.')
+    g.haptic.rawShort()
   },
   addDash() {
-    this.manual = (this.manual + '-').slice(-18)
-    this.flash = '-'
-    g.haptic.long()
+    this.addSym('-')
+    g.haptic.rawLong()
   },
-  clearManual() {
-    this.manual = ''
-    this.flash = ''
+  /** 停顿定时器：约定时间没有新输入就自动把当前码串提交成字母 */
+  scheduleTap() {
+    this.cancelTap()
+    const page = this
+    this.tapTimer = setTimeout(() => {
+      page.tapTimer = null
+      if (page._gone) return
+      page.commitPending()
+    }, LETTER_GAP)
+  },
+  cancelTap() {
+    if (this.tapTimer) {
+      clearTimeout(this.tapTimer)
+      this.tapTimer = null
+    }
+  },
+  commitPending() {
+    this.cancelTap()
+    if (!this.pending) return
+    const ch = morse.decodeLetter(this.pending) || '?'
+    this.pending = ''
+    this.refreshPending()
+    this.appendDecoded(ch)
+  },
+  appendDecoded(ch) {
+    if (!ch) return
+    let next = this.decoded + ch
+    if (next.length > OUT_MAX) next = next.slice(next.length - OUT_MAX)
+    this.decoded = next
+    this.syncOutHeight()
+  },
+  spaceTap() {
+    this.commitPending()
+    if (this.decoded && this.decoded.charAt(this.decoded.length - 1) !== ' ') {
+      this.appendDecoded(' ')
+    }
+    g.haptic.short()
+  },
+  delTap() {
+    if (this.pending) {
+      this.pending = this.pending.slice(0, -1)
+      this.refreshPending()
+      if (this.pending) this.scheduleTap()
+      else this.cancelTap()
+    } else if (this.decoded) {
+      this.cancelTap()
+      this.decoded = this.decoded.slice(0, -1)
+      this.syncOutHeight()
+    }
+    g.haptic.short()
+  },
+  clearTap() {
+    this.cancelTap()
+    this.pending = ''
+    this.decoded = ''
+    this.refreshPending()
+    this.syncOutHeight()
     g.haptic.short()
   }
 })

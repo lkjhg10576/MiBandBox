@@ -116,6 +116,7 @@ const ROUTES = [
   'pages/backup',
   'pages/ledger',
   'pages/stock',
+  'pages/stock/detail',
   'pages/exchange'
 ]
 

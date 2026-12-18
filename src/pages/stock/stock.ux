@@ -14,21 +14,25 @@
       <text class="f statusErr" if="{{ !waiting && statusErr }}">{{ statusErr }}</text>
     </div>
 
-    <!-- 分组切换（‹ A股 ›）+ 红涨/绿涨配色切换（KV stockColorMode） -->
+    <!-- 分组切换（‹ A股 ›，KV stockGroup），整行铺满 -->
     <div class="segRow">
       <div class="segBtn glassPill" @click="prevGroup"><text class="f segArr">‹</text></div>
       <text class="f segName">{{ groupName }}</text>
       <div class="segBtn glassPill" @click="nextGroup"><text class="f segArr">›</text></div>
-      <div class="modeBtn glassPill" @click="toggleColor"><text class="f modeT">{{ colorLabel }}</text></div>
     </div>
 
-    <!-- 每页固定 5 条（自选超过 5 条用 pager） -->
+    <!-- 每页固定 2 张（卡片占原两行高，pager.STOCK_SIZE）；两列：左 名称/盈亏（原股票代码位置）、右 买入价/现价 -->
     <div class="listBox">
-      <div class="stockRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}">
-        <text class="f stName">{{ $item.name }}</text>
-        <text class="f stPrice" style="font-size: {{ $item.priceSize }}px;">{{ $item.price }}</text>
-        <div class="pctPill" style="background-color: {{ $item.pctBg }};">
-          <text class="f pctT" style="color: {{ $item.pctColor }};">{{ $item.pct }}</text>
+      <div class="stockRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="openDetail($item)">
+        <div class="stLeft">
+          <text class="f stName">{{ $item.name }}</text>
+          <div class="pctPill" style="background-color: {{ $item.pctBg }};">
+            <text class="f pctT" style="color: {{ $item.pctColor }};">{{ $item.pct }}</text>
+          </div>
+        </div>
+        <div class="stRight">
+          <text class="f stBuy">{{ $item.buy }}</text>
+          <text class="f stPrice">{{ $item.price }}</text>
         </div>
       </div>
       <div class="empty" if="{{ items.length === 0 }}">
@@ -45,7 +49,6 @@
 
     <text class="f foot1">{{ foot1 }}</text>
     <text class="f foot2">数据仅供参考，不构成投资建议</text>
-    <text class="f foot3">{{ foot3 }}</text>
 
     <div class="actRow" @click="refresh"><text class="f actRowT">{{ waiting ? '刷新中…' : '刷新' }}</text></div>
     <backbtn></backbtn>
@@ -57,8 +60,8 @@
 @import '../../common/styles/actrow.css';
 
 /* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
-   y76..96 状态、96..128 分组、128..308 列表（5×32+4×4）、310..346 翻页、
-   346..400 三行页脚（行高 18）、400..448 底部刷新键。 */
+   y76..96 状态、96..128 分组、128..333 列表区（每页 2 张大卡，卡片 79 高 = 原 2 张卡叠放，
+   列表区内垂直居中）、335..367 翻页、368..400 两行页脚（行高 16）、418..466 底部刷新键。 */
 .statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }
 .statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
 .statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
@@ -67,31 +70,32 @@
 .segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
 .segBtn { width: 40px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
 .segArr { width: 40px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: #FFFFFF; }
-.segName { width: 64px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.modeBtn { width: 52px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
-.modeT { width: 52px; height: 32px; line-height: 32px; text-align: center; font-size: 14px; color: #FFFFFF; }
+.segName { width: 126px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 
-.listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 180px; flex-direction: column; }
-.stockRow { width: 206px; height: 32px; margin-bottom: 4px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 6px; flex-shrink: 0; }
-.stName { width: 68px; height: 32px; line-height: 32px; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.stPrice { width: 68px; height: 32px; line-height: 32px; text-align: right; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
-.pctPill { width: 54px; height: 24px; margin-left: 4px; border-radius: 12px; align-items: center; justify-content: center; }
-.pctT { width: 54px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; }
-.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 176px; align-items: center; justify-content: center; flex-direction: column; }
+.listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 205px; flex-direction: column; justify-content: center; }
+.stockRow { width: 206px; height: 79px; margin-bottom: 3px; border-radius: 24px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 10px; flex-shrink: 0; }
+.stLeft { width: 104px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }
+.stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px; align-items: center; justify-content: center; }
+.pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }
+.stRight { width: 74px; height: 56px; flex-direction: column; justify-content: center; }
+.stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
+.stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 201px; align-items: center; justify-content: center; flex-direction: column; }
 .emptyT { font-size: 18px; color: rgba(255,255,255,0.72); }
 .emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }
 
-.pager { position: absolute; left: 3px; top: 310px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
-.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
-.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pager { position: absolute; left: 3px; top: 335px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pgBtn { width: 44px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; }
 .pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
 
-.foot1 { position: absolute; left: 3px; top: 346px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
-.foot2 { position: absolute; left: 3px; top: 364px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
-.foot3 { position: absolute; left: 3px; top: 382px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
 
-/* 基线动作键 top；pro336 / band9 / rw432 / 圆屏 profile 按各自底栏改写这一行。 */
-.actRow { top: 400px; }
+/* 刷新键只缩窄宽度（左右内收）；基线 top，各 profile 按自身屏宽改写这两行。 */
+.actRow { top: 418px; }
+.actRow { left: 13px; width: 186px; }
 </style>
 
 <script>
@@ -102,9 +106,8 @@ import feedBridge from '../../utils/feedBridge'
 import feedCache from '../../utils/feedCache'
 import feedView from '../../utils/feedView'
 import pager from '../../utils/pager'
-import { SCREEN } from '../../common/layout.js'
 
-/* 每页条数唯一真源 pager.SIZE；列表区 180px = 5×32 + 4×4。 */
+/* 每页条数唯一真源 pager.STOCK_SIZE；列表区 205px 沿用旧 5×(38+3)，两张大卡在其中居中。 */
 
 export default life({
   private: {
@@ -114,8 +117,6 @@ export default life({
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     group: 'cn',
     groupName: 'A股',
-    colorMode: 'cn',
-    colorLabel: '红涨',
     waiting: false,
     waitingText: feed.WAITING_TEXT,
     statusMain: '',
@@ -126,8 +127,7 @@ export default life({
     items: [],
     page: 1,
     pageCount: 1,
-    foot1: '行情 — · 更新 —',
-    foot3: '等待手机同步',
+    foot1: '行情 —',
     emptyHint: '在手机伴侣「信息流」同步行情',
     _seq: 0,
     _recordAt: 0
@@ -140,18 +140,18 @@ export default life({
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
 
-    this.applyColorMode(g.kv.get('stockColorMode', 'cn'))
-    g.kv.init(() => {
-      if (page.$valid) page.applyColorMode(g.kv.get('stockColorMode', 'cn'))
-    })
-
     if (!this._sub) {
       this._sub = feedBridge.subscribe((ev) => {
         if (page.$valid) page.onPush(ev)
       })
     }
     feedBridge.init()
-    this.loadGroup(this.group)
+
+    g.kv.init(() => {
+      if (!page.$valid) return
+      const saved = feed.normalizeGroup(g.kv.get('stockGroup', '')) || feed.DEFAULT_STOCK_GROUP
+      page.loadGroup(saved)
+    })
   },
 
   onHide() {
@@ -172,12 +172,6 @@ export default life({
       this._sub()
       this._sub = null
     }
-  },
-
-  applyColorMode(mode) {
-    this.colorMode = mode === 'intl' ? 'intl' : 'cn'
-    this.colorLabel = this.colorMode === 'intl' ? '绿涨' : '红涨'
-    this.renderPage()
   },
 
   /** 读当前分组缓存 → 先渲染（标 stale）→ 立刻发 force=1 请求。 */
@@ -262,7 +256,7 @@ export default life({
       : Date.now()
     const items = rec && Array.isArray(rec.items) ? rec.items : []
     this.all = items
-    this.pageCount = pager.count(items.length)
+    this.pageCount = pager.count(items.length, pager.STOCK_SIZE)
     this.page = pager.clamp(this.page, this.pageCount)
     this.renderPage()
 
@@ -289,40 +283,56 @@ export default life({
   updateFooter() {
     const rec = this.record
     if (!rec) {
-      this.foot1 = '行情 — · 更新 —'
-      this.foot3 = '等待手机同步'
+      this.foot1 = '行情 —'
       return
     }
     const quote = rec.quoteAt || '—'
-    const hm = feedView.hmText(rec, rec.savedAt) || '—'
-    this.foot1 = '行情 ' + quote + ' · 更新 ' + hm
-    const src = feedView.stockSrcLabel(rec.src)
-    const delay = rec.tz === 'HK' || rec.tz === 'US' ? ' · 港美股可能延时' : ' · 行情数据'
-    this.foot3 = src + delay
+    this.foot1 = '行情 ' + quote
   },
 
   renderPage() {
-    const start = pager.start(this.page)
+    const start = pager.start(this.page, pager.STOCK_SIZE)
     const rows = []
-    for (let i = 0; i < pager.SIZE; i++) {
+    for (let i = 0; i < pager.STOCK_SIZE; i++) {
       const it = this.all[start + i]
       if (!it) break
-      const tone = feedView.pctTone(this.colorMode, it.pct)
+      const tone = feedView.pctTone('cn', it.pct)
       rows.push({
+        idx: start + i,
         name: it.name,
         price: it.price,
+        buy: feedView.buyText(it.buy),
         pct: it.pct,
         pctColor: tone.color,
-        pctBg: tone.bg,
-        priceSize: feedView.priceFontSize(it.price, SCREEN.w < 200)
+        pctBg: tone.bg
       })
     }
     this.items = rows
   },
 
-  switchGroup(group) {
-    if (!group || group === this.group) return
+  openDetail(row) {
+    if (!row || typeof row.idx !== 'number') return
+    const item = this.all[row.idx]
+    if (!item || !item.code) return
     g.haptic.short()
+    const root = typeof globalThis !== 'undefined' ? globalThis : (typeof global !== 'undefined' ? global : null)
+    if (root) {
+      root.__bbStockDetail = {
+        group: this.group,
+        code: item.code,
+        item: item,
+        savedAt: this._recordAt || 0
+      }
+    }
+    g.router.push('/pages/stock/detail', { group: this.group, code: item.code })
+  },
+
+  switchGroup(group) {
+    const gname = feed.normalizeGroup(group) || feed.DEFAULT_STOCK_GROUP
+    if (gname === this.group) return
+    g.haptic.short()
+    g.kv.set('stockGroup', gname)
+    g.kv.flush()
     feedBridge.cancel('stock')
     this.waiting = false
     this.record = null
@@ -335,7 +345,7 @@ export default life({
     this.stale = false
     this.renderPage()
     this.updateFooter()
-    this.loadGroup(group)
+    this.loadGroup(gname)
   },
 
   prevGroup() {
@@ -344,15 +354,6 @@ export default life({
 
   nextGroup() {
     this.switchGroup(feedView.shiftGroup(this.group, 1))
-  },
-
-  toggleColor() {
-    g.haptic.short()
-    this.colorMode = this.colorMode === 'intl' ? 'cn' : 'intl'
-    this.colorLabel = this.colorMode === 'intl' ? '绿涨' : '红涨'
-    g.kv.set('stockColorMode', this.colorMode)
-    g.kv.flush()
-    this.renderPage()
   },
 
   prevPage() {

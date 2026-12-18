@@ -114,7 +114,10 @@ export default life({
   },
   open(item) {
     if (Date.now() - lastLongAt < 800) return
-    if (item && item.route) g.router.push(item.route)
+    if (item && item.route) {
+      g.haptic.short()
+      g.router.push(item.route)
+    }
   },
   onLong(item) {
     if (!item || !item.id || item.id.indexOf('__') === 0) return

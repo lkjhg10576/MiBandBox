@@ -320,7 +320,7 @@ export default life({
       this.aimColor = COLOR_READY
       this.syncAimStyles()
     } else if (ev.type === 'shot') {
-      g.haptic.long()
+      g.haptic.rawLong()
       this.fireFlash()
       // 计入持久统计（今日/总计已射击）；存档没读好前不开张，丢不了正常局
       if (stats) {
@@ -329,7 +329,7 @@ export default life({
       }
     } else if (ev.type === 'empty') {
       // 没子弹了：快速短振两次
-      g.haptic.pattern(2, 120, 'short')
+      g.haptic.rawPattern(2, 120, 'short')
     }
   },
   fireFlash() {

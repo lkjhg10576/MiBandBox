@@ -673,7 +673,12 @@ DEVICES: list[dict] = [
     ),
 ]
 
-TARGET_H = 600
+# 首页 Hero 卡按 96×150dp 展示：450px 高正好是 xxhdpi（3×）下的显示尺寸。
+# 原先 600px / quality=92 / alpha-quality=100 的 52 张图共 ~1.47 MB；450px + 80/75
+# 约 0.59 MB，肉眼看不出差异，APK 体积与安装占用随之下降。
+TARGET_H = 450
+WEBP_QUALITY = "80"
+WEBP_ALPHA_QUALITY = "75"
 PUNCTUATION = set(
     " \t\r\n-_/\\.,:;·•()[]{}<>+&'\"`~|*#@!?、，。"
     "“”‘’《》【】（）…—–"
@@ -795,9 +800,9 @@ def main() -> None:
             "-define",
             "webp:method=6",
             "-define",
-            "webp:alpha-quality=100",
+            f"webp:alpha-quality={WEBP_ALPHA_QUALITY}",
             "-quality",
-            "92",
+            WEBP_QUALITY,
             dst,
         ]
         subprocess.run(cmd, check=True)

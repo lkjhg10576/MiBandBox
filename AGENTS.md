@@ -116,6 +116,15 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - 「没有目标日」= `homeEvents.load` 返回 `best` 为空（空列表、日期全非法都算）。
 - 卡片隐藏用 `if="{{ showToday }}"`（容器型 show 动态翻转不可靠）；列表换 `.appsUp` 类：band10 `top 92 / height 394`，Pro 由 profile 替换对 394→348。394 = 常驻态 304 + 卡 88 + 2 间距；两态底部对齐（band10 486 / Pro 440）。改目标日卡高度同步这两个数。
 
+## 全局触感开关
+
+设置页「全局触感」卡片：KV 键 `hapticOn`（默认开，只有显式 false 才关闭；恢复默认设置复位为开）。
+
+- 操作反馈一律走 `g.haptic.short()` / `long()` / `pattern()`，受开关控制（关 = 静默）；新增点按操作必须显式调用 `short()`（页头返回、返回钮、列表项、导航卡、输入法按键同样适用），不要把操作反馈写成 `raw*`。
+- 振动为主的功能输出走 `g.haptic.rawShort()` / `rawLong()` / `rawPattern()`，不受开关影响：振动器输出、摩斯电码播放与点划、体感游戏事件（开枪/进球/空仓）、反应力触觉触发、魔方计时起表/收表、节拍测定结束提示。`beat()` / `ready()` / `stop()` 本身就是功能输出，天然不受开关影响。
+- `InputMethod.ux` 不再直接调 `vibrator.vibrate`，按键反馈统一走 `g.haptic` 闸门；calculator 的本地 `calcVib` 在全局开时独立生效，全局关时与所有操作反馈一起静默。
+- 开关读写统一走 `haptic.js` 的 `readFeedback()` / `toggleFeedback()` / `setFeedback()`；`app.ux` 在 `kv.init` 回调里同步一次（防冷启动首按按默认开振一下）。设置页卡片新增/删除要同步 `CARD_COUNT` 与 `test-home-paging.mjs` 断言。
+
 ## 首页工具分页（grid / grid2 / list）
 
 首页工具列表改成「整页切换」：不渐进补挂，单栏/双栏每页 8 项、三栏（Pro 等大屏）9 项；翻页时只替换当前页数据源，上一页节点整页丢弃。
@@ -173,6 +182,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **`refreshCircleKeys()` 是圆屏键面的唯一重算入口，任何改键面内容的路径都必须调**：`syncKb()` 在 `downFlag === 'down'` 时把 `kbRows` 清空（下展候选面板要压住键行），选词后 `downFlag` 收回 `''` 必须重算才回填 —— 漏掉就只剩控制行与空格，字母区整块变黑、点哪都没反应（用户报的「输入了字之后按键全失灵」）。`onBtnClick` 末尾原本就有这一步，`onRsSelect` 的三个出口一个都没有（2026-12-06 修）。
 - **`.kbC` 必须排在「完成」栏的文档序之前**：`.kbC` 是 `position:absolute` + 高 `rootH` 的通栏块，Vela 丢弃 z-index、层序只按文档顺序 —— 排在 `.kbdone` 之后就把它整条盖住，圆屏上完成栏任何位置都点不到（在「完成」字形上密集扫描零命中），键盘失去收起入口。键面自身子节点都在 y≥38（`ctl.y` = 完成栏 32 + 6），挪到前面不会反向压住完成栏，`R15b` 不受影响（2026-12-06 修）。
 - **main 新页面的圆屏几何**（2026-12-13 同步轮）：记账 `ledger.ux`、翻页器 `remote.ux` 在 `gen-watch-profile.mjs` 的 shell 里整页重排（`ledgerPairs` / `remoteCirclePairs`，按 contentTop..contentBottom 分配行高）—— 只靠审计各自平移会把下翻页条与第五行、常亮键/两枚开关与状态行叠在一起；翻页器自 2026-12-13 起多一枚体感开关（常亮 + 体感同一行 44 高，整行底 = contentTop+302）；手机联动 `backup.ux` / `clipboard.ux` / `clipboard/show.ux` 的滚动视口必须让出底部动作行/下翻页条（`phonePair`：视口底收到行顶 −6px），审计只搬行不缩视口，正文会被按钮盖住。歌词两页已改**运行期排版**（`lyricsLayout` / `lyricMetrics`，按 `SHAPE` 取 SAFE 几何）：正文/舞台/按键行全部内联绑定，类级只剩基线占位；菜单弹层在 `if="{{ showMenu }}"` 条件子树里审计看不见，仍由 `wordPairs`（word）与 show.ux 的 shell 对（`.mRow/.mRow2/.mRow3/.mTip/.mCancel` + `LAND_PAIR`）钉在圆内过 R15b；改这两页必须同步改这两组 find 串（旧 `BAR_TOP` 常量已随运行期化移除）。新增/改这些页后按「圆屏 profile」流程重跑生成器 + `circle-overlap` + 出包门禁 R15b/R14b。2026-12-15 同步轮：统一接收页 `set/transfer` 改原生 `<list>` 视口（left/width 收到 cardW + `padding: 0` 过 R23，卡片列与 `.cMain/.cTitle/.cSub` 随 `cardW−56` 放宽）；桌面伴侣设置页改流式卡片（`.body/.inner/.bright/.card/.pad`），圆屏 profile 将 `.inner` 置 `cardW` 并居中、卡片去左右外边距（宽 `cardW`），`.body` 收到 `contentTop..动作行上方`、`.actRow` = `contentBottom−62`；歌词逐字页 `.mTip` 基线 top 改为 386（词条菜单随运行期几何），`wordPairs` 的 find 串同步更新。
+- **2026-12-18 同步轮**：股指行情改每页 2 张大卡（`stockCirclePairs` 全页按 `contentTop..contentBottom` 重排 status/seg/list/pager/foot/actRow），新增股票详情页 `stock/detail/detail.ux`（profile 宽 178 列改 `cardW−28`，`.inner`/`.heroCard`/`.card`/`.pad` 由流式对拉满 `cardW` 并居中）；摩斯电码页改版为 原文/电码合并卡 + 播放键 + 译码卡（`morseCirclePairs` 按 302 高在正文带居中，列宽走 `layout.text.morseW`）；桌面伴侣新增番茄钟：非圆屏走 `pomodoroFor` 左右分屏，圆屏走 `pomodoroCircleFor` **纵向堆叠**（阶段行 → 倒计时 → 分隔线 → 当前时间 → 电量，底部双击转屏提示，复用 `.fcRot` 旋转帧与 8 张遮罩，倒计时按专注/休息着色）；设置页新增全局触感卡（`CARD_COUNT=9`），输入法/各页操作反馈走 `g.haptic.short()` 闸门。
 - **校准门禁**：`calibration` 只能是 `pending` / `verified`。pending 允许 development/beta 出包做模拟器验证（门禁出提醒），**production 直接 fail**（R8b）。新增规则：R8b 圆屏令牌（整数、卡宽不超圆方程竖带、ime 齐备、必须有 ppi）、R9b 解码 shadow.png 核对圆屏遮罩四角透明、R13b manifest_v2 别名 ↔ profile tag 映射、R14b 终审要求本次机型组全集都有 rpk（**不再「目录无包就跳过」**）、R15b 可点盒四角必须在圆内（`R15B_EXEMPT` 列已知待办）。
 - **机型组与包体**：`--all-profiles` 按当前分支过滤 `profiles/*.json`（见「打包与发行」的「分支 × 机型组」），加 profile = 落一个 json；六个圆屏机型别名指向三个圆屏包体，**平台设备 ID 必须从 AstroBox 控制台取**，`aliases` 只是候选名，未经控制台确认不得写进 `manifest_v2.json`。
 - **选包警示**：「ndBox + 内容贴左 + 右半圆黑」= 装了无机型段的 band10 基线 rpk；圆屏必须核对 rpk 机型段（`.S3_4_4S.`/`.S4_5-41.`/`.S5.`），无这些段的包仅限手环 10/11。正确包内容宽 = safe.cardW（291/284/315）、质心 dx≈0。平台 `manifest_v2.json` 目前无圆屏/`rw` 下载条目，需线下提供正确包。

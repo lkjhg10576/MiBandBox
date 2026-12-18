@@ -327,6 +327,7 @@ cat > "$OUT_DIR/说明.md" <<EOF
 - 通信通道：${TRANSPORT}
 - 签名：${SIGN_MODE}
 - AAR：${AAR_LIST}
+- 构建优化：release 启用 R8 full mode（压缩 + 混淆 + 优化）与资源裁剪（仅保留 zh / zh-rCN）
 - 构建命令：cd android-companion && ./gradlew ${GRADLE_ARGS[*]}
 
 ## 产物

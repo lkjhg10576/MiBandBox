@@ -9,6 +9,48 @@
 
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
+        <div class="card glassCard modeBar">
+          <div class="modeTab" style="background-color: {{ pomo ? 'transparent' : '#0D6EFF' }};" @click="selectMode('normal')">
+            <text class="f tabText" style="color: {{ pomo ? '#B4C3DA' : '#FFFFFF' }};">普通</text>
+          </div>
+          <div class="modeTab" style="background-color: {{ pomo ? '#0D6EFF' : 'transparent' }};" @click="selectMode('pomodoro')">
+            <text class="f tabText" style="color: {{ pomo ? '#FFFFFF' : '#B4C3DA' }};">番茄钟</text>
+          </div>
+        </div>
+
+        <div class="card glassCard planRow" if="{{ pomo }}" @click="editPlan('focusMin')">
+          <text class="f cTitle">专注时间</text>
+          <text class="f planValue" style="color: {{ focusColor }};">{{ focusMin }} 分钟</text>
+          <text class="f arrow">›</text>
+        </div>
+        <div class="card glassCard planRow" if="{{ pomo }}" @click="editPlan('restMin')">
+          <text class="f cTitle">休息时间</text>
+          <text class="f planValue" style="color: {{ restColor }};">{{ restMin }} 分钟</text>
+          <text class="f arrow">›</text>
+        </div>
+        <div class="card glassCard planRow" if="{{ pomo }}" @click="editPlan('rounds')">
+          <text class="f cTitle">轮数</text>
+          <text class="f planValue">{{ rounds }} 轮</text>
+          <text class="f arrow">›</text>
+        </div>
+
+        <!-- 两种模式都在首屏显示亮度归属和常亮开关，手动亮度区跟在开关后面。 -->
+        <div class="card glassCard" style="background-color: {{ followSystem ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFollow">
+          <div class="cardTop">
+            <text class="f cTitle">跟随系统亮度</text>
+            <text class="f swState" style="color: {{ followSystem ? '#68B6FF' : 'rgba(255,255,255,0.6)' }};">{{ followSystem ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">亮度交由系统控制</text>
+        </div>
+
+        <div class="card glassCard" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
+          <div class="cardTop">
+            <text class="f cTitle">保持常亮</text>
+            <text class="f swState" style="color: {{ keepOn ? '#68B6FF' : 'rgba(255,255,255,0.6)' }};">{{ keepOn ? '开' : '关' }}</text>
+          </div>
+          <text class="f cSub">横放手环 · 不自动熄屏</text>
+        </div>
+
         <!-- 跟随系统亮度开启时整块亮度调节区隐藏：桌面伴侣期间不再由快应用调亮度 -->
         <div class="bright" if="{{ !followSystem }}">
           <div class="brightHead">
@@ -27,45 +69,28 @@
           </div>
         </div>
 
-        <div class="card glassCard" style="background-color: {{ followSystem ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFollow">
-          <div class="cardTop">
-            <text class="f cTitle">跟随系统亮度</text>
-            <text class="f swState" style="color: {{ followSystem ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ followSystem ? '开' : '关' }}</text>
-          </div>
-          <text class="f cSub">亮度交由系统控制</text>
-        </div>
-
-        <div class="card glassCard" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleKeep">
-          <div class="cardTop">
-            <text class="f cTitle">保持常亮</text>
-            <text class="f swState" style="color: {{ keepOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ keepOn ? '开' : '关' }}</text>
-          </div>
-          <text class="f cSub">横放手环 · 不自动熄屏</text>
-        </div>
-
         <!-- 秒钟开关：关闭后时钟只显示时分（时分整组居中，会向右平移半格秒的位置）；精美样式固定无秒 -->
-        <div class="card glassCard" style="background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
+        <div class="card glassCard" if="{{ !pomo }}" style="background-color: {{ secShow ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleSec">
           <div class="cardTop">
             <text class="f cTitle">显示秒钟</text>
-            <text class="f swState" style="color: {{ secShow ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ secShow ? '开' : '关' }}</text>
+            <text class="f swState" style="color: {{ secShow ? '#68B6FF' : 'rgba(255,255,255,0.6)' }};">{{ secShow ? '开' : '关' }}</text>
           </div>
           <text class="f cSub">关闭后只显示时分</text>
         </div>
 
         <!-- 精美样式开关：开启后时钟页用表盘风版式（自绘粗 condensed 数字 + 右栏信息列），固定显示时分 -->
-        <div class="card glassCard" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
+        <div class="card glassCard" if="{{ !pomo }}" style="background-color: {{ fancyOn ? 'rgba(13,110,255,0.32)' : 'rgba(20, 32, 58, 0.58)' }};" @click="toggleFancy">
           <div class="cardTop">
             <text class="f cTitle">精美样式</text>
-            <text class="f swState" style="color: {{ fancyOn ? '#0D6EFF' : 'rgba(255,255,255,0.4)' }};">{{ fancyOn ? '开' : '关' }}</text>
+            <text class="f swState" style="color: {{ fancyOn ? '#68B6FF' : 'rgba(255,255,255,0.6)' }};">{{ fancyOn ? '开' : '关' }}</text>
           </div>
           <text class="f cSub">表盘风版式 · 固定显示时分</text>
         </div>
 
-        <!-- 精美样式颜色入口：只在精美样式开时出现（关着时改颜色没有意义）。
-             点进 pages/colorpick 取色 / 选预置色；副标题直接显示当前颜色的 HEX。 -->
-        <div class="card glassCard" if="{{ fancyOn }}" @click="goColor">
+        <!-- 两种模式共用当前时间的取色，番茄钟倒计时颜色固定。 -->
+        <div class="card glassCard" if="{{ pomo || fancyOn }}" @click="goColor">
           <div class="cardTop">
-            <text class="f cTitle">精美样式颜色</text>
+            <text class="f cTitle">{{ pomo ? '当前时间颜色' : '精美样式颜色' }}</text>
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">当前 {{ colorHex }}</text>
@@ -86,7 +111,8 @@
 
 /* 版式（band10 基线；Pro / band9 / rw432 按 width 替换对适配）：
    PageHead 0..84 → 滚动视口 76..396（顶部留到页头命中区下方，底部止于「开始」动作行上方）
-   → 亮度区 96 高（标题 18 + slider 42 + 步进行 36，仅跟随系统亮度=关时渲染）
+   → 模式切换 + 番茄钟参数（每行 46+4）+ 两个屏幕开关，共 318 高
+   → 手动亮度区 96 高（仅跟随系统亮度=关时渲染）
    → 卡片 52 高、下边距 4 → 末尾留白 16。卡片超过视口时由 .body 滚动；
    跟随系统亮度=开或精美样式=关时 innerH 按实际渲染项收缩，不留空白滚动区。 */
 .body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }
@@ -103,6 +129,11 @@
 .stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }
 /* 流式卡片：position: relative + 0 偏移保持滚动列原点，同时满足带 if 卡片的完整几何规则 */
 .card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }
+.modeBar { padding: 4px; flex-direction: row; align-items: center; border-radius: 26px; }
+.modeTab { flex: 1; height: 42px; border-radius: 21px; align-items: center; justify-content: center; }
+.tabText { font-size: 17px; line-height: 24px; }
+.planRow { height: 46px; flex-direction: row; align-items: center; }
+.planValue { flex: 1; margin-right: 8px; text-align: right; font-size: 17px; line-height: 24px; color: #FFFFFF; }
 .cardTop { width: 100%; height: 20px; flex-direction: row; align-items: center; justify-content: space-between; }
 .cTitle { font-size: 16px; color: #FFFFFF; }
 .arrow { font-size: 19px; color: rgba(255,255,255,0.55); }
@@ -119,6 +150,9 @@
 <script>
 import g from '../../utils/g'
 import color from '../../utils/color'
+import { FOCUS_COLOR, REST_COLOR, LIMIT, settings, validValue } from '../../utils/pomodoro'
+import numInputSession from '../../utils/numInputSession'
+import inputResult from '../../utils/inputResult'
 import life from '../../utils/pageLife'
 
 // 十档亮度（0..255）。档 1 不取 0：桌面伴侣是「长亮显示」，全黑没有意义。
@@ -132,13 +166,17 @@ const DEFAULT_COLOR = '#B9E7DD'
 // 滚动内容高常量：与 CSS 的 .bright / .card / .pad 对齐，R17 要求 scroll 直接子容器显式给高
 const BRIGHT_H = 100    // .bright 96 + 下边距 4
 const CARD_H = 52       // .card 高
+const PLAN_H = 46       // 三个参数行让两个屏幕开关完整留在首屏
 const CARD_GAP = 4      // .card 下外边距
-const CARD_BASE = 4     // 跟随系统亮度 / 保持常亮 / 显示秒钟 / 精美样式
+const CARD_BASE = 3     // 模式 / 跟随系统亮度 / 保持常亮
 const PAD_H = 16        // .pad 高
+const DEFAULT_PLAN = settings()
+const PLAN_TITLES = { focusMin: '专注时间', restMin: '休息时间', rounds: '轮数' }
 
-function calcInnerH(followSystem, fancyOn) {
-  const cards = CARD_BASE + (fancyOn ? 1 : 0)
-  return (followSystem ? 0 : BRIGHT_H) + cards * (CARD_H + CARD_GAP) + PAD_H
+function calcInnerH(followSystem, fancyOn, pomo) {
+  const cards = CARD_BASE + (pomo ? 0 : 2) + (pomo || fancyOn ? 1 : 0)
+  const planH = pomo ? 3 * (PLAN_H + CARD_GAP) : 0
+  return planH + (followSystem ? 0 : BRIGHT_H) + cards * (CARD_H + CARD_GAP) + PAD_H
 }
 
 /** 归一化成 '#RRGGBB'；不合法返回空串（老配置没有 color 字段 / 写进脏值时回落缺省） */
@@ -169,12 +207,19 @@ export default life({
     keepOn: true,
     secShow: true,
     fancyOn: false,
+    pomo: false,
+    focusMin: DEFAULT_PLAN.focusMin,
+    restMin: DEFAULT_PLAN.restMin,
+    rounds: DEFAULT_PLAN.rounds,
+    focusColor: FOCUS_COLOR,
+    restColor: REST_COLOR,
+    editing: '',
     followSystem: false,
     colorHex: DEFAULT_COLOR,
     // 是否已经从 KV 读到了 color（冷启动读盘窗口内先别用缺省值把旧 color 冲掉）
     colorSynced: false,
     dirty: false,
-    innerH: calcInnerH(false, false)
+    innerH: calcInnerH(false, false, false)
   },
   onShow() {
     this.clock = g.time.formatClock(new Date())
@@ -185,7 +230,7 @@ export default life({
     // 读完配置再统一预览：已落盘的 followSystem=true 时，冷启动也不会先抢一次亮度再放开。
     // kv 就绪后 init 回调同步执行，正常进入页面的预览仍是同步路径。
     g.kv.init(() => {
-      if (!page.$valid) return
+      if (!page.$valid || !page._ck) return
       if (!page.dirty) {
         const cfg = g.kv.get('companionCfg', null)
         if (cfg && typeof cfg === 'object') {
@@ -195,6 +240,11 @@ export default life({
           // 老配置没有 sec / fancy / followSystem 字段：默认显示秒钟、简洁样式、由快应用控制亮度
           if (typeof cfg.sec === 'boolean') page.secShow = cfg.sec
           if (typeof cfg.fancy === 'boolean') page.fancyOn = cfg.fancy
+          page.pomo = cfg.mode === 'pomodoro'
+          const plan = settings(cfg)
+          page.focusMin = plan.focusMin
+          page.restMin = plan.restMin
+          page.rounds = plan.rounds
           if (typeof cfg.followSystem === 'boolean') page.followSystem = cfg.followSystem
           // 老配置没有 color 字段：回落缺省薄荷绿（取色页在同一 KV 键上写 '#RRGGBB'）
           page.colorHex = normColor(cfg.color) || DEFAULT_COLOR
@@ -204,6 +254,7 @@ export default life({
       }
       page.syncInnerH()
       page.preview()
+      if (page.editing) page.takePlanInput()
     })
   },
   onHide() {
@@ -220,14 +271,52 @@ export default life({
     g.screen.hold({ bright: !this.followSystem, keepOn: this.keepOn, value: valueOf(this.level) }, 'companion')
   },
   syncInnerH() {
-    this.innerH = calcInnerH(this.followSystem, this.fancyOn)
+    this.innerH = calcInnerH(this.followSystem, this.fancyOn, this.pomo)
+  },
+  selectMode(mode) {
+    const pomo = mode === 'pomodoro'
+    if (pomo === this.pomo) return
+    g.haptic.short()
+    this.dirty = true
+    this.pomo = pomo
+    this.syncInnerH()
+    this.saveCfg()
+  },
+  editPlan(key) {
+    g.haptic.short()
+    this.editing = key
+    const unit = key === 'rounds' ? '轮' : '分钟'
+    g.router.push('/pages/numinput', {
+      field: 'companion.' + key, title: PLAN_TITLES[key], value: '',
+      type: 'int', allowNegative: '0', allowDecimal: '0',
+      min: '1', max: String(LIMIT), maxLen: '2',
+      hint: '1~' + LIMIT + ' ' + unit + ' · 当前 ' + this[key]
+    })
+  },
+  takePlanInput() {
+    const key = this.editing
+    const field = 'companion.' + key
+    this.editing = ''
+    const apply = (r) => {
+      if (!this.$valid || !r || r.field !== field || !validValue(r.value)) return
+      this[key] = Number(r.value)
+      this.dirty = true
+      this.saveCfg()
+    }
+    const result = numInputSession.take(field)
+    if (result) {
+      inputResult.clear()
+      apply(result)
+    } else {
+      inputResult.take(apply)
+    }
   },
   /**
-   * 档位 / 常亮 / 秒钟 / 精美样式 / 跟随系统亮度 / 颜色落盘：改动即写，不只在「开始」时写。
+   * 模式、番茄钟参数和显示偏好一并落盘：改动即写，不只在「开始」时写。
    * cfg 是整份覆写，color 不能随手写成缺省值去覆盖用户选过的颜色 ——
    * 页面还没从 KV 同步过 color 时（冷启动读盘窗口），保留 KV 里的旧值。
    */
-  saveCfg() {
+  saveCfg(afterSave) {
     const page = this
     g.kv.init(() => {
       if (!page.$valid) return
@@ -237,11 +326,16 @@ export default life({
         keepOn: page.keepOn,
         sec: page.secShow,
         fancy: page.fancyOn,
+        mode: page.pomo ? 'pomodoro' : 'normal',
+        focusMin: page.focusMin,
+        restMin: page.restMin,
+        rounds: page.rounds,
         followSystem: page.followSystem,
         color: page.resolvedColor(prev)
       }
       g.kv.set('companionCfg', cfg)
       g.kv.flush()
+      if (afterSave) afterSave(cfg)
     })
   },
   /** 本次要写进 cfg 的 color：已同步过就用页面值，否则沿用旧 cfg（防把用户选的颜色冲掉） */
@@ -306,29 +400,19 @@ export default life({
   },
   start() {
     g.haptic.short()
-    const page = this
-    const cfg = {
-      level: this.level,
-      keepOn: this.keepOn,
-      sec: this.secShow,
-      fancy: this.fancyOn,
-      followSystem: this.followSystem
-    }
-    const value = valueOf(cfg.level)
-    // 先把会话归属转给时钟页（同步）：设置页随即 onHide，它的延迟释放会被归属检查取消。
-    // 跟随系统亮度开启时只保留常亮，不把亮度交给快应用。
-    g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
-    g.kv.init(() => {
-      // color 取「当前已应用的」（companionCfg.color，缺省 #B9E7DD）：
-      // 已同步过用页面值，否则保留 KV 里的旧值（冷启动读盘窗口内别写缺省）
-      cfg.color = page.resolvedColor(g.kv.get('companionCfg', null))
-      g.kv.set('companionCfg', cfg)
-      g.kv.flush()
+    this.saveCfg((cfg) => {
+      const value = valueOf(cfg.level)
+      // 导航前转移会话，避免设置页的延迟释放打断常亮。
+      g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
       g.router.push('/pages/companion/clock', {
         value: String(value),
         keepOn: cfg.keepOn ? '1' : '0',
         showSec: cfg.sec ? '1' : '0',
-        fancy: cfg.fancy ? '1' : '0',
+        fancy: (cfg.mode === 'pomodoro' || cfg.fancy) ? '1' : '0',
+        mode: cfg.mode,
+        focusMin: String(cfg.focusMin),
+        restMin: String(cfg.restMin),
+        rounds: String(cfg.rounds),
         followSystem: cfg.followSystem ? '1' : '0',
         color: cfg.color
       })

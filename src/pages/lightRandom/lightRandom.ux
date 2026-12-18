@@ -240,6 +240,7 @@ export default life({
   },
   backToChoose() {
     if (this.rolling) return
+    g.haptic.short()
     this.stage = 'choose'
     this.headTitle = '轻量随机'
     this.showDice = (this.mode === 'dice')

@@ -20,7 +20,7 @@
     <div class="landWrap">
       <div class="clockCol" style="width: {{ geo.stripW }}px; height: {{ geo.stripH }}px;">
         <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式，非圆屏） ===== -->
-        <div class="body bodyCols" if="{{ fancy !== '1' && !geo.rows && !isCircle }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
+        <div class="body bodyCols" if="{{ fancy !== '1' && !geo.rows && !isCircle && !pomo }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
           <div class="dateCol" style="width: {{ geo.dateColW }}px; height: {{ geo.contentH }}px;">
             <text class="f dayNum" style="width: {{ geo.dateColW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
             <text class="f weekTxt" style="width: {{ geo.dateColW }}px; height: {{ geo.bottomH }}px; line-height: {{ geo.bottomH }}px; font-size: {{ geo.weekFont }}px;">{{ week }}</text>
@@ -48,7 +48,7 @@
         </div>
 
         <!-- ===== 高横条：上排日期行 / 下排大时间（简洁样式，非圆屏） ===== -->
-        <div class="body bodyRows" if="{{ fancy !== '1' && geo.rows && !isCircle }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
+        <div class="body bodyRows" if="{{ fancy !== '1' && geo.rows && !isCircle && !pomo }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
           <div class="dateRow" style="width: {{ geo.dateRowW }}px; height: {{ geo.dateRowH }}px;">
             <div class="dateGroup">
               <text class="f dayNum" style="width: {{ geo.dayW }}px; height: {{ geo.dateRowH }}px; line-height: {{ geo.dateRowH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
@@ -86,13 +86,37 @@
              timeTop/infoTop）；倒计时行取目标日（今天/未来 N 天，bestCompanion），
              无目标日整组不渲染、分隔线跟着隐藏，日期与电量之间仍只留一段间隙；
              固定 HH:MM，秒钟开关不作用。 ===== -->
-        <div class="fbody" if="{{ fancy === '1' && !isCircle }}">
+        <div class="fbody" if="{{ useFancy && !isCircle }}">
           <!-- 时间行与右栏都**绝对定位**：Vela 的绝对定位子节点挂在直接父节点的布局原点，
                带绝对子元素的容器必须自己给全 position + left/top + width/height（手环 11 固件坑，
                2026-11-20 的 if 包装层同一条规则）。这里两层都按该规则写：
                fbody(relative) → fTime/fInfo(absolute, 纵向用 layoutFancy 的 timeTop/infoTop 居中)
                → fDigit/fColon(absolute)。 -->
-          <div class="fTime" style="left: 0px; top: {{ geoF.timeTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
+          <div class="fTime countRow" if="{{ pomo }}" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.countTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
+            <div class="fDigit" style="left: {{ count.l1 }}px; top: 0px; width: {{ count.fw1 }}px; height: {{ geoF.digitH }}px;">
+              <div class="fInk" style="width: {{ count.fc1 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
+              <img class="fMask" src="/common/images/fdm_{{ count.h1 }}.png" style="width: {{ count.fw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+            </div>
+            <div class="fDigit" style="left: {{ count.l2 }}px; top: 0px; width: {{ count.fw2 }}px; height: {{ geoF.digitH }}px;">
+              <div class="fInk" style="width: {{ count.fc2 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
+              <img class="fMask" src="/common/images/fdm_{{ count.h2 }}.png" style="width: {{ count.fw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+            </div>
+            <div class="fColon" style="left: {{ count.lc }}px; top: 0px; width: {{ geoF.colonW }}px; height: {{ geoF.digitH }}px;">
+              <div class="fDot" style="width: {{ geoF.dotD }}px; height: {{ geoF.dotD }}px; background-color: {{ countBg }};"></div>
+              <div class="fDotGap" style="width: 1px; height: {{ geoF.dotGap }}px;"></div>
+              <div class="fDot" style="width: {{ geoF.dotD }}px; height: {{ geoF.dotD }}px; background-color: {{ countBg }};"></div>
+            </div>
+            <div class="fDigit" style="left: {{ count.l3 }}px; top: 0px; width: {{ count.fw3 }}px; height: {{ geoF.digitH }}px;">
+              <div class="fInk" style="width: {{ count.fc3 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
+              <img class="fMask" src="/common/images/fdm_{{ count.m1 }}.png" style="width: {{ count.fw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+            </div>
+            <div class="fDigit" style="left: {{ count.l4 }}px; top: 0px; width: {{ count.fw4 }}px; height: {{ geoF.digitH }}px;">
+              <div class="fInk" style="width: {{ count.fc4 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
+              <img class="fMask" src="/common/images/fdm_{{ count.m2 }}.png" style="width: {{ count.fw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+            </div>
+          </div>
+          <div class="splitLine" if="{{ pomo }}" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.splitTop }}px; width: {{ geoF.timeRowW }}px;"></div>
+          <div class="fTime" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.timeTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
             <div class="fDigit" style="left: {{ l1 }}px; top: 0px; width: {{ fw1 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc1 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
               <img class="fMask" src="/common/images/fdm_{{ h1 }}.png" style="width: {{ fw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
@@ -115,7 +139,7 @@
               <img class="fMask" src="/common/images/fdm_{{ m2 }}.png" style="width: {{ fw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
           </div>
-          <div class="fInfo" style="right: 0px; top: {{ geoF.infoTop }}px; width: {{ geoF.infoW }}px; height: {{ geoF.infoH }}px;">
+          <div class="fInfo" style="right: {{ geoF.infoRight }}px; top: {{ geoF.infoTop }}px; width: {{ geoF.infoW }}px; height: {{ geoF.infoH }}px;">
             <div class="fDate" style="width: {{ geoF.infoW }}px; height: {{ geoF.dateLineH }}px;">
               <text class="f fWeek" style="width: {{ geoF.weekW }}px; height: {{ geoF.dateLineH }}px; line-height: {{ geoF.dateLineH }}px; font-size: {{ geoF.dateFont }}px;">{{ week }}</text>
               <div class="fDateGap" style="width: {{ geoF.dateGap }}px; height: 1px;"></div>
@@ -128,12 +152,13 @@
               <div class="fDiv" style="width: {{ geoF.divW }}px; height: 2px;"></div>
             </div>
             <div class="fGapV" if="{{ midShow }}" style="width: 1px; height: {{ geoF.rowGap }}px;"></div>
-            <div class="fBat" style="width: {{ geoF.infoW }}px; height: {{ geoF.batLineH }}px;">
+            <div class="fBat" style="width: {{ geoF.infoW }}px; height: {{ pomo && !batShow ? 0 : geoF.batLineH }}px;">
               <div class="batInner" if="{{ batShow }}" style="width: {{ geoF.batGroupW }}px; height: {{ geoF.batLineH }}px;">
                 <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoF.boltW }}px; height: {{ geoF.boltH }}px; margin-right: {{ geoF.batGap }}px;" />
                 <text class="f batTxt" style="width: {{ geoF.pctW }}px; height: {{ geoF.batLineH }}px; line-height: {{ geoF.batLineH }}px; font-size: {{ geoF.batFont }}px;">{{ batText }}</text>
               </div>
             </div>
+            <text class="f phaseText" if="{{ pomo }}" style="width: {{ geoF.infoW }}px; margin-top: {{ batShow ? geoF.rowGap : 0 }}px; height: {{ geoF.statusH }}px; line-height: {{ geoF.statusH }}px; font-size: {{ geoF.statusFont }}px; color: {{ phaseColor }};">{{ phaseText }}</text>
           </div>
         </div>
 
@@ -146,7 +171,65 @@
          这一支**不放进 landWrap**：landWrap 自己带 90° 静态旋转，圆屏再套一层会重复旋转。
          fcRot 是唯一的内容帧，四个静态类只负责 transform（动态 transform 会被 Vela 丢弃，
          所以 rotate 必须写在类里）；left/top/width/height 由运行期按 deg 内联绑定。 ===== -->
-    <div class="fcRot {{ rotCls }}" if="{{ fancy === '1' && isCircle }}" style="left: {{ rotL }}px; top: {{ rotT }}px; width: {{ rotW }}px; height: {{ rotH }}px;">
+    <div class="fcRot {{ rotCls }}" if="{{ pomo && isCircle }}" style="left: {{ rotL }}px; top: {{ rotT }}px; width: {{ rotW }}px; height: {{ rotH }}px;">
+      <text class="f pcPhase" style="left: 0px; top: {{ geoPC.phaseTop }}px; width: {{ geoPC.W }}px; height: {{ geoPC.phaseH }}px; line-height: {{ geoPC.phaseH }}px; font-size: {{ geoPC.phaseFont }}px; color: {{ phaseColor }};">{{ phaseText }}</text>
+      <div class="fcTime" style="left: {{ pCountLeft }}px; top: {{ geoPC.countTop }}px; width: {{ pCountW }}px; height: {{ geoPC.digitH }}px;">
+        <div class="fDigit" style="left: {{ count.l1 }}px; top: 0px; width: {{ count.fw1 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ count.fc1 }}px; height: {{ geoPC.inkH }}px; background-color: {{ countBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ count.h1 }}.png" style="width: {{ count.fw1 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fDigit" style="left: {{ count.l2 }}px; top: 0px; width: {{ count.fw2 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ count.fc2 }}px; height: {{ geoPC.inkH }}px; background-color: {{ countBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ count.h2 }}.png" style="width: {{ count.fw2 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fColon" style="left: {{ count.lc }}px; top: 0px; width: {{ geoPC.colonW }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fDot" style="width: {{ geoPC.dotD }}px; height: {{ geoPC.dotD }}px; background-color: {{ countBg }};"></div>
+          <div class="fDotGap" style="width: 1px; height: {{ geoPC.dotGap }}px;"></div>
+          <div class="fDot" style="width: {{ geoPC.dotD }}px; height: {{ geoPC.dotD }}px; background-color: {{ countBg }};"></div>
+        </div>
+        <div class="fDigit" style="left: {{ count.l3 }}px; top: 0px; width: {{ count.fw3 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ count.fc3 }}px; height: {{ geoPC.inkH }}px; background-color: {{ countBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ count.m1 }}.png" style="width: {{ count.fw3 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fDigit" style="left: {{ count.l4 }}px; top: 0px; width: {{ count.fw4 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ count.fc4 }}px; height: {{ geoPC.inkH }}px; background-color: {{ countBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ count.m2 }}.png" style="width: {{ count.fw4 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+      </div>
+      <div class="pcSplit" style="left: {{ pcSplitLeft }}px; top: {{ geoPC.splitTop }}px; width: {{ pcSplitW }}px;"></div>
+      <div class="fcTime" style="left: {{ pClockLeft }}px; top: {{ geoPC.timeTop }}px; width: {{ pClockW }}px; height: {{ geoPC.digitH }}px;">
+        <div class="fDigit" style="left: {{ l1 }}px; top: 0px; width: {{ fw1 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc1 }}px; height: {{ geoPC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ h1 }}.png" style="width: {{ fw1 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fDigit" style="left: {{ l2 }}px; top: 0px; width: {{ fw2 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc2 }}px; height: {{ geoPC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ h2 }}.png" style="width: {{ fw2 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fColon" style="left: {{ lc }}px; top: 0px; width: {{ geoPC.colonW }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fDot" style="width: {{ geoPC.dotD }}px; height: {{ geoPC.dotD }}px; background-color: {{ digBg }};"></div>
+          <div class="fDotGap" style="width: 1px; height: {{ geoPC.dotGap }}px;"></div>
+          <div class="fDot" style="width: {{ geoPC.dotD }}px; height: {{ geoPC.dotD }}px; background-color: {{ digBg }};"></div>
+        </div>
+        <div class="fDigit" style="left: {{ l3 }}px; top: 0px; width: {{ fw3 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc3 }}px; height: {{ geoPC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ m1 }}.png" style="width: {{ fw3 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+        <div class="fDigit" style="left: {{ l4 }}px; top: 0px; width: {{ fw4 }}px; height: {{ geoPC.digitH }}px;">
+          <div class="fInk" style="width: {{ fc4 }}px; height: {{ geoPC.inkH }}px; background-color: {{ digBg }};"></div>
+          <img class="fMask" src="/common/images/fdm_{{ m2 }}.png" style="width: {{ fw4 }}px; height: {{ geoPC.digitH }}px;" oncomplete="maskReady" />
+        </div>
+      </div>
+      <div class="fcBat" style="left: {{ geoPC.batLeft }}px; top: {{ geoPC.batTop }}px; width: {{ geoPC.batGroupW }}px; height: {{ geoPC.batLineH }}px;">
+        <div class="batInner" if="{{ batShow }}" style="width: {{ geoPC.batGroupW }}px; height: {{ geoPC.batLineH }}px;">
+          <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoPC.boltW }}px; height: {{ geoPC.boltH }}px; margin-right: {{ geoPC.batGap }}px;" />
+          <text class="f batTxt" style="width: {{ geoPC.pctW }}px; height: {{ geoPC.batLineH }}px; line-height: {{ geoPC.batLineH }}px; font-size: {{ geoPC.batFont }}px;">{{ batText }}</text>
+        </div>
+      </div>
+      <text class="f pcHint" style="left: 0px; top: {{ geoPC.hintTop }}px; width: {{ geoPC.hintW }}px; height: {{ geoPC.hintH }}px; line-height: {{ geoPC.hintH }}px; font-size: {{ geoPC.hintFont }}px;">轻触退出 · 双击转屏</text>
+    </div>
+
+    <div class="fcRot {{ rotCls }}" if="{{ fancy === '1' && !pomo && isCircle }}" style="left: {{ rotL }}px; top: {{ rotT }}px; width: {{ rotW }}px; height: {{ rotH }}px;">
       <!-- 日期行：周几 + 几号，整体水平居中；有倒计时时整行上移（fcDateTop 由 refreshMid 写） -->
       <div class="fcDate" style="left: {{ geoFC.dateLeft }}px; top: {{ fcDateTop }}px; width: {{ geoFC.dateW }}px; height: {{ geoFC.dateLineH }}px;">
         <text class="f fcWeek" style="width: {{ geoFC.weekW }}px; height: {{ geoFC.dateLineH }}px; line-height: {{ geoFC.dateLineH }}px; font-size: {{ geoFC.dateFont }}px;">{{ week }}</text>
@@ -281,6 +364,12 @@
 .fbody { position: relative; left: 0px; top: 0px; width: 384px; height: 196px; flex-direction: row; flex-shrink: 0; }
 /* 时间行：数字按各自墨迹宽紧排、左对齐；各数字的 left 由脚本按实际字宽算（防错位） */
 .fTime { position: absolute; flex-direction: row; align-items: center; justify-content: flex-start; }
+.countRow { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
+.splitLine { position: absolute; left: 0px; top: 0px; width: 100%; height: 2px; background-color: rgba(255,255,255,0.18); }
+.phaseText { font-weight: bold; lines: 1; flex-shrink: 0; }
+.pcPhase { text-align: center; font-weight: bold; }
+.pcSplit { position: absolute; height: 2px; background-color: rgba(255,255,255,0.18); }
+.pcHint { position: absolute; text-align: center; color: rgba(255,255,255,0.5); }
 /* 数字容器：**黑底**（背景色恒 #000000，不是取色）+ 内层彩色底 .fInk。
    彩色底比容器左/右/下各内缩 FD_INSET(1px)：真机渲染器在遮罩图远边（右/下）的半纹素采样
    会把图像边缘与图像外的透明区混合，band9 149px 缩放时左缘也会出现 1px 半透细线，
@@ -352,6 +441,7 @@
 <script>
 import g from '../../../utils/g'
 import companionGeo from '../../../utils/companionGeo'
+import { FOCUS_COLOR, REST_COLOR, settings, phaseAt } from '../../../utils/pomodoro'
 import homeEvents from '../../../utils/homeEvents'
 import battery from '@system.battery'
 import life from '../../../utils/pageLife'
@@ -363,41 +453,52 @@ import { nextDeg } from '../../../utils/marqueeState'
 const IS_CIRCLE = SHAPE === 'circle'
 
 // 几何在模块求值时算好（首帧即正确，不会先按默认布局闪一帧）
+function face(geo) {
+  geo.widths = companionGeo.fancyWidths(geo.digitH)
+  geo.inks = geo.widths.map((w) => Math.max(1, w - 2 * companionGeo.FD_INSET))
+  return geo
+}
 const G = companionGeo.build()
 // 精美样式几何（非圆屏：时间行 + 右栏；圆屏：纵向堆叠）
-const GF = companionGeo.buildFancy()
-const GFC = IS_CIRCLE
+const GF = face(companionGeo.buildFancy())
+const GFC = face(IS_CIRCLE
   ? companionGeo.buildFancyCircle()
-  : companionGeo.fancyCircleFor({ w: SCREEN.w, h: SCREEN.h })
+  : companionGeo.fancyCircleFor({ w: SCREEN.w, h: SCREEN.h }))
 // 圆屏简洁样式（四行堆叠 + 双击旋转）几何：与精美版式同一套帧，时间用普通 text 数字
 const GSC = IS_CIRCLE
   ? companionGeo.buildSimpleCircle()
   : companionGeo.simpleCircleFor({ w: SCREEN.w, h: SCREEN.h })
-const FD_W = companionGeo.fancyWidths(GF.digitH)
-const FC_W = companionGeo.fancyWidths(GFC.digitH)
-// 彩色底（.fInk）每位的宽：比容器（= 墨迹盒）左右各内缩 FD_INSET（1px），
-// 让遮罩图远边及 band9 149px 缩放左缘的采样污染落在容器黑底上，同时保持左右笔重对称
-const FD_CW = FD_W.map((w) => Math.max(1, w - 2 * companionGeo.FD_INSET))
-const FC_CW = FC_W.map((w) => Math.max(1, w - 2 * companionGeo.FD_INSET))
+// 圆屏番茄钟堆叠几何（非圆屏也建一份占位，模板分支不渲染）
+const GPC = face(IS_CIRCLE
+  ? companionGeo.buildPomodoroCircle()
+  : companionGeo.pomodoroCircleFor({ w: SCREEN.w, h: SCREEN.h }))
+let splitFace = null
 
-// 当前形状实际使用的字宽表 / 字距 / 冒号格宽（模板里两支共用同一组字段）
-const FW = IS_CIRCLE ? FC_W : FD_W
-const FWC = IS_CIRCLE ? FC_CW : FD_CW
-const TRACK = IS_CIRCLE ? GFC.track : GF.track
-const COLON_W = IS_CIRCLE ? GFC.colonW : GF.colonW
-
-/** 时间行内各段的 left（数字按实际墨迹宽紧排；「1」窄，后面的字自动左移）。
- *  返回 [l1, l2, lc(冒号), l3, l4]；调用方在每分钟换字时重算。 */
-function digitLefts(w1, w2, w3) {
-  const l1 = 0
-  const l2 = l1 + w1 + TRACK
-  const lc = l2 + w2 + TRACK
-  const l3 = lc + COLON_W + TRACK
-  return [l1, l2, lc, l3, l3 + w3 + TRACK]
+/** HH:MM 和 MM:SS 共用紧排算法。只改原有字段，每秒不重建数字节点。 */
+function writeDigits(row, text, geo) {
+  const widths = geo.widths
+  const inks = geo.inks
+  row.h1 = text.charAt(0)
+  row.h2 = text.charAt(1)
+  row.m1 = text.charAt(3)
+  row.m2 = text.charAt(4)
+  row.fw1 = widths[row.h1]
+  row.fw2 = widths[row.h2]
+  row.fw3 = widths[row.m1]
+  row.fw4 = widths[row.m2]
+  row.fc1 = inks[row.h1]
+  row.fc2 = inks[row.h2]
+  row.fc3 = inks[row.m1]
+  row.fc4 = inks[row.m2]
+  row.l1 = 0
+  row.l2 = row.fw1 + geo.track
+  row.lc = row.l2 + row.fw2 + geo.track
+  row.l3 = row.lc + geo.colonW + geo.track
+  row.l4 = row.l3 + row.fw3 + geo.track
+  return row
 }
-const LEFT0 = digitLefts(FW[0], FW[0], FW[0])
-// 初始时间行（HH:MM = 00:00）在圆屏上的实际宽与居中 left；分钟变化时 applyTime 重算
-const ROW0 = LEFT0[4] + FW[0]
+const INIT_FACE = IS_CIRCLE ? GFC : GF
+const INIT_ROW = writeDigits({}, '00:00', INIT_FACE)
 const ROT0 = GFC.frames[90]
 
 /** 取色参数归一化：只收 '#RRGGBB'；缺省/undefined/脏值一律回落到薄荷绿（与设置页缺省一致）。 */
@@ -464,6 +565,24 @@ export default life({
     geoFC: GFC,
     // 圆屏简洁样式（四行堆叠）几何（同上：非圆屏只用于填默认字段）
     geoSC: GSC,
+    // 圆屏番茄钟堆叠几何（同上：非圆屏只用于填默认字段）
+    geoPC: GPC,
+    useFancy: false,
+    pomo: false,
+    plan: null,
+    startedAt: 0,
+    phase: '',
+    round: 0,
+    phaseText: '',
+    phaseColor: FOCUS_COLOR,
+    countBg: '#000000',
+    count: writeDigits({}, '00:00', GPC),
+    pCountLeft: 0,
+    pCountW: INIT_ROW.l4 + INIT_ROW.fw4,
+    pClockLeft: 0,
+    pClockW: INIT_ROW.l4 + INIT_ROW.fw4,
+    pcSplitLeft: Math.round((GPC.W - GPC.timeRowW) / 2),
+    pcSplitW: GPC.timeRowW,
     // 是否圆屏（运行期 SHAPE 分支；圆屏才渲染堆叠版式与双击旋转）
     isCircle: IS_CIRCLE,
     // 旧「轻触退出」提示是否显示：圆屏两种堆叠版式各有自己的「双击转屏」提示，旧提示只留给非圆屏
@@ -478,39 +597,20 @@ export default life({
     // 圆屏日期行的 top（有倒计时上移一档）与时间行的实际 left/宽（每分钟重算）
     fcDateTop: GFC.dateTopNoMid,
     scDateTop: GSC.dateTopNoMid,
-    fcTimeLeft: Math.round((GFC.W - ROW0) / 2),
-    fcTimeW: ROW0,
+    fcTimeLeft: Math.round((GFC.W - (INIT_ROW.l4 + INIT_ROW.fw4)) / 2),
+    fcTimeW: INIT_ROW.l4 + INIT_ROW.fw4,
     // 精美样式数字/冒号的当前颜色（路由参数归一化后写这里；模板内联 style 绑定）
     selColor: '#B9E7DD',
     // 数字容器/冒号圆点的底色：遮罩位图没到位时是黑色（= 页面底色，看不见色块），
-    // 4 张遮罩都加载完（或兜底定时器到）才切成取色。
+    // 普通模式 4 张，番茄钟 8 张，全部加载完或兜底超时才上色。
     digBg: '#000000',
     // 已加载完成的遮罩张数
     maskCount: 0,
     day: '',
     week: '',
-    h1: '0',
-    h2: '0',
-    m1: '0',
-    m2: '0',
+    ...writeDigits({}, '00:00', INIT_FACE),
     s1: '0',
     s2: '0',
-    // 每位数字的显示宽（源宽 × 显示字高 / 源字高；「1」明显窄）
-    fw1: FW[0],
-    fw2: FW[0],
-    fw3: FW[0],
-    fw4: FW[0],
-    // 每位数字的彩色底宽（含右缘内缩）—— 与容器宽 fw 区分开
-    fc1: FWC[0],
-    fc2: FWC[0],
-    fc3: FWC[0],
-    fc4: FWC[0],
-    // 时间行各段的绝对 left（紧排；数字宽度变化时重算）
-    l1: LEFT0[0],
-    l2: LEFT0[1],
-    lc: LEFT0[2],
-    l3: LEFT0[3],
-    l4: LEFT0[4],
     midShow: false,
     midText: '',
     batText: '',
@@ -528,7 +628,18 @@ export default life({
     // 圆屏（精美 / 简洁两种堆叠版式）都带自己的「双击转屏」提示；旧提示只留给非圆屏
     this.oldHintShow = !IS_CIRCLE
     const now = new Date()
-    this.applyTime(g.time.pad2(now.getHours()) + ':' + g.time.pad2(now.getMinutes()))
+    this.pomo = this.mode === 'pomodoro'
+    this.useFancy = this.pomo || this.fancy === '1'
+    this.geoF = this.pomo
+      ? (IS_CIRCLE ? GPC : (splitFace || (splitFace = face(companionGeo.buildPomodoro()))))
+      : (IS_CIRCLE ? GFC : GF)
+    if (this.pomo) {
+      this.plan = settings(this)
+      this.startedAt = now.getTime()
+      this.count = writeDigits({}, '00:00', this.geoF)
+      this.updatePhase(this.startedAt)
+    }
+    this.applyTime(g.time.formatClock(now))
     this.applyDate(now)
   },
   onShow() {
@@ -553,18 +664,27 @@ export default life({
     this.refresh()
     stopTimers()
     const page = this
-    // 兜底：遮罩的 complete 事件没来（老引擎/异常）也要在 400ms 后上色，
-    // 否则数字会一直是黑的。（必须排在 stopTimers 之后，否则会被它清掉）
-    maskTimer = setTimeout(() => {
-      maskTimer = null
-      if (page.digBg !== page.selColor) {
-        page.maskCount = 4
-        page.digBg = page.selColor
-      }
-    }, 400)
-    const needSec = this.showSec === '1' && this.fancy !== '1'
-    if (needSec) {
-      // 先对齐秒边界再起 1s 心跳：直接 setInterval 会带着进入时的毫秒相位，秒数跳变肉眼可见地不均
+    if (this.useFancy) {
+      maskTimer = setTimeout(() => {
+        maskTimer = null
+        if (page.$valid) page.revealDigits()
+      }, 400)
+    }
+    this.scheduleTick()
+  },
+  scheduleTick() {
+    const page = this
+    if (this.pomo && this.phase !== 'done') {
+      // 每次重新对齐本轮起点，休眠或延迟后直接走到当前阶段。
+      const delay = 1000 - ((Date.now() - this.startedAt) % 1000)
+      alignTimer = setTimeout(() => {
+        alignTimer = null
+        if (!page.$valid) return
+        page.refresh()
+        page.scheduleTick()
+      }, delay + 10)
+    } else if (this.showSec === '1' && !this.useFancy) {
+      // 普通模式开启秒钟时仍对齐系统整秒。
       alignTimer = setTimeout(() => {
         alignTimer = null
         if (!page.$valid) return
@@ -572,17 +692,13 @@ export default life({
         tickTimer = setInterval(() => page.refresh(), 1000)
       }, 1000 - (Date.now() % 1000))
     } else {
-      // 分钟精度（精美样式 / 关秒模式）：对齐到下个整分 + 20ms，刷新后递归重排下个整分
-      const scheduleMinute = () => {
-        const delay = 60000 - (Date.now() % 60000) + 20
-        minuteTimer = setTimeout(() => {
-          minuteTimer = null
-          if (!page.$valid) return
-          page.refresh()
-          scheduleMinute()
-        }, delay)
-      }
-      scheduleMinute()
+      // 精美样式、关秒和番茄钟完成后，只在整分更新时钟和电量。
+      minuteTimer = setTimeout(() => {
+        minuteTimer = null
+        if (!page.$valid) return
+        page.refresh()
+        page.scheduleTick()
+      }, 60000 - (Date.now() % 60000) + 20)
     }
   },
   onHide() {
@@ -593,44 +709,50 @@ export default life({
     stopTimers()
     g.screen.releaseSoon('clock')
   },
-  /**
-   * 遮罩位图加载完成：4 张都到了才把数字/冒号从黑色换成取色
-   * （否则遮罩没到位时会先闪出一个彩色方块）。
-   * 重复 complete（换分钟换 src 会重新加载）直接忽略。
-   */
   maskReady() {
-    if (this.digBg === this.selColor) return
-    this.maskCount = this.maskCount + 1
-    if (this.maskCount >= 4) this.digBg = this.selColor
+    const total = this.pomo ? 8 : 4
+    if (this.maskCount >= total) return
+    this.maskCount++
+    if (this.maskCount === total) this.revealDigits()
+  },
+  revealDigits() {
+    this.maskCount = this.pomo ? 8 : 4
+    this.digBg = this.selColor
+    if (this.pomo) this.countBg = this.phaseColor
+  },
+  updatePhase(nowMs) {
+    const state = phaseAt(this.plan, nowMs - this.startedAt)
+    if (state.phase !== this.phase || state.round !== this.round) {
+      if (this.phase) g.haptic.long()
+      this.phase = state.phase
+      this.round = state.round
+      const done = state.phase === 'done'
+      const rest = state.phase === 'rest'
+      this.phaseText = (done ? '已完成' : rest ? '休息中' : '专注中') + ' ' + state.round + '轮'
+      this.phaseColor = done ? '#62DCA4' : rest ? REST_COLOR : FOCUS_COLOR
+      if (this.maskCount >= 8) this.countBg = this.phaseColor
+    }
+    const mm = g.time.pad2(Math.floor(state.seconds / 60))
+    const ss = g.time.pad2(state.seconds % 60)
+    writeDigits(this.count, mm + ':' + ss, this.geoF)
+    const cw = this.count.l4 + this.count.fw4
+    this.pCountW = cw
+    this.pCountLeft = Math.round(((IS_CIRCLE ? GPC.W : GFC.W) - cw) / 2)
   },
   /** 把 HH:MM 写进字段：时分数字 + 各位的显示宽 + 时间行各段的 left（紧排）。 */
   applyTime(hm) {
-    this.h1 = hm.charAt(0)
-    this.h2 = hm.charAt(1)
-    this.m1 = hm.charAt(3)
-    this.m2 = hm.charAt(4)
-    const w1 = FW[Number(hm.charAt(0))]
-    const w2 = FW[Number(hm.charAt(1))]
-    const w3 = FW[Number(hm.charAt(3))]
-    const w4 = FW[Number(hm.charAt(4))]
-    this.fw1 = w1
-    this.fw2 = w2
-    this.fw3 = w3
-    this.fw4 = w4
-    this.fc1 = FWC[Number(hm.charAt(0))]
-    this.fc2 = FWC[Number(hm.charAt(1))]
-    this.fc3 = FWC[Number(hm.charAt(3))]
-    this.fc4 = FWC[Number(hm.charAt(4))]
-    const lefts = digitLefts(w1, w2, w3)
-    this.l1 = lefts[0]
-    this.l2 = lefts[1]
-    this.lc = lefts[2]
-    this.l3 = lefts[3]
-    this.l4 = lefts[4]
+    writeDigits(this, hm, this.geoF)
     // 圆屏堆叠版式：整行按「当前实际数字宽」水平居中（不能用上界宽，否则 11:11 会偏左）
-    const rowW = lefts[4] + w4
-    this.fcTimeW = rowW
-    this.fcTimeLeft = Math.round((GFC.W - rowW) / 2)
+    const rowW = this.l4 + this.fw4
+    if (IS_CIRCLE) {
+      if (this.pomo) {
+        this.pClockW = rowW
+        this.pClockLeft = Math.round((GPC.W - rowW) / 2)
+      } else {
+        this.fcTimeW = rowW
+        this.fcTimeLeft = Math.round((GFC.W - rowW) / 2)
+      }
+    }
   },
   /** 写日期（几号 + 周几）。 */
   applyDate(now) {
@@ -645,7 +767,8 @@ export default life({
    */
   refresh() {
     const now = new Date()
-    const hm = g.time.pad2(now.getHours()) + ':' + g.time.pad2(now.getMinutes())
+    if (this.pomo && this.phase !== 'done') this.updatePhase(now.getTime())
+    const hm = g.time.formatClock(now)
     if (hm !== lastHM) {
       lastHM = hm
       this.applyTime(hm)
@@ -653,7 +776,7 @@ export default life({
     }
     // 关闭秒钟时不写秒字段：省一次重绘，也避免误触秒格（模板里秒格整体不渲染）。
     // 精美样式固定 HH:MM，同样不写秒。
-    if (this.showSec === '1' && this.fancy !== '1') {
+    if (this.showSec === '1' && !this.useFancy) {
       const ss = g.time.pad2(now.getSeconds())
       if (ss !== lastSec) {
         lastSec = ss
@@ -757,6 +880,7 @@ export default life({
     g.haptic.short()
   },
   back() {
+    g.haptic.short()
     g.router.back()
   }
 })

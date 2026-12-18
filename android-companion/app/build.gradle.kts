@@ -40,7 +40,7 @@ val watchVersionName =
 // Last versionCode used by a packaged build. scripts/package.sh keeps this in
 // sync (auto "max used + 1" when --version-code is omitted), so plain Gradle
 // builds without -P do not fall back to a stale code.
-val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 14
+val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 17
 
 // Debug defaults to the mock channel; release defaults to the real Xiaomi Wear
 // channel. -PbandboxTransport=mock|xiaomi overrides for special builds.
@@ -57,6 +57,10 @@ android {
         versionCode = androidVersionCode
         // Kept in sync with src/manifest.json versionName (BandBox quick app).
         versionName = watchVersionName
+
+        // App UI and strings are Chinese-only; drop the ~80 locale translations that
+        // bundled AndroidX/Compose libraries ship to keep resources.arsc small.
+        resourceConfigurations += listOf("zh", "zh-rCN")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -82,7 +86,10 @@ android {
             )
         }
         release {
-            isMinifyEnabled = false
+            // R8 full mode (pinned in gradle.properties): shrink + obfuscate + optimize
+            // the release dex and strip unused resources.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -121,7 +128,18 @@ android {
 
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/*.version",
+                "/META-INF/*.kotlin_module",
+                "/META-INF/version-control-info.textproto",
+                "/META-INF/com/android/build/gradle/app-metadata.properties",
+                "/META-INF/androidx/**",
+                "/META-INF/versions/**",
+                "/kotlin/**",
+                "/DebugProbesKt.bin",
+                "/kotlin-tooling-metadata.json",
+            )
         }
     }
 }

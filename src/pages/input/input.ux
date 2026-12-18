@@ -149,6 +149,7 @@ export default life({
     this.focusTimer = null
   },
   openKb() {
+    g.haptic.short()
     this.kbShow = true
     this.syncPvHeight()
   },
@@ -167,6 +168,7 @@ export default life({
   },
   newline() {
     if (!this.multi) return
+    g.haptic.short()
     this.value = textInput.clamp(this.value + '\n', this.limit, true)
     this.syncPvHeight()
   },

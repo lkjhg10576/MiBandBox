@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,8 +110,11 @@ fun FeedsScreen() {
             onRefresh = vm::refreshStock,
             onPush = vm::pushStock,
             onCustomInput = vm::onCustomInputChange,
+            onBuyInput = vm::onBuyInputChange,
+            onSharesInput = vm::onSharesInputChange,
             onAddCustom = vm::addCustomCode,
             onRemoveCustom = vm::removeCustomCode,
+            onUpdateHolding = vm::updateCustomHolding,
             onSearchNow = vm::searchNow,
             onAddSearchItem = vm::addSearchItem,
         )
@@ -186,14 +193,18 @@ private fun StockFeedCard(
     onRefresh: () -> Unit,
     onPush: () -> Unit,
     onCustomInput: (String) -> Unit,
+    onBuyInput: (String) -> Unit,
+    onSharesInput: (String) -> Unit,
     onAddCustom: () -> Unit,
     onRemoveCustom: (String) -> Unit,
+    onUpdateHolding: (String, String, String) -> String?,
     onSearchNow: () -> Unit,
     onAddSearchItem: (StockSearchItem) -> Unit,
 ) {
     val palette = BandBoxTheme.palette
     val snapshot = state.snapshot
     val cached = snapshot?.cached == true
+    var editingCode by remember { mutableStateOf<String?>(null) }
 
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -249,7 +260,15 @@ private fun StockFeedCard(
         Spacer(Modifier.height(10.dp))
         if (snapshot != null && snapshot.ok) {
             for (item in snapshot.items) {
-                StockQuoteRow(item)
+                val editable = state.group == "custom" && state.customCodes.contains(item.code)
+                StockQuoteRow(
+                    item = item,
+                    onClick = if (editable) {
+                        { editingCode = item.code }
+                    } else {
+                        null
+                    },
+                )
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -330,10 +349,30 @@ private fun StockFeedCard(
             CustomStockEditor(
                 state = state,
                 onCustomInput = onCustomInput,
+                onBuyInput = onBuyInput,
+                onSharesInput = onSharesInput,
                 onAddCustom = onAddCustom,
+                onEditCustom = { code -> editingCode = code },
                 onRemoveCustom = onRemoveCustom,
                 onSearchNow = onSearchNow,
                 onAddSearchItem = onAddSearchItem,
+            )
+        }
+
+        editingCode?.let { targetCode ->
+            val targetName = state.customNames[targetCode].orEmpty()
+                .ifBlank { snapshot?.items?.firstOrNull { it.code == targetCode }?.name.orEmpty() }
+            EditCustomHoldingDialog(
+                code = targetCode,
+                name = targetName,
+                initialBuy = state.customBuys[targetCode].orEmpty(),
+                initialShares = state.customShares[targetCode].orEmpty(),
+                onDismiss = { editingCode = null },
+                onConfirm = { buy, shares ->
+                    val err = onUpdateHolding(targetCode, buy, shares)
+                    if (err == null) editingCode = null
+                    err
+                },
             )
         }
 
@@ -347,7 +386,7 @@ private fun StockFeedCard(
 }
 
 @Composable
-private fun StockQuoteRow(item: FeedProtocol.StockItem) {
+private fun StockQuoteRow(item: FeedProtocol.StockItem, onClick: (() -> Unit)? = null) {
     val palette = BandBoxTheme.palette
     val sign = FeedProtocol.pctSign(item.pct)
     val pctColor = when (sign) {
@@ -355,20 +394,50 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem) {
         -1 -> palette.stockDown
         else -> palette.textSecondary
     }
+    val hasHoldingInput = item.buy.isNotBlank() || item.shares.isNotBlank()
+    val holding = if (hasHoldingInput) FeedProtocol.computeStockHolding(item) else null
+    val pnlColor = when (holding?.pnlSign) {
+        1 -> palette.stockUp
+        -1 -> palette.stockDown
+        else -> palette.textSecondary
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = item.name,
-            style = BandBoxTheme.typography.body,
-            color = palette.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                style = BandBoxTheme.typography.body,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (holding != null) {
+                val parts = ArrayList<String>(2)
+                if (item.buy.isNotBlank()) parts.add("买入 ${item.buy}")
+                if (item.shares.isNotBlank()) parts.add("${item.shares} 股")
+                Text(
+                    text = parts.joinToString(" · "),
+                    style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                    color = palette.textSecondary,
+                )
+                if (holding.curTotal != "--" || holding.buyTotal != "--") {
+                    Text(
+                        text = if (holding.buyTotal != "--") {
+                            "买额 ${holding.buyTotal} · 现值 ${holding.curTotal} · ${holding.pnlText}"
+                        } else {
+                            "现值 ${holding.curTotal}"
+                        },
+                        style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                        color = if (holding.pnlText != "--") pnlColor else palette.textSecondary,
+                    )
+                }
+            }
+        }
         Spacer(Modifier.width(8.dp))
         Text(
             text = item.price,
@@ -392,7 +461,10 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem) {
 private fun CustomStockEditor(
     state: FeedsViewModel.StockCardState,
     onCustomInput: (String) -> Unit,
+    onBuyInput: (String) -> Unit,
+    onSharesInput: (String) -> Unit,
     onAddCustom: () -> Unit,
+    onEditCustom: (String) -> Unit,
     onRemoveCustom: (String) -> Unit,
     onSearchNow: () -> Unit,
     onAddSearchItem: (StockSearchItem) -> Unit,
@@ -419,7 +491,11 @@ private fun CustomStockEditor(
                 RemovableStockChip(
                     name = state.customNames[code].orEmpty(),
                     code = code,
-                ) { onRemoveCustom(code) }
+                    buy = state.customBuys[code].orEmpty(),
+                    shares = state.customShares[code].orEmpty(),
+                    onEdit = { onEditCustom(code) },
+                    onRemove = { onRemoveCustom(code) },
+                )
             }
         }
     }
@@ -443,8 +519,32 @@ private fun CustomStockEditor(
             compact = true,
         )
     }
+    Spacer(Modifier.height(6.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = state.buyInput,
+            onValueChange = onBuyInput,
+            label = { Text("买入价（可选）") },
+            placeholder = { Text("如 1450.00") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = state.sharesInput,
+            onValueChange = onSharesInput,
+            label = { Text("买入股数（可选）") },
+            placeholder = { Text("如 100") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+    }
     Text(
-        text = "可直接输入 sh600519 / hk00700 / usAAPL 点「搜索」加入；输入名称或拼音会自动搜索。",
+        text = "可直接输入 sh600519 / hk00700 / usAAPL 点「搜索」加入；输入名称或拼音会自动搜索。买入价与已买入股数在添加时写入并同步到手环，点击自选标签或行情行可修改，留空表示不设置。",
         style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
         color = palette.textSecondary,
         modifier = Modifier.padding(top = 4.dp),
@@ -500,15 +600,22 @@ private fun CustomStockEditor(
 }
 
 @Composable
-private fun RemovableStockChip(name: String, code: String, onRemove: () -> Unit) {
+private fun RemovableStockChip(
+    name: String,
+    code: String,
+    buy: String,
+    shares: String,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val palette = BandBoxTheme.palette
     Row(
         modifier = Modifier
             .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(palette.surfaceSubtle)
-            .clickable { onRemove() }
-            .padding(horizontal = 12.dp),
+            .clickable { onEdit() }
+            .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (name.isNotBlank()) {
@@ -530,13 +637,103 @@ private fun RemovableStockChip(name: String, code: String, onRemove: () -> Unit)
                 color = palette.textPrimary,
             )
         }
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = "×",
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 15.sp),
-            color = palette.textSecondary,
-        )
+        if (buy.isNotBlank()) {
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = "买 $buy",
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
+                color = palette.brandPrimary,
+            )
+        }
+        if (shares.isNotBlank()) {
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = "${shares}股",
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
+                color = palette.brandPrimary,
+            )
+        }
+        Spacer(Modifier.width(2.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable { onRemove() }
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "×",
+                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 15.sp),
+                color = palette.textSecondary,
+            )
+        }
     }
+}
+
+@Composable
+private fun EditCustomHoldingDialog(
+    code: String,
+    name: String,
+    initialBuy: String,
+    initialShares: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String) -> String?,
+) {
+    val palette = BandBoxTheme.palette
+    var buy by remember(code, initialBuy) { mutableStateOf(initialBuy) }
+    var shares by remember(code, initialShares) { mutableStateOf(initialShares) }
+    var error by remember(code) { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = if (name.isNotBlank()) "持仓设置 · $name" else "持仓设置 · $code")
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "代码 $code · 留空表示清除该项设置",
+                    style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                    color = palette.textSecondary,
+                )
+                OutlinedTextField(
+                    value = buy,
+                    onValueChange = { buy = it; error = null },
+                    label = { Text("买入价格") },
+                    placeholder = { Text("如 1450.00") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = shares,
+                    onValueChange = { shares = it; error = null },
+                    label = { Text("已买入股数") },
+                    placeholder = { Text("如 100") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let {
+                    Text(
+                        text = it,
+                        style = BandBoxTheme.typography.bodySecondary,
+                        color = palette.stockUp,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { error = onConfirm(buy, shares) }) {
+                Text("保存并同步")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        },
+    )
 }
 
 @Composable

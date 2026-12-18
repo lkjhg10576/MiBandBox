@@ -176,24 +176,29 @@ export default life({
   /* 「更多」= 在正文视图与菜单视图之间切换（互斥 if，不是浮层）。
      进菜单前先停自动滚动 —— 原 more() 子页就是这么做的。 */
   toggleMenu() {
+    g.haptic.short()
     this.stopAuto()
     this.showMenu = !this.showMenu
     this.delStep = 0
     this.title = this.showMenu ? '歌词操作' : this.docTitle
   },
   closeMenu() {
+    g.haptic.short()
     this.showMenu = false
     this.delStep = 0
     this.title = this.docTitle
   },
   editLyrics() {
+    g.haptic.short()
     g.router.push('/pages/lyrics/edit', { name: this.name })
   },
   showmode() {
+    g.haptic.short()
     g.router.push('/pages/lyrics/showmode')
   },
   del() {
     if (this.delStep === 0) {
+      g.haptic.short()
       this.delStep = 1
       return
     }

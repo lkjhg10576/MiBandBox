@@ -470,11 +470,13 @@ export default life({
   editCat() { this.openPicker('edit', ledger.income(this.draft.cat)) },
   editAmount() { this.numeric('amount', '修改金额', '原金额 ' + money(this.draft.amount)) },
   editDay() {
+    g.haptic.short()
     this.pending = 'date'
     pickState.date = ''
     g.router.push('/pages/daysmatter/inputdate', { date: this.draft.day })
   },
   editNote() {
+    g.haptic.short()
     this.pending = 'note'
     this.field = 'ledger-note-' + Date.now()
     g.router.push('/pages/input', { field: this.field, inputTitle: '备注', text: this.draft.note, max: String(ledger.NOTE_LEN) })

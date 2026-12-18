@@ -261,8 +261,8 @@ class MockWearTransport(
             FeedProtocol.StockItem("usIXIC", "纳斯达克", "23587.96", "+1.09"),
         )
         "custom" -> listOf(
-            FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25"),
-            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50"),
+            FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00", "100"),
+            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50", "420.000", "200"),
         )
         else -> listOf(
             FeedProtocol.StockItem("sh000001", "上证指数", "3629.10", "-0.65"),

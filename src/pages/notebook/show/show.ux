@@ -99,23 +99,28 @@ export default life({
     })
   },
   edit() {
+    g.haptic.short()
     g.router.push('/pages/notebook/edit', { name: this.name })
   },
   /* 「更多」= 在正文视图与菜单视图之间切换（互斥 if，不是浮层） */
   toggleMenu() {
+    g.haptic.short()
     this.showMenu = !this.showMenu
     this.delStep = 0
     this.title = this.showMenu ? '笔记操作' : (this.name || '笔记')
   },
   closeMenu() {
+    g.haptic.short()
     this.showMenu = false
     this.delStep = 0
     this.title = this.name || '笔记'
   },
   rename() {
+    g.haptic.short()
     g.router.push('/pages/notebook/rename', { docName: this.name })
   },
   qr() {
+    g.haptic.short()
     docs.read('notes', this.name, (text) => {
       const body = String(text || '').slice(0, 400)
       if (!body) {
@@ -126,6 +131,7 @@ export default life({
     })
   },
   toMarquee() {
+    g.haptic.short()
     docs.read('notes', this.name, (text) => {
       const body = String(text || '').replace(/\n/g, ' ').slice(0, 40)
       if (!body) {
@@ -146,6 +152,7 @@ export default life({
   },
   del() {
     if (this.delStep === 0) {
+      g.haptic.short()
       this.delStep = 1
       return
     }

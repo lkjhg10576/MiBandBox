@@ -199,6 +199,7 @@ export default life({
     }
   },
   onFavTap() {
+    g.haptic.short()
     if (this.faved) {
       prompt.showToast({ message: '已在收藏中', duration: 1200 })
       return
@@ -220,6 +221,7 @@ export default life({
     }, { kind: curKind })
   },
   back() {
+    g.haptic.short()
     g.router.back()
   }
 })

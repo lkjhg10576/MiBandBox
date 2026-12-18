@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.2</code> (versionCode 405) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.2</code> (versionCode 410) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 50 local tools for Xiaomi Band" />
@@ -126,7 +126,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | Fluorescent stick | Full-screen single-colour loop, pausable, stays at max brightness |
 | Red light | Red / warm orange / white / cool light at full brightness, lights up on entry |
 | Color card | Enter a colour as HEX or RGB with a live preview in both formats; tap "View" for a full-screen look, tap the screen or swipe back to exit; max brightness and keep-screen-on can be enabled while viewing (remembered) |
-| Desktop companion | Use the band as a desk clock: day of the month and weekday (in red) on the left, big HH:MM with seconds on the right; the setup page offers ten brightness levels, keep-screen-on, and an optional "follow system brightness" mode that hides the brightness controls and leaves brightness to the system, plus an optional "exquisite" watchface-style layout (large self-drawn clock digits plus a date / countdown / battery column, HH:MM only). On round-screen watches the exquisite layout becomes a vertical stack — date on top, time across the circle's diameter, battery below — and a double tap rotates the whole face by 90°. The screen stays bright while it runs |
+| Desktop companion | A landscape desk clock with ten brightness levels, system brightness and a keep-awake option. Normal mode offers seconds or a watchface with the date, event countdown and battery level. Pomodoro mode defaults to four rounds of 25 minutes of focus and 5 minutes of rest. Each setting accepts 1–99. Each round has focus and rest, and the clock keeps running after the last rest. Tap to exit; starting again resets the timer to round one. On round-screen watches the exquisite layout and Pomodoro use a vertical stack and a double tap rotates the face by 90°. The screen stays bright while it runs |
 | Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape. Round-screen watches get a single "Play" entry (portrait playback); rotate the display by double-tapping once on the playback page |
 | Lyrics | Local lyrics with auto-scroll in portrait and landscape, plus "transfer from phone" via Settings → Transfer from phone |
 | Level | Dual-axis tilt dot with a crosshair, calibratable; four tiers (green / blue / orange / red) follow the tilt |

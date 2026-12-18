@@ -149,8 +149,12 @@ export default life({
     g.haptic.short()
   },
   toggle() {
-    if (this.running) this.stop()
-    else this.start()
+    if (this.running) {
+      this.stop()
+      g.haptic.short()
+    } else {
+      this.start()
+    }
   },
   start() {
     this.running = true

@@ -153,6 +153,10 @@ export const FD_INSET = 1
 /** 最宽数字的源墨迹宽（时间行宽试算用） */
 const FD_MAX_SRC_W = Math.max.apply(null, FD_SRC_W)
 
+function scaledDigitWidth(srcW, cap) {
+  return Math.max(1, Math.ceil((srcW * cap) / FD_SRC_H))
+}
+
 /**
  * 每个数字在给定显示字高下的墨迹宽（「1」明显窄，其余同宽）。
  *
@@ -164,7 +168,7 @@ const FD_MAX_SRC_W = Math.max.apply(null, FD_SRC_W)
  * @returns {number[]} 10 个数字的显示宽
  */
 export function fancyWidths(cap) {
-  return FD_SRC_W.map((w) => Math.max(1, Math.ceil((w * cap) / FD_SRC_H)))
+  return FD_SRC_W.map((w) => scaledDigitWidth(w, cap))
 }
 
 /** 应用可绘制高度（主题安全区）：band10 / pro336 实测 466；band9（192×490）竖屏收窄带同比例，436。
@@ -365,6 +369,19 @@ function layoutRows(stripW, stripH) {
   }
 }
 
+/** 两行共用精美样式字距、冒号和内缩规则。普通模式沿用原版外框试算宽度，
+ *  分屏按向上取整的最大墨迹宽预留整行空间。 */
+function digitMetrics(cap, digitW) {
+  const track = Math.max(1, Math.round(cap * FANCY.trackRatio))
+  const dotD = Math.max(2, Math.round(cap * FANCY.dotRatio))
+  return {
+    digitW, track, dotD,
+    dotGap: Math.max(2, Math.round(cap * FANCY.dotGapRatio)),
+    inkH: Math.max(1, cap - FD_INSET),
+    timeRowW: 4 * (digitW + track) + dotD
+  }
+}
+
 /**
  * 精美样式在给定字高下的全部几何：时间行（上界）+ 右栏信息列。
  * 右栏宽 = 各行内容宽的max（日期组 / 倒计时 / 电量组）—— 列宽跟着内容走，
@@ -374,10 +391,6 @@ function fancyMetrics(cap) {
   const p = FANCY
   // 数字显示宽 = 源墨迹宽等比缩放（每位数字宽窄不同，「1」明显窄）
   const digitW = Math.round((FD_MAX_SRC_W * cap) / FD_SRC_H)
-  const track = Math.max(1, Math.round(cap * p.trackRatio))
-  const dotD = Math.max(2, Math.round(cap * p.dotRatio))
-  const dotGap = Math.max(2, Math.round(cap * p.dotGapRatio))
-  const timeRowW = 4 * digitW + dotD + 4 * track
 
   const dateFont = Math.max(1, Math.round(cap * p.dateRatio))
   const dateLineH = Math.round(dateFont * 1.25)
@@ -397,13 +410,7 @@ function fancyMetrics(cap) {
   const rowGap = Math.max(2, Math.round(cap * p.rowGapRatio))
 
   return {
-    digitW,
-    // 彩色底（.fInk）的尺寸：比容器右/下各内缩 FD_INSET，图像远边的采样污染落在黑底上
-    inkH: Math.max(1, cap - FD_INSET),
-    track,
-    dotD,
-    dotGap,
-    timeRowW,
+    ...digitMetrics(cap, digitW),
     dateFont,
     dateLineH,
     midFont,
@@ -496,6 +503,8 @@ function layoutFancy(stripW, stripH, screenH, shape) {
     /** 数字盒 / 右栏的 margin-top（纵向居中；clock.ux 的 .fbody 是 align-items:flex-start） */
     timeTop,
     infoTop,
+    timeLeft: 0,
+    infoRight: 0,
     colonW: m.dotD,
     timeW: m.timeRowW,
     gap: rowW - m.timeRowW - m.infoW,
@@ -519,6 +528,47 @@ export function fancyFor(screen, drawableH) {
 /** 当前构建目标（band10 基线 / pro336 物化）的精美样式几何 */
 export function buildFancy() {
   return fancyFor(SCREEN)
+}
+
+/** 沿用精美样式的安全外框与右栏字号。左侧两行等高，右侧预留「休息中 99轮」。
+ *  高屏可以增加字高，圆屏还要给两排数字的外侧四角留出弧边。 */
+export function pomodoroFor(screen, drawableH) {
+  const f = fancyFor(screen, drawableH)
+  const statusFont = f.batFont
+  const statusH = Math.ceil(statusFont * 1.3)
+  const infoW = Math.max(f.infoW, statusFont * 6)
+  const infoH = f.infoH + f.rowGap + statusH
+  const splitGap = 2 * f.rowGap
+  const gap = Math.round(f.digitH * 0.22)
+  // 允许在原比例上多试一个像素的字宽，让手环两行能取到 25px / 23px。
+  const targetH = Math.floor((f.stripH * FANCY.hCap - splitGap) / 2)
+  const maxH = Math.min(targetH + Math.floor(FD_SRC_H / FD_MAX_SRC_W), FD_CAP)
+  for (let h = maxH; h > 0; h--) {
+    // 奇数宽源图缩到偶数宽时，旋转后的右笔画会少约 1px。宽数字和窄「1」都要对齐。
+    const digitW = scaledDigitWidth(FD_MAX_SRC_W, h)
+    if (digitW % 2 === 0 || scaledDigitWidth(FD_SRC_W[1], h) % 2 === 0) continue
+    const digits = digitMetrics(h, digitW)
+    const inset = Math.floor((f.rowW - digits.timeRowW - gap - infoW) / 2)
+    if (inset < 0) continue
+    const blockH = 2 * h + splitGap
+    const edge = f.padL + inset
+    if (boxHalf(f.stripH, blockH) > visibleHalfAt(edge, f.stripH, screen.h, screen.shape)) continue
+    if (boxHalf(f.stripH, infoH) > visibleHalfAt(f.stripW - edge, f.stripH, screen.h, screen.shape)) continue
+    const countTop = Math.floor((f.stripH - blockH) / 2)
+    if (countTop + blockH > f.rowH) continue
+    return {
+      ...f, ...digits, digitH: h, colonW: digits.dotD,
+      countTop, splitTop: Math.floor(f.stripH / 2) - 1, timeTop: countTop + h + splitGap, timeLeft: inset,
+      gap, infoRight: inset, infoW, divW: infoW, infoH,
+      infoTop: Math.floor((f.stripH - infoH) / 2), statusFont, statusH
+    }
+  }
+  return f
+}
+
+
+export function buildPomodoro() {
+  return pomodoroFor(SCREEN)
 }
 
 /* ===== 圆屏精美样式（2026-12-12）：日期在上 / 时间压中线 / 电量在下 =====
@@ -879,6 +929,114 @@ export function simpleCircleFor(screen) {
   }
 }
 
+/* ===== 圆屏番茄钟（2026-12-18 同步 main 番茄钟到圆屏）：纵向堆叠 + 双击旋转 =====
+ * 圆屏没有右栏空间，把 main 的两行分屏改成上下堆叠：阶段行（专注中/休息中/已完成）
+ * → 倒计时（MM:SS）→ 分隔线 → 当前时间（HH:MM）→ 电量，底部提示同其它圆屏伴侣版式。
+ * 两行数字按弦宽试算最大字高，四行一起不越圆；颜色由页面按阶段切换。
+ */
+const POMO_CIRCLE = {
+  edge: 10,
+  edgeRow: 6,
+  hintFont: 14,
+  hintH: 16,
+  hintBottom: 24,
+  hintGap: 10,
+  gapRatio: 0.05,
+  phaseRatio: 0.14,
+  batRatio: 0.14
+}
+
+function circlePomoMetrics(cap) {
+  const p = POMO_CIRCLE
+  const digitW = Math.max(1, Math.ceil((FD_MAX_SRC_W * cap) / FD_SRC_H))
+  const track = Math.max(1, Math.round(cap * 0.06))
+  const dotD = Math.max(2, Math.round(cap * 0.10))
+  const dotGap = Math.max(2, Math.round(cap * 0.22))
+  const timeRowW = 4 * digitW + dotD + 4 * track
+  const phaseFont = Math.max(14, Math.round(cap * p.phaseRatio))
+  const phaseLineH = Math.round(phaseFont * 1.25)
+  const bat = batteryGeo(Math.max(1, Math.round(cap * p.batRatio)))
+  return {
+    digitW,
+    inkH: Math.max(1, cap - FD_INSET),
+    track,
+    dotD,
+    dotGap,
+    colonW: dotD,
+    timeRowW,
+    phaseFont,
+    phaseLineH,
+    ...bat
+  }
+}
+
+export function pomodoroCircleFor(screen) {
+  const p = POMO_CIRCLE
+  const W = Math.min(screen.w, screen.h)
+  const H = Math.max(screen.w, screen.h)
+  const hintTop = W - p.hintH - p.hintBottom
+  const HINT_W = 170
+  let m = null
+  let cap = 1
+  for (let h = Math.floor(W / 2); h >= 1; h--) {
+    const cand = circlePomoMetrics(h)
+    const gap = Math.max(6, Math.round(h * p.gapRatio))
+    const splitTop = Math.round(W / 2) - 1
+    const countTop = splitTop - gap - h
+    const timeTop = splitTop + 2 + gap
+    const phaseTop = countTop - gap - cand.phaseLineH
+    const batTop = timeTop + h + gap
+    const batBottom = batTop + cand.batLineH
+    const cntHalf = Math.min(circleHalfAt(W, countTop), circleHalfAt(W, countTop + h))
+    const tHalf = Math.min(circleHalfAt(W, timeTop), circleHalfAt(W, timeTop + h))
+    if (cand.timeRowW / 2 + p.edge > Math.min(cntHalf, tHalf)) continue
+    if (phaseTop < 6) continue
+    const phaseW = Math.ceil(cand.phaseFont * 6)
+    if (!rowFitsCircle(W, phaseTop, cand.phaseLineH, phaseW, p.edgeRow)) continue
+    if (!rowFitsCircle(W, batTop, cand.batLineH, cand.batGroupW, p.edgeRow)) continue
+    if (batBottom + p.hintGap > hintTop) continue
+    if (!rowFitsCircle(W, hintTop, p.hintH, HINT_W, p.edgeRow)) continue
+    m = cand
+    cap = h
+    break
+  }
+  if (!m) {
+    cap = 1
+    m = circlePomoMetrics(1)
+  }
+  const gap = Math.max(6, Math.round(cap * p.gapRatio))
+  const splitTop = Math.round(W / 2) - 1
+  const countTop = splitTop - gap - cap
+  const timeTop = splitTop + 2 + gap
+  const phaseTop = countTop - gap - m.phaseLineH
+  const batTop = timeTop + cap + gap
+  return {
+    mode: 'pomodoroCircle',
+    W,
+    H,
+    digitH: cap,
+    gap,
+    splitTop,
+    countTop,
+    timeTop,
+    phaseTop,
+    phaseH: m.phaseLineH,
+    phaseFont: m.phaseFont,
+    batTop,
+    batLeft: Math.round((W - m.batGroupW) / 2),
+    hintFont: p.hintFont,
+    hintH: p.hintH,
+    hintTop,
+    hintW: W,
+    frames: circleFrames(screen),
+    ...m
+  }
+}
+
+export function buildPomodoroCircle() {
+  return pomodoroCircleFor({ w: SCREEN.w, h: SCREEN.h, shape: SCREEN.shape })
+}
+
 /** 当前构建目标的圆屏简洁样式几何（非圆屏调用只用于填默认字段，分支不渲染）。 */
 export function buildSimpleCircle() {
   return simpleCircleFor({ w: SCREEN.w, h: SCREEN.h, shape: SCREEN.shape })
@@ -902,6 +1060,6 @@ export function build() {
 }
 
 export default {
-  build, buildFancy, buildFancyCircle, buildSimpleCircle, layoutFor, fancyFor, fancyCircleFor, simpleCircleFor, visibleHalfAt, fancyWidths,
+  build, buildFancy, buildPomodoro, buildFancyCircle, buildSimpleCircle, buildPomodoroCircle, layoutFor, fancyFor, pomodoroFor, fancyCircleFor, simpleCircleFor, pomodoroCircleFor, visibleHalfAt, fancyWidths,
   FD_SRC_W, FD_SRC_H, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
 }

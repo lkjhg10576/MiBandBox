@@ -197,6 +197,7 @@ export default life({
     this.hint = perf.calibrated ? '分数受温度与后台影响' : '请记录四项 ms'
   },
   pfinfo() {
+    g.haptic.short()
     this.cancelRun()
     g.router.push('/pages/PFinfo')
   },

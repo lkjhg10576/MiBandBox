@@ -109,6 +109,7 @@ export default life({
     })
   },
   openBody() {
+    g.haptic.short()
     this.active = 'body'
     g.router.push('/pages/input', {
       field: 'lyBody',

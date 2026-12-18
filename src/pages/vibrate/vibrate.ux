@@ -151,6 +151,7 @@ export default life({
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   setMode(m) {
+    if (!this.playing) g.haptic.short()
     this.mode = m
     this.hint = m === 'short' ? '短振每隔一段时间触发一次' : m === 'long' ? '长振会有明显的持续感' : '短长短的节奏循环'
     if (this.playing) {
@@ -167,8 +168,12 @@ export default life({
     }
   },
   toggle() {
-    if (this.playing) this.stop()
-    else this.start()
+    if (this.playing) {
+      this.stop()
+      g.haptic.short()
+    } else {
+      this.start()
+    }
   },
   start() {
     this.playing = true
@@ -178,11 +183,11 @@ export default life({
       if (!this.playing) return
       this.step++
       this.animate()
-      if (this.mode === 'short') g.haptic.short()
-      else if (this.mode === 'long') g.haptic.long()
+      if (this.mode === 'short') g.haptic.rawShort()
+      else if (this.mode === 'long') g.haptic.rawLong()
       else {
-        if (this.step % 3 === 0) g.haptic.long()
-        else g.haptic.short()
+        if (this.step % 3 === 0) g.haptic.rawLong()
+        else g.haptic.rawShort()
       }
     }
     tick()

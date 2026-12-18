@@ -440,8 +440,8 @@ export default life({
     if (ev.type === 'armed') {
       this.setStatus('已就绪 · 翻腕开始计时', COLOR_READY)
     } else if (ev.type === 'start') {
-      // 起表：长振一次
-      g.haptic.long()
+      // 起表：长振一次（计时提示属功能输出，不受全局触感开关影响）
+      g.haptic.rawLong()
       // 在统计页起表时切回计时页，别让用户错过起表
       if (this.showStats) {
         this.showStats = false
@@ -450,7 +450,7 @@ export default life({
       this.startTicker(ev.t)
     } else if (ev.type === 'stop') {
       // 收表：长振一次
-      g.haptic.long()
+      g.haptic.rawLong()
       this.stopTicker()
       this.finishRun(ev.elapsed)
     }
@@ -520,7 +520,7 @@ export default life({
     if (!core) return
     const ev = core.manualStop(Date.now())
     if (!ev) return
-    g.haptic.long()
+    g.haptic.rawLong()
     this.stopTicker()
     this.finishRun(ev.elapsed)
   },
