@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.2",
-  "versionCode": 419,
+  "versionCode": 423,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [

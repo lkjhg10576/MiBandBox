@@ -12,8 +12,9 @@
        + 右栏信息列（周几几号 / 目标日倒计时 / 分隔线 / 电量），固定 HH:MM，秒钟开关不作用；
        几何在 companionGeo 的 layoutFancy（geoF）。 -->
   <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <div class="landWrap">
-      <div class="clockCol" style="width: {{ geo.stripW }}px; height: {{ geo.stripH }}px;">
+    <div class="{{ turns ? 'flatFrame' : 'landWrap' }}">
+      <!-- 分行旋转时父层在竖屏坐标中裁剪，内外两层都要覆盖完整可绘制高度。 -->
+      <div class="clockCol" style="width: {{ turns ? turns.frameW : geo.stripW }}px; height: {{ turns ? turns.frameH : geo.stripH }}px;">
         <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式） ===== -->
         <div class="body bodyCols" if="{{ !useFancy && !geo.rows }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
           <div class="dateCol" style="width: {{ geo.dateColW }}px; height: {{ geo.contentH }}px;">
@@ -43,8 +44,8 @@
         </div>
 
         <!-- ===== 高横条：上排日期行 / 下排大时间（简洁样式） ===== -->
-        <div class="body bodyRows" if="{{ !useFancy && geo.rows }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
-          <div class="dateRow" style="width: {{ geo.dateRowW }}px; height: {{ geo.dateRowH }}px;">
+        <div class="{{ turns ? 'flatFrame' : 'body bodyRows' }}" if="{{ !useFancy && geo.rows }}" style="width: {{ turns ? turns.frameW : geo.rowW }}px; height: {{ turns ? turns.frameH : geo.rowH }}px;">
+          <div class="dateRow {{ turns ? 'turnRow' : '' }}" style="left: {{ turns ? turns.dateX : 0 }}px; top: {{ turns ? turns.dateY : 0 }}px; width: {{ geo.dateRowW }}px; height: {{ geo.dateRowH }}px;">
             <div class="dateGroup">
               <text class="f dayNum" style="width: {{ geo.dayW }}px; height: {{ geo.dateRowH }}px; line-height: {{ geo.dateRowH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
               <div class="gap" style="width: {{ geo.dayWeekGap }}px; height: 1px;"></div>
@@ -55,8 +56,8 @@
               <text class="f batTxt" style="width: {{ geo.pctW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.batFont }}px;">{{ batText }}</text>
             </div>
           </div>
-          <div class="gapH" style="width: 1px; height: {{ geo.rowGap }}px;"></div>
-          <div class="timeRow" style="width: {{ showSec === '1' ? geo.timeRowW : geo.timeRowWNoSec }}px; height: {{ geo.topH }}px;">
+          <div class="gapH" style="width: 1px; height: {{ turns ? 0 : geo.rowGap }}px;"></div>
+          <div class="timeRow {{ turns ? 'turnRow' : '' }}" style="left: {{ turns ? turns.timeX : 0 }}px; top: {{ turns ? turns.timeY : 0 }}px; width: {{ showSec === '1' ? geo.timeRowW : geo.timeRowWNoSec }}px; height: {{ geo.topH }}px;">
             <text class="f tDig" style="width: {{ geo.digitW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.timeFont }}px;">{{ h1 }}</text>
             <text class="f tDig" style="width: {{ geo.digitW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.timeFont }}px;">{{ h2 }}</text>
             <text class="f tCol" style="width: {{ geo.colonW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.timeFont }}px;">:</text>
@@ -157,7 +158,7 @@
           </div>
         </div>
 
-        <text class="f exitHint" style="width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">长按 1 秒退出</text>
+        <text class="f exitHint {{ turns ? 'turnRow' : '' }}" style="left: {{ turns ? turns.hintX : 0 }}px; top: 0px; width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">长按 1 秒退出</text>
       </div>
     </div>
   </div></div>
@@ -171,6 +172,9 @@
    这一行里的 left/width/height 是 pro336 唯一的替换对（其余几何由 companionGeo 从 SCREEN 算出）。
    动态 transform 会被运行时忽略，所以 rotate 只能写在静态 CSS 里。 */
 .landWrap { position: absolute; left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); }
+/* 分行时各层共用竖屏原点，只有三个内容行旋转，秒变更不带动日期和提示。 */
+.flatFrame { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
+.turnRow { position: absolute; transform-origin: 0 0; transform: rotate(90deg); }
 
 /* 旋转坐标里的布局：local x = 观看者横向（左→右），local y = 纵向（上→下）。
    数值几何全部内联；这里只留方向、对齐、颜色与字重。 */
@@ -261,6 +265,7 @@
 
 <script>
 import g from '../../../utils/g'
+import { COMPANION } from '../../../common/layout.js'
 import companionGeo from '../../../utils/companionGeo'
 import { FOCUS_COLOR, REST_COLOR, settings, phaseAt } from '../../../utils/pomodoro'
 import homeEvents from '../../../utils/homeEvents'
@@ -283,13 +288,14 @@ let splitFace = null
  *  nw* = 遮罩图自然宽（图片元素宽度；fancy 模式 = fw，番茄钟比 fw 窄），
  *  mc* = 静态 scaleX 类名（番茄钟把自然宽图片拉到 fw，fancy 模式为空串）。 */
 function writeDigits(row, text, geo) {
-  const widths = geo.widths
-  const inks = geo.inks
-  const nat = geo.natWidths
   row.h1 = text.charAt(0)
   row.h2 = text.charAt(1)
   row.m1 = text.charAt(3)
   row.m2 = text.charAt(4)
+  if (!geo) return row
+  const widths = geo.widths
+  const inks = geo.inks
+  const nat = geo.natWidths
   row.fw1 = widths[row.h1]
   row.fw2 = widths[row.h2]
   row.fw3 = widths[row.m1]
@@ -331,11 +337,18 @@ let tickTimer = null
 let minuteTimer = null
 let maskTimer = null
 let exitTimer = null
+let batteryTimer = null
+let viewId = 0
 let lastHM = null
 let lastSec = null
 let lastDay = null
 
 function stopTimers() {
+  viewId++
+  if (batteryTimer !== null) {
+    clearTimeout(batteryTimer)
+    batteryTimer = null
+  }
   if (alignTimer) {
     clearTimeout(alignTimer)
     alignTimer = null
@@ -377,6 +390,7 @@ export default life({
   },
   private: {
     geo: G,
+    turns: null,
     geoF: GF,
     useFancy: false,
     pomo: false,
@@ -415,6 +429,9 @@ export default life({
     const now = new Date()
     this.pomo = this.mode === 'pomodoro'
     this.useFancy = this.pomo || this.fancy === '1'
+    if (COMPANION.splitRows && G.rows && !this.useFancy) {
+      this.turns = companionGeo.rotatedRows(G, this.showSec === '1')
+    }
     if (this.pomo) {
       if (!splitFace) splitFace = face(companionGeo.buildPomodoro())
       this.geoF = splitFace
@@ -423,7 +440,7 @@ export default life({
       this.count = writeDigits({}, '00:00', splitFace)
       this.updatePhase(this.startedAt)
     }
-    writeDigits(this, g.time.formatClock(now), this.geoF)
+    writeDigits(this, g.time.formatClock(now), this.useFancy ? this.geoF : null)
     this.applyDate(now)
   },
   onShow() {
@@ -442,9 +459,16 @@ export default life({
     lastHM = null
     lastSec = null
     lastDay = null
-    this.refresh()
     stopTimers()
     const page = this
+    // REDMI 等首帧过后再取电量。若此时恰好跨分钟，refresh 也只保留这一次读取。
+    if (COMPANION.batteryDelayMs) {
+      batteryTimer = setTimeout(() => {
+        batteryTimer = null
+        if (page.$valid) page.refreshBattery()
+      }, COMPANION.batteryDelayMs)
+    }
+    this.refresh()
     if (this.useFancy) {
       maskTimer = setTimeout(() => {
         maskTimer = null
@@ -534,8 +558,8 @@ export default life({
     const hm = g.time.formatClock(now)
     if (hm !== lastHM) {
       lastHM = hm
-      writeDigits(this, hm, this.geoF)
-      this.refreshBattery()
+      writeDigits(this, hm, this.useFancy ? this.geoF : null)
+      if (batteryTimer === null) this.refreshBattery()
     }
     // 关闭秒钟时不写秒字段：省一次重绘，也避免误触秒格（模板里秒格整体不渲染）。
     // 精美样式固定 HH:MM，同样不写秒。
@@ -552,7 +576,7 @@ export default life({
       lastDay = dayKey
       this.applyDate(now)
       // 跨天后倒计时数字会变（目标日本身不变），重取一次
-      this.refreshMid()
+      if (this.useFancy) this.refreshMid()
     }
   },
   /**
@@ -563,8 +587,9 @@ export default life({
    */
   refreshMid() {
     const page = this
+    const id = viewId
     homeEvents.load((res) => {
-      if (!page.$valid) return
+      if (!page.$valid || id !== viewId) return
       const best = res && res.bestCompanion
       const st = best && best.d && best.d.status
       if (st === 'future') {
@@ -585,9 +610,11 @@ export default life({
    */
   refreshBattery() {
     const page = this
+    const id = viewId
     try {
       battery.getStatus({
         success: (data) => {
+          if (!page.$valid || id !== viewId) return
           const raw = Number(data && data.level)
           if (!(raw >= 0)) return
           let lv = raw <= 1 ? Math.round(raw * 100) : Math.round(raw)

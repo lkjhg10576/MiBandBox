@@ -21,7 +21,10 @@
       "canvasH": 514
     },
     "companion": {
-      "drawableH": 466
+      "drawableH": 466,
+      "splitRows": true,
+      "startDelayMs": 120,
+      "batteryDelayMs": 600
     },
     "text": {
       "inputW": 384,
@@ -448,6 +451,12 @@
         ".actRow { top: 436px; }"
       ]
     ],
+    "src/utils/screen.js": [
+      [
+        "  if (wantBright) {\n    if (brightOn) {\n      target = value\n      applyValue()\n      rearmRetry()\n    } else {",
+        "  if (wantBright) {\n    if (brightOn) {\n      if (target !== value) {\n        target = value\n        applyValue()\n        rearmRetry()\n      }\n    } else {"
+      ]
+    ],
     "src/pages/companion/clock/clock.ux": [
       [
         "left: 212px; top: 0px; width: 520px; height: 212px",
@@ -456,6 +465,14 @@
       [
         "width: 384px; height: 196px",
         "width: 438px; height: 416px"
+      ],
+      [
+        "@touchstart=\"onTouchStart\" @touchend=\"onTouchEnd\"><div",
+        "@touchstart=\"onTouchStart\" @touchend=\"onTouchEnd\" @touchcancel=\"onTouchEnd\"><div"
+      ],
+      [
+        ".fs1020 { transform-origin: 0 0; transform: scaleX(1.02); }\n.fs1047 { transform-origin: 0 0; transform: scaleX(1.047); }\n.fs1080 { transform-origin: 0 0; transform: scaleX(1.08); }\n.fs1186 { transform-origin: 0 0; transform: scaleX(1.186); }\n.fs1240 { transform-origin: 0 0; transform: scaleX(1.24); }\n.fs1654 { transform-origin: 0 0; transform: scaleX(1.654); }\n.fs1667 { transform-origin: 0 0; transform: scaleX(1.667); }\n.fs1923 { transform-origin: 0 0; transform: scaleX(1.923); }\n.fs1955 { transform-origin: 0 0; transform: scaleX(1.955); }\n/* 冒号：",
+        ".fs1020 { transform-origin: 0 0; transform: scaleX(1.02); }\n/* 冒号："
       ]
     ],
     "src/pages/calculator/calculator.ux": [

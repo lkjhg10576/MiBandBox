@@ -622,7 +622,22 @@ export function build() {
   return layoutFor(SCREEN)
 }
 
+// 单行绕左上角旋转 90°，等价于把原横屏的 (x,y) 移到竖屏 (stripH-y,x)。
+// 在 REDMI 上把日期、时间、提示分开，避免为整张 466×432 的画布做旋转合成。
+export function rotatedRows(g, showSec) {
+  const contentH = g.dateRowH + g.rowGap + g.topH
+  const dateX = g.stripH - Math.round((g.rowH - contentH) / 2)
+  const timeW = showSec ? g.timeRowW : g.timeRowWNoSec
+  return {
+    frameW: g.stripH, frameH: g.stripW,
+    dateX, dateY: g.padL,
+    timeX: dateX - g.dateRowH - g.rowGap,
+    timeY: Math.floor((g.stripW - timeW) / 2),
+    hintX: g.stripH - g.rowH
+  }
+}
+
 export default {
-  build, buildFancy, buildPomodoro, layoutFor, fancyFor, visibleHalfAt, fancyWidths,
+  build, buildFancy, buildPomodoro, layoutFor, fancyFor, visibleHalfAt, fancyWidths, rotatedRows,
   FD_SRC_W, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
 }
