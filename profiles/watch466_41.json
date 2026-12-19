@@ -108,8 +108,8 @@
     ],
     "shadowShape": "circle"
   },
-  "calibration": "pending",
-  "calibrationNote": "屏参来自官方规格 + circleGeo 圆方程手算；快应用画布高 / 系统栏 / mask 与 docs/watch-emu-calibration.md 一致后才置 verified",
+  "calibration": "verified",
+  "calibrationNote": "2026-12-13 用户确认真机校准项已签收（41mm 可读性 / 传感器 / 滑动返回等）；屏参与 mask 沿用 docs/watch-emu-calibration.md 实测",
   "files": {
     "src/common/styles/theme.css": [
       [

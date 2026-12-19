@@ -158,6 +158,12 @@ import life from '../../utils/pageLife'
 // 十档亮度（0..255）。档 1 不取 0：桌面伴侣是「长亮显示」，全黑没有意义。
 const LEVELS = [40, 64, 88, 112, 136, 160, 183, 207, 231, 255]
 const DEFAULT_LEVEL = 7
+let startTimer = null
+
+function cancelStart() {
+  if (startTimer !== null) clearTimeout(startTimer)
+  startTimer = null
+}
 
 /** 精美样式缺省色（薄荷绿 #B9E7DD）：companionCfg.color 缺省与取色页的 DEFAULT_HEX 同一口径。
  *  单位统一 '#RRGGBB'（大写、带 #）—— 取色页写、本页读、clock.ux 收的都是这个口径。 */
@@ -258,11 +264,13 @@ export default life({
     })
   },
   onHide() {
+    cancelStart()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    // 只释放自己持有的会话：去时钟页时归属已转给 'clock'，这里的延迟释放会被令牌挡掉
+    // 时钟页接手后，归属令牌会挡掉旧页的延迟释放。
     g.screen.releaseSoon('companion')
   },
   onDestroy() {
+    cancelStart()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     g.screen.releaseSoon('companion')
   },
@@ -316,27 +324,27 @@ export default life({
    * cfg 是整份覆写，color 不能随手写成缺省值去覆盖用户选过的颜色 ——
    * 页面还没从 KV 同步过 color 时（冷启动读盘窗口），保留 KV 里的旧值。
    */
-  saveCfg(afterSave) {
+  saveCfg() {
     const page = this
     g.kv.init(() => {
       if (!page.$valid) return
-      const prev = g.kv.get('companionCfg', null)
-      const cfg = {
-        level: page.level,
-        keepOn: page.keepOn,
-        sec: page.secShow,
-        fancy: page.fancyOn,
-        mode: page.pomo ? 'pomodoro' : 'normal',
-        focusMin: page.focusMin,
-        restMin: page.restMin,
-        rounds: page.rounds,
-        followSystem: page.followSystem,
-        color: page.resolvedColor(prev)
-      }
-      g.kv.set('companionCfg', cfg)
+      g.kv.set('companionCfg', page.currentCfg())
       g.kv.flush()
-      if (afterSave) afterSave(cfg)
     })
+  },
+  currentCfg() {
+    return {
+      level: this.level,
+      keepOn: this.keepOn,
+      sec: this.secShow,
+      fancy: this.fancyOn,
+      mode: this.pomo ? 'pomodoro' : 'normal',
+      focusMin: this.focusMin,
+      restMin: this.restMin,
+      rounds: this.rounds,
+      followSystem: this.followSystem,
+      color: this.resolvedColor(g.kv.get('companionCfg', null))
+    }
   },
   /** 本次要写进 cfg 的 color：已同步过就用页面值，否则沿用旧 cfg（防把用户选的颜色冲掉） */
   resolvedColor(prev) {
@@ -399,23 +407,33 @@ export default life({
     this.saveCfg()
   },
   start() {
+    const session = this._ck
+    if (!session || startTimer !== null) return
     g.haptic.short()
-    this.saveCfg((cfg) => {
-      const value = valueOf(cfg.level)
-      // 导航前转移会话，避免设置页的延迟释放打断常亮。
-      g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
-      g.router.push('/pages/companion/clock', {
-        value: String(value),
-        keepOn: cfg.keepOn ? '1' : '0',
-        showSec: cfg.sec ? '1' : '0',
-        fancy: (cfg.mode === 'pomodoro' || cfg.fancy) ? '1' : '0',
-        mode: cfg.mode,
-        focusMin: String(cfg.focusMin),
-        restMin: String(cfg.restMin),
-        rounds: String(cfg.rounds),
-        followSystem: cfg.followSystem ? '1' : '0',
-        color: cfg.color
-      })
+    // 设置项在变更时已保存。开始只等配置就绪，避免在切页时再次序列化、写入整份 KV。
+    g.kv.init(() => {
+      if (!this.$valid || this._ck !== session || startTimer !== null) return
+      // 原生 push 到 onHide 之间仍可能收到第二次点击。正常离页时取消，跳转失败时允许重试。
+      startTimer = setTimeout(cancelStart, 1500)
+      this.openClock()
+    })
+  },
+  openClock() {
+    const cfg = this.currentCfg()
+    const value = valueOf(cfg.level)
+    // 导航前转移会话，避免设置页的延迟释放打断常亮。
+    g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
+    g.router.push('/pages/companion/clock', {
+      value: String(value),
+      keepOn: cfg.keepOn ? '1' : '0',
+      showSec: cfg.sec ? '1' : '0',
+      fancy: (cfg.mode === 'pomodoro' || cfg.fancy) ? '1' : '0',
+      mode: cfg.mode,
+      focusMin: String(cfg.focusMin),
+      restMin: String(cfg.restMin),
+      rounds: String(cfg.rounds),
+      followSystem: cfg.followSystem ? '1' : '0',
+      color: cfg.color
     })
   }
 })

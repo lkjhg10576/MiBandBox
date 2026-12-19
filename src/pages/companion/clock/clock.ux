@@ -494,13 +494,14 @@ let splitFace = null
  *  nw* = 遮罩图自然宽（图片元素宽度；fancy 模式 = fw，番茄钟比 fw 窄），
  *  mc* = 静态 scaleX 类名（番茄钟把自然宽图片拉到 fw，fancy 模式为空串）。 */
 function writeDigits(row, text, geo) {
-  const widths = geo.widths
-  const inks = geo.inks
-  const nat = geo.natWidths
   row.h1 = text.charAt(0)
   row.h2 = text.charAt(1)
   row.m1 = text.charAt(3)
   row.m2 = text.charAt(4)
+  if (!geo) return row
+  const widths = geo.widths
+  const inks = geo.inks
+  const nat = geo.natWidths
   row.fw1 = widths[row.h1]
   row.fw2 = widths[row.h2]
   row.fw3 = widths[row.m1]
@@ -771,10 +772,10 @@ export default life({
   },
   /** 把 HH:MM 写进字段：时分数字 + 各位的显示宽 + 时间行各段的 left（紧排）。 */
   applyTime(hm) {
-    writeDigits(this, hm, this.geoF)
+    writeDigits(this, hm, this.useFancy ? this.geoF : null)
     // 圆屏堆叠版式：整行按「当前实际数字宽」水平居中（不能用上界宽，否则 11:11 会偏左）
-    const rowW = this.l4 + this.fw4
-    if (IS_CIRCLE) {
+    if (IS_CIRCLE && this.useFancy) {
+      const rowW = this.l4 + this.fw4
       if (this.pomo) {
         this.pClockW = rowW
         this.pClockLeft = Math.round((GPC.W - rowW) / 2)

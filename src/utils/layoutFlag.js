@@ -8,6 +8,7 @@
  */
 import g from './g'
 
+const DIR = 'internal://files/bandbox'
 const PATH = 'internal://files/bandbox/layout.txt'
 
 /**
@@ -30,8 +31,17 @@ export function read(cb) {
  * @param {String} mode 'grid' / 'grid2' / 'list' / 'cat'
  */
 export function write(mode) {
+  const val = mode === 'list' ? 'list' : mode === 'cat' ? 'cat' : mode === 'grid2' ? 'grid2' : 'grid'
   try {
-    g.fs.writeText(PATH, mode === 'list' ? 'list' : mode === 'cat' ? 'cat' : mode === 'grid2' ? 'grid2' : 'grid')
+    if (g.fs && typeof g.fs.ensureDir === 'function') {
+      g.fs.ensureDir(DIR, () => {
+        try {
+          g.fs.writeText(PATH, val)
+        } catch (e) {}
+      })
+    } else {
+      g.fs.writeText(PATH, val)
+    }
   } catch (e) {}
 }
 
