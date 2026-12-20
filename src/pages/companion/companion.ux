@@ -232,6 +232,7 @@ export default life({
     this.clock = g.time.formatClock(new Date())
     this.dirty = false
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     // 读完配置再统一预览：已落盘的 followSystem=true 时，冷启动也不会先抢一次亮度再放开。

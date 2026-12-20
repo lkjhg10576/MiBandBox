@@ -82,6 +82,7 @@ export default life({
     this.pressed = false
     this.plusStep = 0
     g.kv.init(() => {
+      if (!this.$valid) return
       const today = g.time.todayKey()
       const raw = g.kv.get('fishMerit', null)
       let dayCount = 0
@@ -112,6 +113,7 @@ export default life({
       this.total = total
     })
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     if (this.autoMode !== 'off') {

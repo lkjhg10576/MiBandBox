@@ -66,7 +66,7 @@ export default life({
     // 消费 /pages/input 的结果（一次性文件，take 后即删除）：
     // 一次 take 只有一份结果，标题与正文两个字段分支并进同一次 take
     inputResult.take((r) => {
-      if (!r || !r.field) return
+      if (!r || !r.field || !this.$valid) return
       if (r.field === 'lyTitle') this.title = r.value
       else if (r.field === 'lyBody') this.body = r.value
     })
@@ -75,6 +75,7 @@ export default life({
     if (this.name && !this.loaded) {
       this.loaded = true
       docs.read('lyrics', this.name, (text) => {
+        if (!this.$valid) return
         // 读失败：docs.read 回调收到 null；给出显式提示而不是留空
         if (text === null || text === undefined) {
           prompt.showToast({ message: '歌词读取失败', duration: 1500 })
@@ -87,6 +88,7 @@ export default life({
       })
     }
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
   },

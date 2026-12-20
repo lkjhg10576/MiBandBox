@@ -90,12 +90,13 @@ export default life({
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // 每次 onShow 都要取 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果。
     inputResult.take((r) => {
-      if (!r || r.field !== 'mqText') return
+      if (!r || r.field !== 'mqText' || !this.$valid) return
       this.gotInput = true
       this.text = textInput.clamp(String(r.value || ''), 40, false)
     })
@@ -105,6 +106,7 @@ export default life({
     if (!this.loaded) {
       this.loaded = true
       g.kv.init(() => {
+        if (!this.$valid) return
         const m = g.kv.get('marquee', null)
         if (!m) return
         // gotInput：输入页的结果已经写进 text 了，KV 的旧值不许再覆盖它

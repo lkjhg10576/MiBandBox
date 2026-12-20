@@ -146,6 +146,7 @@ export default life({
     // 重复进入 onShow 时先退订旧回调，避免时钟订阅残留
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     this.syncMorseHeight()
