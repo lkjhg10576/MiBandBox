@@ -17,8 +17,12 @@ const MAX_MONTHS = 3
 // 已加载的月份缓存：{ '01.txt': { '01-01': [...] } }，按最近使用顺序记键
 const months = {}
 const monthOrder = []
+// 读盘在途：同一月份/小知识池的并发调用共享同一次读取，回调派发完即释放
+const monthInflight = new Map()
 let tips = null
-let tipsLoading = false
+let tipsInflight = null
+// 非 band9 的 g.fs.readText 无超时：在途 entry 自带有限超时，丢失回调后派发空表并释放，后续调用可重试
+let inflightTimeoutMs = 8000
 
 function touchMonth(name) {
   const idx = monthOrder.indexOf(name)
@@ -50,21 +54,45 @@ function loadTips(cb) {
     cb(tips)
     return
   }
-  if (tipsLoading) {
-    // 并发调用：等下一轮再看
-    setTimeout(() => loadTips(cb), 30)
+  if (tipsInflight) {
+    tipsInflight.cbs.push(cb)
     return
   }
-  tipsLoading = true
-  g.fs.readText(TIPS_PATH, (text) => {
-    tipsLoading = false
-    try {
-      const arr = JSON.parse(text || '[]')
-      tips = Array.isArray(arr) ? arr : []
-    } catch (e) {
-      tips = []
+  const mine = { cbs: [cb], timer: null }
+  mine.timer = setTimeout(() => {
+    mine.timer = null
+    if (tipsInflight !== mine) return
+    tipsInflight = null
+    const cbs = mine.cbs
+    mine.cbs = []
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i]([])
+      } catch (e) {}
     }
-    cb(tips)
+  }, inflightTimeoutMs)
+  tipsInflight = mine
+  g.fs.readText(TIPS_PATH, (text) => {
+    if (mine.timer != null) {
+      clearTimeout(mine.timer)
+      mine.timer = null
+    }
+    if (tipsInflight === mine) tipsInflight = null
+    const cbs = mine.cbs
+    mine.cbs = []
+    let arr = []
+    try {
+      const parsed = JSON.parse(text || '[]')
+      arr = Array.isArray(parsed) ? parsed : []
+    } catch (e) {
+      arr = []
+    }
+    tips = arr
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i](arr)
+      } catch (e) {}
+    }
   })
 }
 
@@ -82,10 +110,39 @@ export function getByDate(month, day, cb) {
     cb(pickFrom(months[name], m, day))
     return
   }
+  if (monthInflight.has(name)) {
+    monthInflight.get(name).cbs.push({ cb, m, day })
+    return
+  }
+  const mine = { cbs: [{ cb, m, day }], timer: null }
+  mine.timer = setTimeout(() => {
+    mine.timer = null
+    if (monthInflight.get(name) !== mine) return
+    monthInflight.delete(name)
+    const cbs = mine.cbs
+    mine.cbs = []
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i].cb([])
+      } catch (e) {}
+    }
+  }, inflightTimeoutMs)
+  monthInflight.set(name, mine)
   g.fs.readText(DIR + name, (text) => {
+    if (mine.timer != null) {
+      clearTimeout(mine.timer)
+      mine.timer = null
+    }
+    if (monthInflight.get(name) === mine) monthInflight.delete(name)
+    const cbs = mine.cbs
+    mine.cbs = []
     const parsed = parseMonth(text)
     putMonth(name, parsed)
-    cb(pickFrom(parsed, m, day))
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i].cb(pickFrom(parsed, cbs[i].m, cbs[i].day))
+      } catch (e) {}
+    }
   })
 }
 
@@ -119,4 +176,10 @@ export function allTips(cb) {
 }
 
 export { tags, keyOf, normalizeItem, pickFrom, hashOf }
-export default { getByDate, tipOfDay, allTips, keyOf, tags, normalizeItem, pickFrom, hashOf }
+
+/** 测试专用：收紧/放宽 in-flight 合并的超时 */
+function _tuneInflight(opts) {
+  if (opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs >= 0) inflightTimeoutMs = opts.timeoutMs
+}
+
+export default { getByDate, tipOfDay, allTips, keyOf, tags, normalizeItem, pickFrom, hashOf, _tuneInflight }

@@ -18,6 +18,11 @@ const KV_STORE_KEY = 'bb_kv_store'
 const KV_META_KEY = 'bb_kv_meta'
 const CHUNK_CHARS = 4096
 
+// 串行队列：单个 job 无响应的放行时间；超时按「未确认」处理，写操作会重新核对落盘内容
+let jobTimeoutMs = 6000
+let confirmTimeoutMs = 1500
+const JOB_TIMEOUT_CODE = 308
+
 // 仅 PROFILE === 'band9' 使用的状态
 let idxReady = false
 let idxLoadFailed = false
@@ -156,8 +161,14 @@ function storDel(key, cb) {
   }
 }
 
-function enqueue(cb, task) {
-  opQueue.push({ cb, task })
+function enqueue(cb, task, opts) {
+  opts = opts || {}
+  opQueue.push({
+    cb,
+    task,
+    timeoutMs: typeof opts.timeoutMs === 'number' ? opts.timeoutMs : jobTimeoutMs,
+    confirm: opts.confirm || null
+  })
   drainQueue()
 }
 
@@ -166,11 +177,21 @@ function drainQueue() {
   opBusy = true
   const job = opQueue.shift()
   let done = false
-  // 原生回调通常在 task 返回后才执行。先封住重复回调，再通知页面；
+  let opTimer = null
+  let confirmTimer = null
+  // 原生回调通常在 task 返回后才执行。先封住重复/迟到回调，再通知页面；
   // 即使页面已销毁、更新视图抛错，后续读写也必须继续按入队顺序执行。
   function finish() {
     if (done) return
     done = true
+    if (opTimer != null) {
+      clearTimeout(opTimer)
+      opTimer = null
+    }
+    if (confirmTimer != null) {
+      clearTimeout(confirmTimer)
+      confirmTimer = null
+    }
     try {
       if (job.cb) job.cb.apply(null, arguments)
     } finally {
@@ -182,7 +203,35 @@ function drainQueue() {
     job.task(finish)
   } catch (e) {
     if (!done) finish(null, 300)
+    return
   }
+  if (done) return
+  // 单个 job 无响应只卡自己：超时后放行后续操作，写超时再重新核对实际落盘内容
+  opTimer = setTimeout(() => {
+    opTimer = null
+    if (done) return
+    if (!job.confirm) {
+      finish(null, JOB_TIMEOUT_CODE)
+      return
+    }
+    let confirmed = false
+    const onConfirm = (ok, code) => {
+      if (confirmed || done) return
+      confirmed = true
+      if (confirmTimer != null) {
+        clearTimeout(confirmTimer)
+        confirmTimer = null
+      }
+      finish(!!ok, ok ? null : (code || JOB_TIMEOUT_CODE))
+    }
+    try {
+      job.confirm(onConfirm)
+    } catch (e) {
+      onConfirm(false, JOB_TIMEOUT_CODE)
+      return
+    }
+    confirmTimer = setTimeout(() => onConfirm(false, JOB_TIMEOUT_CODE), confirmTimeoutMs)
+  }, job.timeoutMs)
 }
 
 function ensureIdx(cb) {
@@ -822,9 +871,24 @@ export function writeText(uri, text, cb) {
     return
   }
   const str = text === undefined || text === null ? '' : String(text)
+  const sig = sigOf(str)
   enqueue(cb, (fin) => {
     if (rel === 'store.json') writeKvStoreBand9(uri, str, fin)
     else writeManagedText(uri, rel, str, fin)
+  }, {
+    timeoutMs: jobTimeoutMs,
+    // 写超时不代表落盘失败：重新读回实际内容比对，避免把未确认状态当成成功/失败
+    confirm: (fin) => {
+      if (rel === 'store.json') {
+        readKvStoreBand9(uri, (actual) => {
+          fin(actual != null && sigOf(actual) === sig, null)
+        })
+      } else {
+        readManagedText(uri, rel, (actual) => {
+          fin(actual === str, null)
+        })
+      }
+    }
   })
 }
 
@@ -891,6 +955,12 @@ export function rename(srcUri, dstUri, cb) {
  * 需要可用空间时走 @system.device.getAvailableStorage（见 backup.ux 的 probeFreeBytes）。
  */
 
+/** 测试专用：收紧/放宽串行队列的超时节奏 */
+export function _tuneQueue(opts) {
+  if (opts && typeof opts.jobTimeoutMs === 'number' && opts.jobTimeoutMs >= 0) jobTimeoutMs = opts.jobTimeoutMs
+  if (opts && typeof opts.confirmTimeoutMs === 'number' && opts.confirmTimeoutMs >= 0) confirmTimeoutMs = opts.confirmTimeoutMs
+}
+
 export function ensureDir(uri, cb) {
   const dir = normDir(uri)
   const rel = managedRel(uri)
@@ -921,4 +991,4 @@ export function ensureDir(uri, cb) {
   })
 }
 
-export default { readText, writeText, list, mkdir, remove, exists, rename, ensureDir }
+export default { readText, writeText, list, mkdir, remove, exists, rename, ensureDir, _tuneQueue }
