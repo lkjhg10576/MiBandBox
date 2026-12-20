@@ -62,8 +62,8 @@
             <text class="f cTitle">关于 BandBox</text>
             <text class="f arrow">></text>
           </div>
-          <text class="f cSub">版本 0.2.2</text>
-          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 427</text>
+          <text class="f cSub">版本 0.2.3</text>
+          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 429</text>
         </div>
         <div class="card {{ cardCls }}" @click="reset">
           <div class="cardTop">
