@@ -1,4 +1,8 @@
 // 首页翻页渲染纯逻辑模块（无运行时副作用，供 home.ux 与单测复用）
+import pager from './pager.js'
+
+/** 连续点击合并窗口：首次点击立即提交，窗口内的后续点击只累计一个待提交目标页 */
+export const PAGE_COALESCE_MS = 150
 
 export function normalizeHomeLayout(mode) {
   if (mode === 'list' || mode === 'cat' || mode === 'grid2') return mode
@@ -18,6 +22,66 @@ export function buildSignature(layout, items) {
     sig += it.id + ':' + (it.desc || '') + ','
   }
   return sig
+}
+
+/**
+ * 偏好签名：布局 + pin/fav/hide 的内容与顺序。
+ * 工具列表完全由 apps（静态）+ 偏好 + 布局推导，签名一致就不必重建完整列表。
+ */
+export function buildPrefsSignature(layout, prefs) {
+  const pin = (prefs && prefs.pin) || []
+  const fav = (prefs && prefs.fav) || []
+  const hide = (prefs && prefs.hide) || []
+  return layout + '|p:' + pin.join(',') + '|f:' + fav.join(',') + '|h:' + hide.join(',')
+}
+
+/** 只向响应式视图提供必要字段：open/onLong 需要 id/route/cat，模板需要 name/icon */
+export function trimToolItem(item) {
+  if (!item) return item
+  const row = {
+    id: item.id,
+    name: item.name,
+    route: item.route,
+    icon: item.icon
+  }
+  if (item.cat) row.cat = item.cat
+  return row
+}
+
+export function trimToolItems(items) {
+  const out = []
+  const list = items || []
+  for (let i = 0; i < list.length; i++) out.push(trimToolItem(list[i]))
+  return out
+}
+
+/** 分类行额外需要 desc（工具数，动态），其余字段与工具行同口径 */
+export function trimCatItem(item) {
+  if (!item) return item
+  const row = {
+    id: item.id,
+    name: item.name,
+    route: item.route,
+    icon: item.icon,
+    desc: item.desc
+  }
+  if (item.cat) row.cat = item.cat
+  return row
+}
+
+export function trimCatItems(items) {
+  const out = []
+  const list = items || []
+  for (let i = 0; i < list.length; i++) out.push(trimCatItem(list[i]))
+  return out
+}
+
+/** 当前页切片：页码口径统一走 pager.start */
+export function pageItems(items, page, size) {
+  const list = items || []
+  const s = size > 0 ? size : pager.SIZE
+  const from = pager.start(page, s)
+  return list.slice(from, from + s)
 }
 
 /** 把当前页的工具切片拆成网格整行 + 余项尾行（尾行沿用模板的 tail list-item） */
@@ -57,9 +121,47 @@ export function buildGridPlan(items, cols) {
   }
 }
 
+/**
+ * 合并窗口累计：以已提交页或待提交页为基准走一步，夹紧到合法页码。
+ * 同向点击累计、反向点击抵消；始终限制在 [1, pageCount]。
+ */
+export function pagingStep(committed, pending, step, pageCount) {
+  const base = pending != null ? pending : committed
+  const pages = pageCount > 0 ? pageCount : 1
+  return pager.clamp(base + step, pages)
+}
+
+/**
+ * 取消待处理翻页：清掉合并窗口定时器与唯一待提交目标页。
+ * 页面隐藏/销毁/开始导航/切换布局/低性能重建都要调用。
+ */
+export function pagingCancel(state) {
+  if (!state) return false
+  let canceled = false
+  if (state.timer != null) {
+    clearTimeout(state.timer)
+    state.timer = null
+    canceled = true
+  }
+  if (state.pending != null) {
+    state.pending = null
+    canceled = true
+  }
+  return canceled
+}
+
 export default {
+  PAGE_COALESCE_MS,
   normalizeHomeLayout,
   getGridCols,
   buildSignature,
-  buildGridPlan
+  buildPrefsSignature,
+  trimToolItem,
+  trimToolItems,
+  trimCatItem,
+  trimCatItems,
+  pageItems,
+  buildGridPlan,
+  pagingStep,
+  pagingCancel
 }
