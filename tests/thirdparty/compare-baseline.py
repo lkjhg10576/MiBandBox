@@ -49,9 +49,10 @@ def main():
     for r in runs:
         lines.append("- **%s**：`%s`（%s，开始 %s）" % (r["label"], r["rpk"], r["profile"], r["started_at"]))
     lines += ["", "| 组 | 轮 | " + " | ".join("%s 收到/注入" % r["label"] for r in runs) +
+              " | " + " | ".join("%s 边界空操作" % r["label"] for r in runs) +
               " | " + " | ".join("%s freeze" % r["label"] for r in runs) +
               " | " + " | ".join("%s 平均延迟" % r["label"] for r in runs) + " |",
-              "|---|---|" + "---|" * (len(runs) * 3)]
+              "|---|---|" + "---|" * (len(runs) * 4)]
     keys = sorted({k for r in runs for k in r["rows"]})
     for key in keys:
         g, rnd = key
@@ -59,6 +60,9 @@ def main():
         for r in runs:
             rd = r["rows"].get(key)
             cells.append("%d/%d" % (rd["received"], rd["injected"]) if rd else "-")
+        for r in runs:
+            rd = r["rows"].get(key)
+            cells.append(str(rd.get("edge_noop", 0)) if rd else "-")
         for r in runs:
             rd = r["rows"].get(key)
             cells.append(str(rd["freeze"]) if rd else "-")
