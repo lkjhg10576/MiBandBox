@@ -13,7 +13,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEST="$ROOT/.shots/thirdparty"
-SRC="$DEST/src"
+# 克隆源码必须放在仓库之外：aiot build 会扫描仓库内所有 .ux，
+# 残留的第三方源码工程会让主仓构建报 missing feature（system.fetch/system.network）。
+SRC="${THIRDPARTY_SRC:-$(dirname "$ROOT")/MiBandBox-thirdparty/src}"
 PHONE_TYCOON_LOCAL="/media/ljj/85e39875-a27e-409a-a4cc-8561dc1774d21/PhoneTycoon/phone-tycoon-vela/dist/com.lkjhg.phonetycoon.debug.0.0.1.rpk"
 AIOT="$ROOT/node_modules/.bin/aiot"
 SKIP_CLONE=0

@@ -2,7 +2,9 @@
 
 PLAN.md 第二、四、五节要求：准备四个**独立包名**、有实际交互且资源特征不同的第三方快应用，
 仅在隔离模拟器里运行，**不打入 BandBox**。本目录只放脚本与登记表，rpk 二进制一律落在
-仓库忽略目录 `.shots/thirdparty/`（`.shots/` 已被 `.gitignore` 忽略）。
+产物落仓库忽略目录 `.shots/thirdparty/`（`.shots/` 已被 `.gitignore` 忽略）；
+克隆源码放仓库外的 `../MiBandBox-thirdparty/src`（可用 `THIRDPARTY_SRC` 覆盖）——
+aiot build 会扫描仓库内所有 `.ux`，第三方源码留在仓库内会让主仓构建报 missing feature。
 
 ## 四个应用
 
