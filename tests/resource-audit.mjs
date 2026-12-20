@@ -174,17 +174,19 @@ test('触感：全局开关取消已排程节奏，过期点按不补发，raw* 
   haptic.setFeedback(true)
   calls.length = 0
 
-  // 排程一组操作反馈节奏后立刻关掉开关：剩余脉冲全部丢弃
+  // 先排程功能输出节奏再关开关：rawPattern 属功能输出，不得被截断
+  haptic.rawPattern(2, 20)
+  haptic.setFeedback(false)
+  await sleep(90)
+  assert.deepEqual(calls, ['short', 'short'], 'setFeedback(false) 不得截断已排程的 rawPattern')
+
+  // 先排程操作反馈节奏再关开关：剩余脉冲全部丢弃
+  haptic.setFeedback(true)
+  calls.length = 0
   haptic.pattern(3, 20)
   haptic.setFeedback(false)
   await sleep(90)
   assert.deepEqual(calls, [], '开关关闭后已排程的 pattern 不得补发')
-
-  // 功能输出节奏不受开关影响
-  haptic.setFeedback(false)
-  haptic.rawPattern(2, 20)
-  await sleep(90)
-  assert.deepEqual(calls, ['short', 'short'], 'rawPattern 应绕过全局开关')
 
   // 关闭时 short/long 静默；重新打开后恢复
   haptic.setFeedback(false)

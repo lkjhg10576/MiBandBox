@@ -202,6 +202,7 @@ export default life({
   onShow() {
     this.low = g.lowPerf.peek()
     this.today = g.time.todayKey()
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => {
       if (!this.$valid) return
       this.clock = s

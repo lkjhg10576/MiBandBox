@@ -128,6 +128,7 @@ export default life({
     this.showStats = false
     this.pageTitle = '体感游戏'
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
 

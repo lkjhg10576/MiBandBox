@@ -162,6 +162,7 @@ export default life({
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => {
       if (!page.$valid) return
       page.clock = s

@@ -51,19 +51,33 @@ function prefKv() {
 
 let timers = []
 
-function clearTimers() {
-  timers.forEach((t) => clearTimeout(t))
-  timers = []
+/**
+ * 清理定时器。gated 缺省 = 全部；传 true/false 只清对应一类：
+ *   gated=true  —— 操作反馈节奏（pattern），随全局开关静默；
+ *   gated=false —— 功能输出节奏（rawPattern/ready），不受开关影响。
+ */
+function clearTimers(gated) {
+  const keep = []
+  for (let i = 0; i < timers.length; i++) {
+    const e = timers[i]
+    if (gated === undefined || !!e.gated === !!gated) clearTimeout(e.t)
+    else keep.push(e)
+  }
+  timers = keep
 }
 
 /** 延时执行：句柄登记在 timers 里，stop() 时一并取消；触发后自己出队，不让数组无限增长 */
-function later(fn, ms) {
+function later(fn, ms, gated) {
   const t = setTimeout(() => {
-    const i = timers.indexOf(t)
-    if (i >= 0) timers.splice(i, 1)
+    for (let i = 0; i < timers.length; i++) {
+      if (timers[i].t === t) {
+        timers.splice(i, 1)
+        break
+      }
+    }
     fn()
   }, ms)
-  timers.push(t)
+  timers.push({ t: t, gated: !!gated })
 }
 
 function vibrateMode(mode) {
@@ -231,7 +245,7 @@ function schedulePattern(count, gap, mode, gated) {
       if (gated && !feedbackOn) return
       if (mode === 'long') rawLong()
       else rawShort()
-    }, i * (gap || 250))
+    }, i * (gap || 250), gated)
   }
 }
 
@@ -263,8 +277,9 @@ function setFeedback(on) {
   feedbackOn = on !== false
   if (!feedbackOn) {
     cancelTap()
-    // 已排程的操作反馈节奏一并取消：开关关掉后不再补发剩余脉冲
-    clearTimers()
+    // 只取消已排程的操作反馈节奏：开关关掉后不再补发剩余脉冲；
+    // rawPattern / ready 属功能输出，不受开关影响，不能在这里被截断。
+    clearTimers(true)
   }
   return feedbackOn
 }
