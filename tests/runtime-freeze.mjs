@@ -142,3 +142,65 @@ test('离场旧页重复点击不会叠加路由，新页显示即解锁，原�
   assert.equal(nav.previous().route, '/pages/home')
   router.dispose()
 })
+
+test('深层页小睡后唤醒定时器到期自动恢复显示', t => {
+  globalThis.__bb = { router: { length: () => 3, back() {} } }
+  const page = life({ data: { awake: true } })
+  page.$valid = true
+  page.$page = { path: '/pages/test' }
+  page.onShow()
+  const timers = []
+  t.mock.method(globalThis, 'setTimeout', (fn) => { timers.push(fn); return timers.length })
+  t.mock.method(globalThis, 'clearTimeout', () => {})
+  host.preNap(3)
+  assert.equal(page.awake, false)
+  assert.equal(timers.length, 1)
+  timers[0]()
+  assert.equal(page.awake, true)
+  page.onDestroy()
+  host.dispose()
+})
+
+test('导航栈溢出冻结帧保存状态胶囊，返回时恢复', async () => {
+  const nav = (await import('../src/utils/navStore.js')).default
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/calc')
+  const calc = nav.current()
+  nav.freezeCurrent({ a: 1 })
+  assert.equal(calc.frozen, true)
+  nav.pushFrame('/pages/deep')
+  const parent = nav.previous()
+  assert.equal(parent.route, '/pages/calc')
+  nav.setPending(parent)
+  assert.deepEqual(nav.takePending('/pages/calc'), { a: 1 })
+  nav.thaw(parent)
+  assert.equal(parent.frozen, false)
+  assert.equal(nav.takePending('/pages/calc'), null)
+  nav.dispose()
+})
+
+test('文档列表缓存在保存后失效，重新列目录', async () => {
+  let readback = ''
+  const lists = []
+  globalThis.__bb = {
+    fs: {
+      ensureDir: (uri, cb) => cb(true, null),
+      list: (uri, cb) => {
+        lists.push(uri)
+        cb([{ uri: 'internal://files/bandbox/notes/a.txt', length: 1, lastModifiedTime: 1 }], null)
+      },
+      writeText: (uri, text, cb) => { readback = text; cb(true, null) },
+      readText: (uri, cb) => cb(readback, null),
+      remove: (uri, cb) => cb(true, null),
+      exists: (uri, cb) => cb(false),
+      rename: (a, b, cb) => cb(true, null)
+    }
+  }
+  const docs = (await import('../src/utils/docs.js')).default
+  const first = await new Promise((resolve) => docs.list('notes', resolve))
+  assert.equal(first.length, 1)
+  await new Promise((resolve) => docs.save('notes', 'b', 'hello', resolve))
+  const second = await new Promise((resolve) => docs.list('notes', resolve))
+  assert.equal(lists.length, 2)
+  assert.equal(second.length, 1)
+})
