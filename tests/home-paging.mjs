@@ -14,7 +14,8 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { register } from 'node:module'
 import assert from 'node:assert/strict'
 
 import pager from '../src/utils/pager.js'
@@ -32,6 +33,72 @@ import paging, {
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const homeSrc = fs.readFileSync(path.join(ROOT, 'src/pages/home/home.ux'), 'utf8')
+
+// 行为测试：把 home.ux 的 <script> 抽成 data URL 模块直接驱动 syncToolList，
+// 用桩替代 g / pageLife / @system.prompt，用假定时器控制低性能重建的成败。
+register(new URL(pathToFileURL(path.join(ROOT, 'tools/vela-loader.mjs')).href))
+
+const realSetTimeout = globalThis.setTimeout
+const realClearTimeout = globalThis.clearTimeout
+
+globalThis.__bbPageLife = {
+  life: (opts) => opts,
+  rebalance() {},
+  restore() {}
+}
+globalThis.__bb = {
+  kv: { init(cb) { if (cb) cb() }, get(k, d) { return d }, set() {}, flush() {}, rev() { return 0 } },
+  lowPerf: { peek() { return false }, read(cb) { cb(false) }, toggle() {}, sub() {}, unsub() {} },
+  clock: { sub() {}, unsub() {} },
+  haptic: { short() {} },
+  router: { push() {}, back() {} },
+  time: { weekdayName() { return '' }, formatClock() { return '' } },
+  fs: { readText(uri, cb) { cb(null) } }
+}
+
+function loadHomeOpts() {
+  const m = homeSrc.match(/<script>([\s\S]*?)<\/script>/)
+  assert.ok(m, 'home.ux 缺少 <script>')
+  const script = m[1].replace(/from\s+'([^']+)'/g, (all, spec) => {
+    if (spec === '@system.prompt') return "from 'data:text/javascript,export default { showToast(){} }'"
+    if (spec.charAt(0) !== '.') return all
+    let abs = path.resolve(path.join(ROOT, 'src/pages/home'), spec)
+    if (!path.extname(abs)) abs += '.js'
+    return "from '" + pathToFileURL(abs).href + "'"
+  })
+  return import('data:text/javascript,' + encodeURIComponent(script))
+}
+
+const homeOpts = (await loadHomeOpts()).default
+
+function makeHomePage() {
+  const page = Object.create(homeOpts)
+  Object.assign(page, homeOpts.data)
+  page.$valid = true
+  page._visible = true
+  page._ck = null
+  page._prefsReady = true
+  page._keepFromLong = false
+  page._allItems = []
+  page._builtLayout = ''
+  page._lastSig = ''
+  page._prefsSig = ''
+  page._remountTimer = null
+  page._pageState = { timer: null, pending: null }
+  return page
+}
+
+function stubTimers() {
+  const state = { pending: null, clear() {} }
+  globalThis.setTimeout = (fn) => { state.pending = fn; return 1 }
+  globalThis.clearTimeout = () => {}
+  return state
+}
+
+function failTimers() {
+  globalThis.setTimeout = () => 0
+  globalThis.clearTimeout = () => {}
+}
 
 let passed = 0
 let failed = 0
@@ -184,6 +251,12 @@ test('home.ux：低性能切换先备重建路径再卸载，定时器失败保�
   assert.ok(prepareAt >= 0 && prepareAt < unloadAt, '重建数据未在卸载前备好')
   assert.ok(scheduleAt >= 0 && scheduleAt < unloadAt, '定时器未在卸载前申请')
   assert.ok(lowBlock.includes('catch (e)'), '缺少定时器申请失败兜底')
+  // 偏好签名必须在重建定时器成功提交后才推进，不能早于定时器申请
+  const prefsCommitAt = lowBlock.indexOf('page._prefsSig = prefsSig')
+  const mountAt = lowBlock.indexOf('page.mountLayout(layout, items, sig, false)')
+  assert.ok(prefsCommitAt >= 0, '缺少重建提交后的 _prefsSig 推进')
+  assert.ok(prefsCommitAt > scheduleAt, '_prefsSig 不得早于定时器申请')
+  assert.ok(mountAt >= 0 && prefsCommitAt > mountAt, '_prefsSig 应在 mountLayout 提交后推进')
   const failBlock = lowBlock.slice(lowBlock.indexOf('if (!timer) {'))
   assert.ok(failBlock.includes('this.lowPerf = nextLow'), '定时器失败未同步外观')
   assert.ok(failBlock.includes('return'), '定时器失败未保留当前页直接返回')
@@ -221,6 +294,95 @@ test('home.ux：模板静态契约未破坏', () => {
   for (const fi of forItems) assert.ok(/\btid="(id|rowKey)"/.test(fi), `缺少 tid: ${fi}`)
   assert.ok(tpl.includes('gridTail1') && tpl.includes('gridTail2'))
   assert.ok(tpl.includes("layout === 'cat'"))
+})
+
+test('行为：低性能切换定时器失败 + 偏好同时变化，不静默丢偏好', () => {
+  const oldPrefs = { pin: [], fav: [], hide: [] }
+  const newPrefs = { pin: ['notebook'], fav: [], hide: [] }
+  const oldSig = buildPrefsSignature('grid', oldPrefs)
+  const newSig = buildPrefsSignature('grid', newPrefs)
+  try {
+    const page = makeHomePage()
+    page._builtLayout = 'grid'
+    page.layoutReady = true
+    page.lowPerf = false
+    page._prefsSig = oldSig
+    page._allItems = [{ id: 'old_first', name: '旧', route: '/old', icon: '/old.png' }]
+    page._lastSig = 'old'
+
+    failTimers()
+    page.syncToolList('grid', newPrefs, true, true)
+    // 定时器失败：保留旧视图，且不得提前推进偏好签名
+    assert.equal(page._prefsSig, oldSig, '定时器失败却推进了 _prefsSig，会静默丢偏好')
+    assert.equal(page.layoutReady, true, '定时器失败不应卸载视图')
+    assert.equal(page._builtLayout, 'grid', '定时器失败不应清空已建布局')
+    assert.equal(page._allItems[0].id, 'old_first', '定时器失败不应替换数据')
+    assert.equal(page.lowPerf, true, '定时器失败仍同步外观开关')
+
+    // 下一次同步（定时器可用）必须仍识别出偏好变化并重建
+    page.syncToolList('grid', newPrefs, false, true)
+    assert.equal(page._prefsSig, newSig, '恢复后未应用新偏好签名')
+    assert.equal(page._allItems[0].id, 'notebook', '恢复后未重建新偏好列表')
+    assert.equal(page.layoutReady, true, '恢复后页面应可操作')
+  } finally {
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  }
+})
+
+test('行为：低性能切换定时器成功，重建提交后才推进偏好签名', () => {
+  const oldPrefs = { pin: [], fav: [], hide: [] }
+  const newPrefs = { pin: ['notebook'], fav: [], hide: [] }
+  const oldSig = buildPrefsSignature('grid', oldPrefs)
+  const newSig = buildPrefsSignature('grid', newPrefs)
+  try {
+    const page = makeHomePage()
+    page._builtLayout = 'grid'
+    page.layoutReady = true
+    page.lowPerf = false
+    page._prefsSig = oldSig
+    page._allItems = [{ id: 'old_first', name: '旧', route: '/old', icon: '/old.png' }]
+    page._lastSig = 'old'
+
+    const timer = stubTimers()
+    page.syncToolList('grid', newPrefs, true, true)
+    assert.equal(page.layoutReady, false, '定时器成功应先卸载旧视图')
+    assert.equal(page._prefsSig, oldSig, '提交前不得推进 _prefsSig')
+    assert.equal(typeof timer.pending, 'function', '应申请重建定时器')
+
+    timer.pending()
+    assert.equal(page._prefsSig, newSig, '重建提交后应推进 _prefsSig')
+    assert.equal(page.layoutReady, true, '重建后应恢复可操作')
+    assert.equal(page.lowPerf, true, '重建后应同步低性能外观')
+    assert.equal(page._allItems[0].id, 'notebook', '重建后应使用新偏好列表')
+  } finally {
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  }
+})
+
+test('行为：低性能切换定时器失败 + 偏好未变，视图与签名保持不变', () => {
+  const prefs = { pin: [], fav: [], hide: [] }
+  const sig = buildPrefsSignature('grid', prefs)
+  try {
+    const page = makeHomePage()
+    page._builtLayout = 'grid'
+    page.layoutReady = true
+    page.lowPerf = false
+    page._prefsSig = sig
+    page._allItems = [{ id: 'old_first', name: '旧', route: '/old', icon: '/old.png' }]
+    page._lastSig = 'old'
+
+    failTimers()
+    page.syncToolList('grid', prefs, true, true)
+    assert.equal(page._prefsSig, sig)
+    assert.equal(page.layoutReady, true)
+    assert.equal(page._allItems[0].id, 'old_first')
+    assert.equal(page.lowPerf, true)
+  } finally {
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  }
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

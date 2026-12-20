@@ -604,7 +604,6 @@ export default life({
       const items = built ? built.items : (this._allItems || [])
       const sig = built ? built.sig : (this._lastSig || '')
       const layout = targetLayout
-      this._prefsSig = prefsSig
       let timer = null
       try {
         timer = setTimeout(() => {
@@ -613,6 +612,9 @@ export default life({
           page.lowPerf = nextLow
           page.applyToday()
           page.mountLayout(layout, items, sig, false)
+          // 偏好签名只在重建真正提交后推进：定时器失败时保留旧签名，
+          // 否则旧视图 + 新签名会让下次同步误判「未变化」而静默丢偏好
+          page._prefsSig = prefsSig
         }, 0)
       } catch (e) {
         timer = null
