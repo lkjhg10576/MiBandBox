@@ -73,6 +73,7 @@ export default life({
     this.delStep = 0
     this.load()
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
   },
@@ -85,6 +86,7 @@ export default life({
   load() {
     if (!this.name) return
     docs.read('notes', this.name, (text) => {
+      if (!this.$valid) return
       const raw = text || ''
       const pos = raw.indexOf('\n')
       if (pos >= 0 && raw.slice(0, pos) === this.name) this.content = raw.slice(pos + 1)
@@ -116,6 +118,7 @@ export default life({
   qr() {
     g.haptic.short()
     docs.read('notes', this.name, (text) => {
+      if (!this.$valid) return
       const body = String(text || '').slice(0, 400)
       if (!body) {
         prompt.showToast({ message: '笔记内容为空', duration: 1400 })
@@ -127,12 +130,14 @@ export default life({
   toMarquee() {
     g.haptic.short()
     docs.read('notes', this.name, (text) => {
+      if (!this.$valid) return
       const body = String(text || '').replace(/\n/g, ' ').slice(0, 40)
       if (!body) {
         prompt.showToast({ message: '笔记内容为空', duration: 1400 })
         return
       }
       g.kv.init(() => {
+        if (!this.$valid) return
         g.kv.set('marquee', {
           text: body,
           size: 28,

@@ -82,6 +82,7 @@ export default life({
     this.pressed = false
     this.plusStep = 0
     g.kv.init(() => {
+      if (!this.$valid) return
       const today = g.time.todayKey()
       const raw = g.kv.get('fishMerit', null)
       let dayCount = 0

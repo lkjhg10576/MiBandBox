@@ -82,7 +82,7 @@ export default life({
     // ② 一次只能 take 一份结果，所以 SSID 与密码两个字段分支并进同一次 take。
     // 本页没有 KV/文件重载、也没有 protected 参数赋值，故不存在会在返回时覆盖刚取回值的初始化。
     inputResult.take((r) => {
-      if (!r || !r.field) return
+      if (!r || !r.field || !this.$valid) return
       // 长度由 /pages/input 按 max 裁剪（multiline=0 会把换行归一为空格）
       if (r.field === 'wifiSsid') this.ssid = String(r.value || '')
       else if (r.field === 'wifiPass') this.pass = String(r.value || '')

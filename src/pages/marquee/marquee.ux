@@ -61,6 +61,7 @@ export default life({
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     g.kv.init(() => {
+      if (!this.$valid) return
       const m = g.kv.get('marquee', null)
       if (m) {
         this.text = m.text || this.text

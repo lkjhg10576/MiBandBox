@@ -238,6 +238,7 @@ export default life({
         }
       })
       brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
+      if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
       this._ck = (s) => { if (this.$valid) this.clock = s }
       g.clock.sub(this._ck)
       if (p.sheet) {

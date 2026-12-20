@@ -475,6 +475,7 @@ export default life({
       if (state.lastSaved && state.lastSaved.id && tp.id && state.lastSaved.id === tp.id) {
         const savedName = state.lastSaved.name
         docs.save('lyricst', savedName, tp.text, (ok) => {
+          if (!this.$valid) return
           if (!ok) {
             prompt.showToast({ message: '时间轴保存失败' })
           }
@@ -592,6 +593,7 @@ export default life({
    */
   save(id, title, text, count) {
     docs.save('lyrics', title, text, (ok, code, name) => {
+      if (!this.$valid) return
       if (!ok) {
         if (state.pendingTimes && ((id && state.pendingTimes.id === id) || (!id && state.pendingTimes.title === title))) {
           state.pendingTimes = null

@@ -218,12 +218,17 @@ function label(level) {
   return LEVELS[level] ? LEVELS[level].label : LEVELS[DEFAULT_LEVEL].label
 }
 
-/** 排程一组脉冲（内部实现，不经过全局开关） */
-function schedulePattern(count, gap, mode) {
+/**
+ * 排程一组脉冲（内部实现）。
+ * gated=true 的「操作反馈节奏」在每一记出发时再核一次全局开关：
+ * 开关在这组脉冲播完前被关掉时，剩下的脉冲直接丢弃，不让过期反馈补发。
+ */
+function schedulePattern(count, gap, mode, gated) {
   clearTimers()
   const n = Math.max(1, Math.min(12, count || 1))
   for (let i = 0; i < n; i++) {
     later(function () {
+      if (gated && !feedbackOn) return
       if (mode === 'long') rawLong()
       else rawShort()
     }, i * (gap || 250))
@@ -233,12 +238,12 @@ function schedulePattern(count, gap, mode) {
 /** 操作反馈节奏：受「全局触感」开关控制 */
 function pattern(count, gap, mode) {
   if (!feedbackOn) return
-  schedulePattern(count, gap, mode)
+  schedulePattern(count, gap, mode, true)
 }
 
 /** 功能输出节奏：绕过全局触感开关（体感游戏空仓、节拍测定结束等） */
 function rawPattern(count, gap, mode) {
-  schedulePattern(count, gap, mode)
+  schedulePattern(count, gap, mode, false)
 }
 
 function stop() {
@@ -256,7 +261,11 @@ function isFeedbackOn() {
 /** 直接设置内存开关（恢复默认设置 / app 启动同步用） */
 function setFeedback(on) {
   feedbackOn = on !== false
-  if (!feedbackOn) cancelTap()
+  if (!feedbackOn) {
+    cancelTap()
+    // 已排程的操作反馈节奏一并取消：开关关掉后不再补发剩余脉冲
+    clearTimers()
+  }
   return feedbackOn
 }
 

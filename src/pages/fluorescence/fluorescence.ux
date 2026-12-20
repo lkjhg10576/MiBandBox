@@ -69,7 +69,7 @@ export default life({
     g.clock.sub(this._ck)
     // 记住上次的选择（dirty：用户已手动改过时不用存储旧值覆盖 UI）
     g.kv.init(() => {
-      if (this.dirty) return
+      if (!this.$valid || this.dirty) return
       const cfg = g.kv.get('fluoroCfg', null)
       if (cfg && typeof cfg === 'object') {
         if (cfg.interval === 240 || cfg.interval === 120 || cfg.interval === 60) this.interval = cfg.interval
@@ -106,6 +106,7 @@ export default life({
     const cfg = { interval: this.interval, bright: this.bright, keepOn: this.keepOn }
     fluoroState.cfg = cfg
     g.kv.init(() => {
+      if (!this.$valid) return
       g.kv.set('fluoroCfg', cfg)
       g.kv.flush()
       g.router.push('/pages/fluorescence/play')
