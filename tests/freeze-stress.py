@@ -611,8 +611,11 @@ class Harness:
                     break
                 self.pager_tap(rd, group, rnd)
                 i += 1
-            # 工具往返 1 次
+            # 工具往返 1 次。翻页已换页，home_ref 必须在进入工具前重新取当前页，
+            # 否则返回时对比的是起始页（第 1 页）而误判 no_return。
             if i < count:
+                time.sleep(0.3)
+                home_ref = self.shot()
                 idx = ROUND_TRIP_TILES[i % len(ROUND_TRIP_TILES)] % g["cols"]
                 got, lat, res = self.tap_verify(g["grid_x"][idx], g["row0"], self.content_box,
                                                 "enter", group, rnd)
