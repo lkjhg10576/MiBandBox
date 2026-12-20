@@ -38,6 +38,7 @@ let revision = 0
 let unflushedKeys = Object.create(null)
 let unflushedReset = false
 let lastReadOk = true
+let readUnconfirmed = false
 let waiters = []
 let waiterSet = new Set()
 
@@ -101,7 +102,9 @@ function readSource(request, cb) {
     try {
       request(
         (text) => finish(text, true),
-        () => finish('', false)
+        // 原生明确失败 = 确定性答复（含文件不存在），按空存档处理，与 main 一致；
+        // 只有「无响应」超时耗尽才回 ok=false，避免把超时当空存档覆盖用户数据
+        () => finish('', true)
       )
     } catch (e) {
       finish('', false)
@@ -327,6 +330,9 @@ function flush() {
     clearTimeout(timer)
     timer = null
   }
+  // 读盘未确认（无响应超时耗尽）：保留内存里的写入，绝不回写覆盖可能仍在的原存档；
+  // 待重试读盘成功（readUnconfirmed 清零）后再一并落盘。
+  if (readUnconfirmed) return
   // 首读完成前不能拿局部改动覆盖整份存档。
   if (!dirty || (reading && !ready)) return
   dirty = false
@@ -475,6 +481,7 @@ function readDiskBand9() {
   }
   readFile((text, ok) => {
     fileText = text
+    // 只统计能产出数据的来源：文件与 storage 镜像；meta 仅作仲裁，单独成功不代表有数据
     if (ok) anyOk = true
     finish()
   })
@@ -483,9 +490,8 @@ function readDiskBand9() {
     if (ok) anyOk = true
     finish()
   })
-  safeStorageGet(STORAGE_META_KEY, (val, ok) => {
+  safeStorageGet(STORAGE_META_KEY, (val) => {
     metaText = val
-    if (ok) anyOk = true
     finish()
   })
 }
@@ -494,6 +500,7 @@ function finishRead(ok) {
   ready = true
   reading = false
   lastReadOk = ok !== false
+  readUnconfirmed = !lastReadOk
   if (dirty && timer == null) flush()
   flushQueue()
 }

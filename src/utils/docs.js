@@ -24,6 +24,44 @@ let readCache = null
 // 同一目录/文件读盘在途：并发调用共享同一次 I/O，回调派发完即释放
 const listInflight = new Map()
 const readInflight = new Map()
+// 非 band9 的 g.fs.readText/list 走 raw 直连、无超时：in-flight entry 必须自带有限超时，
+// 到点派发失败并删除 entry，否则一次丢失原生回调就让该数据源永久无响应。
+let inflightTimeoutMs = 8000
+
+function inflightEntry(map, key, cbs, failArgs) {
+  const entry = { map, key, cbs, timer: null }
+  entry.timer = setTimeout(() => {
+    entry.timer = null
+    if (map.get(key) !== entry) return
+    map.delete(key)
+    const list = entry.cbs
+    entry.cbs = []
+    for (let i = 0; i < list.length; i++) {
+      try {
+        list[i].apply(null, failArgs)
+      } catch (e) {}
+    }
+  }, inflightTimeoutMs)
+  map.set(key, entry)
+  return entry
+}
+
+function settleInflight(entry, args) {
+  if (!entry) return
+  if (entry.timer != null) {
+    clearTimeout(entry.timer)
+    entry.timer = null
+  }
+  if (entry.map.get(entry.key) !== entry) return
+  entry.map.delete(entry.key)
+  const list = entry.cbs
+  entry.cbs = []
+  for (let i = 0; i < list.length; i++) {
+    try {
+      list[i].apply(null, args)
+    } catch (e) {}
+  }
+}
 
 function getRev() {
   return root.__bbDocsRev || 0
@@ -70,22 +108,13 @@ function list(dir, cb) {
     return
   }
   if (listInflight.has(dir)) {
-    if (cb) listInflight.get(dir).push(cb)
+    if (cb) listInflight.get(dir).cbs.push(cb)
     return
   }
   const uri = ROOT + dir + '/'
   const cbs = []
   if (cb) cbs.push(cb)
-  listInflight.set(dir, cbs)
-  const dispatch = (docsOut, listErr) => {
-    const waiters = listInflight.get(dir)
-    listInflight.delete(dir)
-    for (let i = 0; i < waiters.length; i++) {
-      try {
-        waiters[i](docsOut, listErr)
-      } catch (e) {}
-    }
-  }
+  const entry = inflightEntry(listInflight, dir, cbs, [[], 308])
   try {
     g.fs.ensureDir(uri, () => {
       g.fs.list(uri, (arr, listErr) => {
@@ -133,11 +162,11 @@ function list(dir, cb) {
       if (!listErr && getRev() === rev) {
         listCache = { dir, rev, docs }
       }
-      dispatch(docs.slice(), listErr)
+      settleInflight(entry, [docs.slice(), listErr])
       })
     })
   } catch (e) {
-    dispatch([], 300)
+    settleInflight(entry, [[], 300])
   }
 }
 
@@ -149,28 +178,19 @@ function read(dir, name, cb) {
     return
   }
   if (readInflight.has(primary)) {
-    if (cb) readInflight.get(primary).push(cb)
+    if (cb) readInflight.get(primary).cbs.push(cb)
     return
   }
   const cbs = []
   if (cb) cbs.push(cb)
-  readInflight.set(primary, cbs)
-  const dispatch = (text, code) => {
-    const waiters = readInflight.get(primary)
-    readInflight.delete(primary)
-    for (let i = 0; i < waiters.length; i++) {
-      try {
-        waiters[i](text, code)
-      } catch (e) {}
-    }
-  }
+  const entry = inflightEntry(readInflight, primary, cbs, [null, 308])
   try {
     g.fs.readText(primary, (text, code) => {
       if (text !== null) {
         if (getRev() === rev) {
           readCache = { uri: primary, rev, text }
         }
-        dispatch(text, null)
+        settleInflight(entry, [text, null])
         return
       }
       // 回退兼容：尝试读取历史全 encodeURIComponent 编码文件
@@ -180,14 +200,14 @@ function read(dir, name, cb) {
           if (legacyText !== null && getRev() === rev) {
             readCache = { uri: primary, rev, text: legacyText }
           }
-          dispatch(legacyText, legacyText !== null ? null : (legacyCode || code || 300))
+          settleInflight(entry, [legacyText, legacyText !== null ? null : (legacyCode || code || 300)])
         })
       } else {
-        dispatch(null, code || 300)
+        settleInflight(entry, [null, code || 300])
       }
     })
   } catch (e) {
-    dispatch(null, 300)
+    settleInflight(entry, [null, 300])
   }
 }
 
@@ -337,4 +357,9 @@ function exists(dir, name, cb) {
 
 export { safeName }
 
-export default { list, read, save, remove, rename, exists, safeName, ROOT }
+/** 测试专用：收紧/放宽 in-flight 合并的超时 */
+function _tuneInflight(opts) {
+  if (opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs >= 0) inflightTimeoutMs = opts.timeoutMs
+}
+
+export default { list, read, save, remove, rename, exists, safeName, ROOT, _tuneInflight }

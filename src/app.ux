@@ -32,8 +32,49 @@ const layoutState = {
   mode: 'grid',
   ready: false,
   kvReady: false,
+  kvDegraded: false,
   initStarted: false,
   watchers: []
+}
+
+// 读盘超时耗尽后的有限重试：读失败时内存为空，直接落盘会覆盖原存档，
+// 故先进入降级态（保留内存写入、不回写），再定时重读，成功后自动恢复并补落盘。
+const KV_RETRY_DELAY_MS = 3000
+const KV_RETRY_MAX = 3
+
+function kvHealthy() {
+  try {
+    return !(g.kv && typeof g.kv.readFailed === 'function') || g.kv.readFailed() !== true
+  } catch (e) {
+    return true
+  }
+}
+
+function scheduleKvRetry(session, attempt) {
+  if (attempt <= 0) return
+  setTimeout(() => {
+    if (session !== layoutState.session) return
+    let settled = false
+    const done = (healthy) => {
+      if (settled) return
+      settled = true
+      if (!healthy) {
+        scheduleKvRetry(session, attempt - 1)
+        return
+      }
+      layoutState.kvDegraded = false
+      layoutState.kvReady = true
+      const mode = normalizeLayout(g.kv.get('home', 'grid'))
+      if (mode !== layoutState.mode) layoutState.mode = mode
+      layoutState.ready = true
+      notifyLayout()
+    }
+    try {
+      g.kv.reload((d, ok) => done(ok !== false && kvHealthy()))
+    } catch (e) {
+      done(false)
+    }
+  }, KV_RETRY_DELAY_MS)
 }
 
 function notifyLayout() {
@@ -51,6 +92,7 @@ export default {
     layoutState.mode = 'grid'
     layoutState.ready = false
     layoutState.kvReady = false
+    layoutState.kvDegraded = false
     layoutState.initStarted = false
     layoutState.watchers = []
     // 初始化手机互传通道（全局一次），供「从手机传输」页面订阅消息
@@ -84,7 +126,7 @@ export default {
         try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
         try { rebalance() } catch (e) {}
       })
-      g.kv.init(() => {
+      g.kv.init((data, ok) => {
         if (session !== layoutState.session) return
         // 全局触感开关也要在首个可交互页面前同步到内存，否则冷启动后第一次点按
         // 会按默认「开」振一下（用户存档里是关）
@@ -100,6 +142,11 @@ export default {
           notifyLayout()
         }
         layoutState.ready = true
+        // 读盘未确认（无响应超时耗尽）：进入可恢复降级态，保留内存写入、暂不回写，
+        // 由 scheduleKvRetry 有限重读；恢复后 kv 会带着原存档合并落盘。
+        const healthy = ok !== false && kvHealthy()
+        layoutState.kvDegraded = !healthy
+        if (!healthy) scheduleKvRetry(session, KV_RETRY_MAX)
         notifyLayout()
         try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
         try { rebalance() } catch (e) {}
@@ -111,6 +158,9 @@ export default {
   },
   isHomeLayoutReady() {
     return layoutState.ready === true
+  },
+  isKvDegraded() {
+    return layoutState.kvDegraded === true
   },
   watchHomeLayout(cb) {
     if (typeof cb !== 'function') return

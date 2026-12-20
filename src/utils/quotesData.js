@@ -13,6 +13,8 @@ const PATH = '/common/data/quotes.txt'
 let cache = null
 // 并发读合并：包内资源只读一次，回调派发完即释放
 let inflight = null
+// 非 band9 的 g.fs.readText 无超时：在途读取自带有限超时，丢失回调后派发空表并释放，后续调用可重试
+let inflightTimeoutMs = 8000
 
 /**
  * 读取全部一言
@@ -25,13 +27,30 @@ export function load(cb) {
     return
   }
   if (inflight) {
-    inflight.push(cb)
+    inflight.cbs.push(cb)
     return
   }
-  inflight = [cb]
+  const mine = { cbs: [cb], timer: null }
+  mine.timer = setTimeout(() => {
+    mine.timer = null
+    if (inflight === mine) inflight = null
+    const cbs = mine.cbs
+    mine.cbs = []
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i]([])
+      } catch (e) {}
+    }
+  }, inflightTimeoutMs)
+  inflight = mine
   g.fs.readText(PATH, (text) => {
-    const cbs = inflight
-    inflight = null
+    if (mine.timer != null) {
+      clearTimeout(mine.timer)
+      mine.timer = null
+    }
+    if (inflight === mine) inflight = null
+    const cbs = mine.cbs
+    mine.cbs = []
     let list = []
     if (text) {
       list = String(text)
@@ -48,4 +67,9 @@ export function load(cb) {
   })
 }
 
-export default { load }
+/** 测试专用：收紧/放宽 in-flight 合并的超时 */
+function _tuneInflight(opts) {
+  if (opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs >= 0) inflightTimeoutMs = opts.timeoutMs
+}
+
+export default { load, _tuneInflight }

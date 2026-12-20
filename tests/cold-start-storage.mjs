@@ -259,23 +259,42 @@ await test('kv：无响应读取有限重试后明确回失败，回调仍被调
   assert.equal(fileStub.files[kv.PATH], undefined, '读失败不得把空存档写回磁盘')
 })
 
-await test('kv：读取失败时保留等待期间写入的值，且不回写空对象', async () => {
+await test('kv：读失败时不回写原存档，重读成功后合并恢复', async () => {
   resetStubs()
+  const STORE = 'internal://files/bandbox/store.json'
+  fileStub.files[STORE] = '{"home":"list","pinApps":["a","b"]}'
   let reads = 0
-  fileStub.readText = () => { reads++ }
+  fileStub.readText = (opts) => {
+    reads++
+    if (reads === 1) return
+    opts.success({ text: fileStub.files[STORE] })
+  }
   const kv = await loadReal('src/utils/kv.js')
   kv._tuneRead({ timeoutMs: 15, retries: 0 })
   let res = null
   kv.init((data, ok) => { res = { data, ok } })
-  kv.set('home', 'list')
-  await sleep(100)
+  await sleep(80)
   assert.equal(res.ok, false)
-  assert.equal(kv.get('home'), 'list', '等待期间写入的值必须保留')
+  assert.equal(kv.readFailed(), true)
+  kv.set('home', 'grid')
   kv.flush()
+  assert.equal(kv.get('home'), 'grid', '等待期间写入的值必须保留在内存')
   assert.equal(
-    fileStub.files[kv.PATH],
-    '{"home":"list"}',
-    '失败后可落盘新写入，但内容不得是空存档'
+    fileStub.files[STORE],
+    '{"home":"list","pinApps":["a","b"]}',
+    '读失败不得覆盖原存档'
+  )
+  let re = null
+  kv.reload((data, ok) => { re = { data, ok } })
+  await sleep(50)
+  assert.equal(re.ok, true)
+  assert.equal(kv.readFailed(), false)
+  assert.equal(kv.get('home'), 'grid')
+  assert.deepEqual(kv.get('pinApps'), ['a', 'b'], '恢复后应合并原存档其它键')
+  assert.equal(
+    fileStub.files[STORE],
+    '{"home":"grid","pinApps":["a","b"]}',
+    '恢复后应合并落盘'
   )
 })
 
@@ -335,6 +354,25 @@ await test('kv：band9 三路读取全挂时回失败，storage 可用时仍以 
   await sleep(120)
   assert.equal(res.ok, false, 'file 与 storage 都无响应时应回失败')
   assert.equal(kv.get('home'), undefined)
+})
+
+await test('kv：band9 仅 meta 成功不算读成功（anyOk 只统计数据来源）', async () => {
+  resetStubs()
+  fileStub.readText = () => {}
+  storageStub.get = (opts) => {
+    if (opts.key === 'bb_kv_meta') {
+      opts.success('')
+      return
+    }
+    // bb_kv_store 镜像无响应
+  }
+  const kv = await loadBand9('src/utils/kv.js', 'kv-metaonly')
+  kv._tuneRead({ timeoutMs: 15, retries: 0 })
+  let res = null
+  kv.init((data, ok) => { res = { data, ok } })
+  await sleep(120)
+  assert.equal(res.ok, false, '只有 meta 成功不得判读成功')
+  assert.equal(kv.readFailed(), true)
 })
 
 // ---------------- fs.js（band9）：队列超时 / 迟到回调 / 写核对 ----------------
@@ -528,6 +566,145 @@ await test('historyData：同一月份并发读合并，各取各的日期', asy
   assert.equal(r2[0].title, 'B', '合并读取仍须按各自日期返回')
 })
 
+// ---------------- P1-1：in-flight 合并超时自愈（非 band9 丢失原生回调） ----------------
+
+await test('docs.list：丢失回调超时后释放 in-flight，后续调用可重试', async () => {
+  resetStubs()
+  let lists = 0
+  const pending = []
+  globalThis.__bb.fs = {
+    ensureDir(uri, cb) { cb(true, null) },
+    list(uri, cb) {
+      lists++
+      if (lists === 1) { pending.push(cb); return }
+      cb([{ uri: 'internal://files/bandbox/notes/a.txt', length: 1, lastModifiedTime: 1 }], null)
+    },
+    readText() {}
+  }
+  globalThis.__bb.kv = null
+  const docs = await loadReal('src/utils/docs.js')
+  docs._tuneInflight({ timeoutMs: 20 })
+  let r1 = null
+  let r2 = null
+  docs.list('notes', (arr, err) => { r1 = { arr, err } })
+  docs.list('notes', (arr, err) => { r2 = { arr, err } })
+  await sleep(70)
+  assert.equal(r1.err, 308, '超时派发失败码')
+  assert.equal(r2.err, 308)
+  assert.equal(pending.length, 1, '迟到的原生回调不得影响后续')
+  let r3 = null
+  docs.list('notes', (arr, err) => { r3 = { arr, err } })
+  assert.equal(r3.err, null, '超时释放后第二次调用应重新读盘')
+  assert.deepEqual(r3.arr.map((x) => x.title), ['a'])
+})
+
+await test('docs.read：丢失回调超时后释放 in-flight，后续调用可重试', async () => {
+  resetStubs()
+  let reads = 0
+  const pending = []
+  globalThis.__bb.fs = {
+    ensureDir(uri, cb) { cb(true, null) },
+    list() {},
+    readText(uri, cb) {
+      reads++
+      if (reads === 1) { pending.push(cb); return }
+      cb('hello', null)
+    }
+  }
+  globalThis.__bb.kv = null
+  const docs = await loadReal('src/utils/docs.js')
+  docs._tuneInflight({ timeoutMs: 20 })
+  let r1 = null
+  docs.read('notes', 'a', (t, code) => { r1 = { t, code } })
+  await sleep(70)
+  assert.equal(r1.code, 308, '超时派发失败码')
+  let r2 = null
+  docs.read('notes', 'a', (t, code) => { r2 = { t, code } })
+  assert.equal(r2.code, null, '超时释放后第二次调用应重新读盘')
+  assert.equal(r2.t, 'hello')
+})
+
+await test('homeEvents.load：丢失回调超时后释放 in-flight，后续调用可重试', async () => {
+  resetStubs()
+  let reads = 0
+  const pending = []
+  globalThis.__bb.fs = {
+    readText(uri, cb) {
+      reads++
+      if (reads === 1) { pending.push(cb); return }
+      const d = new Date()
+      const pad = (n) => (n < 10 ? '0' + n : '' + n)
+      const key = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+      cb(JSON.stringify([{ id: '1', title: 'T', date: key, home: 1, companion: 0 }]), null)
+    },
+    writeText(uri, text, cb) { cb(true, null) },
+    ensureDir(uri, cb) { cb(true, null) }
+  }
+  globalThis.__bb.kv = null
+  const he = await loadReal('src/utils/homeEvents.js')
+  he._tuneInflight({ timeoutMs: 20 })
+  let r1 = null
+  he.load((r) => { r1 = r })
+  await sleep(70)
+  assert.ok(r1 && Array.isArray(r1.list) && r1.list.length === 0, '超时派发空结果')
+  assert.equal(pending.length, 1)
+  let r2 = null
+  he.load((r) => { r2 = r })
+  assert.ok(r2 && r2.list.length === 1, '超时释放后第二次调用应重新读盘')
+  assert.equal(r2.bestHome.item.id, '1')
+})
+
+await test('quotesData.load：丢失回调超时后释放 in-flight，后续调用可重试', async () => {
+  resetStubs()
+  let reads = 0
+  globalThis.__bb.fs = {
+    readText(uri, cb) {
+      reads++
+      if (reads === 1) return
+      cb('你好\n世界', null)
+    }
+  }
+  globalThis.__bb.kv = null
+  const q = await loadReal('src/utils/quotesData.js')
+  q._tuneInflight({ timeoutMs: 20 })
+  let r1 = null
+  q.load((l) => { r1 = l })
+  await sleep(70)
+  assert.deepEqual(r1, [], '超时派发空表')
+  let r2 = null
+  q.load((l) => { r2 = l })
+  assert.deepEqual(r2, ['你好', '世界'], '超时释放后第二次调用应重新读盘')
+})
+
+await test('historyData：丢失回调超时后释放 in-flight，后续调用可重试', async () => {
+  resetStubs()
+  let reads = 0
+  globalThis.__bb.fs = {
+    readText(uri, cb) {
+      reads++
+      if (reads <= 2) return
+      if (uri.indexOf('tips') >= 0) cb('["t1","t2"]', null)
+      else cb(JSON.stringify({ '01-01': [{ year: 2000, title: 'A', tag: '科技', text: '甲' }] }), null)
+    }
+  }
+  globalThis.__bb.kv = null
+  const h = await loadReal('src/utils/historyData.js')
+  h._tuneInflight({ timeoutMs: 20 })
+  let e1 = null
+  let t1 = null
+  h.getByDate(1, 1, (ev) => { e1 = ev })
+  h.tipOfDay(1, 1, (tp) => { t1 = tp })
+  await sleep(80)
+  assert.deepEqual(e1, [], 'getByDate 超时派发空表')
+  assert.deepEqual(t1, [], 'tipOfDay 超时派发空表')
+  let e2 = null
+  h.getByDate(1, 1, (ev) => { e2 = ev })
+  assert.equal(e2[0].title, 'A', 'getByDate 超时释放后重试成功')
+  let t2 = null
+  h.allTips((pool) => { t2 = pool })
+  assert.deepEqual(t2, ['t1', 't2'], 'tips 超时释放后重试成功')
+})
+
 await test('homeToday：并发 read 共享一次 kv.init，回调派发后释放', async () => {
   resetStubs()
   let inits = 0
@@ -592,6 +769,42 @@ await test('app.ux：重复注册同一布局观察者只通知一次', async ()
   app.watchHomeLayout(cb)
   state.kvCb()
   assert.equal(n, 1)
+})
+
+await test('app.ux：kv 读失败进入降级态，自动重试后恢复', async () => {
+  resetStubs()
+  let degraded = true
+  let reloads = 0
+  let kvCb = null
+  globalThis.__t = {
+    g: {
+      kv: {
+        init(cb) { kvCb = cb },
+        reload(cb) { reloads++; degraded = false; cb({}, true) },
+        readFailed() { return degraded },
+        get(k, d) { return k === 'home' ? 'list' : d }
+      },
+      haptic: { readFeedback() {} },
+      lowPerf: { notify() {} },
+      router: { dispose() {} },
+      clock: { dispose() {} },
+      screen: { leave() {} }
+    },
+    interconnect: { start() {}, dispose() {} },
+    pushInbox: { init() {}, dispose() {} },
+    layoutFlag: { read(cb) { cb('') }, write() {} },
+    restoreBoot: { begin(cb) { cb() } },
+    rebalance() {}
+  }
+  const app = await loadAppUX()
+  app.onCreate()
+  assert.equal(app.isKvDegraded(), false)
+  kvCb({}, false)
+  assert.equal(app.isKvDegraded(), true, '读失败应进入可恢复降级态')
+  await sleep(3400)
+  assert.equal(reloads, 1, '应自动重试读盘')
+  assert.equal(app.isKvDegraded(), false, '重试成功后恢复')
+  assert.equal(app.getHomeLayout(), 'list')
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
