@@ -16,3 +16,11 @@ export function rebalance() {
 export function restore(page, state) {
   root.__bbPageLife.restore(page, state)
 }
+
+export function isCurrent(page, gen) {
+  return root.__bbPageLife.isCurrent(page, gen)
+}
+
+export function current() {
+  return root.__bbPageLife.current()
+}
