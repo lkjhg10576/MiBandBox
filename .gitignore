@@ -68,3 +68,6 @@ local-tests/
 
 # 宣传封面矩阵工作区（本地生成，含本机绝对路径与大体积素材，不入库）
 /resources/
+
+# Kotlin 编译器本地会话状态（Gradle 运行期生成，不入库）
+android-companion/.kotlin/

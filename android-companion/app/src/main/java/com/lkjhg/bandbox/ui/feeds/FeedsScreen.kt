@@ -46,6 +46,7 @@ import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.feature.feeds.FeedProtocol
 import com.lkjhg.bandbox.feature.feeds.FeedsViewModel
+import com.lkjhg.bandbox.feature.feeds.HotRssViewModel
 import com.lkjhg.bandbox.feature.feeds.StockSearchItem
 import com.lkjhg.bandbox.feature.feeds.StockUniverse
 import com.lkjhg.bandbox.ui.components.BandBoxCard
@@ -71,8 +72,11 @@ fun FeedsScreen() {
     val palette = BandBoxTheme.palette
     val features = BandBoxTheme.features
     val vm: FeedsViewModel = viewModel(factory = FeedsViewModel.factory())
+    val hotRssVm: HotRssViewModel = viewModel(factory = HotRssViewModel.factory())
     val stock by vm.stock.collectAsStateWithLifecycle()
     val fx by vm.fx.collectAsStateWithLifecycle()
+    val hot by hotRssVm.hot.collectAsStateWithLifecycle()
+    val rss by hotRssVm.rss.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val connected = connection == ConnectionState.CONNECTED
     var selectedTab by rememberSaveable { mutableStateOf(FeedTab.DEFAULT) }
@@ -80,7 +84,9 @@ fun FeedsScreen() {
     val refreshAction: (() -> Unit)? = when (selectedTab) {
         FeedTab.STOCK -> vm::refreshStock
         FeedTab.FX -> vm::refreshFx
-        FeedTab.HOT, FeedTab.EXPRESS, FeedTab.RSS -> null
+        FeedTab.HOT -> hotRssVm::refreshHot
+        FeedTab.RSS -> hotRssVm::refreshRssAll
+        FeedTab.EXPRESS -> null
     }
 
     PageScaffold(
@@ -135,11 +141,20 @@ fun FeedsScreen() {
                 onAddQuote = vm::addQuote,
                 onRemoveQuote = vm::removeQuote,
             )
-            FeedTab.HOT -> FeedPlaceholderCard(
-                title = "热搜榜",
-                iconRes = R.drawable.ic_hot,
+            FeedTab.HOT -> HotFeedCard(
+                state = hot,
+                connected = connected,
                 colors = features.hot,
-                description = "多平台聚合 · 手机裁剪后下发\n微博 / 知乎 / B站 / 百度",
+                onSelectPlatform = hotRssVm::selectHotPlatform,
+                onRefresh = hotRssVm::refreshHot,
+                onPush = hotRssVm::pushHot,
+                onToggleManager = hotRssVm::toggleHotManager,
+                onSetEnabled = hotRssVm::setHotPlatformEnabled,
+                onMove = hotRssVm::moveHotPlatform,
+                onReset = hotRssVm::resetHotPlatform,
+                onDailyHotInput = hotRssVm::onDailyHotInputChange,
+                onSaveDailyHot = hotRssVm::saveDailyHotUrl,
+                onTestDailyHot = hotRssVm::testDailyHotUrl,
             )
             FeedTab.EXPRESS -> FeedPlaceholderCard(
                 title = "快递查询",
@@ -147,11 +162,29 @@ fun FeedsScreen() {
                 colors = features.express,
                 description = "手机代理查询 · 取件码高亮同步\n支持手动添加包裹与取件码",
             )
-            FeedTab.RSS -> FeedPlaceholderCard(
-                title = "RSS 阅读",
-                iconRes = R.drawable.ic_rss,
+            FeedTab.RSS -> RssFeedCard(
+                state = rss,
+                connected = connected,
                 colors = features.rss,
-                description = "OPML 导入 · 正文清洗分页下发\n手机解析，手环轻阅读",
+                feedNameOf = hotRssVm::feedNameOf,
+                onSelectFilter = hotRssVm::selectRssFilter,
+                onToggleManage = hotRssVm::toggleRssManage,
+                onRefreshAll = hotRssVm::refreshRssAll,
+                onRefreshFeed = hotRssVm::refreshSingleFeed,
+                onPush = hotRssVm::pushRssFeeds,
+                onCustomUrl = hotRssVm::onCustomFeedUrlChange,
+                onCustomTitle = hotRssVm::onCustomFeedTitleChange,
+                onAddCustom = hotRssVm::addCustomFeed,
+                onAddCatalog = hotRssVm::addCatalogFeed,
+                onToggleFeedEnabled = hotRssVm::toggleFeedEnabled,
+                onDeleteFeed = hotRssVm::deleteFeed,
+                onRssHubInput = hotRssVm::onRssHubInputChange,
+                onSaveRssHub = hotRssVm::saveRssHubUrl,
+                onOpenArticle = hotRssVm::openArticle,
+                onCloseArticle = hotRssVm::closeArticle,
+                onMarkRead = hotRssVm::markArticleRead,
+                onImportOpml = hotRssVm::importOpmlText,
+                onExportOpml = hotRssVm::exportOpmlText,
             )
         }
     }

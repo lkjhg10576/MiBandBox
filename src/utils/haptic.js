@@ -81,16 +81,49 @@ function rawLong() {
   vibrateMode('long')
 }
 
-/** 操作反馈：受「全局触感」开关控制 */
-function short() {
-  if (!feedbackOn) return
-  rawShort()
+// 模拟器中 vibrate 要在 JS 线程等待振动服务回复。先让本轮点击、路由和
+// 视图更新提交，普通反馈最多保留一记。过了点按时机的反馈直接丢弃。
+const TAP_GAP_MS = 150
+const TAP_EXPIRY_MS = 250
+let pendingTap = null
+let lastTapAt = null
+
+function cancelTap() {
+  const tap = pendingTap
+  pendingTap = null
+  if (tap && tap.timer != null) clearTimeout(tap.timer)
 }
 
-function long() {
+function feedback(mode) {
   if (!feedbackOn) return
-  rawLong()
+  const now = Date.now()
+  if (pendingTap) {
+    const age = now - pendingTap.at
+    if (age >= 0 && age < TAP_EXPIRY_MS) {
+      if (mode === 'long') pendingTap.mode = mode
+      return
+    }
+    cancelTap()
+  }
+  if (lastTapAt != null && now >= lastTapAt && now - lastTapAt < TAP_GAP_MS) return
+  const tap = { at: now, mode, timer: null }
+  pendingTap = tap
+  try {
+    tap.timer = setTimeout(() => {
+      if (pendingTap !== tap) return
+      pendingTap = null
+      const age = Date.now() - tap.at
+      if (!feedbackOn || age < 0 || age >= TAP_EXPIRY_MS) return
+      vibrateMode(tap.mode)
+      lastTapAt = Date.now()
+    }, 0)
+  } catch (e) {
+    pendingTap = null
+  }
 }
+
+function short() { feedback('short') }
+function long() { feedback('long') }
 
 /** 「已就绪」提示振的目标时长：拉长到 1s，跟普通长振明确拉开差距 */
 export const READY_MS = 1000
@@ -209,6 +242,8 @@ function rawPattern(count, gap, mode) {
 }
 
 function stop() {
+  cancelTap()
+  lastTapAt = null
   clearTimers()
   cancelTask()
 }
@@ -221,6 +256,7 @@ function isFeedbackOn() {
 /** 直接设置内存开关（恢复默认设置 / app 启动同步用） */
 function setFeedback(on) {
   feedbackOn = on !== false
+  if (!feedbackOn) cancelTap()
   return feedbackOn
 }
 
@@ -232,7 +268,7 @@ function readFeedback(cb) {
     return
   }
   kv.init(function () {
-    feedbackOn = kv.get(FEEDBACK_KEY, true) !== false
+    setFeedback(kv.get(FEEDBACK_KEY, true))
     if (typeof cb === 'function') cb(feedbackOn)
   })
 }
@@ -241,13 +277,13 @@ function readFeedback(cb) {
 function toggleFeedback(cb) {
   const kv = prefKv()
   if (!kv || typeof kv.init !== 'function') {
-    feedbackOn = !feedbackOn
+    setFeedback(!feedbackOn)
     if (typeof cb === 'function') cb(feedbackOn)
     return
   }
   kv.init(function () {
     const next = kv.get(FEEDBACK_KEY, true) === false
-    feedbackOn = next
+    setFeedback(next)
     kv.set(FEEDBACK_KEY, next)
     kv.flush()
     if (typeof cb === 'function') cb(next)

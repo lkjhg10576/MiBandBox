@@ -11,6 +11,9 @@ import com.lkjhg.bandbox.core.net.SharedPreferencesKeyValueStore
 import com.lkjhg.bandbox.feature.feeds.FeedHub
 import com.lkjhg.bandbox.feature.feeds.FeedSettings
 import com.lkjhg.bandbox.feature.feeds.FxRepository
+import com.lkjhg.bandbox.feature.feeds.HotRepository
+import com.lkjhg.bandbox.feature.feeds.RssRepository
+import com.lkjhg.bandbox.feature.feeds.SqliteRssStore
 import com.lkjhg.bandbox.feature.feeds.StockRepository
 import com.lkjhg.bandbox.feature.feeds.StockSearchRepository
 import com.lkjhg.bandbox.feature.remote.RemoteCommandRouter
@@ -25,6 +28,7 @@ import com.lkjhg.bandbox.core.transport.MockWearTransport
 import com.lkjhg.bandbox.core.transport.WatchAutoLauncher
 import com.lkjhg.bandbox.core.transport.WearCompanionClient
 import com.lkjhg.bandbox.core.transport.XiaomiWearTransport
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 全局依赖容器（手写 DI，避免引入 Hilt/Kilt 增加构建面）。
@@ -60,10 +64,28 @@ object AppContainer {
         private set
     lateinit var stockSearchRepository: StockSearchRepository
         private set
+    lateinit var hotRepository: HotRepository
+        private set
+    lateinit var rssRepository: RssRepository
+        private set
 
     /** 信息流消息中枢：进程级订阅 `bandbox-feed`，不依赖页面打开。 */
     lateinit var feedHub: FeedHub
         private set
+
+    private val appInForeground = AtomicBoolean(false)
+    private var xiaomiBridgeRef: AndroidXiaomiWearBridge? = null
+
+    /** 主界面前后台状态更新；若此前在后台跳过了设备管理授权弹窗，回前台立即补连。 */
+    fun onAppForegroundChanged(foreground: Boolean) {
+        appInForeground.set(foreground)
+        if (foreground &&
+            ::client.isInitialized &&
+            xiaomiBridgeRef?.consumeForegroundPermissionRetry() == true
+        ) {
+            client.restart()
+        }
+    }
 
     fun init(context: Context) {
         if (::client.isInitialized) return
@@ -76,7 +98,12 @@ object AppContainer {
             settings.setTransportMode(WearCompanionClient.MODE_XIAOMI)
         }
         logs = InMemoryLogBus()
-        val xiaomiBridge = AndroidXiaomiWearBridge(appContext, logs)
+        val xiaomiBridge = AndroidXiaomiWearBridge(
+            appContext,
+            logs,
+            isForeground = { appInForeground.get() },
+        )
+        xiaomiBridgeRef = xiaomiBridge
         client = WearCompanionClient(
             settings,
             logs,
@@ -112,7 +139,17 @@ object AppContainer {
         stockRepository = StockRepository(feedHttp, feedCache, feedSettings, network = network)
         fxRepository = FxRepository(feedHttp, feedCache, feedSettings, network = network)
         stockSearchRepository = StockSearchRepository(feedHttp, network = network)
-        feedHub = FeedHub(client, stockRepository, fxRepository, logs)
+        hotRepository = HotRepository(feedHttp, feedCache, feedSettings, network = network)
+        val rssStore = SqliteRssStore(appContext)
+        rssRepository = RssRepository(feedHttp, rssStore, feedSettings, network = network)
+        feedHub = FeedHub(
+            client = client,
+            stockRepository = stockRepository,
+            fxRepository = fxRepository,
+            logs = logs,
+            hotRepository = hotRepository,
+            rssRepository = rssRepository,
+        )
 
         // 通信客户端随应用启动；用户上次打开了保活开关才拉起前台服务。
         client.start()

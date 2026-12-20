@@ -3,859 +3,2973 @@
   "label": "小米手环 9 Pro / 10 Pro（336×480 矩形屏）",
   "tag": "pro",
   "baseline": false,
-  "screen": { "w": 336, "h": 480, "shape": "rect", "ppi": 326 },
-  "layout": {
-    "home": { "cols": 3, "rowH": 86, "padBottom": 48 },
-    "marquee": { "minCopyW": 200 },
-    "ime": { "kbW": 336, "containerH": 305, "canvasH": 480 },
-    "companion": { "drawableH": 466 },
-    "text": { "inputW": 298, "inputMultiW": 262, "morseW": 298 }
+  "screen": {
+    "w": 336,
+    "h": 480,
+    "shape": "rect",
+    "ppi": 326
   },
-  "assets": { "shadow": [336, 84] },
+  "layout": {
+    "home": {
+      "cols": 3,
+      "rowH": 86,
+      "padBottom": 48
+    },
+    "marquee": {
+      "minCopyW": 200
+    },
+    "ime": {
+      "kbW": 336,
+      "containerH": 305,
+      "canvasH": 480
+    },
+    "companion": {
+      "drawableH": 466
+    },
+    "text": {
+      "inputW": 298,
+      "inputMultiW": 262,
+      "morseW": 298
+    }
+  },
+  "assets": {
+    "shadow": [
+      336,
+      84
+    ]
+  },
   "files": {
     "src/pages/ledger/ledger.ux": [
-      [".pager { position: absolute; left: 8px; width: 196px;", ".pager { position: absolute; left: 3px; width: 330px;"],
-      ["width: 206px", "width: 330px"],
-      ["width: 100px", "width: 162px"],
-      ["height: 366px", "height: 344px"],
-      ["top: 418px", "top: 396px"],
-      ["height: 242px", "height: 220px"],
-      ["height: 282px", "height: 260px"],
-      [".step { width: 54px;", ".step { width: 90px;"],
-      ["height: 108px; padding: 8px 14px", "height: 100px; padding: 5px 16px"],
-      ["height: 200px", "height: 188px"],
-      ["height: 45px; margin-bottom: 5px", "height: 42px; margin-bottom: 5px"],
-      ["height: 46px; margin-bottom: 3px", "height: 42px; margin-bottom: 2px"],
-      ["height: 29px", "height: 25px"]
+      [
+        ".pager { position: absolute; left: 8px; width: 196px;",
+        ".pager { position: absolute; left: 3px; width: 330px;"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 100px",
+        "width: 162px"
+      ],
+      [
+        "height: 366px",
+        "height: 344px"
+      ],
+      [
+        "top: 418px",
+        "top: 396px"
+      ],
+      [
+        "height: 242px",
+        "height: 220px"
+      ],
+      [
+        "height: 282px",
+        "height: 260px"
+      ],
+      [
+        ".step { width: 54px;",
+        ".step { width: 90px;"
+      ],
+      [
+        "height: 108px; padding: 8px 14px",
+        "height: 100px; padding: 5px 16px"
+      ],
+      [
+        "height: 200px",
+        "height: 188px"
+      ],
+      [
+        "height: 45px; margin-bottom: 5px",
+        "height: 42px; margin-bottom: 5px"
+      ],
+      [
+        "height: 46px; margin-bottom: 3px",
+        "height: 42px; margin-bottom: 2px"
+      ],
+      [
+        "height: 29px",
+        "height: 25px"
+      ]
     ],
     "src/common/styles/theme.css": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["width: 206px", "width: 330px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ]
     ],
     "src/common/styles/actrow.css": [
-      ["width: 206px", "width: 330px"],
-      ["top: 400px", "top: 360px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "top: 400px",
+        "top: 360px"
+      ]
     ],
     "src/components/PageHead.ux": [
-      ["width: 212px", "width: 336px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/components/InputMethod/InputMethod.ux": [
-      ["margin-left: {{(screenWidth - 192)/2}}px;", "margin-left: 74px;"],
-      ["padding-left: {{(screenWidth - 192)/2}}px;padding-right: {{(screenWidth - 192)/2}}px;", "padding-left: 0px;padding-right: 0px;"],
-      ["left: {{(screenWidth - 192)/2}}px;top: 0px;width: 192px;height: 110px;", "left: 0px;top: 0px;width: 336px;height: 110px;"],
-      ["left: {{(screenWidth - 192)/2}}px;width: 192px;height: 263px;", "left: 0px;width: 336px;height: 263px;"],
-      ["left: 3px;top: 47px;width: 186px;height: 60px;", "left: 12px;top: 47px;width: 312px;height: 60px;"],
-      ["left: 15px;top: 56px;width: 144px;height: 42px;", "left: 24px;top: 56px;width: 264px;height: 42px;"],
-      ["left: 120px;top: 57px;width: 60px;height: 40px;", "left: 262px;top: 57px;width: 60px;height: 40px;"],
-      ["top:0px;left:9px;width: 48px;height: 42px;", "top:0px;left:12px;width: 48px;height: 42px;"],
-      ["left: 70px;top: 0px;width: 52px;height: 42px;", "left: 120px;top: 0px;width: 52px;height: 42px;"],
-      ["top:0px;left:72px;width:48px;height:42px;", "top:0px;left:178px;width:48px;height:42px;"],
-      ["left: 135px;top: 0px;width: 48px;height: 42px;", "left: 276px;top: 0px;width: 48px;height: 42px;"],
-      ["width:186px;", "width:324px;"],
-      ["top:196px;left:56px;width: 80px;height: 60px;", "top:196px;left:128px;width: 80px;height: 60px;"],
-      ["event.scrollX / 633", "event.scrollX / 291"]
+      [
+        "margin-left: {{(screenWidth - 192)/2}}px;",
+        "margin-left: 74px;"
+      ],
+      [
+        "padding-left: {{(screenWidth - 192)/2}}px;padding-right: {{(screenWidth - 192)/2}}px;",
+        "padding-left: 0px;padding-right: 0px;"
+      ],
+      [
+        "left: {{(screenWidth - 192)/2}}px;top: 0px;width: 192px;height: 110px;",
+        "left: 0px;top: 0px;width: 336px;height: 110px;"
+      ],
+      [
+        "left: {{(screenWidth - 192)/2}}px;width: 192px;height: 263px;",
+        "left: 0px;width: 336px;height: 263px;"
+      ],
+      [
+        "left: 3px;top: 47px;width: 186px;height: 60px;",
+        "left: 12px;top: 47px;width: 312px;height: 60px;"
+      ],
+      [
+        "left: 15px;top: 56px;width: 144px;height: 42px;",
+        "left: 24px;top: 56px;width: 264px;height: 42px;"
+      ],
+      [
+        "left: 120px;top: 57px;width: 60px;height: 40px;",
+        "left: 262px;top: 57px;width: 60px;height: 40px;"
+      ],
+      [
+        "top:0px;left:9px;width: 48px;height: 42px;",
+        "top:0px;left:12px;width: 48px;height: 42px;"
+      ],
+      [
+        "left: 70px;top: 0px;width: 52px;height: 42px;",
+        "left: 120px;top: 0px;width: 52px;height: 42px;"
+      ],
+      [
+        "top:0px;left:72px;width:48px;height:42px;",
+        "top:0px;left:178px;width:48px;height:42px;"
+      ],
+      [
+        "left: 135px;top: 0px;width: 48px;height: 42px;",
+        "left: 276px;top: 0px;width: 48px;height: 42px;"
+      ],
+      [
+        "width:186px;",
+        "width:324px;"
+      ],
+      [
+        "top:196px;left:56px;width: 80px;height: 60px;",
+        "top:196px;left:128px;width: 80px;height: 60px;"
+      ],
+      [
+        "event.scrollX / 633",
+        "event.scrollX / 291"
+      ]
     ],
     "src/pages/home/home.ux": [
-      [".pager {\n  position: absolute;\n  left: 8px;\n  width: 196px;", ".pager {\n  position: absolute;\n  left: 3px;\n  width: 330px;"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 108px", "width: 220px"],
-      ["width: 66px", "width: 78px"],
-      ["width: 93px", "width: 100px"],
-      ["width: 97px", "width: 104px"],
-      ["width: 96px", "width: 159px"],
-      ["width: 200px", "width: 324px"],
-      ["width: 120px", "width: 244px"],
-      ["width: 212px", "width: 336px"],
-      ["height: 304px", "height: 258px"],
-      ["height: 394px", "height: 348px"],
-      ["height: 278px", "height: 218px"],
-      ["height: 368px", "height: 308px"],
-      ["height: 40px;\n  flex-shrink: 0;", "height: 48px;\n  flex-shrink: 0;"]
+      [
+        ".pager {\n  position: absolute;\n  left: 8px;\n  width: 196px;",
+        ".pager {\n  position: absolute;\n  left: 3px;\n  width: 330px;"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 108px",
+        "width: 220px"
+      ],
+      [
+        "width: 66px",
+        "width: 78px"
+      ],
+      [
+        "width: 93px",
+        "width: 100px"
+      ],
+      [
+        "width: 97px",
+        "width: 104px"
+      ],
+      [
+        "width: 96px",
+        "width: 159px"
+      ],
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "width: 120px",
+        "width: 244px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 304px",
+        "height: 258px"
+      ],
+      [
+        "height: 394px",
+        "height: 348px"
+      ],
+      [
+        "height: 278px",
+        "height: 218px"
+      ],
+      [
+        "height: 368px",
+        "height: 308px"
+      ],
+      [
+        "height: 40px;\n  flex-shrink: 0;",
+        "height: 48px;\n  flex-shrink: 0;"
+      ]
     ],
     "src/pages/textShow/textShow.ux": [
-      ["top: 160px", "top: 120px"],
-      ["left: 21px", "left: 83px"],
-      ["top: 462px", "top: 424px"],
-      ["width: 212px", "width: 336px"],
-      ["height: 200px", "height: 240px"],
-      ["left: 212px", "left: 336px"],
-      ["width: 520px", "width: 480px"],
-      ["height: 212px", "height: 336px"],
-      ["top: 520px", "top: 480px"]
+      [
+        "top: 160px",
+        "top: 120px"
+      ],
+      [
+        "left: 21px",
+        "left: 83px"
+      ],
+      [
+        "top: 462px",
+        "top: 424px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 200px",
+        "height: 240px"
+      ],
+      [
+        "left: 212px",
+        "left: 336px"
+      ],
+      [
+        "width: 520px",
+        "width: 480px"
+      ],
+      [
+        "height: 212px",
+        "height: 336px"
+      ],
+      [
+        "top: 520px",
+        "top: 480px"
+      ]
     ],
     "src/pages/set/set.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["height: 418px", "height: 358px"],
-      ["'双栏网格'", "'三栏网格'"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "height: 418px",
+        "height: 358px"
+      ],
+      [
+        "'双栏网格'",
+        "'三栏网格'"
+      ]
     ],
     "src/pages/hset/hset.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 100px", "width: 224px"],
-      ["width: 212px", "width: 336px"],
-      [".optB { top: 216px; }", ".optB { top: 340px; }"],
-      ["双栏网格", "三栏网格"],
-      ["gridCells: [1, 2, 3, 4]", "gridCells: [1, 2, 3, 4, 5, 6]"],
-      [".miniCell { width: 16px;", ".miniCell { width: 10px;"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 100px",
+        "width: 224px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        ".optB { top: 216px; }",
+        ".optB { top: 340px; }"
+      ],
+      [
+        "双栏网格",
+        "三栏网格"
+      ],
+      [
+        "gridCells: [1, 2, 3, 4]",
+        "gridCells: [1, 2, 3, 4, 5, 6]"
+      ],
+      [
+        ".miniCell { width: 16px;",
+        ".miniCell { width: 10px;"
+      ]
     ],
     "src/pages/toolcat/toolcat.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 200px", "width: 324px"],
-      ["width: 120px", "width: 244px"],
-      ["height: 408px", "height: 358px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "width: 120px",
+        "width: 244px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ]
     ],
     "src/pages/toolact/toolact.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 120px", "width: 244px"],
-      ["height: 418px", "height: 358px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 120px",
+        "width: 244px"
+      ],
+      [
+        "height: 418px",
+        "height: 358px"
+      ]
     ],
     "src/pages/toolfav/toolfav.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 200px", "width: 324px"],
-      ["width: 120px", "width: 244px"],
-      ["height: 408px", "height: 358px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "width: 120px",
+        "width: 244px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ]
     ],
     "src/pages/toolhide/toolhide.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 200px", "width: 324px"],
-      ["width: 120px", "width: 244px"],
-      ["height: 408px", "height: 358px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "width: 120px",
+        "width: 244px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ]
     ],
     "src/pages/about/about.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["height: 418px", "height: 358px"],
-      ["margin-left: 78px", "margin-left: 140px"],
-      ["width: 180px", "width: 304px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "height: 418px",
+        "height: 358px"
+      ],
+      [
+        "margin-left: 78px",
+        "margin-left: 140px"
+      ],
+      [
+        "width: 180px",
+        "width: 304px"
+      ]
     ],
     "src/pages/notebook/list/list.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 140px", "width: 274px"],
-      ["left: 132px", "left: 256px"],
-      ["top: 396px", "top: 384px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ],
+      [
+        "width: 140px",
+        "width: 274px"
+      ],
+      [
+        "left: 132px",
+        "left: 256px"
+      ],
+      [
+        "top: 396px",
+        "top: 384px"
+      ]
     ],
     "src/pages/notebook/show/show.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 188px", "width: 312px"],
-      ["left: 18px", "left: 61px"],
-      ["width: 176px", "width: 214px"],
-      ["width: 206px", "width: 330px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 188px",
+        "width: 312px"
+      ],
+      [
+        "left: 18px",
+        "left: 61px"
+      ],
+      [
+        "width: 176px",
+        "width: 214px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ]
     ],
     "src/pages/notebook/edit/edit.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ]
     ],
     "src/pages/notebook/rename/rename.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["left: 74px", "left: 136px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "left: 74px",
+        "left: 136px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/daysmatter/list/list.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 90px", "width: 214px"],
-      ["height: 408px", "height: 358px"],
-      ["left: 132px", "left: 256px"],
-      ["top: 396px", "top: 384px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 90px",
+        "width: 214px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ],
+      [
+        "left: 132px",
+        "left: 256px"
+      ],
+      [
+        "top: 396px",
+        "top: 384px"
+      ]
     ],
     "src/pages/otp/list/list.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["width: 206px", "width: 330px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ]
     ],
     "src/pages/otp/detail/detail.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["width: 170px", "width: 294px"],
-      ["left: 51px", "left: 113px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 51px",
+        "left: 113px"
+      ]
     ],
     "src/pages/otp/edit/edit.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 170px", "width: 294px"],
-      ["top: 348px", "top: 344px"],
-      ["top: 416px", "top: 396px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "top: 348px",
+        "top: 344px"
+      ],
+      [
+        "top: 416px",
+        "top: 396px"
+      ]
     ],
     "src/pages/otp/settings/settings.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 438px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 194px", "width: 318px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 438px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 194px",
+        "width: 318px"
+      ]
     ],
     "src/pages/calendar/calendar.ux": [
-      ["width: 212px", "width: 336px"],
-      ["left: 1px", "left: 42px"],
-      ["width: 210px", "width: 252px"],
-      ["width: 30px", "width: 36px"],
-      ["width: 26px", "width: 32px"],
-      ["height: 26px", "height: 32px"],
-      ["line-height: 26px", "line-height: 32px"],
-      ["left: 10px", "left: 60px"],
-      ["width: 192px", "width: 216px"],
-      ["left: 44px", "left: 88px"],
-      ["width: 124px", "width: 160px"],
-      ["left: 30px", "left: 56px"],
-      ["width: 152px", "width: 224px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 1px",
+        "left: 42px"
+      ],
+      [
+        "width: 210px",
+        "width: 252px"
+      ],
+      [
+        "width: 30px",
+        "width: 36px"
+      ],
+      [
+        "width: 26px",
+        "width: 32px"
+      ],
+      [
+        "height: 26px",
+        "height: 32px"
+      ],
+      [
+        "line-height: 26px",
+        "line-height: 32px"
+      ],
+      [
+        "left: 10px",
+        "left: 60px"
+      ],
+      [
+        "width: 192px",
+        "width: 216px"
+      ],
+      [
+        "left: 44px",
+        "left: 88px"
+      ],
+      [
+        "width: 124px",
+        "width: 160px"
+      ],
+      [
+        "left: 30px",
+        "left: 56px"
+      ],
+      [
+        "width: 152px",
+        "width: 224px"
+      ]
     ],
     "src/pages/dailytip/dailytip.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["width: 200px", "width: 336px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 6px", "left: 0px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "width: 200px",
+        "width: 336px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "left: 6px",
+        "left: 0px"
+      ]
     ],
     "src/pages/time/time.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 438px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 438px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ]
     ],
     "src/pages/storage/storage.ux": [
-      ["left: 22px", "left: 84px"],
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "left: 22px",
+        "left: 84px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/history/history.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 110px", "width: 234px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 110px",
+        "width: 234px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/system/system.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 100px", "width: 224px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 100px",
+        "width: 224px"
+      ]
     ],
     "src/pages/performance/performance.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 190px", "width: 314px"],
-      ["width: 182px", "width: 306px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 16px", "left: 78px"],
-      ["top: 350px", "top: 340px"],
-      ["top: 400px", "top: 390px"],
-      ["top: 428px", "top: 418px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ],
+      [
+        "width: 182px",
+        "width: 306px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "left: 16px",
+        "left: 78px"
+      ],
+      [
+        "top: 350px",
+        "top: 340px"
+      ],
+      [
+        "top: 400px",
+        "top: 390px"
+      ],
+      [
+        "top: 428px",
+        "top: 418px"
+      ]
     ],
     "src/pages/PFinfo/PFinfo.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 418px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 190px", "width: 308px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 418px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 190px",
+        "width: 308px"
+      ]
     ],
     "src/pages/cpsTest/cpsTest.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["width: 172px", "width: 296px"],
-      ["left: 26px", "left: 88px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "width: 172px",
+        "width: 296px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/diet/diet.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["left: 26px", "left: 88px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ]
     ],
     "src/pages/random/random.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 110px", "width: 234px"],
-      ["width: 190px", "width: 314px"],
-      ["left: 26px", "left: 88px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 110px",
+        "width: 234px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/lightRandom/lightRandom.ux": [
-      ["left: 12px", "left: 78px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["left: 6px", "left: 68px"],
-      ["left: 26px", "left: 88px"],
-      ["width: 190px", "width: 314px"]
+      [
+        "left: 12px",
+        "left: 78px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ]
     ],
     "src/pages/morseCode/morseCode.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      [".playBtn { position: absolute; left: 26px; top: 220px;", ".playBtn { position: absolute; left: 88px; top: 220px;"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        ".playBtn { position: absolute; left: 26px; top: 220px;",
+        ".playBtn { position: absolute; left: 88px; top: 220px;"
+      ]
     ],
     "src/pages/wasteSorting/wasteSorting.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["left: 6px", "left: 68px"],
-      ["width: 170px", "width: 294px"],
-      ["left: 66px", "left: 128px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 66px",
+        "left: 128px"
+      ]
     ],
     "src/pages/scoreboard/scoreboard.ux": [
-      ["width: 206px", "width: 330px"],
-      ["left: 41px", "left: 106px"],
-      ["width: 92px", "width: 150px"],
-      ["left: 8px", "left: 16px"],
-      ["left: 112px", "left: 170px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "left: 41px",
+        "left: 106px"
+      ],
+      [
+        "width: 92px",
+        "width: 150px"
+      ],
+      [
+        "left: 8px",
+        "left: 16px"
+      ],
+      [
+        "left: 112px",
+        "left: 170px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/num/num.ux": [
-      ["width: 206px", "width: 330px"],
-      ["left: 6px", "left: 18px"],
-      ["width: 200px", "width: 300px"],
-      ["width: 96px", "width: 146px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 71px", "left: 133px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "left: 6px",
+        "left: 18px"
+      ],
+      [
+        "width: 200px",
+        "width: 300px"
+      ],
+      [
+        "width: 96px",
+        "width: 146px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "left: 71px",
+        "left: 133px"
+      ]
     ],
     "src/pages/vibrate/vibrate.ux": [
-      ["left: 6px", "left: 68px"],
-      ["width: 212px", "width: 336px"],
-      ["left: 16px", "left: 78px"],
-      ["left: 26px", "left: 88px"]
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 16px",
+        "left: 78px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ]
     ],
     "src/pages/fish/fish.ux": [
-      ["left: 31px", "left: 93px"],
-      ["left: 36px", "left: 98px"],
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["left: 24px", "left: 40px"],
-      ["left: 128px", "left: 232px"],
-      ["left: 4px", "left: 18px"],
-      ["width: 35px", "width: 48px"],
-      ["chipOff { left: 60px;", "chipOff { left: 88px;"],
-      ["chipSlow { left: 97px;", "chipSlow { left: 148px;"],
-      ["chipMid { left: 134px;", "chipMid { left: 208px;"],
-      ["chipFast { left: 171px;", "chipFast { left: 268px;"],
-      ["left: 62px", "left: 124px"]
+      [
+        "left: 31px",
+        "left: 93px"
+      ],
+      [
+        "left: 36px",
+        "left: 98px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "left: 24px",
+        "left: 40px"
+      ],
+      [
+        "left: 128px",
+        "left: 232px"
+      ],
+      [
+        "left: 4px",
+        "left: 18px"
+      ],
+      [
+        "width: 35px",
+        "width: 48px"
+      ],
+      [
+        "chipOff { left: 60px;",
+        "chipOff { left: 88px;"
+      ],
+      [
+        "chipSlow { left: 97px;",
+        "chipSlow { left: 148px;"
+      ],
+      [
+        "chipMid { left: 134px;",
+        "chipMid { left: 208px;"
+      ],
+      [
+        "chipFast { left: 171px;",
+        "chipFast { left: 268px;"
+      ],
+      [
+        "left: 62px",
+        "left: 124px"
+      ]
     ],
     "src/pages/display/display.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["left: 30px", "left: 92px"],
-      ["width: 106px", "width: 168px"],
-      ["left: 106px", "left: 168px"],
-      ["top: 448px", "top: 424px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "left: 30px",
+        "left: 92px"
+      ],
+      [
+        "width: 106px",
+        "width: 168px"
+      ],
+      [
+        "left: 106px",
+        "left: 168px"
+      ],
+      [
+        "top: 448px",
+        "top: 424px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/flashlight/flashlight.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ]
     ],
     "src/pages/fluorescence/fluorescence.ux": [
-      ["left: 6px", "left: 68px"],
-      ["left: 26px", "left: 88px"]
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ]
     ],
     "src/pages/fluorescence/play/play.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["left: 32px", "left: 94px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "left: 32px",
+        "left: 94px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/qrcode/qrcode.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 150px", "width: 290px"],
-      ["left: 6px", "left: 68px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 16px", "left: 78px"],
-      ["height: 108px", "height: 76px"],
-      ["height: 52px; font-size: 17px", "height: 32px; font-size: 17px"],
-      ["height: 52px; font-size: 15px", "height: 32px; font-size: 15px"],
-      ["lines: 2;", "lines: 1;"],
-      ["top: 84px", "top: 50px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 150px",
+        "width: 290px"
+      ],
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "left: 16px",
+        "left: 78px"
+      ],
+      [
+        "height: 108px",
+        "height: 76px"
+      ],
+      [
+        "height: 52px; font-size: 17px",
+        "height: 32px; font-size: 17px"
+      ],
+      [
+        "height: 52px; font-size: 15px",
+        "height: 32px; font-size: 15px"
+      ],
+      [
+        "lines: 2;",
+        "lines: 1;"
+      ],
+      [
+        "top: 84px",
+        "top: 50px"
+      ]
     ],
     "src/pages/qrcode/show/show.ux": [
-      ["left: 26px", "left: 58px"],
-      ["width: 160px", "width: 220px"],
-      ["height: 160px", "height: 220px"],
-      ["width: 136px", "width: 196px"],
-      ["height: 136px", "height: 196px"],
-      ["left: 20px; top: 258px; width: 172px;", "left: 18px; top: 324px; width: 300px;"],
-      ["width: 170px", "width: 294px"],
-      ["left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); padding: 12px 54px 12px 24px;", "left: 336px; top: 0px; width: 480px; height: 336px; transform-origin: 0 0; transform: rotate(90deg); padding: 16px 16px 16px 16px;"],
-      ["width: 420px; height: 184px;", "width: 420px; height: 256px;"],
-      ["width: 380px; height: 92px;", "width: 380px; height: 132px;"],
-      ["width: 352px; height: 72px;", "width: 352px; height: 112px;"]
+      [
+        "left: 26px",
+        "left: 58px"
+      ],
+      [
+        "width: 160px",
+        "width: 220px"
+      ],
+      [
+        "height: 160px",
+        "height: 220px"
+      ],
+      [
+        "width: 136px",
+        "width: 196px"
+      ],
+      [
+        "height: 136px",
+        "height: 196px"
+      ],
+      [
+        "left: 20px; top: 258px; width: 172px;",
+        "left: 18px; top: 324px; width: 300px;"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); padding: 12px 54px 12px 24px;",
+        "left: 336px; top: 0px; width: 480px; height: 336px; transform-origin: 0 0; transform: rotate(90deg); padding: 16px 16px 16px 16px;"
+      ],
+      [
+        "width: 420px; height: 184px;",
+        "width: 420px; height: 256px;"
+      ],
+      [
+        "width: 380px; height: 92px;",
+        "width: 380px; height: 132px;"
+      ],
+      [
+        "width: 352px; height: 72px;",
+        "width: 352px; height: 112px;"
+      ]
     ],
     "src/pages/qrcode/wifi/wifi.ux": [
-      ["top: 78px", "top: 24px"],
-      ["height: 442px", "height: 402px"],
-      ["width: 212px", "width: 336px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 62px", "width: 100px"],
-      ["margin: 12px 26px 0px 26px", "margin: 12px 88px 0px 88px"]
+      [
+        "top: 78px",
+        "top: 24px"
+      ],
+      [
+        "height: 442px",
+        "height: 402px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 62px",
+        "width: 100px"
+      ],
+      [
+        "margin: 12px 26px 0px 26px",
+        "margin: 12px 88px 0px 88px"
+      ]
     ],
     "src/pages/qrcode/fav/fav.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 438px", "height: 398px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 178px", "width: 302px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 438px",
+        "height: 398px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 178px",
+        "width: 302px"
+      ]
     ],
     "src/pages/marquee/marquee.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 190px", "width: 314px"],
-      ["width: 160px", "width: 282px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ],
+      [
+        "width: 160px",
+        "width: 282px"
+      ]
     ],
     "src/pages/marqueeSet/marqueeSet.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 158px", "width: 290px"],
-      ["left: 6px", "left: 68px"],
-      ["left: 12px", "left: 74px"],
-      ["left: 26px", "left: 88px"],
-      ["width: 190px", "width: 314px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 158px",
+        "width: 290px"
+      ],
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "left: 12px",
+        "left: 74px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ]
     ],
     "src/pages/lylist/lylist.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 140px", "width: 274px"],
-      ["left: 132px", "left: 256px"],
-      ["top: 396px", "top: 384px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 140px",
+        "width: 274px"
+      ],
+      [
+        "left: 132px",
+        "left: 256px"
+      ],
+      [
+        "top: 396px",
+        "top: 384px"
+      ]
     ],
     "src/pages/input/input.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 138px", "width: 262px"],
-      [".editorCardKb { height: 72px; }", ".editorCardKb { top: 34px; height: 78px; }"],
-      [".eLabelKb {}", ".eLabelKb { padding-left: 48px; width: 220px; }"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 138px",
+        "width: 262px"
+      ],
+      [
+        ".editorCardKb { height: 72px; }",
+        ".editorCardKb { top: 34px; height: 78px; }"
+      ],
+      [
+        ".eLabelKb {}",
+        ".eLabelKb { padding-left: 48px; width: 220px; }"
+      ]
     ],
     "src/pages/lyrics/edit/edit.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/lyrics/showmode/showmode.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 140px", "width: 294px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 140px",
+        "width: 294px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/set/transfer/transfer.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 140px", "width: 274px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 140px",
+        "width: 274px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/answer/answer.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 130px", "width: 172px"],
-      ["height: 180px", "height: 236px"],
-      ["left: 28px", "left: 63px"],
-      ["top: 58px", "top: 44px"],
-      ["left: 54px", "left: 89px"],
-      ["top: 50px", "top: 36px"],
-      ["left: 40px", "left: 75px"],
-      ["top: 54px", "top: 40px"],
-      ["width: 148px", "width: 196px"],
-      ["height: 204px", "height: 264px"],
-      ["left: 32px", "left: 70px"],
-      ["top: 42px", "top: 30px"],
-      ["width: 66px", "width: 86px"],
-      ["height: 66px", "height: 86px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 130px",
+        "width: 172px"
+      ],
+      [
+        "height: 180px",
+        "height: 236px"
+      ],
+      [
+        "left: 28px",
+        "left: 63px"
+      ],
+      [
+        "top: 58px",
+        "top: 44px"
+      ],
+      [
+        "left: 54px",
+        "left: 89px"
+      ],
+      [
+        "top: 50px",
+        "top: 36px"
+      ],
+      [
+        "left: 40px",
+        "left: 75px"
+      ],
+      [
+        "top: 54px",
+        "top: 40px"
+      ],
+      [
+        "width: 148px",
+        "width: 196px"
+      ],
+      [
+        "height: 204px",
+        "height: 264px"
+      ],
+      [
+        "left: 32px",
+        "left: 70px"
+      ],
+      [
+        "top: 42px",
+        "top: 30px"
+      ],
+      [
+        "width: 66px",
+        "width: 86px"
+      ],
+      [
+        "height: 66px",
+        "height: 86px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/answer/a1/a1.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["left: 26px", "left: 88px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/lyrics/show/show.ux": [
-      ["left: 212px; top: 0px; width: 520px; height: 212px", "left: 336px; top: 0px; width: 480px; height: 338px"],
-      ["left: 18px", "left: 61px"],
-      ["width: 176px", "width: 214px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px",
+        "left: 336px; top: 0px; width: 480px; height: 338px"
+      ],
+      [
+        "left: 18px",
+        "left: 61px"
+      ],
+      [
+        "width: 176px",
+        "width: 214px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/level/level.ux": [
-      ["left: 16px", "left: 50px"],
-      ["width: 180px", "width: 220px"],
-      ["height: 180px", "height: 220px"],
-      ["border-radius: 90px", "border-radius: 110px"],
-      ["left: 26px", "left: 58px"],
-      ["top: 181px", "top: 201px"],
-      ["width: 160px", "width: 200px"],
-      ["left: 105px", "left: 157px"],
-      ["top: 102px", "top: 112px"],
-      ["height: 160px", "height: 200px"],
-      ["left: 78px", "left: 130px"],
-      ["top: 154px", "top: 174px"],
-      ["top: 284px", "top: 324px"],
-      ["top: 312px", "top: 350px"],
-      ["top: 352px", "top: 394px"],
-      ["top: 424px", "top: 444px"],
-      ["left: 48px", "left: 110px"],
-      ["width: 212px", "width: 336px"],
-      ["width: 170px", "width: 294px"],
-      ["const MAX_OFFSET = 70", "const MAX_OFFSET = 86"],
-      ["const DOT_BASE_LEFT = 97", "const DOT_BASE_LEFT = 151"],
-      ["const DOT_BASE_TOP = 173", "const DOT_BASE_TOP = 193"]
+      [
+        "left: 16px",
+        "left: 50px"
+      ],
+      [
+        "width: 180px",
+        "width: 220px"
+      ],
+      [
+        "height: 180px",
+        "height: 220px"
+      ],
+      [
+        "border-radius: 90px",
+        "border-radius: 110px"
+      ],
+      [
+        "left: 26px",
+        "left: 58px"
+      ],
+      [
+        "top: 181px",
+        "top: 201px"
+      ],
+      [
+        "width: 160px",
+        "width: 200px"
+      ],
+      [
+        "left: 105px",
+        "left: 157px"
+      ],
+      [
+        "top: 102px",
+        "top: 112px"
+      ],
+      [
+        "height: 160px",
+        "height: 200px"
+      ],
+      [
+        "left: 78px",
+        "left: 130px"
+      ],
+      [
+        "top: 154px",
+        "top: 174px"
+      ],
+      [
+        "top: 284px",
+        "top: 324px"
+      ],
+      [
+        "top: 312px",
+        "top: 350px"
+      ],
+      [
+        "top: 352px",
+        "top: 394px"
+      ],
+      [
+        "top: 424px",
+        "top: 444px"
+      ],
+      [
+        "left: 48px",
+        "left: 110px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "const MAX_OFFSET = 70",
+        "const MAX_OFFSET = 86"
+      ],
+      [
+        "const DOT_BASE_LEFT = 97",
+        "const DOT_BASE_LEFT = 151"
+      ],
+      [
+        "const DOT_BASE_TOP = 173",
+        "const DOT_BASE_TOP = 193"
+      ]
     ],
     "src/pages/metronome/metronome.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 190px", "width: 314px"],
-      ["width: 212px", "width: 336px"],
-      ["left: 6px", "left: 68px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 16px", "left: 78px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 6px",
+        "left: 68px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "left: 16px",
+        "left: 78px"
+      ]
     ],
     "src/pages/tapTempo/tapTempo.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 520px", "height: 480px"],
-      ["width: 172px", "width: 296px"],
-      ["left: 91px", "left: 153px"],
-      ["left: 26px", "left: 88px"],
-      ["left: 16px", "left: 78px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 520px",
+        "height: 480px"
+      ],
+      [
+        "width: 172px",
+        "width: 296px"
+      ],
+      [
+        "left: 91px",
+        "left: 153px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "left: 16px",
+        "left: 78px"
+      ]
     ],
     "src/pages/datecalc/datecalc.ux": [
-      ["left: 12px", "left: 78px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 170px", "width: 294px"],
-      ["left: 26px", "left: 88px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "left: 12px",
+        "left: 78px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "left: 26px",
+        "left: 88px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/counter/counter.ux": [
-      ["left: 26px", "left: 28px"],
-      ["width: 160px", "width: 280px"],
-      ["width: 212px", "width: 336px"],
-      ["left: 66px", "left: 128px"]
+      [
+        "left: 26px",
+        "left: 28px"
+      ],
+      [
+        "width: 160px",
+        "width: 280px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 66px",
+        "left: 128px"
+      ]
     ],
     "src/pages/motion/motion.ux": [
-      ["width: 196px", "width: 320px"],
-      ["width: 114px", "width: 238px"],
-      ["width: 200px", "width: 324px"],
-      ["left: 120px", "left: 244px"],
-      ["left: 203px", "left: 327px"]
+      [
+        "width: 196px",
+        "width: 320px"
+      ],
+      [
+        "width: 114px",
+        "width: 238px"
+      ],
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "left: 120px",
+        "left: 244px"
+      ],
+      [
+        "left: 203px",
+        "left: 327px"
+      ]
     ],
     "src/pages/motion/gun/gun.ux": [
-      ["width: 212px", "width: 336px"],
-      ["left: 66px", "left: 128px"],
-      ["left: 102px", "left: 164px"],
-      ["left: 105px", "left: 167px"],
-      ["left: 74px", "left: 136px"],
-      ["left: 58px", "left: 120px"],
-      ["left: 78px", "left: 140px"],
-      ["left: 98px", "left: 160px"],
-      ["left: 118px", "left: 180px"],
-      ["left: 138px", "left: 200px"],
-      ["left: 48px", "left: 110px"],
-      ["left: 27px", "left: 89px"],
-      ["left: 147px", "left: 209px"],
-      ["top: 386px", "top: 366px"],
-      ["top: 420px", "top: 400px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 66px",
+        "left: 128px"
+      ],
+      [
+        "left: 102px",
+        "left: 164px"
+      ],
+      [
+        "left: 105px",
+        "left: 167px"
+      ],
+      [
+        "left: 74px",
+        "left: 136px"
+      ],
+      [
+        "left: 58px",
+        "left: 120px"
+      ],
+      [
+        "left: 78px",
+        "left: 140px"
+      ],
+      [
+        "left: 98px",
+        "left: 160px"
+      ],
+      [
+        "left: 118px",
+        "left: 180px"
+      ],
+      [
+        "left: 138px",
+        "left: 200px"
+      ],
+      [
+        "left: 48px",
+        "left: 110px"
+      ],
+      [
+        "left: 27px",
+        "left: 89px"
+      ],
+      [
+        "left: 147px",
+        "left: 209px"
+      ],
+      [
+        "top: 386px",
+        "top: 366px"
+      ],
+      [
+        "top: 420px",
+        "top: 400px"
+      ]
     ],
     "src/pages/motion/hoop/hoop.ux": [
-      ["width: 212px", "width: 336px"],
-      ["left: 46px", "left: 108px"],
-      ["left: 56px", "left: 118px"],
-      ["left: 76px", "left: 138px"],
-      ["left: 105px", "left: 167px"],
-      ["left: 134px", "left: 196px"],
-      ["left: 66px", "left: 128px"],
-      ["left: 86", "left: 148"],
-      ["top: 240", "top: 220"],
-      ["top: 168", "top: 148"],
-      ["top: 286px", "top: 266px"],
-      ["top: 368px", "top: 348px"],
-      ["top: 396px", "top: 376px"],
-      ["top: 432px", "top: 412px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 46px",
+        "left: 108px"
+      ],
+      [
+        "left: 56px",
+        "left: 118px"
+      ],
+      [
+        "left: 76px",
+        "left: 138px"
+      ],
+      [
+        "left: 105px",
+        "left: 167px"
+      ],
+      [
+        "left: 134px",
+        "left: 196px"
+      ],
+      [
+        "left: 66px",
+        "left: 128px"
+      ],
+      [
+        "left: 86",
+        "left: 148"
+      ],
+      [
+        "top: 240",
+        "top: 220"
+      ],
+      [
+        "top: 168",
+        "top: 148"
+      ],
+      [
+        "top: 286px",
+        "top: 266px"
+      ],
+      [
+        "top: 368px",
+        "top: 348px"
+      ],
+      [
+        "top: 396px",
+        "top: 376px"
+      ],
+      [
+        "top: 432px",
+        "top: 412px"
+      ]
     ],
     "src/pages/cubeTimer/cubeTimer.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 400px", "height: 380px"],
-      ["height: 460px", "height: 440px"],
-      ["left: 6px; top: 92px; width: 200px;", "left: 12px; top: 92px; width: 312px;"],
-      [".rowWrap { position: absolute; left: 3px; top: 120px; width: 206px; height: 200px;", ".rowWrap { position: absolute; left: 6px; top: 120px; width: 324px; height: 200px;"],
-      [".row { width: 206px; height: 36px;", ".row { width: 324px; height: 36px;"],
-      [".avgCard { position: absolute; left: 3px; top: 320px; width: 206px; height: 86px;", ".avgCard { position: absolute; left: 6px; top: 320px; width: 324px; height: 86px;"],
-      [".avgLabel { position: absolute; left: 18px; top: 10px; width: 120px;", ".avgLabel { position: absolute; left: 24px; top: 10px; width: 150px;"],
-      [".avgVal { position: absolute; left: 18px; top: 32px; width: 140px;", ".avgVal { position: absolute; left: 24px; top: 32px; width: 160px;"],
-      [".avgCount { position: absolute; left: 140px; top: 42px; width: 54px;", ".avgCount { position: absolute; left: 240px; top: 42px; width: 78px;"],
-      [".modeBtn { position: absolute; left: 26px; top: 92px;", ".modeBtn { position: absolute; left: 88px; top: 92px;"],
-      [".mainBtn { position: absolute; left: 26px; top: 260px; width: 160px;", ".mainBtn { position: absolute; left: 88px; top: 260px; width: 160px;"],
-      [".stopBtn { position: absolute; left: 66px; top: 265px; width: 80px;", ".stopBtn { position: absolute; left: 128px; top: 265px; width: 80px;"],
-      [".clearBtn { position: absolute; left: 66px; top: 424px; width: 80px;", ".clearBtn { position: absolute; left: 128px; top: 410px; width: 80px;"],
-      [".dots { position: absolute; left: 203px;", ".dots { position: absolute; left: 327px;"],
-      [".hint1 { position: absolute; left: 0px; top: 340px;", ".hint1 { position: absolute; left: 0px; top: 320px;"],
-      [".hint2 { position: absolute; left: 0px; top: 366px;", ".hint2 { position: absolute; left: 0px; top: 346px;"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 400px",
+        "height: 380px"
+      ],
+      [
+        "height: 460px",
+        "height: 440px"
+      ],
+      [
+        "left: 6px; top: 92px; width: 200px;",
+        "left: 12px; top: 92px; width: 312px;"
+      ],
+      [
+        ".rowWrap { position: absolute; left: 3px; top: 120px; width: 206px; height: 200px;",
+        ".rowWrap { position: absolute; left: 6px; top: 120px; width: 324px; height: 200px;"
+      ],
+      [
+        ".row { width: 206px; height: 36px;",
+        ".row { width: 324px; height: 36px;"
+      ],
+      [
+        ".avgCard { position: absolute; left: 3px; top: 320px; width: 206px; height: 86px;",
+        ".avgCard { position: absolute; left: 6px; top: 320px; width: 324px; height: 86px;"
+      ],
+      [
+        ".avgLabel { position: absolute; left: 18px; top: 10px; width: 120px;",
+        ".avgLabel { position: absolute; left: 24px; top: 10px; width: 150px;"
+      ],
+      [
+        ".avgVal { position: absolute; left: 18px; top: 32px; width: 140px;",
+        ".avgVal { position: absolute; left: 24px; top: 32px; width: 160px;"
+      ],
+      [
+        ".avgCount { position: absolute; left: 140px; top: 42px; width: 54px;",
+        ".avgCount { position: absolute; left: 240px; top: 42px; width: 78px;"
+      ],
+      [
+        ".modeBtn { position: absolute; left: 26px; top: 92px;",
+        ".modeBtn { position: absolute; left: 88px; top: 92px;"
+      ],
+      [
+        ".mainBtn { position: absolute; left: 26px; top: 260px; width: 160px;",
+        ".mainBtn { position: absolute; left: 88px; top: 260px; width: 160px;"
+      ],
+      [
+        ".stopBtn { position: absolute; left: 66px; top: 265px; width: 80px;",
+        ".stopBtn { position: absolute; left: 128px; top: 265px; width: 80px;"
+      ],
+      [
+        ".clearBtn { position: absolute; left: 66px; top: 424px; width: 80px;",
+        ".clearBtn { position: absolute; left: 128px; top: 410px; width: 80px;"
+      ],
+      [
+        ".dots { position: absolute; left: 203px;",
+        ".dots { position: absolute; left: 327px;"
+      ],
+      [
+        ".hint1 { position: absolute; left: 0px; top: 340px;",
+        ".hint1 { position: absolute; left: 0px; top: 320px;"
+      ],
+      [
+        ".hint2 { position: absolute; left: 0px; top: 366px;",
+        ".hint2 { position: absolute; left: 0px; top: 346px;"
+      ]
     ],
     "src/pages/unitconvert/unitconvert.ux": [
-      ["width: 206px", "width: 330px"],
-      ["height: 378px", "height: 352px"],
-      ["width: 97px", "width: 104px"],
-      ["width: 91px", "width: 98px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "height: 378px",
+        "height: 352px"
+      ],
+      [
+        "width: 97px",
+        "width: 104px"
+      ],
+      [
+        "width: 91px",
+        "width: 98px"
+      ]
     ],
     "src/pages/unitconvert/convert/convert.ux": [
-      ["width: 206px", "width: 330px"],
-      ["left: 165px", "left: 289px"],
-      ["width: 140px", "width: 250px"],
-      ["width: 174px", "width: 294px"],
-      [".rMain { width: 150px;", ".rMain { width: 274px;"],
-      [".rTop { width: 150px;", ".rTop { width: 274px;"],
-      [".rSub { width: 150px;", ".rSub { width: 274px;"],
-      ["width: 100px", "width: 226px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "left: 165px",
+        "left: 289px"
+      ],
+      [
+        "width: 140px",
+        "width: 250px"
+      ],
+      [
+        "width: 174px",
+        "width: 294px"
+      ],
+      [
+        ".rMain { width: 150px;",
+        ".rMain { width: 274px;"
+      ],
+      [
+        ".rTop { width: 150px;",
+        ".rTop { width: 274px;"
+      ],
+      [
+        ".rSub { width: 150px;",
+        ".rSub { width: 274px;"
+      ],
+      [
+        "width: 100px",
+        "width: 226px"
+      ]
     ],
     "src/pages/unitconvert/radix/radix.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 182px", "width: 306px"],
-      ["width: 47px", "width: 75px"],
-      ["height: 40px", "height: 36px"],
-      ["top: 124px", "top: 116px"],
-      ["top: 200px", "top: 188px"],
-      ["height: 192px", "height: 168px"],
-      ["height: 60px", "height: 52px"],
-      ["height: 16px", "height: 14px"],
-      ["height: 22px", "height: 19px"],
-      ["height: 24px", "height: 30px"],
-      ["font-size: 18px", "font-size: 16px"],
-      ["font-size: 20px", "font-size: 17px"],
-      [".editCardKb {}", ".editCardKb { top: 74px; height: 38px; }"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 182px",
+        "width: 306px"
+      ],
+      [
+        "width: 47px",
+        "width: 75px"
+      ],
+      [
+        "height: 40px",
+        "height: 36px"
+      ],
+      [
+        "top: 124px",
+        "top: 116px"
+      ],
+      [
+        "top: 200px",
+        "top: 188px"
+      ],
+      [
+        "height: 192px",
+        "height: 168px"
+      ],
+      [
+        "height: 60px",
+        "height: 52px"
+      ],
+      [
+        "height: 16px",
+        "height: 14px"
+      ],
+      [
+        "height: 22px",
+        "height: 19px"
+      ],
+      [
+        "height: 24px",
+        "height: 30px"
+      ],
+      [
+        "font-size: 18px",
+        "font-size: 16px"
+      ],
+      [
+        "font-size: 20px",
+        "font-size: 17px"
+      ],
+      [
+        ".editCardKb {}",
+        ".editCardKb { top: 74px; height: 38px; }"
+      ]
     ],
     "src/pages/calculator/calculator.ux": [
-      ["width: 212px", "width: 336px"],
-      ["width: 188px", "width: 312px"],
-      ["width: 192px", "width: 316px"],
-      [".key { width: 44px;", ".key { width: 75px;"],
-      ["width: 44px", "width: 48px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 194px", "width: 318px"],
-      ["width: 116px", "width: 240px"],
-      ["exprW: 188,", "exprW: 312,"],
-      ["exprBaseW: 188,", "exprBaseW: 312,"],
-      ["scrollW: 188,", "scrollW: 312,"],
-      ["w < 188 ? 188 : w", "w < 312 ? 312 : w"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 188px",
+        "width: 312px"
+      ],
+      [
+        "width: 192px",
+        "width: 316px"
+      ],
+      [
+        ".key { width: 44px;",
+        ".key { width: 75px;"
+      ],
+      [
+        "width: 44px",
+        "width: 48px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 194px",
+        "width: 318px"
+      ],
+      [
+        "width: 116px",
+        "width: 240px"
+      ],
+      [
+        "exprW: 188,",
+        "exprW: 312,"
+      ],
+      [
+        "exprBaseW: 188,",
+        "exprBaseW: 312,"
+      ],
+      [
+        "scrollW: 188,",
+        "scrollW: 312,"
+      ],
+      [
+        "w < 188 ? 188 : w",
+        "w < 312 ? 312 : w"
+      ]
     ],
     "src/pages/daysmatter/inputdate/inputdate.ux": [
-      ["left: 46px", "left: 108px"],
-      ["width: 212px", "width: 336px"],
-      ["left: 58px", "left: 120px"]
+      [
+        "left: 46px",
+        "left: 108px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "left: 58px",
+        "left: 120px"
+      ]
     ],
     "src/pages/daysmatter/edit/edit.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["left: 48px", "left: 110px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "left: 48px",
+        "left: 110px"
+      ]
     ],
     "src/pages/sentence/sentence.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 438px", "height: 358px"],
-      ["height: 414px", "height: 334px"],
-      ["width: 206px", "width: 330px"],
-      ["height: 250px", "height: 170px"],
-      ["height: 36px; line-height: 36px", "height: 34px; line-height: 34px"],
-      ["height: 150px", "height: 88px"],
-      ["width: 170px", "width: 294px"],
-      ["width: 160px", "width: 278px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 438px",
+        "height: 358px"
+      ],
+      [
+        "height: 414px",
+        "height: 334px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "height: 250px",
+        "height: 170px"
+      ],
+      [
+        "height: 36px; line-height: 36px",
+        "height: 34px; line-height: 34px"
+      ],
+      [
+        "height: 150px",
+        "height: 88px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "width: 160px",
+        "width: 278px"
+      ]
     ],
     "src/pages/sentence/fav/fav.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 290px", "height: 268px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["top: 422px", "top: 400px"],
-      ["top: 140px", "top: 115px"],
-      ["width: 170px", "width: 294px"],
-      ["top: 396px", "top: 372px"],
-      ["width: 99px", "width: 162px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 290px",
+        "height: 268px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "top: 422px",
+        "top: 400px"
+      ],
+      [
+        "top: 140px",
+        "top: 115px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ],
+      [
+        "top: 396px",
+        "top: 372px"
+      ],
+      [
+        "width: 99px",
+        "width: 162px"
+      ]
     ],
     "src/pages/password/password.ux": [
-      ["height: 340px", "height: 314px"],
-      ["left: 6px", "left: 20px"],
-      ["width: 200px", "width: 296px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 190px", "width: 314px"],
-      ["left: 12px", "left: 30px"],
-      ["width: 188px", "width: 276px"],
-      ["left: 18px", "left: 80px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "height: 340px",
+        "height: 314px"
+      ],
+      [
+        "left: 6px",
+        "left: 20px"
+      ],
+      [
+        "width: 200px",
+        "width: 296px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ],
+      [
+        "left: 12px",
+        "left: 30px"
+      ],
+      [
+        "width: 188px",
+        "width: 276px"
+      ],
+      [
+        "left: 18px",
+        "left: 80px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/passwordDetail/passwordDetail.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 186px", "width: 314px"],
-      ["width: 170px", "width: 294px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 186px",
+        "width: 314px"
+      ],
+      [
+        "width: 170px",
+        "width: 294px"
+      ]
     ],
     "src/pages/colorcard/colorcard.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 182px", "width: 306px"],
-      [".editCardKb {}", ".editCardKb { top: 74px; height: 38px; }"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 182px",
+        "width: 306px"
+      ],
+      [
+        ".editCardKb {}",
+        ".editCardKb { top: 74px; height: 38px; }"
+      ]
     ],
     "src/pages/colorcard/view/view.ux": [
-      ["width: 212px", "width: 336px"],
-      ["top: 448px", "top: 424px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "top: 448px",
+        "top: 424px"
+      ]
     ],
     "src/pages/colorpick/colorpick.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 182px", "width: 306px"],
-      ["width: 142px", "width: 266px"],
-      ["width: 140px", "width: 264px"],
-      ["width: 212px", "width: 336px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 182px",
+        "width: 306px"
+      ],
+      [
+        "width: 142px",
+        "width: 266px"
+      ],
+      [
+        "width: 140px",
+        "width: 264px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ]
     ],
     "src/pages/colorpick/preset/preset.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 106px", "width: 230px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 106px",
+        "width: 230px"
+      ]
     ],
     "src/pages/companion/companion.ux": [
-      [".body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }", ".body { position: absolute; left: 0px; top: 76px; width: 336px; height: 328px; }"],
-      [".inner { width: 212px; flex-direction: column; }", ".inner { width: 336px; flex-direction: column; }"],
-      [".bright { position: relative; left: 0px; top: 0px; width: 206px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }", ".bright { position: relative; left: 0px; top: 0px; width: 330px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }"],
-      [".label { width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }", ".label { width: 180px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }"],
-      [".pct { width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }", ".pct { width: 128px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }"],
-      [".stepBtn { width: 56px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }", ".stepBtn { width: 80px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }"],
-      [".stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }", ".stepVal { width: 148px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }"],
-      [".card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }", ".card { position: relative; left: 0px; top: 0px; width: 330px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }"],
-      [".pad { width: 212px; height: 16px; flex-shrink: 0; }", ".pad { width: 336px; height: 16px; flex-shrink: 0; }"],
-      [".actRow { top: 400px; }", ".actRow { top: 408px; }"]
+      [
+        ".body { position: absolute; left: 0px; top: 76px; width: 212px; height: 320px; }",
+        ".body { position: absolute; left: 0px; top: 76px; width: 336px; height: 328px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 336px; flex-direction: column; }"
+      ],
+      [
+        ".bright { position: relative; left: 0px; top: 0px; width: 206px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }",
+        ".bright { position: relative; left: 0px; top: 0px; width: 330px; height: 96px; margin: 0px 3px 4px 3px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".label { width: 110px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }",
+        ".label { width: 180px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }"
+      ],
+      [
+        ".pct { width: 78px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }",
+        ".pct { width: 128px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FFFFFF; }"
+      ],
+      [
+        ".stepBtn { width: 56px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }",
+        ".stepBtn { width: 80px; height: 36px; border-radius: 20px; align-items: center; justify-content: center; }"
+      ],
+      [
+        ".stepVal { width: 84px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }",
+        ".stepVal { width: 148px; height: 36px; line-height: 36px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.75); }"
+      ],
+      [
+        ".card { position: relative; left: 0px; top: 0px; width: 206px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }",
+        ".card { position: relative; left: 0px; top: 0px; width: 330px; height: 52px; margin: 0px 3px 4px 3px; border-radius: 20px; padding: 6px 14px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 336px; height: 16px; flex-shrink: 0; }"
+      ],
+      [
+        ".actRow { top: 400px; }",
+        ".actRow { top: 408px; }"
+      ]
     ],
     "src/pages/companion/clock/clock.ux": [
-      ["left: 212px; top: 0px; width: 520px; height: 212px", "left: 336px; top: 0px; width: 480px; height: 336px"],
-      ["width: 384px; height: 196px", "width: 438px; height: 320px"]
+      [
+        "left: 212px; top: 0px; width: 520px; height: 212px",
+        "left: 336px; top: 0px; width: 480px; height: 336px"
+      ],
+      [
+        "width: 384px; height: 196px",
+        "width: 438px; height: 320px"
+      ]
     ],
     "src/pages/numinput/numinput.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 178px", "width: 302px"],
-      ["width: 48px", "width: 78px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 178px",
+        "width: 302px"
+      ],
+      [
+        "width: 48px",
+        "width: 78px"
+      ]
     ],
     "src/pages/timezone/timezone.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 144px", "width: 268px"],
-      ["left: 165px", "left: 289px"],
-      ["width: 84px", "width: 160px"],
-      ["left: 100px", "left: 186px"],
-      ["width: 94px", "width: 132px"],
-      ["width: 180px", "width: 304px"],
-      ["width: 196px", "width: 320px"],
-      ["width: 99px", "width: 161px"],
-      [".sep { position: absolute; left: 16px; top: 206px;", ".sep { position: absolute; left: 16px; top: 202px;"],
-      [".to { top: 218px; }", ".to { top: 212px; }"],
-      [".cityNameTo { top: 226px; }", ".cityNameTo { top: 220px; }"],
-      [".chevTo { top: 226px; }", ".chevTo { top: 220px; }"],
-      [".metaBoxTo { top: 262px; }", ".metaBoxTo { top: 256px; }"],
-      [".timeBoxTo { top: 260px; }", ".timeBoxTo { top: 254px; }"],
-      ["top: 330px", "top: 322px"],
-      ["top: 362px", "top: 352px"],
-      ["top: 414px", "top: 404px"],
-      ["width: 212px", "width: 336px"],
-      ["width: 150px", "width: 266px"],
-      ["width: 50px", "width: 56px"],
-      ["width: 152px", "width: 274px"],
-      ["height: 246px", "height: 224px"],
-      ["top: 422px", "top: 400px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 144px",
+        "width: 268px"
+      ],
+      [
+        "left: 165px",
+        "left: 289px"
+      ],
+      [
+        "width: 84px",
+        "width: 160px"
+      ],
+      [
+        "left: 100px",
+        "left: 186px"
+      ],
+      [
+        "width: 94px",
+        "width: 132px"
+      ],
+      [
+        "width: 180px",
+        "width: 304px"
+      ],
+      [
+        "width: 196px",
+        "width: 320px"
+      ],
+      [
+        "width: 99px",
+        "width: 161px"
+      ],
+      [
+        ".sep { position: absolute; left: 16px; top: 206px;",
+        ".sep { position: absolute; left: 16px; top: 202px;"
+      ],
+      [
+        ".to { top: 218px; }",
+        ".to { top: 212px; }"
+      ],
+      [
+        ".cityNameTo { top: 226px; }",
+        ".cityNameTo { top: 220px; }"
+      ],
+      [
+        ".chevTo { top: 226px; }",
+        ".chevTo { top: 220px; }"
+      ],
+      [
+        ".metaBoxTo { top: 262px; }",
+        ".metaBoxTo { top: 256px; }"
+      ],
+      [
+        ".timeBoxTo { top: 260px; }",
+        ".timeBoxTo { top: 254px; }"
+      ],
+      [
+        "top: 330px",
+        "top: 322px"
+      ],
+      [
+        "top: 362px",
+        "top: 352px"
+      ],
+      [
+        "top: 414px",
+        "top: 404px"
+      ],
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "width: 150px",
+        "width: 266px"
+      ],
+      [
+        "width: 50px",
+        "width: 56px"
+      ],
+      [
+        "width: 152px",
+        "width: 274px"
+      ],
+      [
+        "height: 246px",
+        "height: 224px"
+      ],
+      [
+        "top: 422px",
+        "top: 400px"
+      ]
     ],
     "src/pages/habit/list/list.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 408px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 108px", "width: 214px"],
-      ["width: 60px", "width: 78px"],
-      ["width: 190px", "width: 314px"],
-      ["left: 132px", "left: 256px"],
-      ["top: 396px", "top: 384px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 408px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 108px",
+        "width: 214px"
+      ],
+      [
+        "width: 60px",
+        "width: 78px"
+      ],
+      [
+        "width: 190px",
+        "width: 314px"
+      ],
+      [
+        "left: 132px",
+        "left: 256px"
+      ],
+      [
+        "top: 396px",
+        "top: 384px"
+      ]
     ],
     "src/pages/habit/edit/edit.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 174px", "width: 298px"],
-      ["margin-left: 30px", "margin-left: 92px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 174px",
+        "width: 298px"
+      ],
+      [
+        "margin-left: 30px",
+        "margin-left: 92px"
+      ]
     ],
     "src/pages/reaction/reaction.ux": [
-      ["width: 200px", "width: 324px"],
-      ["width: 95px", "width: 157px"],
-      ["width: 120px", "width: 180px"],
-      ["width: 184px", "width: 308px"],
-      ["width: 176px", "width: 300px"]
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "width: 95px",
+        "width: 157px"
+      ],
+      [
+        "width: 120px",
+        "width: 180px"
+      ],
+      [
+        "width: 184px",
+        "width: 308px"
+      ],
+      [
+        "width: 176px",
+        "width: 300px"
+      ]
     ],
     "src/pages/kinship/kinship.ux": [
-      ["width: 206px", "width: 330px"],
-      ["width: 182px", "width: 306px"],
-      ["width: 68px", "width: 96px"],
-      ["width: 132px", "width: 224px"],
-      ["width: 200px", "width: 324px"],
-      ["width: 47px", "width: 77px"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 182px",
+        "width: 306px"
+      ],
+      [
+        "width: 68px",
+        "width: 96px"
+      ],
+      [
+        "width: 132px",
+        "width: 224px"
+      ],
+      [
+        "width: 200px",
+        "width: 324px"
+      ],
+      [
+        "width: 47px",
+        "width: 77px"
+      ]
     ],
     "src/pages/remote/remote.ux": [
-      [".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }", ".keyUp { left: 136px; top: 94px; width: 64px; height: 70px; }"],
-      [".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }", ".keyLeft { left: 64px; top: 176px; width: 62px; height: 70px; }"],
-      [".keyMid { left: 74px; top: 188px; width: 64px; height: 64px;", ".keyMid { left: 136px; top: 179px; width: 64px; height: 64px;"],
-      [".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }", ".keyRight { left: 210px; top: 176px; width: 62px; height: 70px; }"],
-      [".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }", ".keyDown { left: 136px; top: 258px; width: 64px; height: 70px; }"],
-      [".status { position: absolute; left: 0px; top: 354px; width: 212px;", ".status { position: absolute; left: 0px; top: 338px; width: 336px;"],
-      [".notice { position: absolute; left: 0px; top: 378px; width: 212px;", ".notice { position: absolute; left: 0px; top: 362px; width: 336px;"],
-      [".keepBtn { left: 7px; top: 410px; width: 80px; }", ".keepBtn { left: 52px; top: 396px; width: 96px; }"],
-      [".motionBtn { left: 93px; top: 410px; width: 112px; }", ".motionBtn { left: 156px; top: 396px; width: 128px; }"]
+      [
+        ".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }",
+        ".keyUp { left: 136px; top: 94px; width: 64px; height: 70px; }"
+      ],
+      [
+        ".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }",
+        ".keyLeft { left: 64px; top: 176px; width: 62px; height: 70px; }"
+      ],
+      [
+        ".keyMid { left: 74px; top: 188px; width: 64px; height: 64px;",
+        ".keyMid { left: 136px; top: 179px; width: 64px; height: 64px;"
+      ],
+      [
+        ".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }",
+        ".keyRight { left: 210px; top: 176px; width: 62px; height: 70px; }"
+      ],
+      [
+        ".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }",
+        ".keyDown { left: 136px; top: 258px; width: 64px; height: 70px; }"
+      ],
+      [
+        ".status { position: absolute; left: 0px; top: 354px; width: 212px;",
+        ".status { position: absolute; left: 0px; top: 338px; width: 336px;"
+      ],
+      [
+        ".notice { position: absolute; left: 0px; top: 378px; width: 212px;",
+        ".notice { position: absolute; left: 0px; top: 362px; width: 336px;"
+      ],
+      [
+        ".keepBtn { left: 7px; top: 410px; width: 80px; }",
+        ".keepBtn { left: 52px; top: 396px; width: 96px; }"
+      ],
+      [
+        ".motionBtn { left: 93px; top: 410px; width: 112px; }",
+        ".motionBtn { left: 156px; top: 396px; width: 128px; }"
+      ]
     ],
     "src/pages/clipboard/clipboard.ux": [
-      [".pager { position: absolute; left: 3px; width: 206px; height: 36px;", ".pager { position: absolute; left: 3px; width: 330px; height: 36px;"],
-      [".pagerBot { top: 422px; }", ".pagerBot { top: 400px; }"],
-      [".statusLine { position: absolute; left: 8px; top: 128px; width: 196px;", ".statusLine { position: absolute; left: 8px; top: 128px; width: 320px;"],
-      [".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }", ".body { position: absolute; left: 0px; top: 152px; width: 336px; height: 244px; }"],
-      [".inner { width: 212px; flex-direction: column; flex-shrink: 0; }", ".inner { width: 336px; flex-direction: column; flex-shrink: 0; }"],
-      [".clipRow { width: 206px; height: 48px;", ".clipRow { width: 330px; height: 48px;"],
-      [".clipText { width: 178px;", ".clipText { width: 302px;"],
-      [".clipMeta { width: 178px;", ".clipMeta { width: 302px;"],
-      [".empty { width: 212px; height: 200px;", ".empty { width: 336px; height: 200px;"],
-      [".pad { width: 212px; height: 16px; flex-shrink: 0; }", ".pad { width: 336px; height: 16px; flex-shrink: 0; }"]
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 36px;",
+        ".pager { position: absolute; left: 3px; width: 330px; height: 36px;"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 400px; }"
+      ],
+      [
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 196px;",
+        ".statusLine { position: absolute; left: 8px; top: 128px; width: 320px;"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 152px; width: 212px; height: 268px; }",
+        ".body { position: absolute; left: 0px; top: 152px; width: 336px; height: 244px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 336px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".clipRow { width: 206px; height: 48px;",
+        ".clipRow { width: 330px; height: 48px;"
+      ],
+      [
+        ".clipText { width: 178px;",
+        ".clipText { width: 302px;"
+      ],
+      [
+        ".clipMeta { width: 178px;",
+        ".clipMeta { width: 302px;"
+      ],
+      [
+        ".empty { width: 212px; height: 200px;",
+        ".empty { width: 336px; height: 200px;"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 336px; height: 16px; flex-shrink: 0; }"
+      ]
     ],
     "src/pages/clipboard/show/show.ux": [
-      [".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }", ".body { position: absolute; left: 0px; top: 82px; width: 336px; height: 222px; padding: 0px 12px; align-items: flex-start; }"],
-      [".inner { width: 188px; flex-direction: column; flex-shrink: 0; }", ".inner { width: 312px; flex-direction: column; flex-shrink: 0; }"],
-      [".content { width: 188px; font-size: 16px;", ".content { width: 312px; font-size: 16px;"],
-      [".pad { width: 188px; height: 20px; }", ".pad { width: 312px; height: 20px; }"],
-      [".actCol { position: absolute; left: 3px; top: 312px; width: 206px; height: 148px;", ".actCol { position: absolute; left: 3px; top: 312px; width: 330px; height: 148px;"],
-      [".actBtn { width: 206px; height: 44px;", ".actBtn { width: 330px; height: 44px;"],
-      ["const TEXT_W = 188", "const TEXT_W = 312"]
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }",
+        ".body { position: absolute; left: 0px; top: 82px; width: 336px; height: 222px; padding: 0px 12px; align-items: flex-start; }"
+      ],
+      [
+        ".inner { width: 188px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 312px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".content { width: 188px; font-size: 16px;",
+        ".content { width: 312px; font-size: 16px;"
+      ],
+      [
+        ".pad { width: 188px; height: 20px; }",
+        ".pad { width: 312px; height: 20px; }"
+      ],
+      [
+        ".actCol { position: absolute; left: 3px; top: 312px; width: 206px; height: 148px;",
+        ".actCol { position: absolute; left: 3px; top: 312px; width: 330px; height: 148px;"
+      ],
+      [
+        ".actBtn { width: 206px; height: 44px;",
+        ".actBtn { width: 330px; height: 44px;"
+      ],
+      [
+        "const TEXT_W = 188",
+        "const TEXT_W = 312"
+      ]
     ],
     "src/pages/backup/backup.ux": [
-      [".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }", ".body { position: absolute; left: 0px; top: 82px; width: 336px; height: 266px; }"],
-      [".inner { width: 212px; flex-direction: column; }", ".inner { width: 336px; flex-direction: column; }"],
-      [".infoCard { width: 206px; height: 72px;", ".infoCard { width: 330px; height: 72px;"],
-      [".infoMeta { width: 174px; height: 52px;", ".infoMeta { width: 298px; height: 52px;"],
-      [".infoName { width: 174px; height: 28px;", ".infoName { width: 298px; height: 28px;"],
-      [".infoDesc { width: 174px; height: 21px;", ".infoDesc { width: 298px; height: 21px;"],
-      [".card { width: 206px; height: 76px;", ".card { width: 330px; height: 76px;"],
-      [".cardTop { width: 174px; height: 30px;", ".cardTop { width: 298px; height: 30px;"],
-      [".cSub { width: 174px; height: 22px;", ".cSub { width: 298px; height: 22px;"],
-      [".bar { width: 174px; height: 10px;", ".bar { width: 298px; height: 10px;"],
-      [".pad { width: 212px; height: 16px; flex-shrink: 0; }", ".pad { width: 336px; height: 16px; flex-shrink: 0; }"],
-      ["this.barW = Math.round(174 * p / 100)", "this.barW = Math.round(298 * p / 100)"],
-      ["this.barW = 174", "this.barW = 298"]
+      [
+        ".body { position: absolute; left: 0px; top: 82px; width: 212px; height: 306px; }",
+        ".body { position: absolute; left: 0px; top: 82px; width: 336px; height: 266px; }"
+      ],
+      [
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 336px; flex-direction: column; }"
+      ],
+      [
+        ".infoCard { width: 206px; height: 72px;",
+        ".infoCard { width: 330px; height: 72px;"
+      ],
+      [
+        ".infoMeta { width: 174px; height: 52px;",
+        ".infoMeta { width: 298px; height: 52px;"
+      ],
+      [
+        ".infoName { width: 174px; height: 28px;",
+        ".infoName { width: 298px; height: 28px;"
+      ],
+      [
+        ".infoDesc { width: 174px; height: 21px;",
+        ".infoDesc { width: 298px; height: 21px;"
+      ],
+      [
+        ".card { width: 206px; height: 76px;",
+        ".card { width: 330px; height: 76px;"
+      ],
+      [
+        ".cardTop { width: 174px; height: 30px;",
+        ".cardTop { width: 298px; height: 30px;"
+      ],
+      [
+        ".cSub { width: 174px; height: 22px;",
+        ".cSub { width: 298px; height: 22px;"
+      ],
+      [
+        ".bar { width: 174px; height: 10px;",
+        ".bar { width: 298px; height: 10px;"
+      ],
+      [
+        ".pad { width: 212px; height: 16px; flex-shrink: 0; }",
+        ".pad { width: 336px; height: 16px; flex-shrink: 0; }"
+      ],
+      [
+        "this.barW = Math.round(174 * p / 100)",
+        "this.barW = Math.round(298 * p / 100)"
+      ],
+      [
+        "this.barW = 174",
+        "this.barW = 298"
+      ]
     ],
     "src/pages/stock/stock.ux": [
-      [".stLeft { width: 104px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }", ".stLeft { width: 170px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }"],
-      [".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;", ".stName { width: 170px; height: 22px; line-height: 22px; font-size: 17px;"],
-      [".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;", ".pctPill { width: 72px; height: 28px; margin-top: 6px; border-radius: 14px;"],
-      [".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }", ".pctT { width: 72px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }"],
-      [".stRight { width: 74px; height: 56px; flex-direction: column; justify-content: center; }", ".stRight { width: 128px; height: 56px; flex-direction: column; justify-content: center; }"],
-      [".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;", ".stBuy { width: 128px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;"],
-      [".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;", ".stPrice { width: 128px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;"],
-      [".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;", ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px; height: 20px; line-height: 20px;"],
-      [".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;", ".statusErr { position: absolute; left: 204px; top: 0px; width: 120px; height: 20px; line-height: 20px;"],
-      [".segName { width: 126px; height: 32px; line-height: 32px;", ".segName { width: 250px; height: 32px; line-height: 32px;"],
-      [".actRow { left: 13px; width: 186px; }", ".actRow { left: 13px; width: 310px; }"],
-      ["width: 190px", "width: 310px"],
-      ["width: 206px", "width: 330px"]
+      [
+        ".stLeft { width: 104px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }",
+        ".stLeft { width: 170px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }"
+      ],
+      [
+        ".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;",
+        ".stName { width: 170px; height: 22px; line-height: 22px; font-size: 17px;"
+      ],
+      [
+        ".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;",
+        ".pctPill { width: 72px; height: 28px; margin-top: 6px; border-radius: 14px;"
+      ],
+      [
+        ".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }",
+        ".pctT { width: 72px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }"
+      ],
+      [
+        ".stRight { width: 74px; height: 56px; flex-direction: column; justify-content: center; }",
+        ".stRight { width: 128px; height: 56px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;",
+        ".stBuy { width: 128px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;"
+      ],
+      [
+        ".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;",
+        ".stPrice { width: 128px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;"
+      ],
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px; height: 20px; line-height: 20px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;",
+        ".statusErr { position: absolute; left: 204px; top: 0px; width: 120px; height: 20px; line-height: 20px;"
+      ],
+      [
+        ".segName { width: 126px; height: 32px; line-height: 32px;",
+        ".segName { width: 250px; height: 32px; line-height: 32px;"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 13px; width: 310px; }"
+      ],
+      [
+        "width: 190px",
+        "width: 310px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ]
     ],
     "src/pages/stock/detail/detail.ux": [
-      ["width: 212px", "width: 336px"],
-      ["height: 418px", "height: 358px"],
-      ["width: 206px", "width: 330px"],
-      ["width: 178px", "width: 302px"]
+      [
+        "width: 212px",
+        "width: 336px"
+      ],
+      [
+        "height: 418px",
+        "height: 358px"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "width: 178px",
+        "width: 302px"
+      ]
     ],
     "src/pages/exchange/exchange.ux": [
-      ["width: 206px", "width: 330px"],
-      ["left: 165px", "left: 289px"],
-      ["width: 140px", "width: 250px"],
-      ["width: 174px", "width: 294px"],
-      [".rMain { width: 150px;", ".rMain { width: 274px;"],
-      [".rTop { width: 150px;", ".rTop { width: 274px;"],
-      [".rSub { width: 150px;", ".rSub { width: 274px;"],
-      ["width: 100px", "width: 226px"],
-      [".actRow { top: 400px; }", ".actRow { top: 408px; }"]
+      [
+        "width: 206px",
+        "width: 330px"
+      ],
+      [
+        "left: 165px",
+        "left: 289px"
+      ],
+      [
+        "width: 140px",
+        "width: 250px"
+      ],
+      [
+        "width: 174px",
+        "width: 294px"
+      ],
+      [
+        ".rMain { width: 150px;",
+        ".rMain { width: 274px;"
+      ],
+      [
+        ".rTop { width: 150px;",
+        ".rTop { width: 274px;"
+      ],
+      [
+        ".rSub { width: 150px;",
+        ".rSub { width: 274px;"
+      ],
+      [
+        "width: 100px",
+        "width: 226px"
+      ],
+      [
+        ".actRow { top: 400px; }",
+        ".actRow { top: 408px; }"
+      ]
+    ],
+    "src/pages/hot/hot.ux": [
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 118px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 120px; top: 0px; width: 86px;",
+        ".statusErr { position: absolute; left: 204px; top: 0px; width: 126px;"
+      ],
+      [
+        ".segName { width: 126px; height: 26px;",
+        ".segName { width: 250px; height: 26px;"
+      ],
+      [
+        ".hMain { width: 162px; height: 44px;",
+        ".hMain { width: 286px; height: 44px;"
+      ],
+      [
+        ".hTitle { width: 162px; height: 28px;",
+        ".hTitle { width: 286px; height: 28px;"
+      ],
+      [
+        ".hMeta { width: 162px; height: 15px;",
+        ".hMeta { width: 286px; height: 15px;"
+      ],
+      [
+        ".detMeta { width: 186px;",
+        ".detMeta { width: 310px;"
+      ],
+      [
+        ".detTitle { width: 186px;",
+        ".detTitle { width: 310px;"
+      ],
+      [
+        ".detSub { width: 186px;",
+        ".detSub { width: 310px;"
+      ],
+      [
+        "const DETAIL_W = 186",
+        "const DETAIL_W = 310"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 310px;"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 13px; width: 310px; }"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ]
+    ],
+    "src/pages/rss/list/list.ux": [
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 118px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 120px; top: 0px; width: 86px;",
+        ".statusErr { position: absolute; left: 204px; top: 0px; width: 126px;"
+      ],
+      [
+        ".segMid { width: 126px; height: 30px;",
+        ".segMid { width: 250px; height: 30px;"
+      ],
+      [
+        ".segName { width: 126px; height: 30px;",
+        ".segName { width: 250px; height: 30px;"
+      ],
+      [
+        ".aTitle { width: 186px;",
+        ".aTitle { width: 310px;"
+      ],
+      [
+        ".aMeta { width: 186px;",
+        ".aMeta { width: 310px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 310px;"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 13px; width: 310px; }"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
+      ]
+    ],
+    "src/pages/rss/read/read.ux": [
+      [
+        ".metaRow { position: absolute; left: 6px; top: 76px; width: 200px;",
+        ".metaRow { position: absolute; left: 6px; top: 76px; width: 324px;"
+      ],
+      [
+        ".pageInd { width: 120px;",
+        ".pageInd { width: 244px;"
+      ],
+      [
+        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
+        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 324px; height: 294px; }"
+      ],
+      [
+        ".bodyInner { width: 200px;",
+        ".bodyInner { width: 324px;"
+      ],
+      [
+        ".bodyText { width: 190px;",
+        ".bodyText { width: 314px;"
+      ],
+      [
+        "const BODY_W = 190",
+        "const BODY_W = 314"
+      ],
+      [
+        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
+        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 324px;"
+      ],
+      [
+        ".noticeT { width: 200px;",
+        ".noticeT { width: 324px;"
+      ],
+      [
+        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
+        ".navRow { position: absolute; left: 6px; top: 418px; width: 324px;"
+      ],
+      [
+        ".navBtn { width: 96px;",
+        ".navBtn { width: 156px;"
+      ],
+      [
+        ".navT { width: 96px;",
+        ".navT { width: 156px;"
+      ]
     ]
   },
   "manifest": {}

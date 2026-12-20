@@ -1,0 +1,465 @@
+<import name="pagehead" src="../../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="{{ feedPicker ? '选择订阅源' : 'RSS 阅读' }}" clock="{{ clock }}" noback="{{ feedPicker }}"></pagehead>
+
+    <div class="statusRow" if="{{ !feedPicker }}">
+      <text class="f statusWait" if="{{ waiting }}">{{ waitingText }}</text>
+      <text class="f statusMain" if="{{ !waiting && statusMain }}">{{ statusMain }}</text>
+      <text class="f statusErr" if="{{ !waiting && statusErr }}">{{ statusErr }}</text>
+    </div>
+
+    <div class="segRow" if="{{ !feedPicker }}">
+      <div class="segBtn glassPill" @click="prevFilter"><text class="f segArr">‹</text></div>
+      <div class="segMid" @click="openPicker"><text class="f segName">{{ filterLabel }}</text></div>
+      <div class="segBtn glassPill" @click="nextFilter"><text class="f segArr">›</text></div>
+    </div>
+
+    <div class="pager pagerTop" if="{{ !feedPicker }}">
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <div class="listBox" if="{{ !feedPicker }}">
+      <div class="artRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="openArticle($item)">
+        <text class="f aTitle">{{ $item.title }}</text>
+        <text class="f aMeta">{{ $item.meta }}</text>
+      </div>
+      <div class="empty" if="{{ items.length === 0 }}">
+        <text class="f emptyT">{{ emptyTitle }}</text>
+        <text class="f emptyS">{{ emptyHint }}</text>
+      </div>
+    </div>
+
+    <div class="pager pagerBot" if="{{ !feedPicker }}">
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <div class="actRow" if="{{ !feedPicker }}" @click="doRefresh"><text class="f actRowT">{{ waiting ? '刷新中…' : '刷新' }}</text></div>
+
+    <!-- 分页订阅源选择器（避免一次渲染全部订阅） -->
+    <div class="pager pickerTop" if="{{ feedPicker }}">
+      <div class="pgBtn glassPill" @click="prevFeedPage"><text class="f pgArr" style="color: {{ feedPage > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ feedPage }}/{{ feedPageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextFeedPage"><text class="f pgArr" style="color: {{ feedPage < feedPageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+    <div class="pickerBox" if="{{ feedPicker }}">
+      <div class="artRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ feedRows }}" @click="chooseFilter($item)">
+        <text class="f aTitle">{{ $item.name }}</text>
+        <text class="f aMeta">{{ $item.meta }}</text>
+      </div>
+    </div>
+
+    <backbtn if="{{ !feedPicker }}"></backbtn>
+    <div class="pvBack" if="{{ feedPicker }}" @click="closePicker"><img class="pvBackIcon" src="/common/back.png" /></div>
+  </div></div>
+</template>
+
+<style>
+@import '../../../common/styles/theme.css';
+@import '../../../common/styles/actrow.css';
+
+.statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 18px; }
+.statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.statusMain { position: absolute; left: 0px; top: 0px; width: 118px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.statusErr { position: absolute; left: 120px; top: 0px; width: 86px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
+
+.segRow { position: absolute; left: 3px; top: 94px; width: 206px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }
+.segBtn { width: 40px; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
+.segArr { width: 40px; height: 30px; line-height: 30px; text-align: center; font-size: 20px; color: #FFFFFF; }
+.segMid { width: 126px; height: 30px; align-items: center; justify-content: center; }
+.segName { width: 126px; height: 30px; line-height: 30px; text-align: center; font-size: 15px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+
+.pager { position: absolute; left: 3px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pagerTop { top: 126px; }
+.pagerBot { top: 384px; }
+.pickerTop { top: 94px; }
+.pgBtn { width: 44px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; }
+.pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+
+.listBox { position: absolute; left: 3px; top: 160px; width: 206px; height: 222px; flex-direction: column; }
+.pickerBox { position: absolute; left: 3px; top: 132px; width: 206px; height: 230px; flex-direction: column; }
+.artRow { width: 206px; height: 42px; margin-bottom: 2px; border-radius: 16px; flex-direction: column; justify-content: center; padding: 0px 10px; flex-shrink: 0; }
+.aTitle { width: 186px; height: 20px; line-height: 20px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.aMeta { width: 186px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+
+.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 218px; align-items: center; justify-content: center; flex-direction: column; }
+.emptyT { font-size: 17px; color: rgba(255,255,255,0.72); }
+.emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }
+
+.actRow { top: 418px; }
+.actRow { left: 13px; width: 186px; }
+
+.pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }
+.pvBackIcon { width: 18px; height: 18px; }
+</style>
+
+<script>
+import g from '../../../utils/g'
+import life from '../../../utils/pageLife'
+import feed from '../../../utils/rssProtocol'
+import feedBridge from '../../../utils/rssBridge'
+import feedCache from '../../../utils/rssCache'
+import pager from '../../../utils/pager'
+
+function readLabel(state) {
+  if (state === 'read') return '已读'
+  if (state === 'excerpt') return '节选'
+  return '未读'
+}
+
+export default life({
+  private: {
+    _ck: null,
+    _sub: null,
+    _inited: false,
+    _returningFromRead: false,
+    _seq: 0,
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    filter: 'unread',
+    fid: '',
+    filterLabel: '全部未读',
+    feeds: [],
+    totalUnread: 0,
+    items: [],
+    page: 1,
+    pageCount: 1,
+    waiting: false,
+    waitingText: feed.WAITING_TEXT,
+    statusMain: '',
+    statusErr: '',
+    emptyTitle: '暂无文章',
+    emptyHint: '在手机伴侣「信息流 → RSS」刷新订阅',
+    feedPicker: false,
+    feedOptions: [],
+    feedRows: [],
+    feedPage: 1,
+    feedPageCount: 1
+  },
+
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    if (!this._sub) {
+      this._sub = feedBridge.subscribe((ev) => {
+        if (page.$valid) page.onPush(ev)
+      })
+    }
+    feedBridge.init()
+
+    // 从阅读页返回：保持来源、页码，不重排（防止翻页跳项）
+    if (this._returningFromRead && this._inited) {
+      this._returningFromRead = false
+      return
+    }
+    this._inited = true
+    this.loadInitial()
+  },
+
+  onHide() {
+    this.unsubscribe()
+  },
+
+  onDestroy() {
+    this.unsubscribe()
+    feedBridge.cancel('rssFeeds')
+    feedBridge.cancel('rssList')
+  },
+
+  beforeBack() {
+    if (this.feedPicker) {
+      this.closePicker()
+      return true
+    }
+    return false
+  },
+
+  unsubscribe() {
+    if (this._ck) {
+      g.clock.unsub(this._ck)
+      this._ck = null
+    }
+    if (this._sub) {
+      this._sub()
+      this._sub = null
+    }
+  },
+
+  loadInitial() {
+    const page = this
+    feedCache.readRssPrefs((prefs) => {
+      if (!page.$valid) return
+      page.filter = prefs.lastFilter || 'unread'
+      page.fid = prefs.lastFid || ''
+      page.page = prefs.lastPage || 1
+      page.syncFilterLabel()
+      feedCache.readRssMeta((meta) => {
+        if (!page.$valid) return
+        if (meta) {
+          page.feeds = meta.feeds || []
+          page.totalUnread = meta.totalUnread || 0
+          page.syncFilterLabel()
+          if (page.filter === 'unread' && meta.items && meta.items.length) {
+            page.applyListItems(meta.items, 1, 1, meta.items.length, meta.fetchedAt, true)
+          }
+        }
+        feedCache.readRssList(page.filter, page.fid, (cached) => {
+          if (!page.$valid) return
+          if (cached && cached.items && cached.items.length && !page.items.length) {
+            page.applyListItems(cached.items, cached.page || 1, cached.pageCount || 1, cached.total || cached.items.length, cached.fetchedAt, true)
+          }
+          page.requestFeeds(0)
+          page.requestList(page.page)
+        })
+      })
+    })
+  },
+
+  buildFilterList() {
+    const out = [
+      { filter: 'unread', fid: '', name: '全部未读', meta: '未读 ' + (this.totalUnread || 0) + ' 篇' },
+      { filter: 'recent', fid: '', name: '最近阅读', meta: '续读历史' }
+    ]
+    const list = this.feeds || []
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i]
+      out.push({
+        filter: 'feed',
+        fid: f.id,
+        name: f.name,
+        meta: '未读 ' + (f.unread || 0) + (f.summaryOnly ? ' · 仅摘要' : '')
+      })
+    }
+    return out
+  },
+
+  syncFilterLabel() {
+    if (this.filter === 'recent') {
+      this.filterLabel = '最近阅读'
+      return
+    }
+    if (this.filter === 'feed' && this.fid) {
+      const list = this.feeds || []
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === this.fid) {
+          this.filterLabel = list[i].name
+          return
+        }
+      }
+    }
+    this.filter = 'unread'
+    this.fid = ''
+    this.filterLabel = '全部未读'
+  },
+
+  requestFeeds(force) {
+    const page = this
+    feedBridge.cancel('rssFeeds')
+    feedBridge.request('rssFeeds', { force: force ? 1 : 0 }, (r) => {
+      if (!page.$valid || !r || r.canceled) return
+      if (r.ok && r.res && r.res.ok) {
+        page.feeds = r.res.feeds || []
+        page.totalUnread = r.res.totalUnread || 0
+        page.syncFilterLabel()
+        if (page.filter === 'unread' && !page.items.length && r.res.items && r.res.items.length) {
+          page.applyListItems(r.res.items, 1, 1, r.res.items.length, r.res.fetchedAt, false)
+        }
+      }
+    })
+  },
+
+  requestList(targetPage) {
+    const page = this
+    this._seq = (this._seq || 0) + 1
+    const seq = this._seq
+    feedBridge.cancel('rssList')
+    const sent = feedBridge.request('rssList', {
+      filter: this.filter,
+      fid: this.fid,
+      page: targetPage,
+      pageSize: pager.SIZE
+    }, (r) => {
+      if (!page.$valid || page._seq !== seq) return
+      page.waiting = false
+      if (!r || r.canceled) return
+      if (r.ok && r.res) {
+        if (r.res.ok) {
+          page.applyListItems(r.res.items, r.res.page, r.res.pageCount, r.res.total, r.res.fetchedAt, false)
+          page.statusErr = ''
+          feedCache.saveRssPrefs({ lastFilter: page.filter, lastFid: page.fid, lastPage: r.res.page })
+        } else {
+          page.statusErr = r.res.msg || feed.reasonText(r.res.reason)
+        }
+        return
+      }
+      page.statusErr = r.timeout ? '手机未响应' : (r.invalid ? '响应异常' : '手机未连接')
+    })
+    if (!sent) {
+      this.waiting = false
+      this.statusErr = '手机未连接'
+      return
+    }
+    this.waiting = true
+    this.statusErr = ''
+  },
+
+  onPush(ev) {
+    if (!ev || ev.kind !== 'rssFeeds' || !ev.res || !ev.res.ok) return
+    this.feeds = ev.res.feeds || []
+    this.totalUnread = ev.res.totalUnread || 0
+    this.syncFilterLabel()
+    if (this.filter === 'unread' && !this.items.length && ev.res.items && ev.res.items.length) {
+      this.applyListItems(ev.res.items, 1, 1, ev.res.items.length, ev.res.fetchedAt, false)
+    }
+  },
+
+  applyListItems(rawList, pageNum, pageCount, total, fetchedAt, fromCache) {
+    const out = []
+    const src = Array.isArray(rawList) ? rawList : []
+    for (let i = 0; i < src.length && i < pager.SIZE; i++) {
+      const it = src[i]
+      if (!it || !it.aid) continue
+      const timeText = it.timeUnknown ? '时间未知' : (it.pubAt ? it.pubAt.substring(6, 11) : '')
+      const parts = [it.src || it.fid]
+      if (timeText) parts.push(timeText)
+      parts.push(readLabel(it.read))
+      out.push({
+        aid: it.aid,
+        rev: it.rev || 1,
+        title: it.title,
+        src: it.src || it.fid,
+        meta: parts.join(' · ')
+      })
+    }
+    this.items = out
+    this.page = pageNum >= 1 ? pageNum : 1
+    this.pageCount = pageCount >= 1 ? pageCount : 1
+    const hm = fetchedAt && fetchedAt.length >= 11 ? fetchedAt.substring(6, 11) : ''
+    this.statusMain = hm ? ('更新 ' + hm + (fromCache ? ' 缓存' : '')) : (fromCache ? '离线缓存' : '')
+  },
+
+  shiftFilter(delta) {
+    const all = this.buildFilterList()
+    if (all.length <= 1) return
+    let idx = 0
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].filter === this.filter && (this.filter !== 'feed' || all[i].fid === this.fid)) {
+        idx = i
+        break
+      }
+    }
+    const next = all[(idx + delta + all.length) % all.length]
+    this.applyFilterSelection(next)
+  },
+
+  applyFilterSelection(opt) {
+    g.haptic.short()
+    this.filter = opt.filter
+    this.fid = opt.fid || ''
+    this.filterLabel = opt.name
+    this.page = 1
+    this.pageCount = 1
+    this.items = []
+    feedCache.saveRssPrefs({ lastFilter: this.filter, lastFid: this.fid, lastPage: 1 })
+    this.requestList(1)
+  },
+
+  prevFilter() {
+    this.shiftFilter(-1)
+  },
+
+  nextFilter() {
+    this.shiftFilter(1)
+  },
+
+  openPicker() {
+    g.haptic.short()
+    this.feedOptions = this.buildFilterList()
+    this.feedPageCount = pager.count(this.feedOptions.length, pager.SIZE)
+    this.feedPage = 1
+    this.renderFeedPage()
+    this.feedPicker = true
+  },
+
+  renderFeedPage() {
+    const start = pager.start(this.feedPage, pager.SIZE)
+    const rows = []
+    for (let i = 0; i < pager.SIZE; i++) {
+      const f = this.feedOptions[start + i]
+      if (!f) break
+      rows.push(f)
+    }
+    this.feedRows = rows
+  },
+
+  prevFeedPage() {
+    if (this.feedPage <= 1) return
+    g.haptic.short()
+    this.feedPage--
+    this.renderFeedPage()
+  },
+
+  nextFeedPage() {
+    if (this.feedPage >= this.feedPageCount) return
+    g.haptic.short()
+    this.feedPage++
+    this.renderFeedPage()
+  },
+
+  chooseFilter(item) {
+    if (!item) return
+    this.feedPicker = false
+    this.applyFilterSelection(item)
+  },
+
+  closePicker() {
+    g.haptic.short()
+    this.feedPicker = false
+  },
+
+  prevPage() {
+    if (this.page <= 1) return
+    g.haptic.short()
+    this.page--
+    this.requestList(this.page)
+  },
+
+  nextPage() {
+    if (this.page >= this.pageCount) return
+    g.haptic.short()
+    this.page++
+    this.requestList(this.page)
+  },
+
+  openArticle(item) {
+    if (!item || !item.aid) return
+    g.haptic.short()
+    this._returningFromRead = true
+    g.router.push('/pages/rss/read', {
+      aid: item.aid,
+      title: item.title,
+      rev: String(item.rev || 1)
+    })
+  },
+
+  doRefresh() {
+    if (this.waiting) return
+    g.haptic.short()
+    this.requestFeeds(1)
+    this.requestList(this.page)
+  }
+})
+</script>

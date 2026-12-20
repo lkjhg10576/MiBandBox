@@ -156,26 +156,32 @@ function storDel(key, cb) {
   }
 }
 
-function enqueue(task) {
-  opQueue.push(task)
+function enqueue(cb, task) {
+  opQueue.push({ cb, task })
   drainQueue()
 }
 
 function drainQueue() {
   if (opBusy || opQueue.length === 0) return
   opBusy = true
-  const task = opQueue.shift()
+  const job = opQueue.shift()
   let done = false
-  const next = () => {
+  // 原生回调通常在 task 返回后才执行。先封住重复回调，再通知页面；
+  // 即使页面已销毁、更新视图抛错，后续读写也必须继续按入队顺序执行。
+  function finish() {
     if (done) return
     done = true
-    opBusy = false
-    if (opQueue.length > 0) drainQueue()
+    try {
+      if (job.cb) job.cb.apply(null, arguments)
+    } finally {
+      opBusy = false
+      drainQueue()
+    }
   }
   try {
-    task(next)
+    job.task(finish)
   } catch (e) {
-    next()
+    if (!done) finish(null, 300)
   }
 }
 
@@ -803,11 +809,7 @@ export function readText(uri, cb) {
     rawReadText(uri, cb)
     return
   }
-  enqueue((done) => {
-    const fin = (text, code) => {
-      if (cb) cb(text, code)
-      done()
-    }
+  enqueue(cb, (fin) => {
     if (rel === 'store.json') readKvStoreBand9(uri, fin)
     else readManagedText(uri, rel, fin)
   })
@@ -820,11 +822,7 @@ export function writeText(uri, text, cb) {
     return
   }
   const str = text === undefined || text === null ? '' : String(text)
-  enqueue((done) => {
-    const fin = (ok, code) => {
-      if (cb) cb(ok, code)
-      done()
-    }
+  enqueue(cb, (fin) => {
     if (rel === 'store.json') writeKvStoreBand9(uri, str, fin)
     else writeManagedText(uri, rel, str, fin)
   })
@@ -836,12 +834,7 @@ export function list(uri, cb) {
     rawList(uri, cb)
     return
   }
-  enqueue((done) => {
-    listManaged(uri, rel, (arr, code) => {
-      if (cb) cb(arr, code)
-      done()
-    })
-  })
+  enqueue(cb, (fin) => listManaged(uri, rel, fin))
 }
 
 export function mkdir(uri, cb) {
@@ -854,11 +847,7 @@ export function remove(uri, cb) {
     rawRemove(uri, cb)
     return
   }
-  enqueue((done) => {
-    const fin = (ok, code) => {
-      if (cb) cb(ok, code)
-      done()
-    }
+  enqueue(cb, (fin) => {
     if (rel === 'store.json') {
       rawRemove(uri, (fileOk, fileCode) => {
         clearKvMirror(() => fin(fileOk, fileOk ? null : (fileCode || 300)))
@@ -875,11 +864,7 @@ export function exists(uri, cb) {
     rawExists(uri, cb)
     return
   }
-  enqueue((done) => {
-    const fin = (yes) => {
-      if (cb) cb(yes)
-      done()
-    }
+  enqueue(cb, (fin) => {
     if (rel === 'store.json') {
       rawExists(uri, (yes) => {
         if (yes) fin(true)
@@ -898,12 +883,7 @@ export function rename(srcUri, dstUri, cb) {
     rawRename(srcUri, dstUri, cb)
     return
   }
-  enqueue((done) => {
-    renameManaged(srcUri, srcRel, dstUri, dstRel, (ok, code) => {
-      if (cb) cb(ok, code)
-      done()
-    })
-  })
+  enqueue(cb, (fin) => renameManaged(srcUri, srcRel, dstUri, dstRel, fin))
 }
 
 /*
@@ -930,13 +910,12 @@ export function ensureDir(uri, cb) {
     })
     return
   }
-  enqueue((done) => {
+  enqueue(cb, (fin) => {
     ensureRealDir(dir, () => {
       // 手环 9 受管目录在 @system.storage 兜底可用，即使真实 mkdir/access 失败也放行，
       // 防止 docs.save 等流程在 ensureDir 阶段提前中断。
       ensureIdx((idxOk) => {
-        if (cb) cb(!!(realDirs[dir] || idxOk), realDirs[dir] || idxOk ? null : 300)
-        done()
+        fin(!!(realDirs[dir] || idxOk), realDirs[dir] || idxOk ? null : 300)
       })
     })
   })

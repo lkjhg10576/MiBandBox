@@ -6,12 +6,16 @@ import com.google.gson.JsonObject
 import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.log.LogBus
 import com.lkjhg.bandbox.core.log.LogDirection
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 小米穿戴开放能力 SDK 的真实桥接实现。
@@ -20,9 +24,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * [XiaomiWearTransport] 会照旧报告 SDK_UNAVAILABLE。仓库本身不包含这个闭源 AAR，
  * 由 scripts/fetch-wear-sdk.sh 下载到被 gitignore 的 app/libs/。
  *
- * 连接流程：SDK 类存在 → 小米运动健康已安装 → 取已连接手环 → 申请
- * DEVICE_MANAGER/NOTIFY（逐项核对，部分授权按失败处理）→ 注册消息监听 →
- * NodeApi.query + subscribeConnection 组合复核（[ConnectionGate]）→ 报 CONNECTED。
+ * 连接流程：SDK 类存在 → 小米运动健康/穿戴服务可见 → 主线程注册服务监听 →
+ * 确认 XMS_WEARABLE_SERVICE 绑定就绪（含死 Binder 自愈与超时重置）→ 取已连接手环 →
+ * 申请 DEVICE_MANAGER（不强绑未使用的 NOTIFY；后台不强弹授权框）→ 注册消息监听
+ * （保留真实错误，修复 SDK 残留 d.l 死锁）→ NodeApi.query + subscribeConnection 组合复核
+ * （[ConnectionGate]）→ 报 CONNECTED。
  *
  * nodeId 在拿到 node 后立即赋值：此后任一步失败都经 [releaseConnectionResources]
  * 清掉监听与订阅，避免旧 proxy 泄漏到下一次 connect。服务断开 / 连接态变化经
@@ -31,6 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class AndroidXiaomiWearBridge(
     private val context: Context,
     private val logs: LogBus? = null,
+    private val isForeground: () -> Boolean = { true },
 ) : XiaomiWearBridge {
 
     private val gson = Gson()
@@ -44,11 +51,21 @@ class AndroidXiaomiWearBridge(
     override val available: Boolean
         get() = XiaomiWearSdkBridge.isSdkPresent()
 
+    @Volatile
     private var nodeId: String? = null
+    @Volatile
     private var nodeName: String? = null
+    @Volatile
+    private var serviceConnected = false
+    private val connectionEpoch = AtomicLong(0L)
+    private val pendingForegroundPermissionRetry = AtomicBoolean(false)
 
     private var lastFailureState: ConnectionState? = null
     private var lastFailureDetail: String? = null
+
+    /** 若上次连接因处于后台而未弹授权框，返回 true 并清标记（供回前台自动重试）。 */
+    fun consumeForegroundPermissionRetry(): Boolean =
+        pendingForegroundPermissionRetry.getAndSet(false)
 
     override val failureState: ConnectionState?
         get() = lastFailureState
@@ -63,10 +80,12 @@ class AndroidXiaomiWearBridge(
 
     private val serviceListener = object : WearServiceListener {
         override fun onServiceConnected() {
+            serviceConnected = true
             logs?.add(LogDirection.SYS, APP_DIAG, "小米穿戴服务已连接")
         }
 
         override fun onServiceDisconnected() {
+            serviceConnected = false
             logs?.add(LogDirection.SYS, APP_DIAG, "小米穿戴服务已断开")
             // 服务断开：立即把连接态置断开，客户端监督循环据此重连。
             _connection.value = ConnectionState.DISCONNECTED
@@ -74,6 +93,8 @@ class AndroidXiaomiWearBridge(
     }
 
     override suspend fun connect(): Boolean {
+        val epoch = connectionEpoch.incrementAndGet()
+        pendingForegroundPermissionRetry.set(false)
         lastFailureState = null
         lastFailureDetail = null
         _connection.value = ConnectionState.CONNECTING
@@ -90,92 +111,64 @@ class AndroidXiaomiWearBridge(
         }
 
         return try {
-            // 先注册服务监听：服务断开 / 重连会经此更新 connection。
+            // 先在主线程注册服务监听，再确认服务绑定就绪（修复异步 bind / 死 Binder / 卡死重绑）。
             XiaomiWearSdkBridge.registerServiceListener(context, serviceListener)
-
-            val node = XiaomiWearSdkBridge.connectedNode(context)
-            // 先落 nodeId：后续任一步失败都能经 releaseConnectionResources() 清干净，
-            // 不会出现「nodeId 未赋值 → disconnect 不 removeMessageListener」的泄漏。
-            nodeId = node.id
-            nodeName = node.name
-
-            val permission = XiaomiWearSdkBridge.ensurePermissions(context, node.id)
-            if (!permission.allGranted) {
-                val denied = permission.deniedNames.joinToString("、").ifEmpty { "未知权限" }
-                fail(
-                    ConnectionState.DISCONNECTED,
-                    "未授予权限：$denied，请在系统弹窗中允许"
-                )
+            XiaomiWearSdkBridge.ensureServiceBound(context) { diag ->
+                logs?.add(LogDirection.SYS, APP_DIAG, diag)
+            }
+            if (epoch != connectionEpoch.get()) {
                 releaseConnectionResources()
-                _connection.value = ConnectionState.DISCONNECTED
                 return false
             }
+            serviceConnected = true
 
-            val listenerRegistered = XiaomiWearSdkBridge.addMessageListener(
-                context,
-                node.id,
-            ) { _, payload ->
-                val json = String(payload, Charsets.UTF_8)
-                val (app, type) = parseEnvelope(json)
-                _incoming.tryEmit(
-                    IncomingMessage(
-                        app = app,
-                        type = type,
-                        json = json,
-                        atMillis = System.currentTimeMillis(),
-                    )
-                )
-            }
-            if (!listenerRegistered) {
-                fail(ConnectionState.DISCONNECTED, "注册消息监听失败")
-                releaseConnectionResources()
-                _connection.value = ConnectionState.DISCONNECTED
-                return false
-            }
+            val nodes = XiaomiWearSdkBridge.connectedNodes(context)
+            logs?.add(
+                LogDirection.SYS,
+                APP_DIAG,
+                "已发现 ${nodes.size} 台设备：${nodes.joinToString("、") { it.name }}",
+            )
 
-            // 用 query + subscribe 组合复核真实连接态：服务在但手环没连上时不能报
-            // CONNECTED；查询不可用时按订阅结果决定，绝不把「未知」当通过。
-            val queried = XiaomiWearSdkBridge.queryConnection(context, node.id)
-            val subscribed = XiaomiWearSdkBridge.subscribeConnection(context, node.id) { connected ->
-                _connection.value =
-                    if (connected) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
+            var lastError: WearSdkError? = null
+            for (node in nodes) {
+                if (epoch != connectionEpoch.get() || !serviceConnected) {
+                    releaseConnectionResources()
+                    _connection.value = ConnectionState.DISCONNECTED
+                    return false
+                }
+                val connected = try {
+                    tryConnectNode(node, epoch)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: WearSdkError) {
+                    releaseConnectionResources()
+                    if (WearNodePolicy.shouldTryNextNode(e)) {
+                        lastError = e
+                        false
+                    } else {
+                        throw e
+                    }
+                }
+                if (connected) return true
+                if (pendingForegroundPermissionRetry.get() ||
+                    lastFailureDetail?.contains("未授予权限") == true
+                ) {
+                    return false
+                }
             }
-            val decision = ConnectionGate.decide(queried, subscribed)
-            if (!decision.connected) {
-                fail(
-                    ConnectionState.DISCONNECTED,
-                    decision.failureDetail ?: "无法确认手环连接状态"
-                )
-                releaseConnectionResources()
-                _connection.value = ConnectionState.DISCONNECTED
-                return false
+            if (lastError != null && lastFailureDetail == null) {
+                throw lastError
             }
-            if (decision.subscriptionFallback) {
-                logs?.add(
-                    LogDirection.SYS,
-                    APP_DIAG,
-                    "连接态复核不可用，改用订阅监听"
-                )
-            } else if (decision.subscriptionDegraded) {
-                logs?.add(
-                    LogDirection.SYS,
-                    APP_DIAG,
-                    "连接态订阅失败，仍按查询结果保持连接（失去变化推送）"
-                )
-            }
-
-            _connection.value = ConnectionState.CONNECTED
-
-            val watchInstalled = XiaomiWearSdkBridge.isWatchAppInstalled(context, node.id)
-            if (watchInstalled == false) {
-                logs?.add(
-                    LogDirection.SYS,
-                    APP_DIAG,
-                    "手环端未安装 BandBox（已连接，发送可能失败）"
-                )
-            }
-            logs?.add(LogDirection.SYS, APP_DIAG, "已连接 ${node.name}")
-            true
+            false
+        } catch (e: CancellationException) {
+            releaseConnectionResources()
+            throw e
+        } catch (e: WearSdkError.ForegroundRequiredForPermission) {
+            pendingForegroundPermissionRetry.set(true)
+            fail(ConnectionState.DISCONNECTED, e.message ?: "请打开 BandBox 后授予「设备管理」权限")
+            releaseConnectionResources()
+            _connection.value = ConnectionState.DISCONNECTED
+            false
         } catch (e: WearSdkError) {
             val state = mapState(e)
             fail(state, e.message ?: "小米穿戴连接失败")
@@ -188,6 +181,117 @@ class AndroidXiaomiWearBridge(
             _connection.value = ConnectionState.DISCONNECTED
             false
         }
+    }
+
+    private suspend fun tryConnectNode(node: WearNode, epoch: Long): Boolean {
+        // 先落 nodeId：后续任一步失败都能经 releaseConnectionResources() 清干净，
+        // 不会出现「nodeId 未赋值 → disconnect 不 removeMessageListener」的泄漏。
+        nodeId = node.id
+        nodeName = node.name
+
+        val permission = XiaomiWearSdkBridge.ensurePermissions(
+            context = context,
+            nodeId = node.id,
+            allowRequestDialog = isForeground(),
+        )
+        if (!permission.allGranted) {
+            val denied = permission.deniedNames
+                .map { PermissionGate.displayName(it) }
+                .joinToString("、")
+                .ifEmpty { "设备管理" }
+            fail(
+                ConnectionState.DISCONNECTED,
+                "未授予权限：$denied，请在小米运动健康弹窗中允许",
+            )
+            releaseConnectionResources()
+            _connection.value = ConnectionState.DISCONNECTED
+            return false
+        }
+
+        XiaomiWearSdkBridge.addMessageListener(
+            context,
+            node.id,
+        ) { _, payload ->
+            if (epoch != connectionEpoch.get()) return@addMessageListener
+            val json = String(payload, Charsets.UTF_8)
+            val (app, type) = parseEnvelope(json)
+            _incoming.tryEmit(
+                IncomingMessage(
+                    app = app,
+                    type = type,
+                    json = json,
+                    atMillis = System.currentTimeMillis(),
+                )
+            )
+        }
+
+        // 用 query + subscribe 组合复核真实连接态：服务在但手环没连上时不能报
+        // CONNECTED；查询不可用时按订阅结果决定，绝不把「未知」当通过。
+        var queryResult = XiaomiWearSdkBridge.queryConnectionDetailed(context, node.id)
+        if (queryResult.connected == false) {
+            // 部分手机在服务刚绑定完成时首查返回瞬时 false，短暂停顿复查一次。
+            delay(QUERY_RETRY_DELAY_MS)
+            queryResult = XiaomiWearSdkBridge.queryConnectionDetailed(context, node.id)
+        }
+        val queried = queryResult.connected
+        if (queryResult.error != null) {
+            logs?.add(LogDirection.SYS, APP_DIAG, "连接态查询失败：${queryResult.error}")
+        } else if (queried == false) {
+            logs?.add(LogDirection.SYS, APP_DIAG, "连接态查询返回未连接：${node.name}")
+        }
+
+        val subscribeResult = XiaomiWearSdkBridge.subscribeConnectionDetailed(context, node.id) { connected ->
+            if (epoch == connectionEpoch.get()) {
+                _connection.value =
+                    if (connected) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED
+            }
+        }
+        val subscribed = subscribeResult.ok
+        if (!subscribed && subscribeResult.error != null) {
+            logs?.add(LogDirection.SYS, APP_DIAG, "连接态订阅失败：${subscribeResult.error}")
+        }
+
+        val decision = ConnectionGate.decide(queried, subscribed)
+        if (!decision.connected) {
+            fail(
+                ConnectionState.DISCONNECTED,
+                decision.failureDetail ?: "无法确认手环连接状态",
+            )
+            releaseConnectionResources()
+            _connection.value = ConnectionState.DISCONNECTED
+            return false
+        }
+        if (decision.subscriptionFallback) {
+            logs?.add(
+                LogDirection.SYS,
+                APP_DIAG,
+                "连接态复核不可用，改用订阅监听",
+            )
+        } else if (decision.subscriptionDegraded) {
+            logs?.add(
+                LogDirection.SYS,
+                APP_DIAG,
+                "连接态订阅失败，仍按查询结果保持连接（失去变化推送）",
+            )
+        }
+
+        if (epoch != connectionEpoch.get() || !serviceConnected) {
+            releaseConnectionResources()
+            _connection.value = ConnectionState.DISCONNECTED
+            return false
+        }
+        _connection.value = ConnectionState.CONNECTED
+
+        val watchInstalled = XiaomiWearSdkBridge.isWatchAppInstalled(context, node.id)
+        if (watchInstalled == false) {
+            logs?.add(
+                LogDirection.SYS,
+                APP_DIAG,
+                "手环端未安装 BandBox（已连接，发送可能失败）",
+            )
+        }
+        logs?.add(LogDirection.SYS, APP_DIAG, "已连接 ${node.name}")
+        return true
     }
 
     override suspend fun send(pkg: String, json: String): SendResult {
@@ -221,6 +325,8 @@ class AndroidXiaomiWearBridge(
     }
 
     override fun disconnect() {
+        connectionEpoch.incrementAndGet()
+        serviceConnected = false
         releaseConnectionResources()
         XiaomiWearSdkBridge.unregisterServiceListener(context)
         _connection.value = ConnectionState.DISCONNECTED
@@ -282,5 +388,6 @@ class AndroidXiaomiWearBridge(
 
     private companion object {
         const val APP_DIAG = "xiaomi"
+        const val QUERY_RETRY_DELAY_MS = 300L
     }
 }

@@ -29,6 +29,25 @@ const store = globalRoot.__bbPageLife || {
 }
 globalRoot.__bbPageLife = store
 
+// Vela 在旧页 onHide 后、新页 onShow 前仍可能派发旧控件的第二次点击。
+// 只保留时间戳，不跨页持有 VM。跳转被静默丢弃时允许与小睡兜底同时重试。
+const NAV_TIMEOUT = 1500
+let navigatingAt = null
+
+function beginNavigation() {
+  const now = Date.now()
+  if (navigatingAt != null && now >= navigatingAt && now - navigatingAt < NAV_TIMEOUT) return false
+  const entry = store.stack[0]
+  // 原生 push 未切页时，重试前先移除未实际打开的虚拟帧。
+  if (navigatingAt != null && entry && globalRoot.__bbNav) globalRoot.__bbNav.reconcile(entry.route)
+  navigatingAt = entry ? now : null
+  return true
+}
+
+function endNavigation() {
+  navigatingAt = null
+}
+
 function enabled() {
   try {
     const bb = globalRoot.__bb
@@ -112,11 +131,13 @@ function detach(page) {
 }
 
 function dispose() {
+  endNavigation()
   detach()
   store.lastBackAt = 0
 }
 
 function show(page) {
+  endNavigation()
   // 旧页隐藏通知可能比新页显示晚，也可能缺失。
   detach()
   const entry = {
@@ -196,21 +217,23 @@ function life(options) {
         if (lenBefore <= 1) return false
         if (bb.kv && typeof bb.kv.get === 'function' && bb.kv.get('navBackPress', 1) === 0) return false
         const now = Date.now()
-        if (now - store.lastBackAt < 400) return true
-        store.lastBackAt = now
         const entry = store.stack[0]
         if (!entry || entry.page !== this) return false
+        const elapsed = now - store.lastBackAt
+        if (elapsed >= 0 && elapsed < 400) return true
         // 返回 true 后系统不应再执行默认返回；但不同 Vela 版本对返回值语义不完全一致。
         // 延后一拍再真正 back：若系统仍把页面弹掉了（$valid=false / 栈深变小），就跳过，
         // 避免「自定义 back + 系统默认 back」双弹。
         entry.backTimer = setTimeout(() => {
           entry.backTimer = null
           try {
-            if (store.stack[0] !== entry || !entry.page.$valid) return
+            if (store.stack[0] !== entry || entry.page.$valid === false) return
             if (typeof bb.router.length === 'function' && bb.router.length() < lenBefore) return
             bb.router.back()
           } catch (e) {}
         }, 0)
+        if (entry.backTimer == null) return false
+        store.lastBackAt = now
         return true
       } catch (e) {
         return false
@@ -228,17 +251,20 @@ function preNap(len) {
   // len 缺省按旧语义必睡（单测与未知栈深兜底走保守路径）。
   if (typeof len === 'number' && len < 3) return
   const e = store.stack[0]
-  if (!e) return
+  if (!e || e.preNapped) return
+  // 先确保跳转被系统丢弃时能够唤醒。定时器耗尽时保留可操作的原页面。
+  try {
+    e.wakeTimer = setTimeout(() => {
+      e.wakeTimer = null
+      if (store.stack[0] === e) {
+        e.preNapped = false
+        wake(e.page)
+      }
+    }, NAV_TIMEOUT)
+  } catch (err) { return }
+  if (e.wakeTimer == null) return
   e.preNapped = true
   sleep(e.page)
-  if (e.wakeTimer != null) clearTimeout(e.wakeTimer)
-  e.wakeTimer = setTimeout(() => {
-    e.wakeTimer = null
-    if (store.stack[0] === e) {
-      e.preNapped = false
-      wake(e.page)
-    }
-  }, 1500)
 }
 
 function wakePrevious() {
@@ -295,4 +321,4 @@ store.life = life
 store.rebalance = rebalance
 store.restore = restore
 
-export { preNap, wakePrevious, markBack, currentFrame, snapshotCurrent, snapshot, dispose }
+export { beginNavigation, endNavigation, preNap, wakePrevious, markBack, currentFrame, snapshotCurrent, snapshot, dispose }

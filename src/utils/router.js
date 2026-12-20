@@ -7,7 +7,10 @@
  */
 import router from '@system.router'
 import { rebalance } from './pageLife'
-import { markBack, preNap, wakePrevious, currentFrame, snapshotCurrent, dispose as disposePage } from './pageLifeHost'
+import {
+  beginNavigation, endNavigation, markBack, preNap, wakePrevious,
+  currentFrame, snapshotCurrent, dispose as disposePage
+} from './pageLifeHost'
 import navStore from './navStore'
 
 const MAX_STACK = 5
@@ -17,10 +20,11 @@ if (typeof globalThis !== 'undefined') globalThis.__bbNav = navStore
 function rawReplace(uri, params) {
   try {
     router.replace({ uri, params: params || {} })
-  } catch (e) {}
+  } catch (e) { endNavigation() }
 }
 
 function push(uri, params) {
+  if (!beginNavigation()) return
   let len = 1
   try {
     if (typeof router.getLength === 'function') len = router.getLength()
@@ -36,6 +40,7 @@ function push(uri, params) {
       navStore.pushFrame(uri, params)
       rawReplace(uri, params)
     } catch (e) {
+      endNavigation()
       navStore.popFrame()
     }
     rebalance()
@@ -49,6 +54,7 @@ function push(uri, params) {
   try {
     router.push({ uri, params: params || {} })
   } catch (e) {
+    endNavigation()
     navStore.popFrame()
     wakePrevious()
   }
@@ -56,12 +62,14 @@ function push(uri, params) {
 }
 
 function replace(uri, params) {
+  if (!beginNavigation()) return
   navStore.replaceFrame(uri, params)
   rawReplace(uri, params)
   rebalance()
 }
 
 function back() {
+  if (!beginNavigation()) return
   markBack()
   // 栈深=1 时（直接落到非首页的入口场景）router.back() 静默无响应，兜底回首页；
   // getLength 探测失败就退回普通 back，不影响原行为
@@ -70,7 +78,7 @@ function back() {
     if (typeof router.getLength === 'function') len = router.getLength()
   } catch (e) {}
   if (len === 1) {
-    home()
+    replaceHome()
     return
   }
 
@@ -87,11 +95,16 @@ function back() {
   navStore.popFrame()
   try {
     router.back()
-  } catch (e) {}
+  } catch (e) { endNavigation() }
   rebalance()
 }
 
 function home() {
+  if (!beginNavigation()) return
+  replaceHome()
+}
+
+function replaceHome() {
   navStore.reset('/pages/home')
   rawReplace('/pages/home')
   rebalance()

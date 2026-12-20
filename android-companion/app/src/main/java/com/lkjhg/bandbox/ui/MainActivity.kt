@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        AppContainer.onAppForegroundChanged(true)
         AppContainer.watchAutoLauncher.onAppForegrounded()
     }
 
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         // 屏幕旋转等配置重建不算退出到后台，避免重复唤醒手环。
         if (!isChangingConfigurations) {
+            AppContainer.onAppForegroundChanged(false)
             AppContainer.watchAutoLauncher.onAppBackgrounded()
         }
         super.onStop()

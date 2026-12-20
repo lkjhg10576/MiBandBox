@@ -71,22 +71,45 @@ function storageVal(res) {
   return ''
 }
 
-function safeStorageGet(key, cb) {
+// 一次丢失的原生回调会让所有等待 init 的页面永久排队。只补读未响应的
+// 来源，首次返回即结算。超时本身不能当成空存档，否则会覆盖用户已有数据。
+function readSource(request, cb) {
   let done = false
-  const fin = (val) => {
+  let retry = null
+  const finish = (text) => {
     if (done) return
     done = true
-    cb(val)
+    if (retry != null) clearTimeout(retry)
+    cb(text)
   }
-  try {
-    storage.get({
-      key,
-      success(res) { fin(storageVal(res)) },
-      fail() { fin('') }
-    })
-  } catch (e) {
-    fin('')
+  const attempt = () => {
+    if (done) return
+    try {
+      request(finish, () => finish(''))
+    } catch (e) {
+      finish('')
+    }
   }
+  attempt()
+  if (!done) {
+    try { retry = setTimeout(attempt, 3000) } catch (e) {}
+  }
+}
+
+function readFile(cb) {
+  readSource((ok, fail) => file.readText({
+    uri: PATH,
+    success(res) { ok(res && typeof res.text === 'string' ? res.text : '') },
+    fail
+  }), cb)
+}
+
+function safeStorageGet(key, cb) {
+  readSource((ok, fail) => storage.get({
+    key,
+    success(res) { ok(storageVal(res)) },
+    fail
+  }), cb)
 }
 
 function writeStorageMeta(ok, currSig, prevSig, cb) {
@@ -277,7 +300,8 @@ function flush() {
     clearTimeout(timer)
     timer = null
   }
-  if (!dirty) return
+  // 首读完成前不能拿局部改动覆盖整份存档。
+  if (!dirty || (reading && !ready)) return
   dirty = false
   if (writing) {
     // 正在写：本次改动合并到写完后的补写
@@ -418,22 +442,12 @@ function readDiskBand9() {
         mirrorStorage(chosen.text, chosen.sig, true, '')
       }
     }
-    ready = true
-    reading = false
-    flushQueue()
+    finishRead()
   }
-  try {
-    file.readText({
-      uri: PATH,
-      success(res) {
-        fileText = res && typeof res.text === 'string' ? res.text : ''
-        finish()
-      },
-      fail() { finish() }
-    })
-  } catch (e) {
+  readFile((text) => {
+    fileText = text
     finish()
-  }
+  })
   safeStorageGet(STORAGE_KEY, (val) => {
     storText = val
     finish()
@@ -444,25 +458,22 @@ function readDiskBand9() {
   })
 }
 
+function finishRead() {
+  ready = true
+  reading = false
+  if (dirty && timer == null) flush()
+  flushQueue()
+}
+
 function readDisk() {
   reading = true
   if (USE_BAND9_PERSIST) {
     readDiskBand9()
     return
   }
-  file.readText({
-    uri: PATH,
-    success(res) {
-      applyParsed(parseObj(res && res.text))
-      ready = true
-      reading = false
-      flushQueue()
-    },
-    fail() {
-      ready = true
-      reading = false
-      flushQueue()
-    }
+  readFile((text) => {
+    applyParsed(parseObj(text))
+    finishRead()
   })
 }
 
