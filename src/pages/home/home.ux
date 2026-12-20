@@ -467,7 +467,10 @@ export default life({
     this._allItems = []
     this._builtLayout = ''
     this._lastSig = ''
+    this._prefsSig = ''
     this._remountTimer = null
+    // 翻页合并窗口状态：timer = 窗口定时器，pending = 唯一待提交目标页
+    this._pageState = { timer: null, pending: null }
     this.refreshClock()
     this.refreshDate()
   },
@@ -493,15 +496,22 @@ export default life({
   },
   onHide() {
     this._visible = false
+    this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this._visible = false
+    this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+  /** 取消待处理翻页：导航开始、布局切换、隐藏/销毁、低性能重建都走这一处 */
+  clearPendingPage() {
+    if (!this._pageState) this._pageState = { timer: null, pending: null }
+    homePaging.pagingCancel(this._pageState)
   },
   clearRemount() {
     if (this._remountTimer) {
@@ -531,6 +541,8 @@ export default life({
   },
   applyLayout(mode) {
     const next = homePaging.normalizeHomeLayout(mode)
+    // 切换布局时取消待处理翻页：旧布局的待提交页码不能落到新布局上
+    this.clearPendingPage()
     if (this._builtLayout === next && this.layoutReady) return
     this.syncAllOnShow()
   },
@@ -560,21 +572,60 @@ export default life({
     })
   },
   syncToolList(targetLayout, prefs, lowChanged, nextLow) {
-    const nextItems = targetLayout === 'cat'
-      ? homeTools.buildCatRows(catData.CATS, apps, prefs)
-      : homeTools.buildMain(apps, prefs)
-    const sig = homePaging.buildSignature(targetLayout, nextItems)
-
+    const page = this
     const sameLayout = this._builtLayout === targetLayout && this.layoutReady
-    const unchanged = sameLayout && !lowChanged && sig === this._lastSig
+    const prefsSig = homePaging.buildPrefsSignature(targetLayout, prefs)
+    const prefsChanged = prefsSig !== this._prefsSig
+    // 布局、偏好都没变时不重建完整工具列表，直接复用现有 _allItems
+    const unchanged = sameLayout && !lowChanged && !prefsChanged
     // 长按进工具管理再返回时停在原页；其它来源（设置页改隐藏等）也按当前页码重建并夹紧
     const keepPage = this._keepFromLong && sameLayout && !lowChanged
     this._keepFromLong = false
 
     if (unchanged) return
 
+    const buildItems = function () {
+      const raw = targetLayout === 'cat'
+        ? homeTools.buildCatRows(catData.CATS, apps, prefs)
+        : homeTools.buildMain(apps, prefs)
+      const s = homePaging.buildSignature(targetLayout, raw)
+      const view = targetLayout === 'cat'
+        ? homePaging.trimCatItems(raw)
+        : homePaging.trimToolItems(raw)
+      return { items: view, sig: s }
+    }
+
     if (lowChanged && this.layoutReady) {
+      this.clearPendingPage()
       this.clearRemount()
+      // 低性能切换：先备好重建数据与渲染入口，再卸载旧视图；定时器申请失败则保留当前可操作页面
+      const layoutChanged = this._builtLayout !== targetLayout
+      const built = (prefsChanged || layoutChanged) ? buildItems() : null
+      const items = built ? built.items : (this._allItems || [])
+      const sig = built ? built.sig : (this._lastSig || '')
+      const layout = targetLayout
+      let timer = null
+      try {
+        timer = setTimeout(() => {
+          page._remountTimer = null
+          if (!page.$valid || !page._visible) return
+          page.lowPerf = nextLow
+          page.applyToday()
+          page.mountLayout(layout, items, sig, false)
+          // 偏好签名只在重建真正提交后推进：定时器失败时保留旧签名，
+          // 否则旧视图 + 新签名会让下次同步误判「未变化」而静默丢偏好
+          page._prefsSig = prefsSig
+        }, 0)
+      } catch (e) {
+        timer = null
+      }
+      if (!timer) {
+        // 拿不到定时器就不卸载：只同步外观开关，当前页仍可操作
+        page.lowPerf = nextLow
+        page.applyToday()
+        return
+      }
+      this._remountTimer = timer
       this.layoutReady = false
       this.gridRows = []
       this.gridTail1 = null
@@ -583,19 +634,13 @@ export default life({
       this.catCells = []
       this._builtLayout = ''
       this._lastSig = ''
-      const page = this
-      this._remountTimer = setTimeout(() => {
-        page._remountTimer = null
-        if (!page.$valid || !page._visible) return
-        page.lowPerf = nextLow
-        page.applyToday()
-        page.mountLayout(targetLayout, nextItems, sig, keepPage)
-      }, 0)
       return
     }
 
     if (this.lowPerf !== nextLow) this.lowPerf = nextLow
-    this.mountLayout(targetLayout, nextItems, sig, keepPage)
+    const built = buildItems()
+    this._prefsSig = prefsSig
+    this.mountLayout(targetLayout, built.items, built.sig, keepPage)
   },
   mountLayout(targetLayout, nextItems, sig, keepPage) {
     this._allItems = nextItems
@@ -604,6 +649,12 @@ export default life({
     this.pageSize = pager.homeSize(homePaging.getGridCols(targetLayout, HOME.cols))
     if (!keepPage) this.page = 1
     this.showPager = targetLayout !== 'cat'
+    // 布局切换时清空旧视图数组；翻页不逐项清空，renderPage 一次赋值当前模式数据
+    this.gridRows = []
+    this.gridTail1 = null
+    this.gridTail2 = null
+    this.cells = []
+    this.catCells = []
     this.renderPage()
     if (this.layout !== targetLayout) this.layout = targetLayout
     if (!this.layoutReady) this.layoutReady = true
@@ -611,8 +662,9 @@ export default life({
   /**
    * 只挂当前页：整页替换数据源，上一页的网格行/列表行在这里被丢弃。
    * 翻页、布局切换、工具增删都走这一处，避免出现两套页码口径。
+   * grid 分支一次赋值 rows/tails，不再先清空再赋值。
    */
-  renderPage() {
+  renderPage(targetPage) {
     const mode = this._builtLayout
     const items = this._allItems || []
 
@@ -620,53 +672,73 @@ export default life({
       // 分类行数量少且稳定，不是工具列表：一次挂全，不参与翻页
       this.page = 1
       this.pageCount = 1
-      if (this.gridRows.length > 0) this.gridRows = []
-      if (this.cells.length > 0) this.cells = []
-      this.gridTail1 = null
-      this.gridTail2 = null
       this.catCells = items
       return
     }
 
     const size = this.pageSize
     this.pageCount = pager.count(items.length, size)
-    this.page = pager.clamp(this.page, this.pageCount)
-    const start = pager.start(this.page, size)
-    const slice = items.slice(start, start + size)
+    const page = pager.clamp(targetPage != null ? targetPage : this.page, this.pageCount)
+    this.page = page
+    const slice = homePaging.pageItems(items, page, size)
 
     if (this.isGridMode(mode)) {
-      if (this.cells.length > 0) this.cells = []
-      if (this.catCells.length > 0) this.catCells = []
       const cols = homePaging.getGridCols(mode, HOME.cols)
       const plan = homePaging.buildGridPlan(slice, cols)
-      this.gridRows = []
-      this.gridTail1 = null
-      this.gridTail2 = null
       this.gridRows = plan.rows
       this.gridTail1 = plan.tail1
       this.gridTail2 = plan.tail2
       return
     }
 
-    if (this.gridRows.length > 0) this.gridRows = []
-    if (this.catCells.length > 0) this.catCells = []
-    this.gridTail1 = null
-    this.gridTail2 = null
     this.cells = slice
   },
   prevPage() {
-    this.goPage(this.page - 1)
+    this.goPageStep(-1)
   },
   nextPage() {
-    this.goPage(this.page + 1)
+    this.goPageStep(1)
   },
-  goPage(target) {
-    if (!this._visible || !this.layoutReady || !this.showPager) return
-    const next = pager.clamp(target, this.pageCount)
+  /**
+   * 合并窗口：首次点击立即提交；窗口内同向点击累计页码、反向点击抵消，
+   * 只保留一个待提交目标页，窗口到期一次性提交。夹紧在合法页码内。
+   */
+  goPageStep(step) {
+    if (!this.$valid || !this._visible || !this.layoutReady || !this.showPager) return
+    if (!this._pageState) this._pageState = { timer: null, pending: null }
+    const next = homePaging.pagingStep(this.page, this._pageState.pending, step, this.pageCount)
+    if (this._pageState.timer != null) {
+      this._pageState.pending = next
+      return
+    }
     if (next === this.page) return
-    this.page = next
+    this.commitPage(next)
+    this.schedulePageWindow()
+  },
+  /** 实际提交：页码与内容在同一次渲染里更新，振动只在提交后反馈 */
+  commitPage(next) {
+    if (this._pageState) this._pageState.pending = null
     g.haptic.short()
-    this.renderPage()
+    this.renderPage(next)
+  },
+  /** 打开 150ms 合并窗口；定时器申请失败返回 null，调用方保留已提交的当前页 */
+  schedulePageWindow() {
+    const page = this
+    try {
+      const timer = setTimeout(() => {
+        page._pageState.timer = null
+        const pending = page._pageState.pending
+        page._pageState.pending = null
+        // 隐藏/销毁/重建期间不提交：待处理翻页已在这些入口取消，这里兜底
+        if (!page.$valid || !page._visible || !page.layoutReady) return
+        if (pending != null && pending !== page.page) page.commitPage(pending)
+      }, homePaging.PAGE_COALESCE_MS)
+      if (!timer) return null
+      page._pageState.timer = timer
+      return timer
+    } catch (e) {
+      return null
+    }
   },
   /** 目标日卡是否显示：常驻模式恒显示；不常驻模式仅在有目标日时显示 */
   applyToday() {
@@ -709,7 +781,9 @@ export default life({
     }
   },
   open(item) {
-    if (!this._visible || !item) return
+    if (!this.$valid || !this._visible || !item) return
+    // 开始导航：取消待处理翻页，避免旧页的待提交页码落到新页面上
+    this.clearPendingPage()
     const elapsed = Date.now() - lastLongAt
     if (elapsed >= 0 && elapsed < 800) return
     // 分类行带 cat（无 route）：进类别页；普通工具行与设置行带 route：直接进工具
@@ -723,14 +797,16 @@ export default life({
     g.router.push(item.route)
   },
   onLong(item) {
-    if (!this._visible || !item || !item.id || item.cat || item.id.indexOf('__') === 0) return
+    if (!this.$valid || !this._visible || !item || !item.id || item.cat || item.id.indexOf('__') === 0) return
+    this.clearPendingPage()
     lastLongAt = Date.now()
     this._keepFromLong = true
     g.haptic.short()
     g.router.push('/pages/toolact', { id: item.id })
   },
   openDays() {
-    if (!this._visible) return
+    if (!this.$valid || !this._visible) return
+    this.clearPendingPage()
     g.haptic.short()
     g.router.push('/pages/daysmatter/list')
   }
