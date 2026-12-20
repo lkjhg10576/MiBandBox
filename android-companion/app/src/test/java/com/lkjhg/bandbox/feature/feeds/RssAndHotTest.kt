@@ -206,6 +206,43 @@ class RssAndHotTest {
     }
 
     @Test
+    fun `rss prune keeps fresh unread and enforces age and per-feed retention`() {
+        val store = InMemoryRssStore()
+        val now = FeedTestSupport.NOW
+        store.upsertFeed(RssFeed("f1", "https://example.com/feed", "源"))
+        fun entry(i: Int, pub: Long?) = ParsedRssEntry(
+            extKey = "e$i", aid = "a$i", title = "T$i", link = "", body = "B$i", contentHash = "h$i",
+            pubAtMillis = pub, timeUnknown = pub == null, truncatedPhone = false, hasFullContent = true,
+        )
+        store.upsertParsedArticle("f1", entry(1, now), false, now)
+        store.upsertParsedArticle("f1", entry(2, now - 15L * 24 * 3600 * 1000), false, now)
+        for (i in 0 until 40) store.upsertParsedArticle("f1", entry(100 + i, now - i * 1000L), false, now)
+        store.prune(now)
+        assertNotNull(store.getArticle("a1"))
+        assertTrue(store.getArticle("a2") == null)
+        assertEquals(30, store.listArticles("feed", "f1").size)
+    }
+
+    @Test
+    fun `hot repository cached snapshot round trip keeps typed entries`() = runBlocking {
+        var now = FeedTestSupport.NOW
+        val kv = FeedTestSupport.MemoryKeyValueStore()
+        val settings = FeedSettings(kv)
+        val http = FeedTestSupport.FakeHttp { _, _ ->
+            FeedTestSupport.ok("""[{"title":"缓存标题","replies":7,"url":"https://www.v2ex.com/t/1"}]""")
+        }
+        val repo = HotRepository(http, JsonCache(kv) { now }, settings, clock = { now })
+        val fresh = repo.get("v2ex", force = true)
+        assertTrue(fresh.ok && !fresh.cached)
+        val cachedRepo = HotRepository(http, JsonCache(kv) { now }, settings, clock = { now + 1000 })
+        val cached = cachedRepo.get("v2ex", force = false)
+        assertTrue(cached.ok && cached.cached)
+        assertEquals(1, cached.items.size)
+        assertEquals("缓存标题", cached.items[0].title)
+        assertEquals(1, cached.items[0].rank)
+    }
+
+    @Test
     fun `hot sources parse and repository enforces cooldown circuit breaker 403 stop and backup`() = runBlocking {
         // 验证核心适配器解析映射
         assertEquals(1, V2exHotSource.parse("""[{"title":"V2 主题","replies":42,"url":"https://www.v2ex.com/t/1"}]""").size)
@@ -349,5 +386,13 @@ class RssAndHotTest {
         assertEquals("rss_read_ack", ackObj.get("type").asString)
         assertTrue(ackObj.get("ok").asBoolean)
         assertEquals(RssArticle.STATE_READ, rssStore.getArticle("a_demo1")!!.readState)
+
+        // 手机「同步到手环」：目录推送必须带上未读文章摘要（修复 prune 误删后不再为空）
+        rssStore.upsertParsedArticle("ithome", entry.copy(extKey = "e2", aid = "a_demo2", title = "未读推送测试", contentHash = "h2"), false, FeedTestSupport.NOW)
+        val push = hub.pushRssFeeds()
+        assertTrue(push.ok)
+        val pushObj = JsonParser.parseString(sent.last()).asJsonObject
+        assertEquals(FeedProtocol.TYPES.RSS_FEEDS_PUSH, pushObj.get("type").asString)
+        assertTrue(pushObj.get("items").asJsonArray.size() >= 1)
     }
 }

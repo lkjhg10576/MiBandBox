@@ -240,10 +240,11 @@ class SqliteRssStore(context: Context) :
     override fun prune(nowMillis: Long, keepPerFeed: Int, maxAgeMillis: Long) {
         val db = writableDatabase
         val cutoff = nowMillis - maxAgeMillis
-        db.delete(
-            "articles",
-            "COALESCE(pub_at, first_seen_at) < ? AND last_read_at < ?",
-            arrayOf(cutoff.toString(), cutoff.toString()),
+        // 两个时间列都是 INTEGER：参数必须以 Long 绑定。用 String 绑定时
+        // COALESCE(...) 表达式无亲和性、整数 < 文本恒为真，会把刚抓到的未读文章整批删光。
+        db.execSQL(
+            "DELETE FROM articles WHERE COALESCE(pub_at, first_seen_at) < ? AND last_read_at < ?",
+            arrayOf<Any>(cutoff, cutoff),
         )
         val fids = ArrayList<String>()
         db.rawQuery("SELECT DISTINCT fid FROM articles", null).use { c ->
