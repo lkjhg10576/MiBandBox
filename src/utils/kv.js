@@ -6,6 +6,8 @@
  *     提供 reload(cb) 逃生口供显式强制重读
  *   - 读盘返回时若已有本地未落盘改动（dirty / writing / pending），
  *     只把磁盘值合并进未写过的键，避免启动早期「页面先写、读盘后到」冲掉新值
+ *   - 无响应的读盘按有限次数重试；重试耗尽算「读失败」：不把超时当空存档，
+ *     不覆盖内存里等待期间写入的值，也不回写磁盘；回调仍会收到通知（带 ok=false）
  *   - rev() 在每次数据变更时递增，供 otpStore 等派生缓存按版本号失效
  *   - flush 只做一次全量序列化；写入进行中再次触发合并到写完后的补写
  *   - 手环 9（Vela 4）：写盘前显式 mkdir（无尾斜杠，避开 errno -17）并失败重试一次；
@@ -29,13 +31,19 @@ let data = {}
 let ready = false
 let reading = false
 let timer = null
-let queue = []
 let dirty = false
 let writing = false
 let pending = false
 let revision = 0
 let unflushedKeys = Object.create(null)
 let unflushedReset = false
+let lastReadOk = true
+let waiters = []
+let waiterSet = new Set()
+
+// 无响应读盘：有限重试，耗尽后明确失败（不当空存档）
+let readTimeoutMs = 3000
+let readRetries = 2
 
 // 仅 PROFILE === 'band9' 使用的状态
 let dirReady = false
@@ -71,29 +79,44 @@ function storageVal(res) {
   return ''
 }
 
-// 一次丢失的原生回调会让所有等待 init 的页面永久排队。只补读未响应的
-// 来源，首次返回即结算。超时本身不能当成空存档，否则会覆盖用户已有数据。
+// 一次丢失的原生回调会让所有等待 init 的页面永久排队。只补读未响应的来源，
+// 首次成功即结算；超时按有限次数重试，重试耗尽回失败（ok=false），
+// 失败绝不当成空存档 —— 否则会把用户已有数据冲成 {}。
 function readSource(request, cb) {
   let done = false
-  let retry = null
-  const finish = (text) => {
+  let attempts = 0
+  let timer = null
+  const finish = (text, ok) => {
     if (done) return
     done = true
-    if (retry != null) clearTimeout(retry)
-    cb(text)
+    if (timer != null) {
+      clearTimeout(timer)
+      timer = null
+    }
+    cb(text, ok)
   }
   const attempt = () => {
     if (done) return
+    attempts++
     try {
-      request(finish, () => finish(''))
+      request(
+        (text) => finish(text, true),
+        () => finish('', false)
+      )
     } catch (e) {
-      finish('')
+      finish('', false)
+      return
     }
+    if (done) return
+    // 原生未回调（回调丢失 / 挂起）：限时重试，次数耗尽后明确失败
+    timer = setTimeout(() => {
+      timer = null
+      if (done) return
+      if (attempts <= readRetries) attempt()
+      else finish('', false)
+    }, readTimeoutMs)
   }
   attempt()
-  if (!done) {
-    try { retry = setTimeout(attempt, 3000) } catch (e) {}
-  }
 }
 
 function readFile(cb) {
@@ -101,7 +124,9 @@ function readFile(cb) {
     uri: PATH,
     success(res) { ok(res && typeof res.text === 'string' ? res.text : '') },
     fail
-  }), cb)
+  }), (text, ok) => {
+    if (cb) cb(text, ok)
+  })
 }
 
 function safeStorageGet(key, cb) {
@@ -109,7 +134,9 @@ function safeStorageGet(key, cb) {
     key,
     success(res) { ok(storageVal(res)) },
     fail
-  }), cb)
+  }), (val, ok) => {
+    if (cb) cb(val, ok)
+  })
 }
 
 function writeStorageMeta(ok, currSig, prevSig, cb) {
@@ -358,11 +385,12 @@ function schedule() {
 }
 
 function flushQueue() {
-  const list = queue
-  queue = []
+  const list = waiters
+  waiters = []
+  waiterSet = new Set()
   list.forEach((fn) => {
     try {
-      fn(data)
+      fn(data, lastReadOk)
     } catch (e) {}
   })
 }
@@ -430,6 +458,7 @@ function readDiskBand9() {
   let fileText = ''
   let storText = ''
   let metaText = ''
+  let anyOk = false
   const finish = () => {
     left--
     if (left > 0) return
@@ -442,53 +471,69 @@ function readDiskBand9() {
         mirrorStorage(chosen.text, chosen.sig, true, '')
       }
     }
-    finishRead()
+    finishRead(anyOk)
   }
-  readFile((text) => {
+  readFile((text, ok) => {
     fileText = text
+    if (ok) anyOk = true
     finish()
   })
-  safeStorageGet(STORAGE_KEY, (val) => {
+  safeStorageGet(STORAGE_KEY, (val, ok) => {
     storText = val
+    if (ok) anyOk = true
     finish()
   })
-  safeStorageGet(STORAGE_META_KEY, (val) => {
+  safeStorageGet(STORAGE_META_KEY, (val, ok) => {
     metaText = val
+    if (ok) anyOk = true
     finish()
   })
 }
 
-function finishRead() {
+function finishRead(ok) {
   ready = true
   reading = false
+  lastReadOk = ok !== false
   if (dirty && timer == null) flush()
   flushQueue()
 }
 
 function readDisk() {
   reading = true
+  ready = false
   if (USE_BAND9_PERSIST) {
     readDiskBand9()
     return
   }
-  readFile((text) => {
-    applyParsed(parseObj(text))
-    finishRead()
+  readFile((text, ok) => {
+    if (ok) applyParsed(parseObj(text))
+    finishRead(ok)
   })
 }
 
 function init(cb) {
-  if (cb) queue.push(cb)
-  if (reading) return
-  if (ready) {
-    flushQueue()
-    return
+  if (typeof cb === 'function') {
+    if (ready) {
+      try {
+        cb(data, lastReadOk)
+      } catch (e) {}
+      return
+    }
+    // 同一回调在等待期间重复注册只保留一份，避免页面反复 show 把回调堆满队列
+    if (!waiterSet.has(cb)) {
+      waiterSet.add(cb)
+      waiters.push(cb)
+    }
   }
+  if (reading) return
   readDisk()
 }
 
 function reload(cb) {
-  if (cb) queue.push(cb)
+  if (typeof cb === 'function' && !waiterSet.has(cb)) {
+    waiterSet.add(cb)
+    waiters.push(cb)
+  }
   if (reading) return
   readDisk()
 }
@@ -534,4 +579,15 @@ function rev() {
   return revision
 }
 
-export default { init, reload, get, set, remove, all, reset, flush, rev, PATH }
+/** 最近一次读盘是否成功；失败时数据为内存现状（可能含等待期间写入），调用方可据此降级 */
+function readFailed() {
+  return !lastReadOk
+}
+
+/** 测试专用：收紧/放宽无响应读盘的重试节奏 */
+function _tuneRead(opts) {
+  if (opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs >= 0) readTimeoutMs = opts.timeoutMs
+  if (opts && typeof opts.retries === 'number' && opts.retries >= 0) readRetries = opts.retries
+}
+
+export default { init, reload, get, set, remove, all, reset, flush, rev, readFailed, _tuneRead, PATH }

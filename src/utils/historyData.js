@@ -17,8 +17,10 @@ const MAX_MONTHS = 3
 // 已加载的月份缓存：{ '01.txt': { '01-01': [...] } }，按最近使用顺序记键
 const months = {}
 const monthOrder = []
+// 读盘在途：同一月份/小知识池的并发调用共享同一次读取，回调派发完即释放
+const monthInflight = new Map()
 let tips = null
-let tipsLoading = false
+let tipsInflight = null
 
 function touchMonth(name) {
   const idx = monthOrder.indexOf(name)
@@ -50,21 +52,27 @@ function loadTips(cb) {
     cb(tips)
     return
   }
-  if (tipsLoading) {
-    // 并发调用：等下一轮再看
-    setTimeout(() => loadTips(cb), 30)
+  if (tipsInflight) {
+    tipsInflight.push(cb)
     return
   }
-  tipsLoading = true
+  tipsInflight = [cb]
   g.fs.readText(TIPS_PATH, (text) => {
-    tipsLoading = false
+    const cbs = tipsInflight
+    tipsInflight = null
+    let arr = []
     try {
-      const arr = JSON.parse(text || '[]')
-      tips = Array.isArray(arr) ? arr : []
+      const parsed = JSON.parse(text || '[]')
+      arr = Array.isArray(parsed) ? parsed : []
     } catch (e) {
-      tips = []
+      arr = []
     }
-    cb(tips)
+    tips = arr
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i](arr)
+      } catch (e) {}
+    }
   })
 }
 
@@ -82,10 +90,21 @@ export function getByDate(month, day, cb) {
     cb(pickFrom(months[name], m, day))
     return
   }
+  if (monthInflight.has(name)) {
+    monthInflight.get(name).push({ cb, m, day })
+    return
+  }
+  monthInflight.set(name, [{ cb, m, day }])
   g.fs.readText(DIR + name, (text) => {
+    const waiters = monthInflight.get(name) || []
+    monthInflight.delete(name)
     const parsed = parseMonth(text)
     putMonth(name, parsed)
-    cb(pickFrom(parsed, m, day))
+    for (let i = 0; i < waiters.length; i++) {
+      try {
+        waiters[i].cb(pickFrom(parsed, waiters[i].m, waiters[i].day))
+      } catch (e) {}
+    }
   })
 }
 

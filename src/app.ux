@@ -31,6 +31,8 @@ const layoutState = {
   session: 0,
   mode: 'grid',
   ready: false,
+  kvReady: false,
+  initStarted: false,
   watchers: []
 }
 
@@ -48,6 +50,8 @@ export default {
     const session = ++layoutState.session
     layoutState.mode = 'grid'
     layoutState.ready = false
+    layoutState.kvReady = false
+    layoutState.initStarted = false
     layoutState.watchers = []
     // 初始化手机互传通道（全局一次），供「从手机传输」页面订阅消息
     try {
@@ -65,10 +69,15 @@ export default {
     // 有暂存恢复包时在此完成 store/layout/notes/lyrics 落盘，之后 kv.init 读到的即恢复后的数据。
     restoreBoot.begin(() => {
       if (session !== layoutState.session) return
+      // 合并初始化请求：一次 boot 只发出一对「布局快标志 + KV」请求，
+      // 重复 onCreate / 重复 show 不会把回调堆进 kv 的等待队列。
+      if (layoutState.initStarted) return
+      layoutState.initStarted = true
       // 快路径：先读 4 字节的布局标志，首页不必等整份 store.json 读完就能定布局。
-      // 随后 kv.init() 仍然以 KV 里的值为准（两者不一致时以 KV 为准并通知）。
+      // kv.init 完成后以 KV 为准；此后迟到的标志不得再覆盖最终布局。
       layoutFlag.read((flag) => {
-        if (session !== layoutState.session || !flag) return
+        if (session !== layoutState.session || layoutState.kvReady) return
+        if (!flag) return
         layoutState.mode = flag
         layoutState.ready = true
         notifyLayout()
@@ -81,6 +90,8 @@ export default {
         // 会按默认「开」振一下（用户存档里是关）
         try { if (g.haptic && g.haptic.readFeedback) g.haptic.readFeedback() } catch (e) {}
         const mode = normalizeLayout(g.kv.get('home', 'grid'))
+        // KV 已定案：之后到达的 layoutFlag 回调一律忽略
+        layoutState.kvReady = true
         if (!layoutState.ready) {
           layoutState.mode = mode
         } else if (mode !== layoutState.mode) {

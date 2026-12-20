@@ -21,6 +21,9 @@ const root =
 
 let listCache = null
 let readCache = null
+// 同一目录/文件读盘在途：并发调用共享同一次 I/O，回调派发完即释放
+const listInflight = new Map()
+const readInflight = new Map()
 
 function getRev() {
   return root.__bbDocsRev || 0
@@ -66,9 +69,26 @@ function list(dir, cb) {
     if (cb) cb(listCache.docs.slice())
     return
   }
+  if (listInflight.has(dir)) {
+    if (cb) listInflight.get(dir).push(cb)
+    return
+  }
   const uri = ROOT + dir + '/'
-  g.fs.ensureDir(uri, () => {
-    g.fs.list(uri, (arr, listErr) => {
+  const cbs = []
+  if (cb) cbs.push(cb)
+  listInflight.set(dir, cbs)
+  const dispatch = (docsOut, listErr) => {
+    const waiters = listInflight.get(dir)
+    listInflight.delete(dir)
+    for (let i = 0; i < waiters.length; i++) {
+      try {
+        waiters[i](docsOut, listErr)
+      } catch (e) {}
+    }
+  }
+  try {
+    g.fs.ensureDir(uri, () => {
+      g.fs.list(uri, (arr, listErr) => {
       const seen = Object.create(null)
       const docs = []
       const fileList = arr || []
@@ -113,9 +133,12 @@ function list(dir, cb) {
       if (!listErr && getRev() === rev) {
         listCache = { dir, rev, docs }
       }
-      if (cb) cb(docs.slice(), listErr)
+      dispatch(docs.slice(), listErr)
+      })
     })
-  })
+  } catch (e) {
+    dispatch([], 300)
+  }
 }
 
 function read(dir, name, cb) {
@@ -125,27 +148,47 @@ function read(dir, name, cb) {
     if (cb) cb(readCache.text, null)
     return
   }
-  g.fs.readText(primary, (text, code) => {
-    if (text !== null) {
-      if (getRev() === rev) {
-        readCache = { uri: primary, rev, text }
-      }
-      if (cb) cb(text, null)
-      return
+  if (readInflight.has(primary)) {
+    if (cb) readInflight.get(primary).push(cb)
+    return
+  }
+  const cbs = []
+  if (cb) cbs.push(cb)
+  readInflight.set(primary, cbs)
+  const dispatch = (text, code) => {
+    const waiters = readInflight.get(primary)
+    readInflight.delete(primary)
+    for (let i = 0; i < waiters.length; i++) {
+      try {
+        waiters[i](text, code)
+      } catch (e) {}
     }
-    // 回退兼容：尝试读取历史全 encodeURIComponent 编码文件
-    const legacy = joinLegacy(dir, name)
-    if (legacy !== primary) {
-      g.fs.readText(legacy, (legacyText, legacyCode) => {
-        if (legacyText !== null && getRev() === rev) {
-          readCache = { uri: primary, rev, text: legacyText }
+  }
+  try {
+    g.fs.readText(primary, (text, code) => {
+      if (text !== null) {
+        if (getRev() === rev) {
+          readCache = { uri: primary, rev, text }
         }
-        if (cb) cb(legacyText, legacyText !== null ? null : (legacyCode || code || 300))
-      })
-    } else {
-      if (cb) cb(null, code || 300)
-    }
-  })
+        dispatch(text, null)
+        return
+      }
+      // 回退兼容：尝试读取历史全 encodeURIComponent 编码文件
+      const legacy = joinLegacy(dir, name)
+      if (legacy !== primary) {
+        g.fs.readText(legacy, (legacyText, legacyCode) => {
+          if (legacyText !== null && getRev() === rev) {
+            readCache = { uri: primary, rev, text: legacyText }
+          }
+          dispatch(legacyText, legacyText !== null ? null : (legacyCode || code || 300))
+        })
+      } else {
+        dispatch(null, code || 300)
+      }
+    })
+  } catch (e) {
+    dispatch(null, 300)
+  }
 }
 
 function save(dir, name, text, cb) {

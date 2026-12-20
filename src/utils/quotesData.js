@@ -11,27 +11,40 @@ import g from './g'
 const PATH = '/common/data/quotes.txt'
 
 let cache = null
+// 并发读合并：包内资源只读一次，回调派发完即释放
+let inflight = null
 
 /**
  * 读取全部一言
  * @param {Function} cb 回调参数为字符串数组
  */
 export function load(cb) {
+  if (typeof cb !== 'function') return
   if (cache) {
     cb(cache)
     return
   }
+  if (inflight) {
+    inflight.push(cb)
+    return
+  }
+  inflight = [cb]
   g.fs.readText(PATH, (text) => {
-    if (!text) {
-      cb([])
-      return
+    const cbs = inflight
+    inflight = null
+    let list = []
+    if (text) {
+      list = String(text)
+        .split('\n')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+      cache = list
     }
-    const list = String(text)
-      .split('\n')
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0)
-    cache = list
-    cb(list)
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i](list)
+      } catch (e) {}
+    }
   })
 }
 

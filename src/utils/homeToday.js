@@ -12,14 +12,29 @@ import g from './g'
 
 const KEY = 'todayAuto'
 
+// 并发读合并：KV 就绪前多次 read 共享同一次 kv.init，回调派发完即释放
+let inflight = null
+
 /**
  * 读开关（KV 首次读盘是异步的，值统一在 init 之后取）
  * @param {Function} cb 回调参数为布尔值
  */
 export function read(cb) {
   if (typeof cb !== 'function') return
+  if (inflight) {
+    inflight.push(cb)
+    return
+  }
+  inflight = [cb]
   g.kv.init(() => {
-    cb(g.kv.get(KEY, false) === true)
+    const cbs = inflight
+    inflight = null
+    const val = g.kv.get(KEY, false) === true
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i](val)
+      } catch (e) {}
+    }
   })
 }
 
