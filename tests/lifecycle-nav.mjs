@@ -274,3 +274,71 @@ test('栈上限与浅栈不睡契约不变', () => {
   host.wakePrevious()
   assert.equal(a.awake, true)
 })
+
+test('显示代次接入路由拒绝：旧代次 token 被拒，新代次放行', () => {
+  reset()
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/a')
+  const a = makePage('/pages/a')
+  a.onShow()
+  const genA = host.current().gen
+  const calls = []
+  native.getLength = () => 2
+  native.push = ({ uri }) => calls.push(uri)
+  assert.equal(router.push('/pages/b', {}, { page: a, gen: genA - 1 }), false, '上一轮代次被拒')
+  assert.deepEqual(calls, [])
+  assert.equal(router.push('/pages/b', {}, { page: a, gen: genA }), true, '当前代次放行')
+  assert.deepEqual(calls, ['/pages/b'])
+  // 同一 VM 重复 onShow：旧代次闭包被拒，新代次放行
+  host.endNavigation()
+  a.onShow()
+  const genA2 = host.current().gen
+  assert.ok(genA2 > genA, '重复 show 代次递增')
+  assert.equal(router.push('/pages/c', {}, { page: a, gen: genA }), false, '旧代次闭包被拒')
+  assert.equal(router.push('/pages/c', {}, { page: a, gen: genA2 }), true)
+})
+
+test('组件返回带归属：旧页组件被拒，当前页组件放行', () => {
+  reset()
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/a')
+  const a = makePage('/pages/a')
+  a.onShow()
+  nav.pushFrame('/pages/b')
+  const b = makePage('/pages/b')
+  b.onShow()
+  const calls = []
+  native.getLength = () => 2
+  native.back = () => calls.push('back')
+  assert.equal(router.back({ $page: { path: '/pages/a' } }), false, '旧页组件返回被拒')
+  assert.deepEqual(calls, [])
+  assert.equal(router.back({ $page: { path: '/pages/b' } }), true, '当前页组件返回放行')
+  assert.deepEqual(calls, ['back'])
+})
+
+test('runNative 对 router.back 使用无参调用（Vela 官方签名）', () => {
+  reset()
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/a')
+  const a = makePage('/pages/a')
+  a.onShow()
+  native.getLength = () => 2
+  let argCount = -1
+  native.back = function () { argCount = arguments.length }
+  assert.equal(router.back(), true)
+  assert.equal(argCount, 0, 'back 不得携带 success/fail 参数')
+})
+
+test('onShow 内发起跳转不被代次校验误拒', () => {
+  reset()
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/a')
+  const calls = []
+  native.getLength = () => 2
+  native.push = ({ uri }) => calls.push(uri)
+  const a = makePage('/pages/a', {
+    onShow() { router.push('/pages/b') }
+  })
+  a.onShow()
+  assert.deepEqual(calls, ['/pages/b'])
+})

@@ -30,19 +30,21 @@ function rollback(snap) {
   endNavigation()
 }
 
-// 原生动作：throw 同步失败，fail 回调异步失败。两条路径都回滚到 snap。
-// back 不带 uri/params，保持原生签名。
+// 原生动作：throw 同步失败，fail 回调异步失败，两条路径都回滚到 snap。
+// Vela 官方签名里 back 无参（无 success/fail），保持 no-arg 调用 + throw 兜底；
+// push/replace 传 {uri, params, success, fail}。
 function runNative(method, payload, snap) {
-  const req = {
-    success: function () {},
-    fail: function () { rollback(snap) }
-  }
-  if (payload && payload.uri != null) {
-    req.uri = payload.uri
-    req.params = payload.params || {}
-  }
   try {
-    router[method](req)
+    if (method === 'back') {
+      router.back()
+      return true
+    }
+    router[method]({
+      uri: payload && payload.uri,
+      params: (payload && payload.params) || {},
+      success: function () {},
+      fail: function () { rollback(snap) }
+    })
     return true
   } catch (e) {
     rollback(snap)

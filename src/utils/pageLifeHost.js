@@ -41,8 +41,9 @@ const NAV_TIMEOUT = 1500
 let navigatingAt = null
 let pageSeq = 0
 let genSeq = 0
-// 当前正在执行页面方法的 VM（life() 包装方法时写入）。只用于把导航请求归属到
-// 发起页：非当前页/过期代次的请求由 beginNavigation 拒绝。
+// 当前正在执行页面方法的会话 token（life() 包装方法时写入）：{page, gen}。
+// gen 在执行瞬间捕获，只用于把导航请求归属到发起页：非当前页/过期代次的请求
+// 由 beginNavigation 拒绝。旧闭包若带着上一轮 show 的 gen 调用，同样被拒。
 let activePage = null
 
 const WRAPPED = '__bbNavWrapped'
@@ -61,19 +62,39 @@ function isCurrent(page, gen) {
   return gen == null || e.gen === gen
 }
 
+function tokenOf(page) {
+  return { page: page, gen: page && page.__bbGen }
+}
+
 function current() {
   const e = store.stack[0]
   if (!e) return null
   return { page: e.page, id: e.id, gen: e.gen, route: e.route, params: e.params || {} }
 }
 
+// 调用方归属判定：
+//   {page, gen} token —— 校验页面身份 + 捕获代次；
+//   页面 VM（__bbPageId）—— 校验身份 + 其当前 __bbGen；
+//   组件 $page / {path} 描述 —— 比对当前页路由（组件拿不到页面 VM，只能给路由）。
+function callerAllowed(caller, entry) {
+  if (!entry) return true
+  if (caller.page) return isCurrent(caller.page, caller.gen)
+  if (isKnownPage(caller)) return isCurrent(caller, caller.__bbGen)
+  let route = null
+  try {
+    route = caller.path || (caller.$page && caller.$page.path)
+  } catch (e) {}
+  if (route) return entry.route === route
+  return true
+}
+
 function beginNavigation(owner) {
   const now = Date.now()
   const entry = store.stack[0]
   // 调用方归属：显式 owner 优先，否则取当前正在执行页面方法注册的 activePage。
-  // 已知页面但不是当前交互页（旧页 onHide 延迟/缺失）→ 直接拒绝。
+  // 已知页面但不是当前交互页，或代次已过期（旧闭包）→ 直接拒绝。
   const caller = owner || activePage
-  if (isKnownPage(caller) && !isCurrent(caller)) return false
+  if (caller && !callerAllowed(caller, entry)) return false
   if (navigatingAt != null && now >= navigatingAt && now - navigatingAt < NAV_TIMEOUT) return false
   // 原生 push 未切页时，重试前先移除未实际打开的虚拟帧。
   if (navigatingAt != null && entry && globalRoot.__bbNav) globalRoot.__bbNav.reconcile(entry.route)
@@ -183,7 +204,7 @@ function detach(page) {
   store.stack.length = 0
   if (e.wakeTimer != null) clearTimeout(e.wakeTimer)
   if (e.backTimer != null) clearTimeout(e.backTimer)
-  if (activePage === e.page) activePage = null
+  if (activePage && activePage.page === e.page) activePage = null
   e.page = null
 }
 
@@ -274,7 +295,7 @@ function wrapMethods(opts) {
     if (typeof fn !== 'function' || fn[WRAPPED]) continue
     const wrapped = function () {
       const prev = activePage
-      if (this && typeof this === 'object') activePage = this
+      if (this && typeof this === 'object') activePage = tokenOf(this)
       try {
         return fn.apply(this, arguments)
       } finally {
@@ -311,11 +332,12 @@ function life(options) {
 
   opts.onShow = function () {
     const prev = activePage
-    activePage = this
     try {
       this.__bbParamKeys = paramKeys
       this.__bbStateKeys = stateKeys
       show(this)
+      // show() 已把 __bbGen 更新为本轮代次，再捕获 token，避免 onShow 内跳转被误拒
+      activePage = tokenOf(this)
       if (origShow) origShow.call(this)
       try {
         const ns = globalRoot.__bbNav
@@ -330,7 +352,7 @@ function life(options) {
   }
   opts.onHide = function () {
     const prev = activePage
-    activePage = this
+    activePage = tokenOf(this)
     try {
       if (origHide) origHide.call(this)
     } finally {
@@ -341,7 +363,7 @@ function life(options) {
   }
   opts.onDestroy = function () {
     const prev = activePage
-    activePage = this
+    activePage = tokenOf(this)
     try {
       if (origDestroy) origDestroy.call(this)
     } finally {
