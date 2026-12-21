@@ -22,7 +22,7 @@ const CATS = [
   { id: 'play',   name: '趣味计数', icon: '/common/icons/catPlay.png',   tools: ['fish', 'motion', 'cubeTimer', 'scoreboard', 'counter'] },
   { id: 'read',   name: '记录查询', icon: '/common/icons/catRead.png',   tools: ['notebook', 'habit', 'ledger', 'lylist', 'sentence', 'history', 'dailytip', 'wasteSorting', 'kinship'] },
   { id: 'phone',  name: '手机联动', icon: '/common/icons/catPhone.png',  tools: ['remote', 'clipboard', 'backup'] },
-  { id: 'feed',   name: '信息流',   icon: '/common/icons/catFeed.png',   tools: ['stock', 'exchange', 'hot', 'rss'] }
+  { id: 'feed',   name: '信息流',   icon: '/common/icons/catFeed.png',   tools: ['stock', 'exchange'] }
 ]
 
 /** 首页分类行：desc 用工具数，永远与成员表一致，不会随工具增减而说错 */

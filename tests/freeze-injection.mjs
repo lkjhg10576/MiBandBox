@@ -84,7 +84,7 @@ test('memNap 关闭时 preNap 不卸载当前页', () => {
 
 // ---------- 文件回调丢失 / 重复 ----------
 
-test('KV 首读回调丢失时限时补读一次，补读成功仍就绪', t => {
+test('KV 首读回调丢失时限时重读，重读成功仍就绪', t => {
   const reads = []
   let now = 10000
   const timers = new Map()
@@ -100,11 +100,7 @@ test('KV 首读回调丢失时限时补读一次，补读成功仍就绪', t => 
   const ready = []
   kv.init(() => ready.push('ready'))
   assert.equal(reads.length, 1)
-  // 首读回调丢失 → 3 秒后补读一次
-  now += 3000
-  for (const [id, tmr] of [...timers]) { timers.delete(id); tmr.fn() }
-  assert.equal(reads.length, 2)
-  // 补读也丢失 → 不再有第三次（只补读一次）
+  // 首读回调丢失 → 3 秒后重读（kv.js 默认最多重读 2 次）
   now += 3000
   for (const [id, tmr] of [...timers]) { timers.delete(id); tmr.fn() }
   assert.equal(reads.length, 2)

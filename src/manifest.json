@@ -344,15 +344,6 @@
       },
       "pages/exchange": {
         "component": "exchange"
-      },
-      "pages/hot": {
-        "component": "hot"
-      },
-      "pages/rss/list": {
-        "component": "list"
-      },
-      "pages/rss/read": {
-        "component": "read"
       }
     }
   }

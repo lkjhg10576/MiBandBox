@@ -15,7 +15,6 @@ import feed from './feedProtocol'
 
 const STOCK_KEY = 'feedStock'
 const FX_KEY = 'feedFx'
-
 const CACHE_ID = 'fd-cache'
 
 function kv() {
@@ -212,8 +211,6 @@ function clear() {
   store.init(() => {
     store.remove(STOCK_KEY)
     store.remove(FX_KEY)
-    store.remove('feedHotMeta')
-    store.remove('feedRssPrefs')
     store.flush()
   })
 }

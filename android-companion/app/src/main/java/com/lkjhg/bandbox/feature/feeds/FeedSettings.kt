@@ -193,61 +193,6 @@ class FeedSettings(private val store: KeyValueStore) {
         null
     }
 
-    // ------------------------------------------------------------------
-    // 热搜与 RSS 配置
-    // ------------------------------------------------------------------
-
-    fun hotEnabledPlatforms(): List<String> {
-        val raw = store.getString(KEY_HOT_ENABLED) ?: return HotSources.DEFAULT_ENABLED
-        val list = parseStringArray(raw) ?: return HotSources.DEFAULT_ENABLED
-        return list.mapNotNull { FeedProtocol.normalizePlatformId(it) }.filter { HotSources.byId(it) != null }.distinct()
-    }
-
-    fun saveHotEnabledPlatforms(ids: List<String>) {
-        val clean = ids.mapNotNull { FeedProtocol.normalizePlatformId(it) }.filter { HotSources.byId(it) != null }.distinct()
-        store.putString(KEY_HOT_ENABLED, gson.toJson(clean))
-    }
-
-    fun hotPlatformOrder(): List<String> {
-        val raw = store.getString(KEY_HOT_ORDER)
-        val parsed = if (raw != null) parseStringArray(raw) else null
-        val out = ArrayList<String>()
-        for (id in parsed ?: emptyList()) {
-            val pid = FeedProtocol.normalizePlatformId(id) ?: continue
-            if (HotSources.byId(pid) != null && !out.contains(pid)) out.add(pid)
-        }
-        for (id in HotSources.DEFAULT_ORDER) {
-            if (!out.contains(id)) out.add(id)
-        }
-        return out
-    }
-
-    fun saveHotPlatformOrder(ids: List<String>) {
-        val clean = ArrayList<String>()
-        for (id in ids) {
-            val pid = FeedProtocol.normalizePlatformId(id) ?: continue
-            if (HotSources.byId(pid) != null && !clean.contains(pid)) clean.add(pid)
-        }
-        for (id in HotSources.DEFAULT_ORDER) {
-            if (!clean.contains(id)) clean.add(id)
-        }
-        store.putString(KEY_HOT_ORDER, gson.toJson(clean))
-    }
-
-    fun dailyHotApiUrl(): String = store.getString(KEY_DAILY_HOT_URL).orEmpty().trim()
-
-    fun saveDailyHotApiUrl(url: String) {
-        val clean = url.trim().trimEnd('/')
-        if (clean.isEmpty()) store.remove(KEY_DAILY_HOT_URL) else store.putString(KEY_DAILY_HOT_URL, clean)
-    }
-
-    fun rssHubBaseUrl(): String = store.getString(KEY_RSSHUB_URL).orEmpty().trim()
-
-    fun saveRssHubBaseUrl(url: String) {
-        val clean = url.trim().trimEnd('/')
-        if (clean.isEmpty()) store.remove(KEY_RSSHUB_URL) else store.putString(KEY_RSSHUB_URL, clean)
-    }
-
     companion object {
         const val KEY_STOCK_CUSTOM = "feeds.stock.custom"
         const val KEY_STOCK_NAMES = "feeds.stock.names"
@@ -255,10 +200,6 @@ class FeedSettings(private val store: KeyValueStore) {
         const val KEY_STOCK_SHARES = "feeds.stock.shares"
         const val KEY_FX_BASE = "feeds.fx.base"
         const val KEY_FX_QUOTES = "feeds.fx.quotes"
-        const val KEY_HOT_ENABLED = "feeds.hot.enabled"
-        const val KEY_HOT_ORDER = "feeds.hot.order"
-        const val KEY_DAILY_HOT_URL = "feeds.hot.dailyhot_url"
-        const val KEY_RSSHUB_URL = "feeds.rss.rsshub_url"
 
         /** 默认关注币种（详细计划 §5.1）。 */
         val DEFAULT_FX_QUOTES: List<String> = listOf(
