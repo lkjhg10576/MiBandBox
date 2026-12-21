@@ -4,9 +4,7 @@ package com.lkjhg.bandbox.ui.feeds
 internal enum class FeedTab(val label: String) {
     STOCK("股指"),
     FX("汇率"),
-    HOT("热搜"),
-    EXPRESS("快递"),
-    RSS("RSS");
+    EXPRESS("快递");
 
     companion object {
         val DEFAULT: FeedTab = STOCK

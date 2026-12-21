@@ -107,6 +107,7 @@ export default life({
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     // 封面摇一摇 = 翻开（apps.js 描述「摇一摇 · 看答案」）：每次进页换新内核

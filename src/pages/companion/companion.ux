@@ -154,6 +154,7 @@ import { FOCUS_COLOR, REST_COLOR, LIMIT, settings, validValue } from '../../util
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
 import life from '../../utils/pageLife'
+import { COMPANION } from '../../common/layout.js'
 
 // 十档亮度（0..255）。档 1 不取 0：桌面伴侣是「长亮显示」，全黑没有意义。
 const LEVELS = [40, 64, 88, 112, 136, 160, 183, 207, 231, 255]
@@ -231,6 +232,7 @@ export default life({
     this.clock = g.time.formatClock(new Date())
     this.dirty = false
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     // 读完配置再统一预览：已落盘的 followSystem=true 时，冷启动也不会先抢一次亮度再放开。
@@ -320,7 +322,7 @@ export default life({
     }
   },
   /**
-   * 模式、番茄钟参数和显示偏好一并落盘：改动即写，不只在「开始」时写。
+   * 模式、番茄钟参数和显示偏好一并落盘，改动即写。
    * cfg 是整份覆写，color 不能随手写成缺省值去覆盖用户选过的颜色 ——
    * 页面还没从 KV 同步过 color 时（冷启动读盘窗口），保留 KV 里的旧值。
    */
@@ -413,16 +415,30 @@ export default life({
     // 设置项在变更时已保存。开始只等配置就绪，避免在切页时再次序列化、写入整份 KV。
     g.kv.init(() => {
       if (!this.$valid || this._ck !== session || startTimer !== null) return
-      // 原生 push 到 onHide 之间仍可能收到第二次点击。正常离页时取消，跳转失败时允许重试。
-      startTimer = setTimeout(cancelStart, 1500)
-      this.openClock()
+      if (!COMPANION.startDelayMs) {
+        // 原生 push 到 onHide 之间仍可能收到第二次点击。正常离页时取消，跳转失败时允许重试。
+        startTimer = setTimeout(cancelStart, 1500)
+        this.openClock()
+        return
+      }
+      // REDMI 让点按反馈先结束。等待期间仍由设置页持有亮度，取消启动不会遗留常亮。
+      startTimer = setTimeout(() => {
+        startTimer = null
+        if (!this.$valid || this._ck !== session) return
+        // 原生 push 到 onHide 之间仍可能收到第二次点击。正常离页时取消，跳转失败时允许重试。
+        startTimer = setTimeout(cancelStart, 1500)
+        this.openClock()
+      }, COMPANION.startDelayMs)
     })
   },
   openClock() {
     const cfg = this.currentCfg()
     const value = valueOf(cfg.level)
-    // 导航前转移会话，避免设置页的延迟释放打断常亮。
-    g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
+    // 导航前转移会话（非 REDMI），避免设置页的延迟释放打断常亮；REDMI 沿用设置页预览，
+    // 交给时钟 onShow 接管并取消 500ms 延迟释放。
+    if (!COMPANION.startDelayMs) {
+      g.screen.hold({ bright: !cfg.followSystem, keepOn: cfg.keepOn, value }, 'clock')
+    }
     g.router.push('/pages/companion/clock', {
       value: String(value),
       keepOn: cfg.keepOn ? '1' : '0',

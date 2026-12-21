@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.2</code> (versionCode 424) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.3</code> (versionCode 431) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 50 local tools for Xiaomi Band" />
@@ -30,7 +30,7 @@ BandBox is a **fully local** toolbox built for the **Xiaomi Band 10 / 10 NFC / 1
 
 A band screen is narrow and tiny — usually it only shows the time and your steps. BandBox squeezes 50 small tools into that space: a calculator, a notebook, countdowns, a lunar calendar, QR codes, Morse code, a wooden fish, a marquee, local lyrics, TOTP codes…
 
-The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online. For the new **Info feed** category, the companion fetches stock quotes and reference FX rates and pushes them to the band; the band itself does not go online, and FX conversion works offline from the local cache.
+The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online. For the **Info feed** category, the companion fetches stock quotes and reference FX rates and pushes them to the band; the band itself does not go online, and FX conversion works offline from cache.
 
 | Highlights | Details |
 | --- | --- |

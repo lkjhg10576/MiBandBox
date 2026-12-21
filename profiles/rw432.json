@@ -4,7 +4,10 @@
   "tag": "rw",
   "baseline": false,
   "screen": {
-    "w": 432, "h": 514, "shape": "rect", "ppi": 325
+    "w": 432,
+    "h": 514,
+    "shape": "rect",
+    "ppi": 325
   },
   "layout": {
     "home": {
@@ -21,7 +24,10 @@
       "canvasH": 514
     },
     "companion": {
-      "drawableH": 466
+      "drawableH": 466,
+      "splitRows": true,
+      "startDelayMs": 120,
+      "batteryDelayMs": 600
     },
     "text": {
       "inputW": 384,
@@ -38,23 +44,74 @@
   "manifest": {},
   "files": {
     "src/pages/ledger/ledger.ux": [
-      [".pager { position: absolute; left: 8px; width: 196px;", ".pager { position: absolute; left: 8px; width: 416px;"],
-      ["width: 206px", "width: 416px"],
-      ["width: 100px", "width: 205px"],
-      ["height: 366px", "height: 400px"],
-      ["top: 418px", "top: 452px"],
-      ["height: 242px", "height: 276px"],
-      ["height: 282px", "height: 316px"],
-      ["width: 54px", "width: 120px"],
-      [".panel { position: absolute; left: 3px;", ".panel { position: absolute; left: 8px;"],
-      [".switcher { position: absolute; left: 3px;", ".switcher { position: absolute; left: 8px;"],
-      [".switcherMain { position: absolute; left: 3px;", ".switcherMain { position: absolute; left: 8px;"],
-      [".entries { position: absolute; left: 3px;", ".entries { position: absolute; left: 8px;"],
-      ["height: 200px", "height: 224px"],
-      ["height: 45px; margin-bottom: 5px", "height: 50px; margin-bottom: 6px"],
-      ["height: 46px; margin-bottom: 3px", "height: 52px; margin-bottom: 4px"],
-      ["height: 29px", "height: 35px"],
-      ["height: 54px", "height: 60px"]
+      [
+        ".pager { position: absolute; left: 8px; width: 196px;",
+        ".pager { position: absolute; left: 8px; width: 416px;"
+      ],
+      [
+        "width: 206px",
+        "width: 416px"
+      ],
+      [
+        "width: 100px",
+        "width: 205px"
+      ],
+      [
+        "height: 366px",
+        "height: 400px"
+      ],
+      [
+        "top: 418px",
+        "top: 452px"
+      ],
+      [
+        "height: 242px",
+        "height: 276px"
+      ],
+      [
+        "height: 282px",
+        "height: 316px"
+      ],
+      [
+        "width: 54px",
+        "width: 120px"
+      ],
+      [
+        ".panel { position: absolute; left: 3px;",
+        ".panel { position: absolute; left: 8px;"
+      ],
+      [
+        ".switcher { position: absolute; left: 3px;",
+        ".switcher { position: absolute; left: 8px;"
+      ],
+      [
+        ".switcherMain { position: absolute; left: 3px;",
+        ".switcherMain { position: absolute; left: 8px;"
+      ],
+      [
+        ".entries { position: absolute; left: 3px;",
+        ".entries { position: absolute; left: 8px;"
+      ],
+      [
+        "height: 200px",
+        "height: 224px"
+      ],
+      [
+        "height: 45px; margin-bottom: 5px",
+        "height: 50px; margin-bottom: 6px"
+      ],
+      [
+        "height: 46px; margin-bottom: 3px",
+        "height: 52px; margin-bottom: 4px"
+      ],
+      [
+        "height: 29px",
+        "height: 35px"
+      ],
+      [
+        "height: 54px",
+        "height: 60px"
+      ]
     ],
     "src/common/styles/theme.css": [
       [
@@ -448,6 +505,12 @@
         ".actRow { top: 436px; }"
       ]
     ],
+    "src/utils/screen.js": [
+      [
+        "  if (wantBright) {\n    if (brightOn) {\n      target = value\n      applyValue()\n      rearmRetry()\n    } else {",
+        "  if (wantBright) {\n    if (brightOn) {\n      if (target !== value) {\n        target = value\n        applyValue()\n        rearmRetry()\n      }\n    } else {"
+      ]
+    ],
     "src/pages/companion/clock/clock.ux": [
       [
         "left: 212px; top: 0px; width: 520px; height: 212px",
@@ -456,6 +519,14 @@
       [
         "width: 384px; height: 196px",
         "width: 438px; height: 416px"
+      ],
+      [
+        "@touchstart=\"onTouchStart\" @touchend=\"onTouchEnd\"><div",
+        "@touchstart=\"onTouchStart\" @touchend=\"onTouchEnd\" @touchcancel=\"onTouchEnd\"><div"
+      ],
+      [
+        ".fs1020 { transform-origin: 0 0; transform: scaleX(1.02); }\n.fs1047 { transform-origin: 0 0; transform: scaleX(1.047); }\n.fs1080 { transform-origin: 0 0; transform: scaleX(1.08); }\n.fs1186 { transform-origin: 0 0; transform: scaleX(1.186); }\n.fs1240 { transform-origin: 0 0; transform: scaleX(1.24); }\n.fs1654 { transform-origin: 0 0; transform: scaleX(1.654); }\n.fs1667 { transform-origin: 0 0; transform: scaleX(1.667); }\n.fs1923 { transform-origin: 0 0; transform: scaleX(1.923); }\n.fs1955 { transform-origin: 0 0; transform: scaleX(1.955); }\n/* 冒号：",
+        ".fs1020 { transform-origin: 0 0; transform: scaleX(1.02); }\n/* 冒号："
       ]
     ],
     "src/pages/calculator/calculator.ux": [
@@ -3039,43 +3110,142 @@
       ]
     ],
     "src/pages/stock/stock.ux": [
-      [".stLeft { width: 104px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }", ".stLeft { width: 210px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }"],
-      [".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;", ".stName { width: 210px; height: 22px; line-height: 22px; font-size: 17px;"],
-      [".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;", ".pctPill { width: 72px; height: 28px; margin-top: 6px; border-radius: 14px;"],
-      [".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }", ".pctT { width: 72px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }"],
-      [".stRight { width: 74px; height: 56px; flex-direction: column; justify-content: center; }", ".stRight { width: 174px; height: 56px; flex-direction: column; justify-content: center; }"],
-      [".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;", ".stBuy { width: 174px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;"],
-      [".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;", ".stPrice { width: 174px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;"],
-      [".statusMain { position: absolute; left: 0px; top: 0px; width: 124px;", ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px;"],
-      [".statusErr { position: absolute; left: 128px; top: 0px; width: 78px;", ".statusErr { position: absolute; left: 204px; top: 0px; width: 200px;"],
-      [".segName { width: 126px; height: 32px; line-height: 32px;", ".segName { width: 336px; height: 32px; line-height: 32px;"],
-      [".emptyS { width: 190px;", ".emptyS { width: 390px;"],
-      ["width: 206px", "width: 416px"],
-      ["left: 3px", "left: 8px"],
-      [".actRow { top: 418px; }", ".actRow { top: 436px; }"],
-      [".actRow { left: 13px; width: 186px; }", ".actRow { left: 18px; width: 396px; }"]
+      [
+        ".stLeft { width: 104px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }",
+        ".stLeft { width: 210px; height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; }"
+      ],
+      [
+        ".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;",
+        ".stName { width: 210px; height: 22px; line-height: 22px; font-size: 17px;"
+      ],
+      [
+        ".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;",
+        ".pctPill { width: 72px; height: 28px; margin-top: 6px; border-radius: 14px;"
+      ],
+      [
+        ".pctT { width: 68px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }",
+        ".pctT { width: 72px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; }"
+      ],
+      [
+        ".stRight { width: 74px; height: 56px; flex-direction: column; justify-content: center; }",
+        ".stRight { width: 174px; height: 56px; flex-direction: column; justify-content: center; }"
+      ],
+      [
+        ".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;",
+        ".stBuy { width: 174px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;"
+      ],
+      [
+        ".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;",
+        ".stPrice { width: 174px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;"
+      ],
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 200px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px;",
+        ".statusErr { position: absolute; left: 204px; top: 0px; width: 200px;"
+      ],
+      [
+        ".segName { width: 126px; height: 32px; line-height: 32px;",
+        ".segName { width: 336px; height: 32px; line-height: 32px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 390px;"
+      ],
+      [
+        "width: 206px",
+        "width: 416px"
+      ],
+      [
+        "left: 3px",
+        "left: 8px"
+      ],
+      [
+        ".actRow { top: 418px; }",
+        ".actRow { top: 436px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 18px; width: 396px; }"
+      ]
     ],
     "src/pages/stock/detail/detail.ux": [
-      ["width: 212px;", "width: 432px;"],
-      ["width: 206px;", "width: 416px;"],
-      ["margin: 0px 3px 0px 3px;", "margin: 0px 8px 0px 8px;"],
-      ["width: 178px;", "width: 388px;"]
+      [
+        "width: 212px;",
+        "width: 432px;"
+      ],
+      [
+        "width: 206px;",
+        "width: 416px;"
+      ],
+      [
+        "margin: 0px 3px 0px 3px;",
+        "margin: 0px 8px 0px 8px;"
+      ],
+      [
+        "width: 178px;",
+        "width: 388px;"
+      ]
     ],
     "src/pages/exchange/exchange.ux": [
-      [".meta { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px;", ".meta { position: absolute; left: 8px; top: 384px; width: 416px; height: 18px; line-height: 18px;"],
-      [".updText { position: absolute; left: 3px; top: 374px; width: 206px; height: 20px; line-height: 20px;", ".updText { position: absolute; left: 8px; top: 410px; width: 416px; height: 20px; line-height: 20px;"],
-      [".actRow { top: 400px; }", ".actRow { top: 436px; }"],
-      ["left: 16px; top: 206px; width: 180px;", "left: 24px; top: 206px; width: 384px;"],
-      ["left: 3px;", "left: 8px;"],
-      ["width: 206px;", "width: 416px;"],
-      ["left: 165px;", "left: 376px;"],
-      ["width: 140px;", "width: 340px;"],
-      ["width: 174px;", "width: 380px;"],
-      [".rMain { width: 150px;", ".rMain { width: 360px;"],
-      [".rTop { width: 150px;", ".rTop { width: 360px;"],
-      [".rSub { width: 150px;", ".rSub { width: 360px;"],
-      ["width: 100px;", "width: 300px;"],
-      ["width: 48px;", "width: 56px;"]
+      [
+        ".meta { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px;",
+        ".meta { position: absolute; left: 8px; top: 384px; width: 416px; height: 18px; line-height: 18px;"
+      ],
+      [
+        ".updText { position: absolute; left: 3px; top: 374px; width: 206px; height: 20px; line-height: 20px;",
+        ".updText { position: absolute; left: 8px; top: 410px; width: 416px; height: 20px; line-height: 20px;"
+      ],
+      [
+        ".actRow { top: 400px; }",
+        ".actRow { top: 436px; }"
+      ],
+      [
+        "left: 16px; top: 206px; width: 180px;",
+        "left: 24px; top: 206px; width: 384px;"
+      ],
+      [
+        "left: 3px;",
+        "left: 8px;"
+      ],
+      [
+        "width: 206px;",
+        "width: 416px;"
+      ],
+      [
+        "left: 165px;",
+        "left: 376px;"
+      ],
+      [
+        "width: 140px;",
+        "width: 340px;"
+      ],
+      [
+        "width: 174px;",
+        "width: 380px;"
+      ],
+      [
+        ".rMain { width: 150px;",
+        ".rMain { width: 360px;"
+      ],
+      [
+        ".rTop { width: 150px;",
+        ".rTop { width: 360px;"
+      ],
+      [
+        ".rSub { width: 150px;",
+        ".rSub { width: 360px;"
+      ],
+      [
+        "width: 100px;",
+        "width: 300px;"
+      ],
+      [
+        "width: 48px;",
+        "width: 56px;"
+      ]
     ]
   }
 }

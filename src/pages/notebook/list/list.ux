@@ -69,6 +69,7 @@ export default life({
     this.clock = g.time.formatClock(new Date())
     this.load()
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     if (!this._noteUnsub) {
@@ -88,6 +89,7 @@ export default life({
   },
   load() {
     docs.list('notes', (list) => {
+      if (!this.$valid) return
       this.items = list.map((it) => ({
         name: it.name,
         title: it.title,

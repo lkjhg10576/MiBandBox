@@ -196,6 +196,7 @@ export default life({
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
 
@@ -209,6 +210,7 @@ export default life({
     hoop = motionHoop.createHoop(motionSensitivity.hoopOptions(sensLevel))
 
     g.kv.init(() => {
+      if (!this.$valid) return
       this.best = g.kv.get(BEST_KEY, 0) || 0
       stats = motionStats.load(g.kv.get(motionStats.KV_KEY, null))
       const level = motionSensitivity.normalize(g.kv.get(motionSensitivity.KV_KEY, motionSensitivity.DEFAULT_LEVEL))

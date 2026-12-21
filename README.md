@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>包名 <code>com.lkjhg.bandbox</code> · 版本 <code>0.2.2</code>（versionCode 424）· 平台 Vela JS 快应用</p>
+  <p>包名 <code>com.lkjhg.bandbox</code> · 版本 <code>0.2.3</code>（versionCode 431）· 平台 Vela JS 快应用</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox：小米手环上的 50 个本地工具" />
@@ -30,7 +30,7 @@ BandBox 是给**小米手环 10 / 10 NFC / 11 / 11 NFC**（212 × 520 窄长跑�
 
 手环的屏幕窄、可用空间小，通常只能看时间和步数。BandBox 把 50 个小工具塞进这块屏：计算、记录、倒数日、查农历、生成二维码、转摩斯电码、敲木鱼、跑马灯、播放本地歌词、生成动态口令……
 
-手环端离线运行，**不收费、不注册**。可选的 Android 伴侣支持联网搜索歌词；新增的「信息流」分类里，股指行情与汇率换算由手机伴侣取数后推送到手环，手环本身不直接联网，汇率换算可用本地缓存离线完成。
+手环端离线运行，**不收费、不注册**。可选的 Android 伴侣支持联网搜索歌词；「信息流」分类里，股指行情与汇率换算由手机伴侣取数后推送到手环，手环本身不直接联网，汇率换算可用本地缓存离线完成。
 
 | 关键点 | 说明 |
 | --- | --- |

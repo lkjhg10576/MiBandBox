@@ -63,8 +63,8 @@
             <text class="f cTitle">关于 BandBox</text>
             <text class="f arrow">></text>
           </div>
-          <text class="f cSub">版本 0.2.2</text>
-          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 424</text>
+          <text class="f cSub">版本 0.2.3</text>
+          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 431</text>
         </div>
         <div class="card {{ cardCls }}" @click="reset">
           <div class="cardTop">
@@ -213,6 +213,7 @@ export default life({
         this.applyMode(g.kv.get('home', 'grid'))
       })
     }
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
   },

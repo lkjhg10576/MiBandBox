@@ -42,8 +42,16 @@ function bumpRev() {
 }
 
 let cache = null
+// 同一版本读盘在途：并发 load 共享同一次读取，回调派发完即释放，不跨页持有
+let inflight = null
+// 非 band9 的 g.fs.readText 无超时：在途 entry 自带有限超时，丢失回调后派发空结果并释放，后续调用可重试
+let inflightTimeoutMs = 8000
 // 旧数据迁移的一次性守卫：同一进程内只写一次文件（写失败等下次启动再试）
 let legacyMigrated = false
+
+function emptyResult(rev) {
+  return { rev: rev, at: Date.now(), list: [], best: null, bestHome: null, bestCompanion: null }
+}
 
 function parse(text) {
   if (!text) return []
@@ -107,6 +115,7 @@ function migrateLegacy(list, best) {
  *   bestCompanion  = 开着「在桌面伴侣中显示」的条目里最近的一条
  */
 export function load(cb) {
+  if (typeof cb !== 'function') return
   // rev 在读盘前取：读盘期间别的 bundle 若改了数据，这里缓存的 rev 就是旧的，
   // 下一次 load 会发现版本不一致而重读 —— 不会把旧列表当成新版本缓存住。
   const rev = currentRev()
@@ -114,11 +123,36 @@ export function load(cb) {
     cb(cache)
     return
   }
+  if (inflight && inflight.rev === rev) {
+    inflight.cbs.push(cb)
+    return
+  }
+  const mine = { rev: rev, cbs: [cb], timer: null }
+  mine.timer = setTimeout(() => {
+    mine.timer = null
+    if (inflight === mine) inflight = null
+    const cbs = mine.cbs
+    mine.cbs = []
+    const result = emptyResult(rev)
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i](result)
+      } catch (e) {}
+    }
+  }, inflightTimeoutMs)
+  inflight = mine
   g.fs.readText(EVENTS_PATH, (text) => {
+    if (mine.timer != null) {
+      clearTimeout(mine.timer)
+      mine.timer = null
+    }
+    if (inflight === mine) inflight = null
+    const cbs = mine.cbs
+    mine.cbs = []
     const list = parse(text)
     const best = pickNearest(list)
     if (isLegacyList(list)) migrateLegacy(list, best)
-    cache = {
+    const result = {
       rev: rev,
       at: Date.now(),
       list: list,
@@ -126,7 +160,13 @@ export function load(cb) {
       bestHome: pickNearest(list.filter((e) => e && e.home === 1)),
       bestCompanion: pickNearest(list.filter((e) => e && e.companion === 1))
     }
-    cb(cache)
+    cache = result
+    // 回调列表是局部的：派发完即释放，页面销毁后不会再被数据层持有
+    for (let i = 0; i < cbs.length; i++) {
+      try {
+        cbs[i](result)
+      } catch (e) {}
+    }
   })
 }
 
@@ -192,4 +232,9 @@ export function invalidate() {
   bumpRev()
 }
 
-export default { load, saveEvent, invalidate, EVENTS_PATH }
+/** 测试专用：收紧/放宽 in-flight 合并的超时 */
+function _tuneInflight(opts) {
+  if (opts && typeof opts.timeoutMs === 'number' && opts.timeoutMs >= 0) inflightTimeoutMs = opts.timeoutMs
+}
+
+export default { load, saveEvent, invalidate, EVENTS_PATH, _tuneInflight }

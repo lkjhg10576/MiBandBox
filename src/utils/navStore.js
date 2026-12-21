@@ -185,6 +185,34 @@ function dropCapsule(id) {
   delete store.capsules[id]
 }
 
+// 导航事务快照：原生 push/replace/back 失败（throw 或回调 fail）时整体回滚，
+// 避免虚拟帧栈/胶囊先于原生栈变化导致页面与导航状态不一致。
+function backup() {
+  try {
+    const text = JSON.stringify({
+      frames: store.frames,
+      capsules: store.capsules,
+      seq: store.seq
+    })
+    return text ? JSON.parse(text) : null
+  } catch (e) {
+    return null
+  }
+}
+
+function restore(snap) {
+  if (!snap || typeof snap !== 'object') return
+  store.frames = Array.isArray(snap.frames) ? snap.frames : []
+  store.capsules = snap.capsules && typeof snap.capsules === 'object' ? snap.capsules : {}
+  store.seq = typeof snap.seq === 'number' ? snap.seq : 1
+  // 回滚后 pending 不再是「已发出」状态：清掉并撤销定时器，交给页面 onShow 重新取。
+  store.pending = null
+  if (store.pendingTimer != null) {
+    clearTimeout(store.pendingTimer)
+    store.pendingTimer = null
+  }
+}
+
 export default {
   ensureHome,
   pushFrame,
@@ -198,5 +226,7 @@ export default {
   takePending,
   dispose,
   reset,
-  reconcile
+  reconcile,
+  backup,
+  restore
 }

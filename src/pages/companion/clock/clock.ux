@@ -1,6 +1,6 @@
 <template>
-  <!-- 桌面显示页：整页长按 1 秒退出（短振提示后返回），轻触不退出，没有 PageHead。
-       番茄钟复用精美样式，非圆屏左侧上下分为倒计时和时钟（两行按 pomodoroFor 的
+  <!-- 桌面显示页：整页长按 1 秒退出（短振提示后返回），双击旋转 180°（90° ↔ 270°），轻触不退出，没有 PageHead。
+       番茄钟复用精美样式，左侧上下分为倒计时和时钟（两行按 pomodoroFor 的
        widths 横向拓宽铺满左半屏），电量下方显示阶段与轮次。
        结构全部是流式子元素 —— 旋转容器里只放流式内容（绝对定位子元素在真机上未验证）。
        三种版式：简洁样式由 companionGeo 按机型选（geo.rows）：
@@ -19,9 +19,10 @@
        日期 → 目标日倒计时 → 时间（盒中心 = 圆心）→ 电量，时间仍是普通 text 数字；
        几何在 companionGeo 的 simpleCircleFor，旋转帧与精美样式共用。 -->
   <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <div class="landWrap">
-      <div class="clockCol" style="width: {{ geo.stripW }}px; height: {{ geo.stripH }}px;">
-        <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式，非圆屏） ===== -->
+    <div class="{{ turns ? 'flatFrame' : (flipped ? 'landWrap270' : 'landWrap') }}" style="left: {{ frameL }}px; top: {{ frameT }}px; width: {{ frameW }}px; height: {{ frameH }}px;">
+      <!-- 分行旋转时父层在竖屏坐标中裁剪，内外两层都要覆盖完整可绘制高度。 -->
+      <div class="clockCol" style="width: {{ turns ? turns.frameW : geo.stripW }}px; height: {{ turns ? turns.frameH : geo.stripH }}px;">
+        <!-- ===== 矮横条：左日期列 / 右时间列（简洁样式） ===== -->
         <div class="body bodyCols" if="{{ fancy !== '1' && !geo.rows && !isCircle && !pomo }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
           <div class="dateCol" style="width: {{ geo.dateColW }}px; height: {{ geo.contentH }}px;">
             <text class="f dayNum" style="width: {{ geo.dateColW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
@@ -49,9 +50,9 @@
           </div>
         </div>
 
-        <!-- ===== 高横条：上排日期行 / 下排大时间（简洁样式，非圆屏） ===== -->
-        <div class="body bodyRows" if="{{ fancy !== '1' && geo.rows && !isCircle && !pomo }}" style="width: {{ geo.rowW }}px; height: {{ geo.rowH }}px;">
-          <div class="dateRow" style="width: {{ geo.dateRowW }}px; height: {{ geo.dateRowH }}px;">
+        <!-- ===== 高横条：上排日期行 / 下排大时间（简洁样式） ===== -->
+        <div class="{{ turns ? 'flatFrame' : 'body bodyRows' }}" if="{{ fancy !== '1' && geo.rows && !isCircle && !pomo }}" style="width: {{ turns ? turns.frameW : geo.rowW }}px; height: {{ turns ? turns.frameH : geo.rowH }}px;">
+          <div class="dateRow {{ turns ? turns.cls : '' }}" style="left: {{ turns ? turns.dateX : 0 }}px; top: {{ turns ? turns.dateY : 0 }}px; width: {{ geo.dateRowW }}px; height: {{ geo.dateRowH }}px;">
             <div class="dateGroup">
               <text class="f dayNum" style="width: {{ geo.dayW }}px; height: {{ geo.dateRowH }}px; line-height: {{ geo.dateRowH }}px; font-size: {{ geo.dayFont }}px;">{{ day }}</text>
               <div class="gap" style="width: {{ geo.dayWeekGap }}px; height: 1px;"></div>
@@ -62,8 +63,8 @@
               <text class="f batTxt" style="width: {{ geo.pctW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.batFont }}px;">{{ batText }}</text>
             </div>
           </div>
-          <div class="gapH" style="width: 1px; height: {{ geo.rowGap }}px;"></div>
-          <div class="timeRow" style="width: {{ showSec === '1' ? geo.timeRowW : geo.timeRowWNoSec }}px; height: {{ geo.topH }}px;">
+          <div class="gapH" style="width: 1px; height: {{ turns ? 0 : geo.rowGap }}px;"></div>
+          <div class="timeRow {{ turns ? turns.cls : '' }}" style="left: {{ turns ? turns.timeX : 0 }}px; top: {{ turns ? turns.timeY : 0 }}px; width: {{ showSec === '1' ? geo.timeRowW : geo.timeRowWNoSec }}px; height: {{ geo.topH }}px;">
             <text class="f tDig" style="width: {{ geo.digitW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.timeFont }}px;">{{ h1 }}</text>
             <text class="f tDig" style="width: {{ geo.digitW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.timeFont }}px;">{{ h2 }}</text>
             <text class="f tCol" style="width: {{ geo.colonW }}px; height: {{ geo.topH }}px; line-height: {{ geo.topH }}px; font-size: {{ geo.timeFont }}px;">:</text>
@@ -164,7 +165,7 @@
           </div>
         </div>
 
-        <text class="f exitHint" if="{{ oldHintShow }}" style="width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">长按 1 秒退出</text>
+        <text class="f exitHint {{ turns ? turns.cls : '' }}" if="{{ oldHintShow }}" style="left: {{ turns ? turns.hintX : 0 }}px; top: {{ turns ? turns.hintY : 0 }}px; width: {{ geo.stripW }}px; height: {{ geo.hintH }}px; line-height: {{ geo.hintH }}px; font-size: {{ geo.hintFont }}px;">双击转屏 · 长按 1 秒退出</text>
       </div>
     </div>
 
@@ -326,6 +327,13 @@
    这一行里的 left/width/height 是 pro336 唯一的替换对（其余几何由 companionGeo 从 SCREEN 算出）。
    动态 transform 会被运行时忽略，所以 rotate 只能写在静态 CSS 里。 */
 .landWrap { position: absolute; left: 212px; top: 0px; width: 520px; height: 212px; transform-origin: 0 0; transform: rotate(90deg); }
+/* 270° 旋转帧：锚点与尺寸由 frameL/frameT/frameW/frameH 内联按 stripW/stripH 计算，
+   保持与 90° 同一可绘制区（避免落进底部不可绘制带）。 */
+.landWrap270 { position: absolute; left: 0px; top: 466px; width: 466px; height: 212px; transform-origin: 0 0; transform: rotate(270deg); }
+/* 分行时各层共用竖屏原点，只有三个内容行旋转，秒变更不带动日期和提示。 */
+.flatFrame { position: absolute; left: 0px; top: 0px; width: 100%; height: 100%; }
+.turnRow { position: absolute; transform-origin: 0 0; transform: rotate(90deg); }
+.turnRow270 { position: absolute; transform-origin: 0 0; transform: rotate(270deg); }
 
 /* 旋转坐标里的布局：local x = 观看者横向（左→右），local y = 纵向（上→下）。
    数值几何全部内联；这里只留方向、对齐、颜色与字重。 */
@@ -460,7 +468,7 @@ import { FOCUS_COLOR, REST_COLOR, settings, phaseAt } from '../../../utils/pomod
 import homeEvents from '../../../utils/homeEvents'
 import battery from '@system.battery'
 import life from '../../../utils/pageLife'
-import { SCREEN, SHAPE } from '../../../common/layout.js'
+import { SCREEN, SHAPE, COMPANION } from '../../../common/layout.js'
 import { nextDeg } from '../../../utils/marqueeState'
 
 // 圆屏：精美样式换成「日期上 / 时间压圆心中线 / 电量下」的版式，
@@ -549,11 +557,18 @@ let tickTimer = null
 let minuteTimer = null
 let maskTimer = null
 let exitTimer = null
+let batteryTimer = null
+let viewId = 0
 let lastHM = null
 let lastSec = null
 let lastDay = null
 
 function stopTimers() {
+  viewId++
+  if (batteryTimer !== null) {
+    clearTimeout(batteryTimer)
+    batteryTimer = null
+  }
   if (alignTimer) {
     clearTimeout(alignTimer)
     alignTimer = null
@@ -591,6 +606,13 @@ export default life({
   },
   private: {
     geo: G,
+    turns: null,
+    flipped: false,
+    frameL: G.stripH,
+    frameT: 0,
+    frameW: G.stripW,
+    frameH: G.stripH,
+    lastTap: 0,
     geoF: GF,
     // 圆屏堆叠版式几何（非圆屏也建一份：字段始终存在，模板分支不渲染）
     geoFC: GFC,
@@ -645,9 +667,7 @@ export default life({
     midShow: false,
     midText: '',
     batText: '',
-    batShow: false,
-    // 圆屏双击旋转：上一下点按的时间戳（300ms 内第二下 = 旋转，与跑马灯一致）
-    lastTap: 0
+    batShow: false
   },
   /**
    * 首帧就要是对的：onInit 里就把颜色、当前时间与日期算好。
@@ -664,6 +684,8 @@ export default life({
     this.geoF = this.pomo
       ? (IS_CIRCLE ? GPC : (splitFace || (splitFace = face(companionGeo.buildPomodoro()))))
       : (IS_CIRCLE ? GFC : GF)
+    this.flipped = false
+    this.applyRotation()
     if (this.pomo) {
       this.plan = settings(this)
       this.startedAt = now.getTime()
@@ -692,9 +714,16 @@ export default life({
     lastSec = null
     lastDay = null
     this.lastTap = 0
-    this.refresh()
     stopTimers()
     const page = this
+    // REDMI 等首帧过后再取电量。若此时恰好跨分钟，refresh 也只保留这一次读取。
+    if (COMPANION.batteryDelayMs) {
+      batteryTimer = setTimeout(() => {
+        batteryTimer = null
+        if (page.$valid) page.refreshBattery()
+      }, COMPANION.batteryDelayMs)
+    }
+    this.refresh()
     if (this.useFancy) {
       maskTimer = setTimeout(() => {
         maskTimer = null
@@ -733,10 +762,12 @@ export default life({
     }
   },
   onHide() {
+    this.lastTap = 0
     stopTimers()
     g.screen.releaseSoon('clock')
   },
   onDestroy() {
+    this.lastTap = 0
     stopTimers()
     g.screen.releaseSoon('clock')
   },
@@ -803,7 +834,7 @@ export default life({
     if (hm !== lastHM) {
       lastHM = hm
       this.applyTime(hm)
-      this.refreshBattery()
+      if (batteryTimer === null) this.refreshBattery()
     }
     // 关闭秒钟时不写秒字段：省一次重绘，也避免误触秒格（模板里秒格整体不渲染）。
     // 精美样式固定 HH:MM，同样不写秒。
@@ -819,8 +850,8 @@ export default life({
     if (dayKey !== lastDay) {
       lastDay = dayKey
       this.applyDate(now)
-      // 跨天后倒计时数字会变（目标日本身不变），重取一次
-      this.refreshMid()
+      // 跨天后倒计时数字会变（目标日本身不变），重取一次（圆屏简洁样式也显示目标日行）
+      if (this.useFancy || IS_CIRCLE) this.refreshMid()
     }
   },
   /**
@@ -831,8 +862,9 @@ export default life({
    */
   refreshMid() {
     const page = this
+    const id = viewId
     homeEvents.load((res) => {
-      if (!page.$valid) return
+      if (!page.$valid || id !== viewId) return
       const best = res && res.bestCompanion
       const st = best && best.d && best.d.status
       if (st === 'future') {
@@ -856,9 +888,11 @@ export default life({
    */
   refreshBattery() {
     const page = this
+    const id = viewId
     try {
       battery.getStatus({
         success: (data) => {
+          if (!page.$valid || id !== viewId) return
           const raw = Number(data && data.level)
           if (!(raw >= 0)) return
           let lv = raw <= 1 ? Math.round(raw * 100) : Math.round(raw)
@@ -873,27 +907,47 @@ export default life({
   },
   /**
    * 整页触摸：长按 1 秒短振提示后退出（轻触与提前松手不退出，非圆屏与圆屏一致）。
-   * 圆屏（精美 / 简洁两种堆叠版式）另支持双击旋转 90°（跑马灯同款 —— 300ms 内的
-   * 第二下 = 旋转；双击不触发退出计时）。
+   * 圆屏（精美 / 简洁两种堆叠版式 / 番茄钟）双击旋转 90°（跑马灯同款 —— 300ms 内的
+   * 第二下 = 旋转；双击不触发退出计时）；非圆屏双击在 90° ↔ 270° 间翻转。
    */
-  onTouchStart() {
-    if (IS_CIRCLE) {
-      const now = Date.now()
-      if (this.lastTap && now - this.lastTap <= DOUBLE_TAP_MS) {
-        this.lastTap = 0
-        if (exitTimer) {
-          clearTimeout(exitTimer)
-          exitTimer = null
-        }
-        this.rotate90()
-        return
-      }
-      this.lastTap = now
+  applyRotation() {
+    if (COMPANION.splitRows && G.rows && !this.useFancy) {
+      this.turns = companionGeo.rotatedRows(G, this.showSec === '1', this.flipped)
+      this.frameL = 0
+      this.frameT = 0
+      this.frameW = this.turns.frameW
+      this.frameH = this.turns.frameH
+      return
     }
+    this.turns = null
+    this.frameL = this.flipped ? 0 : G.stripH
+    this.frameT = this.flipped ? G.stripW : 0
+    this.frameW = G.stripW
+    this.frameH = G.stripH
+  },
+  rotate180() {
+    this.flipped = !this.flipped
+    this.applyRotation()
+    g.haptic.short()
+  },
+  onTouchStart() {
+    const now = Date.now()
+    if (this.lastTap && now >= this.lastTap && now - this.lastTap <= DOUBLE_TAP_MS) {
+      this.lastTap = 0
+      if (exitTimer) {
+        clearTimeout(exitTimer)
+        exitTimer = null
+      }
+      if (IS_CIRCLE) this.rotate90()
+      else this.rotate180()
+      return
+    }
+    this.lastTap = now
     if (exitTimer) clearTimeout(exitTimer)
     const page = this
     exitTimer = setTimeout(() => {
       exitTimer = null
+      page.lastTap = 0
       if (!page.$valid) return
       g.haptic.short()
       g.router.back()

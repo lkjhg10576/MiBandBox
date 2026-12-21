@@ -7,7 +7,7 @@ import companionGeo, { fancyFor, pomodoroFor, visibleHalfAt } from '../src/utils
 import time from '../src/utils/time.js'
 import color from '../src/utils/color.js'
 import numInputSession from '../src/utils/numInputSession.js'
-import { SCREEN, SHAPE } from '../src/common/layout.js'
+import { SCREEN, SHAPE, COMPANION } from '../src/common/layout.js'
 import { nextDeg } from '../src/utils/marqueeState.js'
 import { textWidth } from '../src/utils/textMetrics.js'
 
@@ -75,10 +75,159 @@ function page(name, deps, params = {}) {
   const script = readFileSync(new URL('../src/pages/companion/' + name + '.ux', import.meta.url), 'utf8')
     .split('<script>')[1].split('</script>')[0]
     .replace(/^import .*$/gm, '').replace('export default life(', 'return (')
-  const env = { ...pomodoro, companionGeo, color, numInputSession, SCREEN, SHAPE, nextDeg, ...deps }
+  const env = { ...pomodoro, COMPANION, companionGeo, color, numInputSession, SCREEN, SHAPE, nextDeg, ...deps }
   const def = new Function(...Object.keys(env), script)(...Object.values(env))
   return { ...def, ...def.data, ...def.private, ...def.protected, ...params, $valid: true }
 }
+
+const rw = JSON.parse(readFileSync(new URL('../profiles/rw432.json', import.meta.url), 'utf8'))
+const rwCfg = rw.layout.companion
+const rwGeo = {
+  ...companionGeo,
+  build: () => companionGeo.layoutFor(rw.screen, rwCfg.drawableH),
+  buildFancy: () => fancyFor(rw.screen, rwCfg.drawableH),
+  buildPomodoro: () => pomodoroFor(rw.screen, rwCfg.drawableH)
+}
+
+function fakeTimers() {
+  const pending = new Map()
+  return {
+    pending,
+    setTimeout(fn, delay) { pending.set(fn, delay); return fn },
+    clearTimeout(fn) { pending.delete(fn) },
+    fire(delay) {
+      const callbacks = [...pending.keys()].filter(fn => pending.get(fn) === delay)
+      assert.equal(callbacks.length, 1, '应只剩一个 ' + delay + 'ms 定时器')
+      pending.delete(callbacks[0])
+      callbacks[0]()
+    }
+  }
+}
+
+test('REDMI 开始只导航一次，取消、离页和迟到的 KV 回调不会抢走常亮或重复写盘', () => {
+  const timers = fakeTimers()
+  const calls = [], routes = []
+  // 真实物化的 screen.js，保留机型专属的同档亮度去重逻辑。
+  let script = readFileSync(new URL('../src/utils/screen.js', import.meta.url), 'utf8')
+  for (const [find, replace] of rw.files['src/utils/screen.js'] || []) {
+    script = script.replaceAll(find, replace)
+  }
+  const brightness = {
+    getValue({ success }) { success({ value: 77 }) },
+    getMode({ success }) { success({ mode: 0 }) },
+    setValue({ value }) { calls.push(value) },
+    setKeepScreenOn({ keepScreenOn }) { calls.push(keepScreenOn) }
+  }
+  const screen = Function('brightness', 'setTimeout', 'clearTimeout', script
+    .replace(/^import .*$/gm, '').replaceAll('export function', 'function')
+    .replace('export default', 'return'))(brightness, timers.setTimeout, timers.clearTimeout)
+  const g = {
+    time, screen, clock: { sub() {}, unsub() {} }, haptic: { short() {} },
+    router: { push(uri, params) { routes.push({ uri, ...params }) } },
+    kv: {
+      init(cb) { cb() }, get() { return { level: 7, sec: true, fancy: false, keepOn: true } },
+      set() { assert.fail('开始时不应改写设置') }, flush() { assert.fail('不应写盘') }
+    }
+  }
+  // 固定整秒，避免走时对齐任务恰好与 500ms 的亮度释放任务同延时。
+  const now = new Date(2026, 11, 19, 12).getTime()
+  const env = {
+    g, ...timers, COMPANION: rwCfg, companionGeo: rwGeo,
+    Date: class extends Date { constructor() { super(now) } static now() { return now } }
+  }
+  const p = page('companion', env)
+  p.onShow()
+  timers.fire(400)
+  calls.length = 0
+  p.start()
+  p.onHide()
+  timers.fire(500)
+  assert.deepEqual(calls, [false, 77])
+  assert.equal(timers.pending.size, 0)
+  p.onShow()
+  timers.fire(400)
+  calls.length = 0
+  let late
+  g.kv.init = cb => { late = cb }
+  p.start()
+  p.onHide()
+  g.kv.init = cb => cb()
+  p.onShow()
+  late()
+  assert.equal(timers.pending.size, 0)
+  p.start()
+  p.start()
+  assert.equal(routes.length, 0)
+  timers.fire(rwCfg.startDelayMs)
+  p.start()
+  assert.equal(routes.length, 1)
+  assert.equal(routes[0].uri, '/pages/companion/clock')
+  p.onHide()
+  const clock = page('clock/clock', env, routes[0])
+  clock.onInit()
+  clock.onShow()
+  assert.deepEqual(calls, [])
+  assert.equal([...timers.pending.values()].includes(500), false)
+  clock.onHide()
+  timers.fire(500)
+  assert.deepEqual(calls, [false, 77])
+  assert.equal(timers.pending.size, 0)
+})
+
+test('REDMI 简洁时钟分行旋转且居中，跨分不重复取电量，离页后忽略旧结果', () => {
+  for (const showSec of ['1', '0']) {
+    let now = new Date(2026, 11, 19, 11, 59, 59, 775).getTime()
+    const timers = fakeTimers()
+    const reads = []
+    const p = page('clock/clock', {
+      ...timers, COMPANION: rwCfg, companionGeo: rwGeo,
+      Date: class extends Date { constructor() { super(now) } static now() { return now } },
+      g: { time, screen: { hold() {}, releaseSoon() {} } },
+      battery: { getStatus({ success }) { reads.push(success) } },
+      homeEvents: { load() { assert.fail('简洁样式无需读取目标日') } }
+    }, { showSec })
+    p.onInit()
+    p.onShow()
+    const g = p.geo, t = p.turns
+    const tw = showSec === '1' ? g.timeRowW : g.timeRowWNoSec
+    assert.equal(t.cls, 'turnRow')
+    assert.equal(t.hintY, 0)
+    assert.equal(t.frameW, rw.screen.w)
+    assert.equal(t.frameH, rwCfg.drawableH)
+    assert.ok(t.timeY + tw <= t.frameH && t.dateY + g.dateRowW <= t.frameH)
+    assert.equal(t.dateY * 2 + g.dateRowW, g.stripW)
+    assert.equal(t.timeY * 2 + tw, g.stripW)
+    assert.equal(t.dateX - g.dateRowH - t.timeX, g.rowGap)
+    assert.ok(t.dateX <= rw.screen.w && t.timeX - g.topH > t.hintX && t.hintX >= g.hintH)
+    assert.ok(tw * g.topH < g.stripW * g.stripH / 3)
+    const t270 = companionGeo.rotatedRows(g, showSec === '1', true)
+    assert.equal(t270.cls, 'turnRow270')
+    assert.equal(t270.dateX, g.stripH - t.dateX)
+    assert.equal(t270.dateY, g.stripW - t.dateY)
+    assert.equal(t270.timeX, g.stripH - t.timeX)
+    assert.equal(t270.timeY, g.stripW - t.timeY)
+    assert.equal(t270.hintX, g.stripH - t.hintX)
+    assert.equal(t270.hintY, g.stripW)
+    assert.ok(t270.dateX >= 0 && t270.dateX + g.dateRowH < t270.timeX)
+    assert.ok(t270.timeX + g.topH < t270.hintX && t270.hintX + g.hintH <= t270.frameW)
+    assert.ok(t270.dateY - g.dateRowW >= 0 && t270.timeY - tw >= 0)
+    now += 300
+    p.refresh()
+    assert.equal(p.h1 + p.h2 + p.m1 + p.m2, '1200')
+    assert.equal(reads.length, 0)
+    timers.fire(rwCfg.batteryDelayMs)
+    assert.equal(reads.length, 1)
+    p.onHide()
+    p.onShow()
+    reads[0]({ level: 0.2 })
+    assert.equal(p.batShow, false)
+    timers.fire(rwCfg.batteryDelayMs)
+    reads[1]({ level: 0.7 })
+    assert.equal(p.batText, '70%')
+    p.onDestroy()
+    assert.equal(timers.pending.size, 0)
+  }
+})
 
 test('切换模式保留普通模式偏好，键盘双通道返回与取消，开始时传参一致', () => {
   let stored = { level: 6, sec: false, fancy: true, color: '#B0A1FF', followSystem: true }
@@ -215,7 +364,7 @@ test('倒计时着色、跨日、隐藏后恢复、完成后按整分刷新、�
 })
 
 test('桌面伴侣长按 1 秒才短振退出，轻触与提前松手不退出', () => {
-  const now = new Date(2026, 11, 18, 12, 0, 0).getTime()
+  let now = new Date(2026, 11, 18, 12, 0, 0).getTime()
   let vibrations = 0, backs = 0, seq = 0
   const timers = new Map()
   const env = {
@@ -243,6 +392,7 @@ test('桌面伴侣长按 1 秒才短振退出，轻触与提前松手不退出',
   assert.equal(timers.size, 0)
   assert.equal(vibrations, 0)
   assert.equal(backs, 0)
+  now += 500
   p.onTouchStart()
   const [longId, long] = [...timers][0]
   assert.equal(long.ms, 1000)
@@ -306,4 +456,127 @@ test('圆屏双击转屏：双击旋转 90° 并取消退出计时，长按 1 �
   assert.equal(vibrations, 2)
   assert.equal(backs, 1)
   p.onDestroy()
+})
+
+test('桌面伴侣双击旋转 180°（普通/精美/REDMI 分行），不误触退出且边界安全', () => {
+  let now = new Date(2026, 11, 18, 12, 0, 0).getTime()
+  let vibrations = 0, backs = 0, seq = 0
+  const timers = new Map()
+  const mkEnv = (extra = {}) => ({
+    Date: class extends Date { constructor() { super(now) } static now() { return now } },
+    g: {
+      time,
+      haptic: { short() { vibrations++ }, long() {} },
+      router: { back() { backs++ } },
+      screen: { hold() {}, releaseSoon() {} }
+    },
+    battery: { getStatus({ success }) { success({ level: 1 }) } },
+    homeEvents: { load(cb) { cb({}) } },
+    setTimeout(cb, ms) { const id = ++seq; timers.set(id, { cb, ms }); return id },
+    clearTimeout(id) { timers.delete(id) },
+    ...extra
+  })
+
+  // 普通模式（band10）：90° ↔ 270°，框架锚点贴可绘制区 stripW
+  const p = page('clock/clock', mkEnv())
+  p.onInit()
+  p.onShow()
+  timers.clear()
+  assert.equal(p.flipped, false)
+  assert.equal(p.frameL, p.geo.stripH)
+  assert.equal(p.frameT, 0)
+  assert.equal(p.frameW, p.geo.stripW)
+  assert.equal(p.frameH, p.geo.stripH)
+
+  p.onTouchStart()
+  p.onTouchEnd()
+  now += 200
+  p.onTouchStart()
+  p.onTouchEnd()
+  assert.equal(p.flipped, true)
+  assert.equal(p.frameL, 0)
+  assert.equal(p.frameT, p.geo.stripW)
+  assert.equal(timers.size, 0, '双击后不应启动退出计时')
+  assert.equal(vibrations, 1)
+  assert.equal(backs, 0)
+
+  // 第三击只开启新一轮，不重复翻转
+  now += 150
+  p.onTouchStart()
+  p.onTouchEnd()
+  assert.equal(p.flipped, true)
+  assert.equal(vibrations, 1)
+
+  // 超过双击窗口的第二击不翻转，仍可触发长按退出
+  now += 400
+  p.onTouchStart()
+  assert.equal(p.flipped, true)
+  assert.equal(timers.size, 1)
+  p.onTouchEnd()
+
+  // 再双击翻回 90°
+  now += 400
+  p.onTouchStart()
+  p.onTouchEnd()
+  now += 250
+  p.onTouchStart()
+  p.onTouchEnd()
+  assert.equal(p.flipped, false)
+  assert.equal(p.frameL, p.geo.stripH)
+  assert.equal(p.frameT, 0)
+  assert.equal(vibrations, 2)
+
+  // 时钟回拨（now < lastTap）不误翻，onHide 清空 lastTap
+  now += 400
+  p.onTouchStart()
+  p.onTouchEnd()
+  now -= 50
+  p.onTouchStart()
+  p.onTouchEnd()
+  assert.equal(p.flipped, false)
+  p.onHide()
+  p.onShow()
+  timers.clear()
+  now += 100
+  p.onTouchStart()
+  p.onTouchEnd()
+  assert.equal(p.flipped, false)
+  p.onDestroy()
+
+  // 精美模式：翻转不重置已上色的遮罩状态
+  const f = page('clock/clock', mkEnv(), { fancy: '1', color: '#FFAA00' })
+  f.onInit()
+  f.onShow()
+  f.revealDigits()
+  assert.equal(f.digBg, '#FFAA00')
+  now += 500
+  f.onTouchStart()
+  f.onTouchEnd()
+  now += 180
+  f.onTouchStart()
+  f.onTouchEnd()
+  assert.equal(f.flipped, true)
+  assert.equal(f.digBg, '#FFAA00')
+  assert.equal(f.maskCount, 4)
+  f.onDestroy()
+
+  // REDMI 分行模式：双击切换 turnRow ↔ turnRow270 且不切回 landWrap
+  const r = page('clock/clock', mkEnv({ COMPANION: rwCfg, companionGeo: rwGeo }), { showSec: '1' })
+  r.onInit()
+  r.onShow()
+  assert.equal(r.turns.cls, 'turnRow')
+  assert.equal(r.frameL, 0)
+  assert.equal(r.frameT, 0)
+  now += 500
+  r.onTouchStart()
+  r.onTouchEnd()
+  now += 180
+  r.onTouchStart()
+  r.onTouchEnd()
+  assert.equal(r.flipped, true)
+  assert.equal(r.turns.cls, 'turnRow270')
+  assert.equal(r.turns.hintY, r.geo.stripW)
+  assert.equal(r.frameL, 0)
+  assert.equal(r.frameT, 0)
+  r.onDestroy()
 })

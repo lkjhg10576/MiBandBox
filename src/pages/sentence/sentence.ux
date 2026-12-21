@@ -91,7 +91,6 @@ export default life({
     quote: '',
     index: 0,
     total: 0,
-    quotes: [],
     faved: false,
     favCount: 0,
     timer: null,
@@ -110,15 +109,19 @@ export default life({
     this.layoutCircle()
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     quotesData.load((list) => {
-      this.quotes = list
-      this.total = list.length
-      if (!this.quote && list.length) this.quote = list[0]
+      if (!page.$valid) return
+      // 千条语料只挂实例字段（非响应式）：进页不触发大数组观察/复制
+      page._quotes = list
+      page.total = list.length
+      if (!page.quote && list.length) page.quote = list[0]
       g.kv.init(() => {
-        this.draw()
-        this.refreshFav()
+        if (!page.$valid) return
+        page.draw()
+        page.refreshFav()
       })
     })
   },
@@ -153,7 +156,7 @@ export default life({
    * 保证连续多次进入/换一条几乎不会重复，直到一轮耗尽。
    */
   draw() {
-    const list = this.quotes || []
+    const list = this._quotes || []
     if (!list.length) return
     // 只存「种子 + 位置」两个数（约 30 字节），队列由种子现场重建
     let st = g.kv.get('quoteDeckState', null)

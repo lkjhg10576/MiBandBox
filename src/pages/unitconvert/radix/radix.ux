@@ -193,6 +193,7 @@ export default life({
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
     // KV 只记输入进制：异步读回不阻塞首帧；键盘态或已有草稿时不覆盖

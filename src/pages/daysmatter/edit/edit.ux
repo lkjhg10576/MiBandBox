@@ -171,7 +171,7 @@ export default life({
     // ① 必须在下面的 !this.loaded 守卫之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果；
     // ② 一次只能 take 一份结果，所以在这里一次性取回并按 field 分支处理。
     inputResult.take((r) => {
-      if (!r || r.field !== 'dmTitle') return
+      if (!r || r.field !== 'dmTitle' || !this.$valid) return
       this.title = textInput.clamp(String(r.value || ''), 20, false)
     })
     // loaded 守卫：文件重载只在首次进入时执行。
@@ -186,6 +186,7 @@ export default life({
       this.applyPickedDate()
     }
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
   },

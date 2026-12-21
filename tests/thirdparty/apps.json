@@ -1,0 +1,43 @@
+{
+  "comment": "第三方快应用登记表（仅元数据，不含二进制）。rpk 由 build.sh 拉到本地忽略目录 .shots/thirdparty/，不入库、不打入 BandBox。freeze-stress.py 按这里的 package/rpk 安装与驱动。",
+  "dir": ".shots/thirdparty",
+  "apps": [
+    {
+      "id": "phonetycoon",
+      "name": "手机大亨",
+      "package": "com.lkjhg.phonetycoon",
+      "rpk": "com.lkjhg.phonetycoon.debug.0.0.1.rpk",
+      "source": "本地（优先使用）",
+      "origin": "/media/ljj/85e39875-a27e-409a-a4cc-8561dc1774d21/PhoneTycoon/phone-tycoon-vela/dist/com.lkjhg.phonetycoon.debug.0.0.1.rpk",
+      "profile": "重度：持续点击/经营循环，图片与列表渲染",
+      "play_sec": [15, 30]
+    },
+    {
+      "id": "daymatter",
+      "name": "倒数日",
+      "package": "com.yzf.daymatter",
+      "rpk": "com.yzf.daymatter.debug.3.0.rpk",
+      "source": "https://github.com/sf-yuzifu/daymatter (branch quickapp)",
+      "profile": "中等：列表 + 日期选择器 + 图片资源",
+      "play_sec": [15, 30]
+    },
+    {
+      "id": "miban9p_tic",
+      "name": "五子棋-lin945",
+      "package": "asia.bilibili.watch.mi9p",
+      "rpk": "asia.bilibili.watch.mi9p.debug.1.0.2.rpk",
+      "source": "https://github.com/lin945/miban9p_tic (branch main)",
+      "profile": "轻量：棋局绘制 + 触摸落子",
+      "play_sec": [15, 30]
+    },
+    {
+      "id": "bandpet",
+      "name": "BandPet",
+      "package": "com.lladlam.bandpet",
+      "rpk": "com.lladlam.bandpet.debug.0.4.4.rpk",
+      "source": "https://github.com/lladlam/bandpet (branch main)",
+      "profile": "重度：多页面 + 网络/存储 + 动画",
+      "play_sec": [15, 30]
+    }
+  ]
+}

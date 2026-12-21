@@ -1111,7 +1111,34 @@ export function build() {
   return layoutFor(SCREEN)
 }
 
+// 单行绕左上角旋转 90°/270°，等价于把原横屏的 (x,y) 移到竖屏 (stripH-y,x) 或其 180° 镜像。
+// 在 REDMI 上把日期、时间、提示分开，避免为整张 466×432 的画布做旋转合成。
+export function rotatedRows(g, showSec, flipped = false) {
+  const contentH = g.dateRowH + g.rowGap + g.topH
+  const dateX = g.stripH - Math.round((g.rowH - contentH) / 2)
+  const timeW = showSec ? g.timeRowW : g.timeRowWNoSec
+  const timeX = dateX - g.dateRowH - g.rowGap
+  const timeY = Math.floor((g.stripW - timeW) / 2)
+  const hintX = g.stripH - g.rowH
+  if (flipped) {
+    return {
+      cls: 'turnRow270',
+      frameW: g.stripH, frameH: g.stripW,
+      dateX: g.stripH - dateX, dateY: g.stripW - g.padL,
+      timeX: g.stripH - timeX, timeY: g.stripW - timeY,
+      hintX: g.stripH - hintX, hintY: g.stripW
+    }
+  }
+  return {
+    cls: 'turnRow',
+    frameW: g.stripH, frameH: g.stripW,
+    dateX, dateY: g.padL,
+    timeX, timeY,
+    hintX, hintY: 0
+  }
+}
+
 export default {
-  build, buildFancy, buildPomodoro, buildFancyCircle, buildSimpleCircle, buildPomodoroCircle, layoutFor, fancyFor, pomodoroFor, fancyCircleFor, simpleCircleFor, pomodoroCircleFor, visibleHalfAt, fancyWidths,
+  build, buildFancy, buildPomodoro, buildFancyCircle, buildSimpleCircle, buildPomodoroCircle, layoutFor, fancyFor, pomodoroFor, fancyCircleFor, simpleCircleFor, pomodoroCircleFor, visibleHalfAt, fancyWidths, rotatedRows,
   FD_SRC_W, FD_SRC_H, FD_CAP, FD_INSET, PAD_MIN, PAD_MAX
 }

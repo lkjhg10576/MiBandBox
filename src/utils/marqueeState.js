@@ -76,13 +76,18 @@ export function copyWidth(text, fontSize) {
 }
 
 /**
- * 播放页实际字号：
- *   竖屏（0° / 180°）= max(56, size + 22)
- *   横屏（90° / 270°）= max(88, size + 50)
+ * 播放页实际字号：按配置字号等比放大（以中档 30px 为基准）。
+ *   竖屏（0° / 180°）= size × 56/30 → 24/30/38 对应 45/56/71
+ *   横屏（90° / 270°）= size × 88/30 → 24/30/38 对应 70/88/111
+ * 放大后三档比例与设置页预览（24/30/38）一致；不要再用固定下限（如
+ * max(56, …) / max(88, …)），那会把小/中档全压到同一个值，字号调节失效。
  */
+const V_SCALE = 56 / BASE_FONT_SIZE
+const H_SCALE = 88 / BASE_FONT_SIZE
+
 export function displayFontSize(size, isVertical) {
   const s = Number(size) || BASE_FONT_SIZE
-  return isVertical ? Math.max(56, s + 22) : Math.max(88, s + 50)
+  return Math.round(s * (isVertical ? V_SCALE : H_SCALE))
 }
 
 /** 每次双击向右连续旋转 90°（0 → 90 → 180 → 270 → 0） */

@@ -10,8 +10,8 @@
       <div class="inner" style="height: 660px;">
       <img class="logo" src="/common/icon.png" style="margin-left: {{ logoL }}px;" />
       <text class="f name">BandBox</text>
-      <text class="f ver">v0.2.2</text>
-      <text class="f desc" style="width: {{ descW }}px;">为手腕小屏设备设计的小工具箱，包含 48 个本地小工具：计算、记录、查询与趣味功能。</text>
+      <text class="f ver">v0.2.3</text>
+      <text class="f desc" style="width: {{ descW }}px;">为手腕小屏设备设计的小工具箱，包含 50 个本地小工具：计算、记录、查询与趣味功能。</text>
       <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
         <text class="f cTitle" style="width: {{ cardTextW }}px;">设计原则</text>
         <text class="f cBody" style="width: {{ cardTextW }}px;">不联网、不收费、不引流；数据全部保存在本机，删除应用即删除数据。</text>
@@ -67,6 +67,7 @@ export default life({
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
     this.clock = g.time.formatClock(new Date())
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
   },

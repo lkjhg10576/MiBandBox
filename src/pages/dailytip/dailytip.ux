@@ -59,7 +59,6 @@ export default life({
     tip: '',
     index: 0,
     total: 0,
-    pool: [],
     // 圆屏运行期几何（非圆 profile 不渲染圆屏分支）
     isCircle: SHAPE === 'circle',
     cSide: 3,
@@ -82,12 +81,15 @@ export default life({
     const dt = new Date(now.getFullYear(), this.m - 1, this.d)
     this.label = '今日 · ' + this.m + '月' + this.d + '日 ' + g.time.weekdayName(dt)
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
+    this._pool = []
     // 每天固定一条：稳定散列保证同一天每次进入都是同一条，跨天自动更换
     historyData.allTips((pool) => {
       if (!this.$valid) return
-      this.pool = pool
+      // 知识池只挂实例字段（非响应式）：进页不触发大数组观察/复制
+      this._pool = pool
       this.total = pool.length
       if (!pool.length) {
         this.tip = '小知识库暂时读不到，稍后再来'
@@ -124,11 +126,11 @@ export default life({
   },
   showTip(i) {
     this.index = i
-    this.tip = this.pool[i]
+    this.tip = (this._pool || [])[i]
   },
   next() {
     g.haptic.short()
-    const n = this.pool.length
+    const n = (this._pool || []).length
     if (!n) return
     let i = this.index
     if (n > 1) {

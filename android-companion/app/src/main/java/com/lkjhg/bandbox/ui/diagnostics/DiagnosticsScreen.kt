@@ -188,16 +188,19 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     val stats by AppContainer.client.stats.collectAsState()
     val logs by AppContainer.logs.entries.collectAsState()
     val connection by AppContainer.client.connection.collectAsState()
+    val device by AppContainer.client.device.collectAsState()
     val heartbeat by AppContainer.client.heartbeat.collectAsState()
+    val failureReason by AppContainer.client.failureReason.collectAsState()
+    val reconnectAttempt by AppContainer.client.reconnectAttempt.collectAsState()
+    val reconnectExhausted by AppContainer.client.reconnectExhausted.collectAsState()
 
     // 「…」清空的是本页面的日志显示（LogBus 为共享只读源，不清空底层条目）。
     var clearedAt by remember { mutableStateOf(0L) }
     val visibleLogs = logs.filter { it.atMillis >= clearedAt }
     val lines = remember(visibleLogs) { formatLogLines(visibleLogs) }
-    val newestAt = visibleLogs.firstOrNull()?.atMillis ?: 0L
 
     val logListState = rememberLazyListState()
-    LaunchedEffect(newestAt) {
+    LaunchedEffect(lines.size, lines.lastOrNull()) {
         if (lines.isNotEmpty()) {
             logListState.animateScrollToItem(lines.lastIndex)
         }
@@ -287,6 +290,47 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 text = if (signature.hasFingerprint) signature.sha256Hex else "无法读取签名信息",
                 style = LogLineStyle,
                 color = palette.textSecondary,
+            )
+            Spacer(Modifier.height(10.dp))
+            BandBoxDivider()
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("连接状态", style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
+                Spacer(Modifier.weight(1f))
+                StatusChip(
+                    text = when {
+                        reconnectExhausted -> "连接失败"
+                        connection == ConnectionState.CONNECTED -> "已连接"
+                        connection == ConnectionState.CONNECTING || reconnectAttempt > 0 -> "连接中"
+                        else -> "未连接"
+                    },
+                    color = if (connection == ConnectionState.CONNECTED) {
+                        palette.statusConnected
+                    } else {
+                        palette.statusWarning
+                    },
+                    container = if (connection == ConnectionState.CONNECTED) {
+                        palette.statusConnectedContainer
+                    } else {
+                        palette.statusWarningContainer
+                    },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = ConnectionStatusUi.subtitle(
+                    device,
+                    connection,
+                    reconnectAttempt,
+                    failureReason,
+                    reconnectExhausted,
+                ),
+                style = InfoValueStyle,
+                color = if (connection == ConnectionState.CONNECTED) {
+                    palette.textSecondary
+                } else {
+                    palette.statusWarning
+                },
             )
             Spacer(Modifier.height(10.dp))
             BandBoxDivider()
@@ -392,5 +436,12 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             enabled = launchState !is LaunchState.Running,
             iconRes = R.drawable.ic_remote,
         )
+        if (connection != ConnectionState.CONNECTED) {
+            SecondaryButton(
+                text = "重新连接手环",
+                onClick = { AppContainer.client.restart() },
+                iconRes = R.drawable.ic_refresh,
+            )
+        }
     }
 }

@@ -51,19 +51,33 @@ function prefKv() {
 
 let timers = []
 
-function clearTimers() {
-  timers.forEach((t) => clearTimeout(t))
-  timers = []
+/**
+ * 清理定时器。gated 缺省 = 全部；传 true/false 只清对应一类：
+ *   gated=true  —— 操作反馈节奏（pattern），随全局开关静默；
+ *   gated=false —— 功能输出节奏（rawPattern/ready），不受开关影响。
+ */
+function clearTimers(gated) {
+  const keep = []
+  for (let i = 0; i < timers.length; i++) {
+    const e = timers[i]
+    if (gated === undefined || !!e.gated === !!gated) clearTimeout(e.t)
+    else keep.push(e)
+  }
+  timers = keep
 }
 
 /** 延时执行：句柄登记在 timers 里，stop() 时一并取消；触发后自己出队，不让数组无限增长 */
-function later(fn, ms) {
+function later(fn, ms, gated) {
   const t = setTimeout(() => {
-    const i = timers.indexOf(t)
-    if (i >= 0) timers.splice(i, 1)
+    for (let i = 0; i < timers.length; i++) {
+      if (timers[i].t === t) {
+        timers.splice(i, 1)
+        break
+      }
+    }
     fn()
   }, ms)
-  timers.push(t)
+  timers.push({ t: t, gated: !!gated })
 }
 
 function vibrateMode(mode) {
@@ -81,16 +95,49 @@ function rawLong() {
   vibrateMode('long')
 }
 
-/** 操作反馈：受「全局触感」开关控制 */
-function short() {
-  if (!feedbackOn) return
-  rawShort()
+// 模拟器中 vibrate 要在 JS 线程等待振动服务回复。先让本轮点击、路由和
+// 视图更新提交，普通反馈最多保留一记。过了点按时机的反馈直接丢弃。
+const TAP_GAP_MS = 150
+const TAP_EXPIRY_MS = 250
+let pendingTap = null
+let lastTapAt = null
+
+function cancelTap() {
+  const tap = pendingTap
+  pendingTap = null
+  if (tap && tap.timer != null) clearTimeout(tap.timer)
 }
 
-function long() {
+function feedback(mode) {
   if (!feedbackOn) return
-  rawLong()
+  const now = Date.now()
+  if (pendingTap) {
+    const age = now - pendingTap.at
+    if (age >= 0 && age < TAP_EXPIRY_MS) {
+      if (mode === 'long') pendingTap.mode = mode
+      return
+    }
+    cancelTap()
+  }
+  if (lastTapAt != null && now >= lastTapAt && now - lastTapAt < TAP_GAP_MS) return
+  const tap = { at: now, mode, timer: null }
+  pendingTap = tap
+  try {
+    tap.timer = setTimeout(() => {
+      if (pendingTap !== tap) return
+      pendingTap = null
+      const age = Date.now() - tap.at
+      if (!feedbackOn || age < 0 || age >= TAP_EXPIRY_MS) return
+      vibrateMode(tap.mode)
+      lastTapAt = Date.now()
+    }, 0)
+  } catch (e) {
+    pendingTap = null
+  }
 }
+
+function short() { feedback('short') }
+function long() { feedback('long') }
 
 /** 「已就绪」提示振的目标时长：拉长到 1s，跟普通长振明确拉开差距 */
 export const READY_MS = 1000
@@ -185,30 +232,37 @@ function label(level) {
   return LEVELS[level] ? LEVELS[level].label : LEVELS[DEFAULT_LEVEL].label
 }
 
-/** 排程一组脉冲（内部实现，不经过全局开关） */
-function schedulePattern(count, gap, mode) {
+/**
+ * 排程一组脉冲（内部实现）。
+ * gated=true 的「操作反馈节奏」在每一记出发时再核一次全局开关：
+ * 开关在这组脉冲播完前被关掉时，剩下的脉冲直接丢弃，不让过期反馈补发。
+ */
+function schedulePattern(count, gap, mode, gated) {
   clearTimers()
   const n = Math.max(1, Math.min(12, count || 1))
   for (let i = 0; i < n; i++) {
     later(function () {
+      if (gated && !feedbackOn) return
       if (mode === 'long') rawLong()
       else rawShort()
-    }, i * (gap || 250))
+    }, i * (gap || 250), gated)
   }
 }
 
 /** 操作反馈节奏：受「全局触感」开关控制 */
 function pattern(count, gap, mode) {
   if (!feedbackOn) return
-  schedulePattern(count, gap, mode)
+  schedulePattern(count, gap, mode, true)
 }
 
 /** 功能输出节奏：绕过全局触感开关（体感游戏空仓、节拍测定结束等） */
 function rawPattern(count, gap, mode) {
-  schedulePattern(count, gap, mode)
+  schedulePattern(count, gap, mode, false)
 }
 
 function stop() {
+  cancelTap()
+  lastTapAt = null
   clearTimers()
   cancelTask()
 }
@@ -221,6 +275,12 @@ function isFeedbackOn() {
 /** 直接设置内存开关（恢复默认设置 / app 启动同步用） */
 function setFeedback(on) {
   feedbackOn = on !== false
+  if (!feedbackOn) {
+    cancelTap()
+    // 只取消已排程的操作反馈节奏：开关关掉后不再补发剩余脉冲；
+    // rawPattern / ready 属功能输出，不受开关影响，不能在这里被截断。
+    clearTimers(true)
+  }
   return feedbackOn
 }
 
@@ -232,7 +292,7 @@ function readFeedback(cb) {
     return
   }
   kv.init(function () {
-    feedbackOn = kv.get(FEEDBACK_KEY, true) !== false
+    setFeedback(kv.get(FEEDBACK_KEY, true))
     if (typeof cb === 'function') cb(feedbackOn)
   })
 }
@@ -241,13 +301,13 @@ function readFeedback(cb) {
 function toggleFeedback(cb) {
   const kv = prefKv()
   if (!kv || typeof kv.init !== 'function') {
-    feedbackOn = !feedbackOn
+    setFeedback(!feedbackOn)
     if (typeof cb === 'function') cb(feedbackOn)
     return
   }
   kv.init(function () {
     const next = kv.get(FEEDBACK_KEY, true) === false
-    feedbackOn = next
+    setFeedback(next)
     kv.set(FEEDBACK_KEY, next)
     kv.flush()
     if (typeof cb === 'function') cb(next)

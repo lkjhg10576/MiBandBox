@@ -61,7 +61,8 @@ import com.lkjhg.bandbox.ui.theme.FeatureColors
  *
  * 结构：顶部红色保活提示（逐字见 [FeedNotices.KEEPALIVE]）与分类页签固定在页头下方，
  * 点选页签只渲染对应功能界面：股指卡（分组 / 行情列表 / 自选编辑 / 刷新 / 同步）/
- * 汇率卡（基准币 / 币种 / 汇率列表 / 刷新 / 同步）/ 热搜 / 快递 / RSS 占位卡。
+ * 汇率卡（基准币 / 币种 / 汇率列表 / 刷新 / 同步）/ 快递占位卡。
+ * 热搜榜与 RSS 阅读已暂时下线，不再显示页签。
  *
  * 数据来自手机端直连的免 Key 公开接口（腾讯 / 东财 / Frankfurter），
  * 手环端只收裁剪后的紧凑帧；这里展示的只是手机侧缓存与最近一次上游结果。
@@ -80,7 +81,7 @@ fun FeedsScreen() {
     val refreshAction: (() -> Unit)? = when (selectedTab) {
         FeedTab.STOCK -> vm::refreshStock
         FeedTab.FX -> vm::refreshFx
-        FeedTab.HOT, FeedTab.EXPRESS, FeedTab.RSS -> null
+        FeedTab.EXPRESS -> null
     }
 
     PageScaffold(
@@ -135,23 +136,11 @@ fun FeedsScreen() {
                 onAddQuote = vm::addQuote,
                 onRemoveQuote = vm::removeQuote,
             )
-            FeedTab.HOT -> FeedPlaceholderCard(
-                title = "热搜榜",
-                iconRes = R.drawable.ic_hot,
-                colors = features.hot,
-                description = "多平台聚合 · 手机裁剪后下发\n微博 / 知乎 / B站 / 百度",
-            )
             FeedTab.EXPRESS -> FeedPlaceholderCard(
                 title = "快递查询",
                 iconRes = R.drawable.ic_express,
                 colors = features.express,
                 description = "手机代理查询 · 取件码高亮同步\n支持手动添加包裹与取件码",
-            )
-            FeedTab.RSS -> FeedPlaceholderCard(
-                title = "RSS 阅读",
-                iconRes = R.drawable.ic_rss,
-                colors = features.rss,
-                description = "OPML 导入 · 正文清洗分页下发\n手机解析，手环轻阅读",
             )
         }
     }

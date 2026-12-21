@@ -24,6 +24,9 @@
     <queries>
         <package android:name="com.xiaomi.wearable" />
         <package android:name="com.mi.health" />
+        <intent>
+            <action android:name="com.xiaomi.wearable.XMS_WEARABLE_SERVICE" />
+        </intent>
     </queries>
 
     <application

@@ -51,7 +51,7 @@ export default life({
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // 必须在 loaded 守卫之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果。
     inputResult.take((r) => {
-      if (!r || r.field !== 'nbName') return
+      if (!r || r.field !== 'nbName' || !this.$valid) return
       this.value = String(r.value || '')
     })
     // loaded 守卫：保护参数只在首次进入时赋值。
@@ -62,6 +62,7 @@ export default life({
       this.value = this.docName || ''
     }
     const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
   },
@@ -93,11 +94,13 @@ export default life({
       return
     }
     docs.exists('notes', clean, (exists) => {
+      if (!this.$valid) return
       if (exists) {
         prompt.showToast({ message: '已有同名笔记', duration: 1500 })
         return
       }
       docs.rename('notes', this.oldName, clean, (ok) => {
+        if (!this.$valid) return
         if (!ok) {
           prompt.showToast({ message: '重命名失败', duration: 1500 })
           return
