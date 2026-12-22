@@ -48,6 +48,7 @@
 import { SCREEN, COMPANION } from '../common/layout.js'
 import { CIRCLE, RECT, halfWidthAtY } from './circleGeo.js'
 import { textWidth } from './textMetrics.js'
+import { CHARGE_SAMPLE } from './chargeEstimate.js'
 
 /** 数字格 / 冒号格的字宽（单位 em，含粗体度量余量） */
 const DIGIT_EM = 0.6
@@ -214,12 +215,18 @@ function fitTimeFont(maxW, maxFont) {
   return 1
 }
 
-/** 电量徽标组：闪电图标 + 百分比。百分比格按「100%」定宽，数字变化时组宽不抖动。 */
+/** 电量徽标组：闪电图标 + 百分比（充电时右侧再加预计充满时间）。
+ *  百分比格按「100%」定宽；充电子项按最长样张 CHARGE_SAMPLE 预留宽度，
+ *  非充电态的 batGroupW 与改前逐字段相同（单测锁定），额外字段只供充电态引用。 */
 function batteryGeo(batFont) {
   const boltH = Math.round(batFont * 1.15)
   const boltW = Math.max(1, Math.round(boltH * 0.6))
   const batGap = Math.max(2, Math.round(batFont * 0.2))
   const pctW = Math.ceil(batFont * 2.75)
+  const batGroupW = boltW + batGap + pctW
+  const chgFont = Math.max(14, Math.round(batFont * 0.6))
+  const chgGap = Math.max(2, Math.round(batFont * 0.18))
+  const chgW = Math.ceil(textWidth(CHARGE_SAMPLE, chgFont))
   return {
     batFont,
     batLineH: Math.round(batFont * BAT_LINE),
@@ -227,7 +234,11 @@ function batteryGeo(batFont) {
     boltH,
     batGap,
     pctW,
-    batGroupW: boltW + batGap + pctW
+    batGroupW,
+    chgFont,
+    chgGap,
+    chgW,
+    batChargeW: batGroupW + chgGap + chgW
   }
 }
 
@@ -373,7 +384,7 @@ function digitMetrics(cap, digitW) {
  * 右栏宽 = 各行内容宽的max（日期组 / 倒计时 / 电量组）—— 列宽跟着内容走，
  * 分隔线铺满整列，文字左对齐（参考图口径）。
  */
-function fancyMetrics(cap) {
+function fancyMetrics(cap, withCharge) {
   const p = FANCY
   // 数字显示宽 = 源墨迹宽等比缩放（每位数字宽窄不同，「1」明显窄）
   const digitW = Math.round((FD_MAX_SRC_W * cap) / FD_CAP)
@@ -389,8 +400,9 @@ function fancyMetrics(cap) {
   const dayW = Math.ceil(dateFont * 1.24)
   // 倒计时行固定宽（最长「NNN天」= 3 数字 + 1 汉字 ≈ 2.8em），文本左对齐防抖动
   const midW = Math.ceil(midFont * 3)
-  // 右栏宽：取各行内容最宽的一条（列随内容走，文字左对齐，不留空档）
-  const infoW = Math.max(weekW + dateGap + dayW, midW, bat.batGroupW)
+  // 右栏宽：取各行内容最宽的一条（列随内容走，文字左对齐，不留空档）。
+  // 充电态（withCharge）额外把电量行「闪电 + 百分比 + 预计时间」整组算进右栏宽。
+  const infoW = Math.max(weekW + dateGap + dayW, midW, withCharge ? bat.batChargeW : bat.batGroupW)
 
   const rowGap = Math.max(2, Math.round(cap * p.rowGapRatio))
 
@@ -442,57 +454,94 @@ function boxHalf(stripH, h) {
  * @param {number} stripH 横条高（= 屏宽）
  * @param {number} screenH 物理屏高（band10 520 / band9 490；Pro 矩形屏用不到）
  */
-function layoutFancy(stripW, stripH, screenH, shape) {
+function layoutFancy(stripW, stripH, screenH, shape, withCharge) {
   const p = FANCY
   const rowH = stripH - p.hintH - 2
   const maxH = Math.min(Math.floor(stripH * p.hCap), FD_CAP)
 
-  let cap = 1
+  // 非充电态：三机型同一公式的自由试算（时间居左 + 右栏随内容走）
+  if (!withCharge) {
+    let cap = 1
+    let m = null
+    let pad = PAD_MIN
+    for (let h = maxH; h >= 1; h--) {
+      const cand = fancyMetrics(h, false)
+      // 数字盒 / 右栏都纵向居中：local y ∈ [(S−h)/2, (S+h)/2]，物理 x = stripH − local y。
+      // 取整后盒中心可能偏离屏中心 0.5px → 用「盒两端到屏中心的最大距离」当所需可见半宽。
+      const need = boxHalf(stripH, h)
+      const needI = boxHalf(stripH, cand.infoH)
+      for (let q = PAD_MIN; q <= PAD_MAX; q++) {
+        const rw = stripW - q * 2
+        if (cand.timeRowW + cand.infoW + p.gapMin > rw) continue
+        if (need > visibleHalfAt(q, stripH, screenH, shape)) continue
+        if (needI > visibleHalfAt(stripW - q, stripH, screenH, shape)) continue
+        cap = h
+        m = cand
+        pad = q
+        break
+      }
+      if (m) break
+    }
+    if (!m) m = fancyMetrics(1, false)
+
+    const timeTop = Math.floor((stripH - cap) / 2)
+    const infoTop = Math.floor((stripH - m.infoH) / 2)
+    const rowW = stripW - pad * 2
+
+    return {
+      mode: 'fancy',
+      stripW,
+      stripH,
+      padL: pad,
+      padR: pad,
+      rowW,
+      rowH,
+      hintH: p.hintH,
+      hintFont: p.hintFont,
+      digitH: cap,
+      timeLeft: 0,
+      infoRight: 0,
+      /** 数字盒 / 右栏的 margin-top（纵向居中；clock.ux 的 .fbody 是 align-items:flex-start） */
+      timeTop,
+      infoTop,
+      colonW: m.dotD,
+      timeW: m.timeRowW,
+      gap: rowW - m.timeRowW - m.infoW,
+      divW: m.infoW,
+      ...m
+    }
+  }
+
+  // 充电态：几何盒（.fbody 的类级宽高与左右内缩）沿用非充电态的 base 试算，
+  // 不能为了让右栏多出的预计时间而改 pad/rowW —— .fbody 宽高是类级静态几何（手环 11 固件规则）
+  // 且由 profile 替换对物化。只在 base 的可用行宽内把数字字高从大到小重试，
+  // 让「时间行 + 逻辑右栏（含预计时间宽） + 最小间隙」重新塞进同一行宽。
+  const base = layoutFancy(stripW, stripH, screenH, shape, false)
+  let cap = base.digitH
   let m = null
-  let pad = PAD_MIN
-  for (let h = maxH; h >= 1; h--) {
-    const cand = fancyMetrics(h)
-    // 数字盒 / 右栏都纵向居中：local y ∈ [(S−h)/2, (S+h)/2]，物理 x = stripH − local y。
-    // 取整后盒中心可能偏离屏中心 0.5px → 用「盒两端到屏中心的最大距离」当所需可见半宽。
+  for (let h = base.digitH; h >= 1; h--) {
+    const cand = fancyMetrics(h, true)
+    if (cand.timeRowW + cand.infoW + p.gapMin > base.rowW) continue
     const need = boxHalf(stripH, h)
     const needI = boxHalf(stripH, cand.infoH)
-    for (let q = PAD_MIN; q <= PAD_MAX; q++) {
-      const rw = stripW - q * 2
-      if (cand.timeRowW + cand.infoW + p.gapMin > rw) continue
-      if (need > visibleHalfAt(q, stripH, screenH, shape)) continue
-      if (needI > visibleHalfAt(stripW - q, stripH, screenH, shape)) continue
-      cap = h
-      m = cand
-      pad = q
-      break
-    }
-    if (m) break
+    if (need > visibleHalfAt(base.padL, stripH, screenH, shape)) continue
+    if (needI > visibleHalfAt(stripW - base.padR, stripH, screenH, shape)) continue
+    cap = h
+    m = cand
+    break
   }
-  if (!m) m = fancyMetrics(1)
-
-  const timeTop = Math.floor((stripH - cap) / 2)
-  const infoTop = Math.floor((stripH - m.infoH) / 2)
-  const rowW = stripW - pad * 2
-
+  if (!m) {
+    cap = 1
+    m = fancyMetrics(1, true)
+  }
   return {
-    mode: 'fancy',
-    stripW,
-    stripH,
-    padL: pad,
-    padR: pad,
-    rowW,
-    rowH,
-    hintH: p.hintH,
-    hintFont: p.hintFont,
+    ...base,
     digitH: cap,
-    timeLeft: 0,
-    infoRight: 0,
-    /** 数字盒 / 右栏的 margin-top（纵向居中；clock.ux 的 .fbody 是 align-items:flex-start） */
-    timeTop,
-    infoTop,
+    timeTop: Math.floor((stripH - cap) / 2),
+    infoTop: Math.floor((stripH - m.infoH) / 2),
     colonW: m.dotD,
     timeW: m.timeRowW,
-    gap: rowW - m.timeRowW - m.infoW,
+    gap: base.rowW - m.timeRowW - m.infoW,
     divW: m.infoW,
     ...m
   }
@@ -503,16 +552,16 @@ function layoutFancy(stripW, stripH, screenH, shape) {
  * @param {{w:number,h:number}} screen 竖屏尺寸
  * @param {number} [drawableH] 可绘制高度（缺省取当前 profile 的 COMPANION.drawableH）
  */
-export function fancyFor(screen, drawableH) {
+export function fancyFor(screen, drawableH, withCharge) {
   const dh = drawableH || DRAWABLE_H
   const stripW = Math.min(screen.h, dh)
   const stripH = screen.w
-  return layoutFancy(stripW, stripH, screen.h, screen.shape)
+  return layoutFancy(stripW, stripH, screen.h, screen.shape, withCharge)
 }
 
-/** 当前构建目标（band10 基线 / pro336 物化）的精美样式几何 */
-export function buildFancy() {
-  return fancyFor(SCREEN)
+/** 当前构建目标（band10 基线 / pro336 物化）的精美样式几何；withCharge 给充电态留出预计时间宽度 */
+export function buildFancy(withCharge) {
+  return fancyFor(SCREEN, undefined, withCharge)
 }
 
 /** 状态行最坏文案（宽度决定右栏列宽）；字号相对电量字号收一档，
@@ -561,12 +610,13 @@ function stretchPomodoroMetrics(cap, availW) {
  *  右栏贴右、时间行贴左：左右各自取满足药丸/圆屏可见宽的最小内缩（不再整组居中），
  *  剩余横向空间经 stretchPomodoroMetrics 横向拓宽时间行，字高按「两行 + 分隔间隙
  *  落在行高内」从大往小试。 */
-export function pomodoroFor(screen, drawableH) {
+export function pomodoroFor(screen, drawableH, withCharge) {
   const f = fancyFor(screen, drawableH)
   const statusFont = Math.max(1, Math.floor(f.batFont * STATUS_RATIO))
   const statusH = Math.ceil(statusFont * 1.3)
   const statusW = Math.ceil(textWidth(STATUS_SAMPLE, statusFont))
-  const infoW = Math.max(f.infoW, statusW)
+  // 充电态把电量行整组宽度也算进来（预计时间只用分钟数的短文案，三机型均 ≤ 状态行宽，不改变数字几何/遮罩尺寸）
+  const infoW = Math.max(f.infoW, statusW, withCharge ? f.batChargeW : f.batGroupW)
   const infoH = f.infoH + f.rowGap + statusH
   const splitGap = 2 * f.rowGap
   const maxBlockH = 2 * f.rowH - f.stripH

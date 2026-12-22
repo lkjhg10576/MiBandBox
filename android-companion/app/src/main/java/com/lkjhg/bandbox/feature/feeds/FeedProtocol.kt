@@ -56,6 +56,32 @@ object FeedProtocol {
     const val MAX_SRC_CHARS = 24
     const val MAX_NUMBER_CHARS = 24
 
+    const val MAX_HOT_ITEMS = 20
+    const val MAX_HOT_TITLE_ZH = 64
+    const val MAX_HOT_TITLE_EN = 96
+    const val MAX_HOT_HEAT_CHARS = 24
+    const val MAX_HOT_TAG_CHARS = 12
+    const val MAX_HOT_NAME_CHARS = 20
+    const val MAX_HOT_PLATFORMS = 12
+
+    const val RSS_DICT_VERSION = 1
+    const val RSS_PHONE_MAX_CHARS = 50000
+    const val RSS_WATCH_MAX_CHARS = 2000
+    const val RSS_PAGE_MAX_BYTES = 400
+    const val RSS_PAGE_MAX_CHARS = 240
+    const val RSS_BATCH_SIZE = 5
+    const val RSS_BATCH_MAX_PAGES = 10
+    const val RSS_OFFLINE_ARTICLES = 3
+    const val RSS_OFFLINE_PAGES_PER_ARTICLE = 3
+    const val RSS_OFFLINE_MAX_BYTES = 3600
+    const val MAX_RSS_FEEDS = 32
+    const val MAX_RSS_LIST_ITEMS = 10
+    const val MAX_RSS_TITLE_CHARS = 80
+    const val MAX_RSS_FEED_NAME_CHARS = 24
+    const val MAX_RSS_ID_CHARS = 64
+    const val RSS_ENC_RAW = "raw"
+    const val RSS_ENC_DICT = "dict-v1"
+
     const val DEFAULT_STOCK_GROUP = "cn"
     const val DEFAULT_FX_BASE = "CNY"
 
@@ -65,6 +91,9 @@ object FeedProtocol {
     val STOCK_GROUPS: List<String> = listOf("cn", "hk", "us", "custom")
     val TZ_LIST: List<String> = listOf("CN", "HK", "US")
     val FX_UNITS: List<Int> = listOf(1, 100, 1000)
+    val RSS_FILTERS: List<String> = listOf("unread", "recent", "feed")
+    val RSS_READ_STATES: List<String> = listOf("unread", "excerpt", "read")
+    val RSS_READ_ACTIONS: List<String> = listOf("progress", "excerpt", "read")
 
     /** 消息类型全表：stock / fx 本期实现，其余为后续工作包预留。 */
     object TYPES {
@@ -90,6 +119,7 @@ object FeedProtocol {
         const val RSS_BODY_REQ = "rss_body_req"
         const val RSS_BODY_RES = "rss_body_res"
         const val RSS_READ = "rss_read"
+        const val RSS_READ_ACK = "rss_read_ack"
         const val HOT_OPEN = "hot_open"
         const val RSS_OPEN = "rss_open"
     }
@@ -345,7 +375,7 @@ object FeedProtocol {
         TYPES.EXP_DETAIL_REQ, TYPES.EXP_DETAIL_RES -> "exp"
         TYPES.RSS_FEEDS_REQ, TYPES.RSS_FEEDS_RES, TYPES.RSS_FEEDS_PUSH,
         TYPES.RSS_LIST_REQ, TYPES.RSS_LIST_RES, TYPES.RSS_BODY_REQ,
-        TYPES.RSS_BODY_RES, TYPES.RSS_READ, TYPES.RSS_OPEN -> "rss"
+        TYPES.RSS_BODY_RES, TYPES.RSS_READ, TYPES.RSS_READ_ACK, TYPES.RSS_OPEN -> "rss"
         else -> ""
     }
 
@@ -359,7 +389,8 @@ object FeedProtocol {
 
     fun isResType(type: String?): Boolean = when (type) {
         TYPES.STOCK_RES, TYPES.FX_RES, TYPES.HOT_RES, TYPES.EXP_LIST_RES,
-        TYPES.EXP_DETAIL_RES, TYPES.RSS_FEEDS_RES, TYPES.RSS_LIST_RES, TYPES.RSS_BODY_RES -> true
+        TYPES.EXP_DETAIL_RES, TYPES.RSS_FEEDS_RES, TYPES.RSS_LIST_RES,
+        TYPES.RSS_BODY_RES, TYPES.RSS_READ_ACK -> true
         else -> false
     }
 
@@ -636,6 +667,22 @@ object FeedProtocol {
         if (itemsElement != null && itemsElement.isJsonArray) {
             val arr: JsonArray = itemsElement.asJsonArray
             while (arr.size() > 0 && byteLength(gson.toJson(obj)) > limit) {
+                arr.remove(arr.size() - 1)
+                dropped++
+            }
+        }
+        val feedsElement = obj.get("feeds")
+        if (feedsElement != null && feedsElement.isJsonArray) {
+            val arr: JsonArray = feedsElement.asJsonArray
+            while (arr.size() > 0 && byteLength(gson.toJson(obj)) > limit) {
+                arr.remove(arr.size() - 1)
+                dropped++
+            }
+        }
+        val pagesElement = obj.get("pages")
+        if (pagesElement != null && pagesElement.isJsonArray) {
+            val arr: JsonArray = pagesElement.asJsonArray
+            while (arr.size() > 1 && byteLength(gson.toJson(obj)) > limit) {
                 arr.remove(arr.size() - 1)
                 dropped++
             }
@@ -1353,6 +1400,842 @@ object FeedProtocol {
             if (c < 'A' || c > 'Z') return false
         }
         return true
+    }
+
+    // =================================================================
+    // 热搜榜（hot）与 RSS 阅读（rss）协议扩展（bandbox-feed v1）
+    // =================================================================
+
+    data class HotPlatform(val id: String, val name: String)
+
+    data class HotItem(
+        val rank: Int,
+        val title: String,
+        val heat: String = "",
+        val tag: String = "",
+    )
+
+    data class HotRes(
+        val type: String,
+        val id: String,
+        val ok: Boolean,
+        val platform: String,
+        val name: String,
+        val src: String,
+        val fetchedAt: String,
+        val cached: Boolean,
+        val platforms: List<HotPlatform>,
+        val items: List<HotItem>,
+        val reason: String? = null,
+        val msg: String? = null,
+    )
+
+    data class HotReqCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val id: String? = null,
+        val platform: String = "",
+        val force: Int = 0,
+    )
+
+    data class HotResCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val res: HotRes? = null,
+    )
+
+    data class RssFeedSummary(
+        val id: String,
+        val name: String,
+        val unread: Int,
+        val summaryOnly: Boolean = false,
+        val lastAt: String = "",
+    )
+
+    data class RssArticleSummary(
+        val aid: String,
+        val fid: String,
+        val src: String,
+        val title: String,
+        val pubAt: String = "",
+        val timeUnknown: Boolean = false,
+        val read: String = "unread",
+        val truncated: Boolean = false,
+        val rev: Int = 1,
+    )
+
+    data class RssPageSlice(
+        val page: Int,
+        val enc: String,
+        val text: String,
+        val start: Int,
+        val end: Int,
+    )
+
+    data class RssFeedsReqCheck(val ok: Boolean, val reason: String? = null, val id: String? = null, val force: Int = 0)
+
+    data class RssListReqCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val id: String? = null,
+        val filter: String = "unread",
+        val fid: String = "",
+        val page: Int = 1,
+        val pageSize: Int = RSS_BATCH_SIZE,
+    )
+
+    data class RssBodyReqCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val id: String? = null,
+        val aid: String = "",
+        val rev: Int = 0,
+        val page: Int = 1,
+        val count: Int = RSS_BATCH_SIZE,
+        val dictVersion: Int = 0,
+        val pageBytes: Int = RSS_PAGE_MAX_BYTES,
+    )
+
+    data class RssReadCheck(
+        val ok: Boolean,
+        val reason: String? = null,
+        val id: String? = null,
+        val aid: String = "",
+        val rev: Int = 1,
+        val offset: Int = 0,
+        val status: String = "progress",
+    )
+
+    data class RssReadAck(
+        val type: String,
+        val id: String,
+        val ok: Boolean,
+        val aid: String,
+        val rev: Int,
+        val offset: Int,
+        val status: String,
+        val reason: String? = null,
+        val msg: String? = null,
+    )
+
+    data class RssReadAckCheck(val ok: Boolean, val reason: String? = null, val res: RssReadAck? = null)
+
+    data class RssBodyRes(
+        val type: String,
+        val id: String,
+        val ok: Boolean,
+        val aid: String,
+        val title: String,
+        val src: String,
+        val pubAt: String,
+        val rev: Int,
+        val pageCount: Int,
+        val totalChars: Int,
+        val truncated: Boolean,
+        val dictVersion: Int,
+        val read: String,
+        val resumeOffset: Int,
+        val pages: List<RssPageSlice>,
+        val reason: String? = null,
+        val msg: String? = null,
+    )
+
+    data class RssBodyResCheck(val ok: Boolean, val reason: String? = null, val res: RssBodyRes? = null)
+
+    fun codePointLength(str: String?): Int {
+        val s = str ?: return 0
+        return s.codePointCount(0, s.length)
+    }
+
+    fun truncateCodePoints(text: String?, max: Int): String {
+        val s = text ?: return ""
+        if (max <= 0) return ""
+        val sb = StringBuilder()
+        var i = 0
+        var count = 0
+        while (i < s.length && count < max) {
+            val cp = s.codePointAt(i)
+            sb.appendCodePoint(cp)
+            i += Character.charCount(cp)
+            count++
+        }
+        return sb.toString()
+    }
+
+    /** 字符串作为 JSON 字符串内容（不含外层引号）时的 UTF-8 字节数（与 Gson disableHtmlEscaping 一致）。 */
+    fun jsonContentBytes(str: String?): Int {
+        val s = str ?: return 0
+        var len = 0
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            when {
+                c == '"' || c == '\\' || c == '\b' || c == '\u000C' || c == '\n' || c == '\r' || c == '\t' -> {
+                    len += 2
+                    i++
+                }
+                c.code < 0x20 -> {
+                    len += 6
+                    i++
+                }
+                c.code < 0x80 -> {
+                    len += 1
+                    i++
+                }
+                c.code < 0x800 -> {
+                    len += 2
+                    i++
+                }
+                Character.isHighSurrogate(c) && i + 1 < s.length && Character.isLowSurrogate(s[i + 1]) -> {
+                    len += 4
+                    i += 2
+                }
+                else -> {
+                    len += 3
+                    i++
+                }
+            }
+        }
+        return len
+    }
+
+    fun hasCjk(str: String?): Boolean {
+        val s = str ?: return false
+        for (i in s.indices) {
+            val c = s[i].code
+            if (c in 0x4E00..0x9FFF || c in 0x3400..0x4DBF || c in 0x3000..0x303F || c in 0xFF00..0xFFEF) {
+                return true
+            }
+        }
+        return false
+    }
+
+    fun truncateHotTitle(title: String?): String {
+        val s = (title ?: "").trim()
+        if (s.isEmpty()) return ""
+        val max = if (hasCjk(s)) MAX_HOT_TITLE_ZH else MAX_HOT_TITLE_EN
+        return if (codePointLength(s) <= max) s else truncateCodePoints(s, max - 1) + "…"
+    }
+
+    fun normalizePlatformId(value: String?): String? {
+        val s = (value ?: "").trim().lowercase(Locale.US)
+        if (s.isEmpty() || s.length > 24) return null
+        return if (s.all { it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '-' }) s else null
+    }
+
+    fun normalizeRssId(value: String?): String? {
+        val s = (value ?: "").trim()
+        if (s.isEmpty() || s.length > MAX_RSS_ID_CHARS) return null
+        return if (s.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '.' || it == '_' || it == ':' || it == '-' }) {
+            s
+        } else {
+            null
+        }
+    }
+
+    fun normalizeRssFilter(value: String?): String? {
+        val s = (value ?: "").trim().lowercase(Locale.US)
+        return if (RSS_FILTERS.contains(s)) s else null
+    }
+
+    fun normalizeRssReadState(value: String?): String? {
+        val s = (value ?: "").trim().lowercase(Locale.US)
+        return if (RSS_READ_STATES.contains(s)) s else null
+    }
+
+    fun normalizeRssReadAction(value: String?): String? {
+        val s = (value ?: "").trim().lowercase(Locale.US)
+        return if (RSS_READ_ACTIONS.contains(s)) s else null
+    }
+
+    fun validateHotReq(raw: String?): HotReqCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return HotReqCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.HOT_REQ) return HotReqCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        val id = env.id
+        if (id == null || !isValidId(id)) return HotReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val obj = env.obj
+        val pEl = obj.get("platform")
+        val platform = if (pEl == null || pEl.isJsonNull || obj.string("platform").orEmpty().isEmpty()) {
+            ""
+        } else {
+            normalizePlatformId(obj.string("platform"))
+                ?: return HotReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val fEl = obj.get("force")
+        val force = if (fEl == null || fEl.isJsonNull) 0 else forceOf(fEl) ?: return HotReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        return HotReqCheck(ok = true, id = id, platform = platform, force = force)
+    }
+
+    fun validateHotRes(raw: String?): HotResCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return HotResCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.HOT_RES && env.type != TYPES.HOT_PUSH) {
+            return HotResCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        }
+        val id = env.id
+        if (id == null || !isValidId(id)) return HotResCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val obj = env.obj
+        val okEl = obj.get("ok")
+        if (okEl == null || !okEl.isJsonPrimitive || !okEl.asJsonPrimitive.isBoolean) {
+            return HotResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val cached = obj.boolean("cached") ?: false
+        val platforms = readHotPlatforms(obj.get("platforms"))
+        val platform = normalizePlatformId(obj.string("platform")) ?: ""
+        val name = truncateCodePoints((obj.string("name") ?: "").trim(), MAX_HOT_NAME_CHARS)
+        val src = normalizeSrc(obj.string("src"))
+        val fetchedAt = obj.string("fetchedAt")?.takeIf { isShortTime(it) } ?: ""
+        if (!okEl.asJsonPrimitive.asBoolean) {
+            val reasonRaw = obj.string("reason") ?: return HotResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            return HotResCheck(
+                ok = true,
+                res = HotRes(
+                    type = env.type, id = id, ok = false, platform = platform, name = name,
+                    src = src, fetchedAt = fetchedAt, cached = cached, platforms = platforms,
+                    items = emptyList(), reason = normalizeReason(reasonRaw),
+                    msg = truncateText(obj.string("msg"), MAX_MSG_CHARS),
+                ),
+            )
+        }
+        if (platform.isEmpty() || name.isEmpty() || src.isEmpty() || fetchedAt.isEmpty()) {
+            return HotResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val items = readHotItems(obj.get("items"))
+        if (items.isEmpty()) {
+            return HotResCheck(
+                ok = true,
+                res = HotRes(
+                    type = env.type, id = id, ok = false, platform = platform, name = name,
+                    src = src, fetchedAt = fetchedAt, cached = cached, platforms = platforms,
+                    items = emptyList(), reason = REASONS.SOURCE_ERROR, msg = "暂无热搜数据",
+                ),
+            )
+        }
+        return HotResCheck(
+            ok = true,
+            res = HotRes(env.type, id, true, platform, name, src, fetchedAt, cached, platforms, items),
+        )
+    }
+
+    fun hotResMessage(
+        id: String,
+        platform: String? = null,
+        name: String? = null,
+        src: String? = null,
+        fetchedAt: String? = null,
+        cached: Boolean = false,
+        platforms: List<HotPlatform> = emptyList(),
+        items: List<HotItem> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? = buildHot(TYPES.HOT_RES, id, platform, name, src, fetchedAt, cached, platforms, items, ok, reason, msg)
+
+    fun hotPushMessage(
+        platform: String? = null,
+        name: String? = null,
+        src: String? = null,
+        fetchedAt: String? = null,
+        cached: Boolean = false,
+        platforms: List<HotPlatform> = emptyList(),
+        items: List<HotItem> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+        id: String? = null,
+    ): String? = buildHot(
+        TYPES.HOT_PUSH,
+        if (isValidId(id)) id!! else makeId("fd-push"),
+        platform, name, src, fetchedAt, cached, platforms, items, ok, reason, msg,
+    )
+
+    private fun buildHot(
+        type: String,
+        id: String,
+        platform: String?,
+        name: String?,
+        src: String?,
+        fetchedAt: String?,
+        cached: Boolean,
+        platforms: List<HotPlatform>,
+        items: List<HotItem>,
+        ok: Boolean,
+        reason: String?,
+        msg: String?,
+    ): String? {
+        if (!isValidId(id)) return null
+        val safePlatforms = sanitizeHotPlatforms(platforms).map { linkedMapOf("id" to it.id, "name" to it.name) }
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to id,
+                "ok" to false,
+                "platform" to normalizePlatformId(platform),
+                "reason" to normalizeReason(reason),
+                "cached" to cached,
+            )
+            if (safePlatforms.isNotEmpty()) payload["platforms"] = safePlatforms
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(type, payload))
+        }
+        val realPlatform = normalizePlatformId(platform) ?: return null
+        val realName = truncateCodePoints((name ?: "").trim(), MAX_HOT_NAME_CHARS)
+        val realSrc = normalizeSrc(src)
+        if (realName.isEmpty() || realSrc.isEmpty() || !isShortTime(fetchedAt)) return null
+        val safeItems = sanitizeHotItems(items)
+        if (safeItems.isEmpty()) return null
+        return fitFrame(
+            encode(
+                type,
+                linkedMapOf(
+                    "id" to id,
+                    "ok" to true,
+                    "platform" to realPlatform,
+                    "name" to realName,
+                    "src" to realSrc,
+                    "fetchedAt" to fetchedAt!!,
+                    "cached" to cached,
+                    "platforms" to safePlatforms,
+                    "items" to safeItems.map { item ->
+                        linkedMapOf<String, Any?>(
+                            "rank" to item.rank,
+                            "title" to item.title,
+                            "heat" to item.heat.ifEmpty { null },
+                            "tag" to item.tag.ifEmpty { null },
+                        )
+                    },
+                ),
+            ),
+        )
+    }
+
+    fun validateRssFeedsReq(raw: String?): RssFeedsReqCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return RssFeedsReqCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.RSS_FEEDS_REQ) return RssFeedsReqCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        val id = env.id ?: return RssFeedsReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        if (!isValidId(id)) return RssFeedsReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val fEl = env.obj.get("force")
+        val force = if (fEl == null || fEl.isJsonNull) 0 else forceOf(fEl) ?: return RssFeedsReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        return RssFeedsReqCheck(ok = true, id = id, force = force)
+    }
+
+    fun rssFeedsResMessage(
+        id: String,
+        fetchedAt: String,
+        cached: Boolean,
+        totalUnread: Int,
+        feeds: List<RssFeedSummary>,
+        items: List<RssArticleSummary> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? = buildRssFeeds(TYPES.RSS_FEEDS_RES, id, fetchedAt, cached, totalUnread, feeds, items, ok, reason, msg)
+
+    fun rssFeedsPushMessage(
+        fetchedAt: String,
+        cached: Boolean,
+        totalUnread: Int,
+        feeds: List<RssFeedSummary>,
+        items: List<RssArticleSummary> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+        id: String? = null,
+    ): String? = buildRssFeeds(
+        TYPES.RSS_FEEDS_PUSH,
+        if (isValidId(id)) id!! else makeId("fd-push"),
+        fetchedAt, cached, totalUnread, feeds, items, ok, reason, msg,
+    )
+
+    private fun buildRssFeeds(
+        type: String,
+        id: String,
+        fetchedAt: String,
+        cached: Boolean,
+        totalUnread: Int,
+        feeds: List<RssFeedSummary>,
+        items: List<RssArticleSummary>,
+        ok: Boolean,
+        reason: String?,
+        msg: String?,
+    ): String? {
+        if (!isValidId(id)) return null
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to id, "ok" to false, "reason" to normalizeReason(reason), "cached" to cached,
+            )
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(type, payload))
+        }
+        if (!isShortTime(fetchedAt)) return null
+        val safeFeeds = feeds.take(MAX_RSS_FEEDS).mapNotNull { f ->
+            val fid = normalizeRssId(f.id) ?: return@mapNotNull null
+            val name = truncateCodePoints(f.name.trim(), MAX_RSS_FEED_NAME_CHARS)
+            if (name.isEmpty()) return@mapNotNull null
+            linkedMapOf<String, Any?>(
+                "id" to fid,
+                "name" to name,
+                "unread" to f.unread.coerceAtLeast(0),
+                "summaryOnly" to (if (f.summaryOnly) true else null),
+                "lastAt" to (if (isShortTime(f.lastAt)) f.lastAt else null),
+            )
+        }
+        val safeItems = items.take(RSS_BATCH_SIZE).mapNotNull { rssSummaryMap(it) }
+        val payload = linkedMapOf<String, Any?>(
+            "id" to id,
+            "ok" to true,
+            "fetchedAt" to fetchedAt,
+            "cached" to cached,
+            "totalUnread" to totalUnread.coerceAtLeast(0),
+            "feeds" to safeFeeds,
+        )
+        if (safeItems.isNotEmpty()) payload["items"] = safeItems
+        return fitFrame(encode(type, payload))
+    }
+
+    fun validateRssListReq(raw: String?): RssListReqCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return RssListReqCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.RSS_LIST_REQ) return RssListReqCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        val id = env.id ?: return RssListReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        if (!isValidId(id)) return RssListReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val obj = env.obj
+        val filter = if (obj.get("filter") == null) "unread" else {
+            normalizeRssFilter(obj.string("filter")) ?: return RssListReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val fid = if (filter == "feed") {
+            normalizeRssId(obj.string("fid")) ?: return RssListReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        } else {
+            ""
+        }
+        val page = exactInt(obj.get("page"), 1) ?: return RssListReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val pageSize = exactInt(obj.get("pageSize"), RSS_BATCH_SIZE) ?: return RssListReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (page < 1 || pageSize < 1 || pageSize > MAX_RSS_LIST_ITEMS) {
+            return RssListReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        return RssListReqCheck(ok = true, id = id, filter = filter, fid = fid, page = page, pageSize = pageSize)
+    }
+
+    fun rssListResMessage(
+        id: String,
+        filter: String,
+        fid: String = "",
+        page: Int = 1,
+        pageCount: Int = 1,
+        total: Int = 0,
+        fetchedAt: String = "",
+        cached: Boolean = false,
+        items: List<RssArticleSummary> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? {
+        if (!isValidId(id)) return null
+        val safeFilter = normalizeRssFilter(filter) ?: "unread"
+        val safeFid = normalizeRssId(fid)
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to id, "ok" to false, "filter" to safeFilter,
+                "fid" to safeFid, "reason" to normalizeReason(reason), "cached" to cached,
+            )
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(TYPES.RSS_LIST_RES, payload))
+        }
+        if (!isShortTime(fetchedAt) || page < 1 || pageCount < 1 || total < 0) return null
+        val payload = linkedMapOf<String, Any?>(
+            "id" to id, "ok" to true, "filter" to safeFilter, "fid" to safeFid,
+            "page" to page, "pageCount" to pageCount, "total" to total,
+            "fetchedAt" to fetchedAt, "cached" to cached,
+            "items" to items.take(MAX_RSS_LIST_ITEMS).mapNotNull { rssSummaryMap(it) },
+        )
+        return fitFrame(encode(TYPES.RSS_LIST_RES, payload))
+    }
+
+    fun validateRssBodyReq(raw: String?): RssBodyReqCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return RssBodyReqCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.RSS_BODY_REQ) return RssBodyReqCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        val id = env.id ?: return RssBodyReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        if (!isValidId(id)) return RssBodyReqCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val obj = env.obj
+        val aid = normalizeRssId(obj.string("aid")) ?: return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val page = exactInt(obj.get("page"), 1) ?: return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val count = exactInt(obj.get("count"), RSS_BATCH_SIZE) ?: return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val dictVersion = exactInt(obj.get("dictVersion"), 0) ?: return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val pageBytes = exactInt(obj.get("pageBytes"), RSS_PAGE_MAX_BYTES) ?: return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val rev = if (obj.get("rev") == null || obj.get("rev").isJsonNull) 0 else {
+            val r = exactInt(obj.get("rev"), -1) ?: return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            if (r < 1) return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            r
+        }
+        if (page < 1 || count < 1 || count > RSS_BATCH_SIZE || dictVersion < 0 || pageBytes < 120 || pageBytes > RSS_PAGE_MAX_BYTES) {
+            return RssBodyReqCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        return RssBodyReqCheck(ok = true, id = id, aid = aid, rev = rev, page = page, count = count, dictVersion = dictVersion, pageBytes = pageBytes)
+    }
+
+    fun rssBodyResMessage(
+        id: String,
+        aid: String,
+        title: String = "",
+        src: String = "",
+        pubAt: String = "",
+        rev: Int = 1,
+        pageCount: Int = 1,
+        totalChars: Int = 0,
+        truncated: Boolean = false,
+        dictVersion: Int = 0,
+        read: String = "unread",
+        resumeOffset: Int = 0,
+        pages: List<RssPageSlice> = emptyList(),
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? {
+        if (!isValidId(id)) return null
+        val safeAid = normalizeRssId(aid)
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to id, "ok" to false, "aid" to safeAid, "reason" to normalizeReason(reason),
+            )
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(TYPES.RSS_BODY_RES, payload))
+        }
+        val realAid = safeAid ?: return null
+        val realTitle = truncateCodePoints(title.trim(), MAX_RSS_TITLE_CHARS)
+        val realSrc = truncateCodePoints(src.trim(), MAX_RSS_FEED_NAME_CHARS)
+        if (realTitle.isEmpty() || realSrc.isEmpty() || rev < 1 || pageCount < 1 || totalChars < 0 || dictVersion < 0) return null
+        if (pages.isEmpty() || pages.size > RSS_BATCH_SIZE) return null
+        val wirePages = ArrayList<Map<String, Any?>>(pages.size)
+        for (pg in pages) {
+            if (pg.page < 1 || (pg.enc != RSS_ENC_RAW && pg.enc != RSS_ENC_DICT)) return null
+            if (jsonContentBytes(pg.text) > RSS_PAGE_MAX_BYTES) return null
+            if (pg.enc == RSS_ENC_RAW && codePointLength(pg.text) > RSS_PAGE_MAX_CHARS) return null
+            if (pg.start < 0 || pg.end < pg.start) return null
+            wirePages.add(
+                linkedMapOf(
+                    "page" to pg.page,
+                    "enc" to pg.enc,
+                    "text" to pg.text,
+                    "start" to pg.start,
+                    "end" to pg.end,
+                ),
+            )
+        }
+        val payload = linkedMapOf<String, Any?>(
+            "id" to id, "ok" to true, "aid" to realAid, "title" to realTitle, "src" to realSrc,
+            "rev" to rev, "pageCount" to pageCount, "totalChars" to totalChars,
+            "truncated" to truncated, "dictVersion" to dictVersion,
+            "read" to (normalizeRssReadState(read) ?: "unread"),
+            "pages" to wirePages,
+        )
+        if (isShortTime(pubAt)) payload["pubAt"] = pubAt
+        if (resumeOffset > 0) payload["resumeOffset"] = resumeOffset
+        return fitFrame(encode(TYPES.RSS_BODY_RES, payload))
+    }
+
+    fun validateRssBodyRes(raw: String?): RssBodyResCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return RssBodyResCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.RSS_BODY_RES) return RssBodyResCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        val id = env.id ?: return RssBodyResCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        if (!isValidId(id)) return RssBodyResCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val obj = env.obj
+        val okEl = obj.get("ok")
+        if (okEl == null || !okEl.isJsonPrimitive || !okEl.asJsonPrimitive.isBoolean) {
+            return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val aid = normalizeRssId(obj.string("aid")) ?: ""
+        if (!okEl.asJsonPrimitive.asBoolean) {
+            val reasonRaw = obj.string("reason") ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            return RssBodyResCheck(
+                ok = true,
+                res = RssBodyRes(
+                    env.type, id, false, aid, "", "", "", 0, 0, 0, false, 0, "unread", 0, emptyList(),
+                    normalizeReason(reasonRaw), truncateText(obj.string("msg"), MAX_MSG_CHARS),
+                ),
+            )
+        }
+        if (aid.isEmpty()) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val title = truncateCodePoints((obj.string("title") ?: "").trim(), MAX_RSS_TITLE_CHARS)
+        val src = truncateCodePoints((obj.string("src") ?: "").trim(), MAX_RSS_FEED_NAME_CHARS)
+        val rev = exactInt(obj.get("rev"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val pageCount = exactInt(obj.get("pageCount"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val totalChars = exactInt(obj.get("totalChars"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val dictVersion = exactInt(obj.get("dictVersion"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (title.isEmpty() || src.isEmpty() || rev < 1 || pageCount < 1 || totalChars < 0 || dictVersion < 0) {
+            return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        }
+        val pagesEl = obj.get("pages") ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (!pagesEl.isJsonArray) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val pages = ArrayList<RssPageSlice>()
+        for (el in pagesEl.asJsonArray) {
+            if (pages.size >= RSS_BATCH_SIZE) break
+            if (!el.isJsonObject) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            val po = el.asJsonObject
+            val page = exactInt(po.get("page"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            val enc = (po.string("enc") ?: "").trim()
+            val text = po.string("text") ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            val start = exactInt(po.get("start"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            val end = exactInt(po.get("end"), -1) ?: return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            if (page < 1 || (enc != RSS_ENC_RAW && enc != RSS_ENC_DICT)) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            if (jsonContentBytes(text) > RSS_PAGE_MAX_BYTES) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            if (enc == RSS_ENC_RAW && codePointLength(text) > RSS_PAGE_MAX_CHARS) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            if (start < 0 || end < start) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+            pages.add(RssPageSlice(page, enc, text, start, end))
+        }
+        if (pages.isEmpty()) return RssBodyResCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val resumeOffset = (exactInt(obj.get("resumeOffset"), 0) ?: 0).coerceAtLeast(0)
+        return RssBodyResCheck(
+            ok = true,
+            res = RssBodyRes(
+                type = env.type, id = id, ok = true, aid = aid, title = title, src = src,
+                pubAt = obj.string("pubAt")?.takeIf { isShortTime(it) } ?: "",
+                rev = rev, pageCount = pageCount, totalChars = totalChars,
+                truncated = obj.boolean("truncated") ?: false,
+                dictVersion = dictVersion,
+                read = normalizeRssReadState(obj.string("read")) ?: "unread",
+                resumeOffset = resumeOffset,
+                pages = pages,
+            ),
+        )
+    }
+
+    fun validateRssRead(raw: String?): RssReadCheck {
+        val parsed = parse(raw)
+        if (parsed is ParseResult.Failure) return RssReadCheck(ok = false, reason = parsed.reason)
+        val env = (parsed as ParseResult.Success).msg
+        if (env.type != TYPES.RSS_READ) return RssReadCheck(ok = false, reason = PARSE_ERRORS.BAD_TYPE)
+        val id = env.id ?: return RssReadCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        if (!isValidId(id)) return RssReadCheck(ok = false, reason = PARSE_ERRORS.MISSING_ID)
+        val obj = env.obj
+        val aid = normalizeRssId(obj.string("aid")) ?: return RssReadCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val rev = exactInt(obj.get("rev"), -1) ?: return RssReadCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val offset = exactInt(obj.get("offset"), -1) ?: return RssReadCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        val status = normalizeRssReadAction(obj.string("status")) ?: return RssReadCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        if (rev < 1 || offset < 0) return RssReadCheck(ok = false, reason = REASONS.BAD_REQUEST)
+        return RssReadCheck(ok = true, id = id, aid = aid, rev = rev, offset = offset, status = status)
+    }
+
+    fun rssReadAckMessage(
+        id: String,
+        aid: String = "",
+        rev: Int = 1,
+        offset: Int = 0,
+        status: String = "progress",
+        ok: Boolean = true,
+        reason: String? = null,
+        msg: String? = null,
+    ): String? {
+        if (!isValidId(id)) return null
+        val safeAid = normalizeRssId(aid)
+        if (!ok) {
+            val payload = linkedMapOf<String, Any?>(
+                "id" to id, "ok" to false, "aid" to safeAid, "reason" to normalizeReason(reason),
+            )
+            val text = truncateText(msg, MAX_MSG_CHARS)
+            if (text.isNotEmpty()) payload["msg"] = text
+            return fitFrame(encode(TYPES.RSS_READ_ACK, payload))
+        }
+        val realAid = safeAid ?: return null
+        val realStatus = normalizeRssReadAction(status) ?: return null
+        if (rev < 1 || offset < 0) return null
+        return fitFrame(encode(TYPES.RSS_READ_ACK, linkedMapOf("id" to id, "ok" to true, "aid" to realAid, "rev" to rev, "offset" to offset, "status" to realStatus)))
+    }
+
+    private fun readHotPlatforms(element: JsonElement?): List<HotPlatform> {
+        val out = ArrayList<HotPlatform>()
+        if (element == null || !element.isJsonArray) return out
+        for (child in element.asJsonArray) {
+            if (out.size >= MAX_HOT_PLATFORMS) break
+            if (!child.isJsonObject) continue
+            val obj = child.asJsonObject
+            val id = normalizePlatformId(obj.string("id")) ?: continue
+            val name = truncateCodePoints((obj.string("name") ?: "").trim(), MAX_HOT_NAME_CHARS)
+            if (name.isEmpty()) continue
+            out.add(HotPlatform(id, name))
+        }
+        return out
+    }
+
+    private fun sanitizeHotPlatforms(list: List<HotPlatform>): List<HotPlatform> {
+        val out = ArrayList<HotPlatform>()
+        for (p in list) {
+            if (out.size >= MAX_HOT_PLATFORMS) break
+            val id = normalizePlatformId(p.id) ?: continue
+            val name = truncateCodePoints(p.name.trim(), MAX_HOT_NAME_CHARS)
+            if (name.isEmpty()) continue
+            out.add(HotPlatform(id, name))
+        }
+        return out
+    }
+
+    private fun readHotItems(element: JsonElement?): List<HotItem> {
+        val out = ArrayList<HotItem>()
+        if (element == null || !element.isJsonArray) return out
+        for (child in element.asJsonArray) {
+            if (out.size >= MAX_HOT_ITEMS) break
+            if (!child.isJsonObject) continue
+            val obj = child.asJsonObject
+            val rank = exactInt(obj.get("rank"), -1) ?: continue
+            val title = truncateHotTitle(obj.string("title"))
+            if (rank < 1 || title.isEmpty()) continue
+            val heat = truncateCodePoints((obj.string("heat") ?: "").trim(), MAX_HOT_HEAT_CHARS)
+            val tag = truncateCodePoints((obj.string("tag") ?: "").trim(), MAX_HOT_TAG_CHARS)
+            out.add(HotItem(rank, title, heat, tag))
+        }
+        return out
+    }
+
+    private fun sanitizeHotItems(list: List<HotItem>): List<HotItem> {
+        val out = ArrayList<HotItem>()
+        for (it in list) {
+            if (out.size >= MAX_HOT_ITEMS) break
+            val title = truncateHotTitle(it.title)
+            if (it.rank < 1 || title.isEmpty()) continue
+            val heat = truncateCodePoints(it.heat.trim(), MAX_HOT_HEAT_CHARS)
+            val tag = truncateCodePoints(it.tag.trim(), MAX_HOT_TAG_CHARS)
+            out.add(HotItem(it.rank, title, heat, tag))
+        }
+        return out
+    }
+
+    private fun rssSummaryMap(it: RssArticleSummary): Map<String, Any?>? {
+        val aid = normalizeRssId(it.aid) ?: return null
+        val fid = normalizeRssId(it.fid) ?: return null
+        val title = truncateCodePoints(it.title.trim(), MAX_RSS_TITLE_CHARS)
+        if (title.isEmpty()) return null
+        val src = truncateCodePoints(it.src.trim(), MAX_RSS_FEED_NAME_CHARS).ifEmpty { fid }
+        return linkedMapOf<String, Any?>(
+            "aid" to aid,
+            "fid" to fid,
+            "src" to src,
+            "title" to title,
+            "pubAt" to (if (isShortTime(it.pubAt)) it.pubAt else null),
+            "timeUnknown" to (if (it.timeUnknown) true else null),
+            "read" to (normalizeRssReadState(it.read) ?: "unread"),
+            "truncated" to (if (it.truncated) true else null),
+            "rev" to it.rev.coerceAtLeast(1),
+        )
+    }
+
+    private fun exactInt(element: JsonElement?, defaultValue: Int): Int? {
+        if (element == null || element.isJsonNull) return defaultValue
+        if (!element.isJsonPrimitive || !element.asJsonPrimitive.isNumber) return null
+        val d = element.asJsonPrimitive.asDouble
+        if (!d.isFinite() || Math.floor(d) != d) return null
+        return if (d < Int.MIN_VALUE || d > Int.MAX_VALUE) null else d.toInt()
     }
 
     private fun forceOf(element: JsonElement): Int? {

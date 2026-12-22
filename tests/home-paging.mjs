@@ -21,11 +21,16 @@ import assert from 'node:assert/strict'
 import pager from '../src/utils/pager.js'
 import paging, {
   PAGE_COALESCE_MS,
+  SWIPE_MIN_DIST,
+  SWIPE_CLICK_GUARD_MS,
+  SWIPE_BACK_DEDUPE_MS,
   buildPrefsSignature,
   buildGridPlan,
   pageItems,
   pagingStep,
   pagingCancel,
+  horizontalSwipeStep,
+  swipePagingEnabled,
   trimToolItems,
   trimCatItems
 } from '../src/utils/homePaging.js'
@@ -46,11 +51,15 @@ globalThis.__bbPageLife = {
   rebalance() {},
   restore() {}
 }
+const hapticCalls = []
 globalThis.__bb = {
   kv: { init(cb) { if (cb) cb() }, get(k, d) { return d }, set() {}, flush() {}, rev() { return 0 } },
   lowPerf: { peek() { return false }, read(cb) { cb(false) }, toggle() {}, sub() {}, unsub() {} },
   clock: { sub() {}, unsub() {} },
-  haptic: { short() {} },
+  haptic: {
+    short() { hapticCalls.push('short') },
+    shortNow() { hapticCalls.push('shortNow') }
+  },
   router: { push() {}, back() {} },
   time: { weekdayName() { return '' }, formatClock() { return '' } },
   fs: { readText(uri, cb) { cb(null) } }
@@ -151,6 +160,27 @@ test('分页口径：单栏/双栏每页 8 项，三栏每页 9 项', () => {
   assert.equal(pager.start(5, 9), 36)
   assert.equal(pager.clamp(0, 6), 1)
   assert.equal(pager.clamp(9, 6), 6)
+})
+
+test('左右滑判定：仅单栏/双栏启用，横向位移与占优比例达标才翻页', () => {
+  assert.equal(swipePagingEnabled('list', 2), true)
+  assert.equal(swipePagingEnabled('grid2', 3), true)
+  assert.equal(swipePagingEnabled('grid', 2), true)
+  assert.equal(swipePagingEnabled('grid', 3), false)
+  assert.equal(swipePagingEnabled('cat', 2), false)
+  assert.equal(SWIPE_MIN_DIST, 60)
+  // 左滑 → 下一页 (+1)，右滑 → 上一页 (-1)
+  assert.equal(horizontalSwipeStep(180, 200, 90, 205), 1)
+  assert.equal(horizontalSwipeStep(60, 200, 180, 205), -1)
+  // 距离硬边界：刚好达标生效，差 1px 忽略
+  assert.equal(horizontalSwipeStep(60, 200, 0, 200), 1)
+  assert.equal(horizontalSwipeStep(60, 200, 1, 200), 0)
+  // 纵横比不足 / 非法坐标都忽略
+  assert.equal(horizontalSwipeStep(180, 200, 90, 300), 0)
+  assert.equal(horizontalSwipeStep(180, 200, 90, 320), 0)
+  assert.equal(horizontalSwipeStep(null, 200, 90, 200), 0)
+  assert.equal(horizontalSwipeStep(180, 200, undefined, 200), 0)
+  assert.equal(horizontalSwipeStep(90, 200, 180, 200), -1)
 })
 
 test('合并窗口：同向累计、反向抵消、夹紧合法范围', () => {
@@ -383,6 +413,152 @@ test('行为：低性能切换定时器失败 + 偏好未变，视图与签名�
     globalThis.setTimeout = realSetTimeout
     globalThis.clearTimeout = realClearTimeout
   }
+})
+
+test('行为：单栏与双栏翻页在渲染前同步触发 shortNow，边界不振', () => {
+  const items = trimToolItems(makeItems(20))
+  for (const mode of ['grid', 'grid2', 'list']) {
+    const order = []
+    hapticCalls.length = 0
+    try {
+      const timer = stubTimers()
+      const page = makeHomePage()
+      page.mountLayout(mode, items, mode + '|sig', false)
+      assert.equal(page.page, 1)
+      assert.equal(page.pageCount, 3)
+
+      const origRender = page.renderPage
+      page.renderPage = function (target) {
+        order.push('render:' + target)
+        return origRender.call(this, target)
+      }
+      globalThis.__bb.haptic.shortNow = () => {
+        hapticCalls.push('shortNow')
+        order.push('shortNow')
+      }
+
+      // 第 1 页点上一页：边界不翻页、不振动
+      page.prevPage()
+      assert.equal(page.page, 1)
+      assert.deepEqual(hapticCalls, [])
+
+      // 翻到第 2 页：shortNow 必须在 renderPage 前同步执行
+      page.nextPage()
+      assert.equal(page.page, 2)
+      assert.deepEqual(order, ['shortNow', 'render:2'])
+      assert.equal(typeof timer.pending, 'function')
+
+      // 窗口内再点上一页并到期提交：同样走 shortNow
+      order.length = 0
+      hapticCalls.length = 0
+      page.prevPage()
+      timer.pending()
+      assert.equal(page.page, 1)
+      assert.deepEqual(order, ['shortNow', 'render:1'])
+    } finally {
+      globalThis.__bb.haptic.shortNow = () => { hapticCalls.push('shortNow') }
+      globalThis.setTimeout = realSetTimeout
+      globalThis.clearTimeout = realClearTimeout
+    }
+  }
+})
+
+test('行为：单栏/双栏左右滑翻页，滑后点击守卫，分类与三栏不拦截', () => {
+  const items = trimToolItems(makeItems(24))
+  const guards = {}
+  for (const [mode, enabled] of [['list', true], ['grid', true], ['grid2', true], ['cat', false]]) {
+    try {
+      const timer = stubTimers()
+      hapticCalls.length = 0
+      let backs = 0
+      const pushes = []
+      globalThis.__bb.router.back = () => { backs++ }
+      globalThis.__bb.router.push = (uri) => { pushes.push(uri) }
+      const page = makeHomePage()
+      page._swipeSx = null
+      page._swipeSy = null
+      page._swipeGuardAt = 0
+      page._lastSwipeBackAt = 0
+      page.mountLayout(mode, items, mode + '|sig', false)
+      page._swipeSx = null
+      page._swipeSy = null
+      page._swipeGuardAt = 0
+      page._lastSwipeBackAt = 0
+
+      const touch = (x, y) => ({ changedTouches: [{ pageX: x, pageY: y }] })
+      page.onTouchStart(touch(190, 220))
+      page.onTouchEnd(touch(80, 224))
+      if (enabled && mode !== 'cat') {
+        assert.equal(page.page, 2, `${mode} 左滑应翻到第 2 页`)
+        assert.equal(page.swipeGuarded(), true, `${mode} 滑后应启用点击守卫`)
+        // 滑后立刻补发的 click 不应打开工具
+        page.open({ id: 'tool_8', route: '/pages/tool_8' })
+        assert.deepEqual(pushes, [], `${mode} 滑后补发 click 不应跳转`)
+        // 合并窗口到期：右滑（上一页）经 pending 提交
+        timer.pending()
+        page.onTouchStart(touch(80, 220))
+        page.onTouchEnd(touch(190, 224))
+        timer.pending()
+        assert.equal(page.page, 1, `${mode} 右滑应回第 1 页`)
+        assert.equal(backs, 0, `${mode} 右滑翻页不应退出应用`)
+
+        // 系统返回回调：第 1 页原地拦截，不回退不退出
+        page._lastSwipeBackAt = 0
+        assert.equal(page.onBackPress(), true, `${mode} 系统返回应被拦截`)
+        assert.equal(page.page, 1)
+        assert.equal(backs, 0)
+      } else {
+        assert.equal(page.page, 1, `${mode} 不应翻页`)
+        assert.equal(page.onBackPress(), false, `${mode} 系统返回保持默认放行`)
+        page.open({ id: 'tool_0', route: '/pages/tool_0' })
+        assert.deepEqual(pushes, ['/pages/tool_0'], `${mode} 无滑动守卫时点击照常跳转`)
+      }
+      guards[mode] = enabled
+    } finally {
+      globalThis.setTimeout = realSetTimeout
+      globalThis.clearTimeout = realClearTimeout
+    }
+  }
+  assert.ok(SWIPE_CLICK_GUARD_MS > 0 && SWIPE_BACK_DEDUPE_MS >= SWIPE_CLICK_GUARD_MS)
+})
+
+test('行为：系统返回与右滑手势先后到达只回退一页', () => {
+  const items = trimToolItems(makeItems(24))
+  try {
+    const timer = stubTimers()
+    const page = makeHomePage()
+    page._swipeSx = null
+    page._swipeSy = null
+    page._swipeGuardAt = 0
+    page._lastSwipeBackAt = 0
+    page.mountLayout('list', items, 'list|sig', false)
+    page._swipeSx = null
+    page._swipeSy = null
+    page._swipeGuardAt = 0
+    page._lastSwipeBackAt = 0
+    // 先翻到第 3 页
+    page.commitPage(3)
+    assert.equal(page.page, 3)
+    // 触摸右滑触发回退，紧接着系统 onBackPress 重复回调
+    const touch = (x, y) => ({ changedTouches: [{ pageX: x, pageY: y }] })
+    page.onTouchStart(touch(70, 220))
+    page.onTouchEnd(touch(180, 224))
+    timer.pending()
+    assert.equal(page.page, 2)
+    assert.equal(page.onBackPress(), true, '系统返回被吞掉')
+    timer.pending()
+    assert.equal(page.page, 2, '同一手势不得被扣成两页')
+  } finally {
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  }
+})
+
+test('home.ux：根节点挂触摸事件并覆写 onBackPress', () => {
+  const tpl = homeSrc.match(/<template>([\s\S]*?)<\/template>/)[1]
+  assert.ok(/<div class="page"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchEnd"/.test(tpl))
+  assert.ok(homeSrc.includes('onBackPress() {'))
+  assert.ok(homeSrc.includes('horizontalSwipeStep('))
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

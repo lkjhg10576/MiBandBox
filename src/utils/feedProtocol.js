@@ -51,28 +51,11 @@ export const MAX_MSG_CHARS = 40
 /** id 上限（防御异常长 id 撑爆单帧）。 */
 export const MAX_ID_CHARS = 64
 
-export const MAX_STOCK_ITEMS = 12
-export const MAX_FX_ITEMS = 12
-export const MAX_STOCK_NAME = 12
-export const MAX_FX_NAME = 12
-export const MAX_STOCK_CODE_CHARS = 32
-export const MAX_SRC_CHARS = 24
-export const MAX_NUMBER_CHARS = 24
 
-export const DEFAULT_STOCK_GROUP = 'cn'
-export const DEFAULT_FX_BASE = 'CNY'
+export const MAX_SRC_CHARS = 24
 
 /** 刷新期间页面固定提示（股指在屏幕最上方、汇率在最下方）。 */
 export const WAITING_TEXT = '刷新中，请确保手机端在线...'
-
-/** 股指分组（§3.2 冻结；Phase-3.1 早期的 global 已拆为 hk / us）。 */
-export const STOCK_GROUPS = ['cn', 'hk', 'us', 'custom']
-
-/** 行情时区枚举。 */
-export const TZ_LIST = ['CN', 'HK', 'US']
-
-/** 汇率显示单位枚举（u 由 inv 派生，见 fxDisplayUnit）。 */
-export const FX_UNITS = [1, 100, 1000]
 
 /** 消息类型全表：stock / fx 本期实现，其余为后续工作包预留。 */
 export const TYPES = {
@@ -98,6 +81,7 @@ export const TYPES = {
   RSS_BODY_REQ: 'rss_body_req',
   RSS_BODY_RES: 'rss_body_res',
   RSS_READ: 'rss_read',
+  RSS_READ_ACK: 'rss_read_ack',
   HOT_OPEN: 'hot_open',
   RSS_OPEN: 'rss_open'
 }
@@ -182,12 +166,12 @@ export function byteLength(str) {
 }
 
 /** 去首尾空白（不用 trim 以外的新 API）。 */
-function trimText(str) {
+export function trimText(str) {
   return String(str == null ? '' : str).replace(/^\s+|\s+$/g, '')
 }
 
 /** 只接受字符串（线格式里所有文本字段都是 JSON string）。 */
-function asText(value) {
+export function asText(value) {
   return typeof value === 'string' ? value : ''
 }
 
@@ -304,6 +288,7 @@ export function typeKind(type) {
     case TYPES.RSS_BODY_REQ:
     case TYPES.RSS_BODY_RES:
     case TYPES.RSS_READ:
+    case TYPES.RSS_READ_ACK:
     case TYPES.RSS_OPEN:
       return 'rss'
     default:
@@ -327,7 +312,8 @@ export function isResType(type) {
   return type === TYPES.STOCK_RES || type === TYPES.FX_RES ||
     type === TYPES.HOT_RES || type === TYPES.EXP_LIST_RES ||
     type === TYPES.EXP_DETAIL_RES || type === TYPES.RSS_FEEDS_RES ||
-    type === TYPES.RSS_LIST_RES || type === TYPES.RSS_BODY_RES
+    type === TYPES.RSS_LIST_RES || type === TYPES.RSS_BODY_RES ||
+    type === TYPES.RSS_READ_ACK
 }
 
 export function isPushType(type) {
@@ -348,6 +334,158 @@ export function normalizeForce(value) {
   }
   return -1
 }
+
+/** 数据源标识归一化（截到 MAX_SRC_CHARS；空串表示缺失）。 */
+export function normalizeSrc(value) {
+  if (typeof value !== 'string') return ''
+  return truncateText(trimText(value), MAX_SRC_CHARS)
+}
+
+/** reason 归一化：未知值一律落 internal（前向兼容）。 */
+export function normalizeReason(value) {
+  if (typeof value === 'string' && REASON_LIST.indexOf(value) >= 0) return value
+  return REASONS.INTERNAL
+}
+
+/** reason → 中文文案（未知回落 internal 文案）。 */
+export function reasonText(reason) {
+  return REASON_TEXT[normalizeReason(reason)]
+}
+
+export function pad2(n) {
+  return n < 10 ? '0' + n : String(n)
+}
+
+function isDigits(s, from, to) {
+  for (let i = from; i < to; i++) {
+    const c = s.charAt(i)
+    if (c < '0' || c > '9') return false
+  }
+  return true
+}
+
+function daysInMonth(year, month) {
+  if (month === 2) {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+    return leap ? 29 : 28
+  }
+  if (month === 4 || month === 6 || month === 9 || month === 11) return 30
+  return 31
+}
+
+/** `MM-DD HH:mm` 严格校验（月 1-12、日按闰年上限、时 0-23、分 0-59）。 */
+export function isShortTime(value) {
+  if (typeof value !== 'string' || value.length !== 11) return false
+  if (value.charAt(2) !== '-' || value.charAt(5) !== ' ' || value.charAt(8) !== ':') return false
+  if (!isDigits(value, 0, 2) || !isDigits(value, 3, 5) ||
+    !isDigits(value, 6, 8) || !isDigits(value, 9, 11)) return false
+  const month = Number(value.substring(0, 2))
+  const day = Number(value.substring(3, 5))
+  const hour = Number(value.substring(6, 8))
+  const minute = Number(value.substring(9, 11))
+  if (month < 1 || month > 12) return false
+  if (day < 1 || day > daysInMonth(2024, month)) return false
+  return hour <= 23 && minute <= 59
+}
+
+/** 单帧是否在字节上限内（手环收到超限帧应丢弃并记日志）。 */
+export function withinLimit(raw, maxBytes) {
+  const limit = typeof maxBytes === 'number' && maxBytes > 0 ? Math.floor(maxBytes) : MAX_FRAME_BYTES
+  return byteLength(raw) <= limit
+}
+
+/**
+ * 裁剪一帧到字节上限内：先丢 items 尾部，再压缩 msg，再截 src。
+ * 返回 { ok:true, json, dropped, bytes } 或 { ok:false, reason, dropped, bytes }。
+ * 无法解析成 JSON 对象的输入返回 bad-json。
+ */
+export function trimToLimit(raw, maxBytes) {
+  const limit = typeof maxBytes === 'number' && maxBytes > 0 ? Math.floor(maxBytes) : MAX_FRAME_BYTES
+  let s = typeof raw === 'string' ? raw : ''
+  if (!s && raw && typeof raw === 'object') {
+    try {
+      s = JSON.stringify(raw)
+    } catch (e) {
+      return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: 0 }
+    }
+  }
+  if (!s) return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: 0 }
+  const bytes = byteLength(s)
+
+  let obj
+  try {
+    obj = JSON.parse(s)
+  } catch (e) {
+    return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: bytes }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: bytes }
+  }
+  if (bytes <= limit) return { ok: true, json: s, dropped: 0, bytes: bytes }
+
+  let dropped = 0
+  while (Array.isArray(obj.items) && obj.items.length > 0 && byteLength(JSON.stringify(obj)) > limit) {
+    obj.items.pop()
+    dropped++
+  }
+  while (Array.isArray(obj.feeds) && obj.feeds.length > 0 && byteLength(JSON.stringify(obj)) > limit) {
+    obj.feeds.pop()
+    dropped++
+  }
+  while (Array.isArray(obj.pages) && obj.pages.length > 1 && byteLength(JSON.stringify(obj)) > limit) {
+    obj.pages.pop()
+    dropped++
+  }
+  let out = JSON.stringify(obj)
+
+  if (byteLength(out) > limit && typeof obj.msg === 'string') {
+    const full = obj.msg
+    let max = full.length > MAX_MSG_CHARS ? MAX_MSG_CHARS : full.length
+    obj.msg = truncateText(full, max)
+    out = JSON.stringify(obj)
+    while (max > 0 && byteLength(out) > limit) {
+      max--
+      obj.msg = truncateText(full, max)
+      out = JSON.stringify(obj)
+    }
+    if (!obj.msg) delete obj.msg
+    out = JSON.stringify(obj)
+  }
+
+  if (byteLength(out) > limit && typeof obj.src === 'string') {
+    obj.src = truncateText(obj.src, MAX_SRC_CHARS)
+    out = JSON.stringify(obj)
+  }
+
+  if (byteLength(out) > limit) {
+    return { ok: false, reason: REASONS.TOO_LARGE, dropped: dropped, bytes: byteLength(out) }
+  }
+  return { ok: true, json: out, dropped: dropped, bytes: byteLength(out) }
+}
+
+export function fitFrame(json) {
+  const t = trimToLimit(json)
+  return t.ok ? t.json : null
+}
+
+export const MAX_STOCK_ITEMS = 12
+export const MAX_FX_ITEMS = 12
+export const MAX_STOCK_NAME = 12
+export const MAX_FX_NAME = 12
+export const MAX_STOCK_CODE_CHARS = 32
+export const MAX_NUMBER_CHARS = 24
+
+export const DEFAULT_STOCK_GROUP = 'cn'
+export const DEFAULT_FX_BASE = 'CNY'
+
+/** 股指分组（§3.2 冻结；Phase-3.1 早期的 global 已拆为 hk / us）。 */
+export const STOCK_GROUPS = ['cn', 'hk', 'us', 'custom']
+
+/** 行情时区枚举。 */
+export const TZ_LIST = ['CN', 'HK', 'US']
+
+/** 汇率显示单位枚举（u 由 inv 派生，见 fxDisplayUnit）。 */
+export const FX_UNITS = [1, 100, 1000]
 
 /** 股指分组归一化（大小写不敏感）；非法返回空串。 */
 export function normalizeGroup(value) {
@@ -375,22 +513,6 @@ export function normalizeTz(value) {
   return TZ_LIST.indexOf(tz) >= 0 ? tz : ''
 }
 
-/** 数据源标识归一化（截到 MAX_SRC_CHARS；空串表示缺失）。 */
-export function normalizeSrc(value) {
-  if (typeof value !== 'string') return ''
-  return truncateText(trimText(value), MAX_SRC_CHARS)
-}
-
-/** reason 归一化：未知值一律落 internal（前向兼容）。 */
-export function normalizeReason(value) {
-  if (typeof value === 'string' && REASON_LIST.indexOf(value) >= 0) return value
-  return REASONS.INTERNAL
-}
-
-/** reason → 中文文案（未知回落 internal 文案）。 */
-export function reasonText(reason) {
-  return REASON_TEXT[normalizeReason(reason)]
-}
 
 /** 数字字符串（可选正负号 + 至多一个小数点，至少一位数字）。 */
 export function isNumericText(value) {
@@ -426,9 +548,6 @@ function toNumber(value) {
   return Number.isFinite(n) ? n : null
 }
 
-function pad2(n) {
-  return n < 10 ? '0' + n : String(n)
-}
 
 /** 本地短时间 `MM-DD HH:mm`（手机端组帧用；手环端不做时区换算）。 */
 export function formatShortTime(date) {
@@ -443,38 +562,6 @@ export function formatIsoDate(date) {
   const y = d.getFullYear()
   const s = y < 1000 ? '0' + y : String(y)
   return s + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
-}
-
-function isDigits(s, from, to) {
-  for (let i = from; i < to; i++) {
-    const c = s.charAt(i)
-    if (c < '0' || c > '9') return false
-  }
-  return true
-}
-
-function daysInMonth(year, month) {
-  if (month === 2) {
-    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-    return leap ? 29 : 28
-  }
-  if (month === 4 || month === 6 || month === 9 || month === 11) return 30
-  return 31
-}
-
-/** `MM-DD HH:mm` 严格校验（月 1-12、日按闰年上限、时 0-23、分 0-59）。 */
-export function isShortTime(value) {
-  if (typeof value !== 'string' || value.length !== 11) return false
-  if (value.charAt(2) !== '-' || value.charAt(5) !== ' ' || value.charAt(8) !== ':') return false
-  if (!isDigits(value, 0, 2) || !isDigits(value, 3, 5) ||
-    !isDigits(value, 6, 8) || !isDigits(value, 9, 11)) return false
-  const month = Number(value.substring(0, 2))
-  const day = Number(value.substring(3, 5))
-  const hour = Number(value.substring(6, 8))
-  const minute = Number(value.substring(9, 11))
-  if (month < 1 || month > 12) return false
-  if (day < 1 || day > daysInMonth(2024, month)) return false
-  return hour <= 23 && minute <= 59
 }
 
 /** `YYYY-MM-DD` 严格校验（真实日历日）。 */
@@ -587,73 +674,6 @@ export function updatedHm(res) {
   if (!res || typeof res.fetchedAt !== 'string') return ''
   if (!isShortTime(res.fetchedAt)) return ''
   return res.fetchedAt.substring(6, 11)
-}
-
-/** 单帧是否在字节上限内（手环收到超限帧应丢弃并记日志）。 */
-export function withinLimit(raw, maxBytes) {
-  const limit = typeof maxBytes === 'number' && maxBytes > 0 ? Math.floor(maxBytes) : MAX_FRAME_BYTES
-  return byteLength(raw) <= limit
-}
-
-/**
- * 裁剪一帧到字节上限内：先丢 items 尾部，再压缩 msg，再截 src。
- * 返回 { ok:true, json, dropped, bytes } 或 { ok:false, reason, dropped, bytes }。
- * 无法解析成 JSON 对象的输入返回 bad-json。
- */
-export function trimToLimit(raw, maxBytes) {
-  const limit = typeof maxBytes === 'number' && maxBytes > 0 ? Math.floor(maxBytes) : MAX_FRAME_BYTES
-  let s = typeof raw === 'string' ? raw : ''
-  if (!s && raw && typeof raw === 'object') {
-    try {
-      s = JSON.stringify(raw)
-    } catch (e) {
-      return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: 0 }
-    }
-  }
-  if (!s) return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: 0 }
-  const bytes = byteLength(s)
-
-  let obj
-  try {
-    obj = JSON.parse(s)
-  } catch (e) {
-    return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: bytes }
-  }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: bytes }
-  }
-  if (bytes <= limit) return { ok: true, json: s, dropped: 0, bytes: bytes }
-
-  let dropped = 0
-  while (Array.isArray(obj.items) && obj.items.length > 0 && byteLength(JSON.stringify(obj)) > limit) {
-    obj.items.pop()
-    dropped++
-  }
-  let out = JSON.stringify(obj)
-
-  if (byteLength(out) > limit && typeof obj.msg === 'string') {
-    const full = obj.msg
-    let max = full.length > MAX_MSG_CHARS ? MAX_MSG_CHARS : full.length
-    obj.msg = truncateText(full, max)
-    out = JSON.stringify(obj)
-    while (max > 0 && byteLength(out) > limit) {
-      max--
-      obj.msg = truncateText(full, max)
-      out = JSON.stringify(obj)
-    }
-    if (!obj.msg) delete obj.msg
-    out = JSON.stringify(obj)
-  }
-
-  if (byteLength(out) > limit && typeof obj.src === 'string') {
-    obj.src = truncateText(obj.src, MAX_SRC_CHARS)
-    out = JSON.stringify(obj)
-  }
-
-  if (byteLength(out) > limit) {
-    return { ok: false, reason: REASONS.TOO_LARGE, dropped: dropped, bytes: byteLength(out) }
-  }
-  return { ok: true, json: out, dropped: dropped, bytes: byteLength(out) }
 }
 
 /** 校验手环→手机 stock_req。 */
@@ -954,11 +974,6 @@ export function fxReqMessage(opts) {
   return encode(TYPES.FX_REQ, { id: id, base: base, force: force })
 }
 
-function fitFrame(json) {
-  const t = trimToLimit(json)
-  return t.ok ? t.json : null
-}
-
 /** 线格式条目：buy / shares 为空（未设置）时不输出该字段，保持旧帧字节不变。 */
 function stockWireItem(item) {
   const out = { code: item.code, name: item.name, price: item.price, pct: item.pct }
@@ -1070,6 +1085,9 @@ export function fxPushMessage(opts) {
   const id = isValidId(o.id) ? o.id : makeId('fd-push')
   return buildFx(TYPES.FX_PUSH, id, o)
 }
+
+// =====================================================================
+// 热搜榜（hot）与 RSS 阅读（rss）协议扩展（bandbox-feed v1）
 
 export default {
   APP_ID,

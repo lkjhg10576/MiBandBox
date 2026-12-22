@@ -11,6 +11,9 @@ import com.lkjhg.bandbox.core.net.SharedPreferencesKeyValueStore
 import com.lkjhg.bandbox.feature.feeds.FeedHub
 import com.lkjhg.bandbox.feature.feeds.FeedSettings
 import com.lkjhg.bandbox.feature.feeds.FxRepository
+import com.lkjhg.bandbox.feature.feeds.HotRepository
+import com.lkjhg.bandbox.feature.feeds.RssRepository
+import com.lkjhg.bandbox.feature.feeds.SqliteRssStore
 import com.lkjhg.bandbox.feature.feeds.StockRepository
 import com.lkjhg.bandbox.feature.feeds.StockSearchRepository
 import com.lkjhg.bandbox.feature.remote.RemoteCommandRouter
@@ -60,6 +63,10 @@ object AppContainer {
     lateinit var fxRepository: FxRepository
         private set
     lateinit var stockSearchRepository: StockSearchRepository
+        private set
+    lateinit var hotRepository: HotRepository
+        private set
+    lateinit var rssRepository: RssRepository
         private set
 
     /** 信息流消息中枢：进程级订阅 `bandbox-feed`，不依赖页面打开。 */
@@ -132,7 +139,17 @@ object AppContainer {
         stockRepository = StockRepository(feedHttp, feedCache, feedSettings, network = network)
         fxRepository = FxRepository(feedHttp, feedCache, feedSettings, network = network)
         stockSearchRepository = StockSearchRepository(feedHttp, network = network)
-        feedHub = FeedHub(client, stockRepository, fxRepository, logs)
+        hotRepository = HotRepository(feedHttp, feedCache, feedSettings, network = network)
+        val rssStore = SqliteRssStore(appContext)
+        rssRepository = RssRepository(feedHttp, rssStore, feedSettings, network = network)
+        feedHub = FeedHub(
+            client = client,
+            stockRepository = stockRepository,
+            fxRepository = fxRepository,
+            logs = logs,
+            hotRepository = hotRepository,
+            rssRepository = rssRepository,
+        )
 
         // 通信客户端随应用启动；用户上次打开了保活开关才拉起前台服务。
         client.start()

@@ -33,6 +33,8 @@ class FeedHub(
     private val fxRepository: FxRepository,
     private val logs: LogBus? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val hotRepository: HotRepository? = null,
+    private val rssRepository: RssRepository? = null,
 ) {
 
     private var job: Job? = null
@@ -92,6 +94,11 @@ class FeedHub(
         when (envelope.type) {
             FeedProtocol.TYPES.STOCK_REQ -> handleStockReq(msg.json)
             FeedProtocol.TYPES.FX_REQ -> handleFxReq(msg.json)
+            FeedProtocol.TYPES.HOT_REQ -> handleHotReq(msg.json)
+            FeedProtocol.TYPES.RSS_FEEDS_REQ -> handleRssFeedsReq(msg.json)
+            FeedProtocol.TYPES.RSS_LIST_REQ -> handleRssListReq(msg.json)
+            FeedProtocol.TYPES.RSS_BODY_REQ -> handleRssBodyReq(msg.json)
+            FeedProtocol.TYPES.RSS_READ -> handleRssRead(msg.json)
             else -> log("未知 type，静默：${envelope.type}")
         }
     }
@@ -330,6 +337,224 @@ class FeedHub(
             items = snapshot.items,
         ) ?: return FeedPushResult(false, FeedProtocol.TYPES.FX_PUSH, error = "数据过大或字段不完整")
         return sendPush(json, FeedProtocol.TYPES.FX_PUSH)
+    }
+
+    private suspend fun handleHotReq(json: String) {
+        val repo = hotRepository ?: run {
+            log("hot_req 忽略：未挂载 HotRepository")
+            return
+        }
+        val check = FeedProtocol.validateHotReq(json)
+        if (!check.ok) {
+            val id = (FeedProtocol.parse(json) as? FeedProtocol.ParseResult.Success)?.msg?.id
+            if (id != null && FeedProtocol.isValidId(id)) {
+                FeedProtocol.hotResMessage(
+                    id = id, ok = false, reason = FeedProtocol.REASONS.BAD_REQUEST, msg = "请求参数有误",
+                    platforms = repo.enabledPlatforms(),
+                )?.let { send(it, FeedProtocol.TYPES.HOT_RES) }
+            }
+            return
+        }
+        val id = check.id!!
+        val snapshot = try {
+            repo.get(check.platform, force = check.force == 1)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("热搜查询异常：${e.javaClass.simpleName}")
+            HotSnapshot(
+                ok = false, platform = check.platform, name = check.platform,
+                platforms = repo.enabledPlatforms(),
+                reason = FeedProtocol.REASONS.INTERNAL, msg = "手机端内部错误",
+            )
+        }
+        val frame = if (snapshot.ok) {
+            FeedProtocol.hotResMessage(
+                id = id,
+                platform = snapshot.platform,
+                name = snapshot.name,
+                src = snapshot.src,
+                fetchedAt = snapshot.fetchedAt,
+                cached = snapshot.cached,
+                platforms = snapshot.platforms,
+                items = snapshot.wireItems(),
+            )
+        } else {
+            FeedProtocol.hotResMessage(
+                id = id, ok = false, platform = snapshot.platform,
+                reason = snapshot.reason, msg = snapshot.msg,
+                cached = false, platforms = snapshot.platforms,
+            )
+        }
+        if (frame != null) send(frame, FeedProtocol.TYPES.HOT_RES)
+        log("热搜应答 platform=${snapshot.platform} cached=${snapshot.cached} ok=${snapshot.ok}")
+    }
+
+    private suspend fun handleRssFeedsReq(json: String) {
+        val repo = rssRepository ?: return
+        val check = FeedProtocol.validateRssFeedsReq(json)
+        if (!check.ok) {
+            val id = (FeedProtocol.parse(json) as? FeedProtocol.ParseResult.Success)?.msg?.id
+            if (id != null && FeedProtocol.isValidId(id)) {
+                FeedProtocol.rssFeedsResMessage(
+                    id = id, fetchedAt = "", cached = false, totalUnread = 0, feeds = emptyList(),
+                    ok = false, reason = FeedProtocol.REASONS.BAD_REQUEST, msg = "请求参数有误",
+                )?.let { send(it, FeedProtocol.TYPES.RSS_FEEDS_RES) }
+            }
+            return
+        }
+        val id = check.id!!
+        // 先立即返回本地数据库结果，不阻塞手环等待全部源下载
+        val snap = repo.feedsSnapshot(includeFirstItems = true)
+        FeedProtocol.rssFeedsResMessage(
+            id = id,
+            fetchedAt = snap.fetchedAt,
+            cached = snap.cached,
+            totalUnread = snap.totalUnread,
+            feeds = snap.feeds,
+            items = snap.firstItems,
+        )?.let { send(it, FeedProtocol.TYPES.RSS_FEEDS_RES) }
+        log("RSS 目录应答 feeds=${snap.feeds.size} unread=${snap.totalUnread}")
+
+        // 后台并发刷新到期源；若有新增或更新则补推一帧 rss_feeds_push
+        val force = check.force == 1
+        if (repo.hasStaleFeeds(force = force)) {
+            scope.launch {
+                try {
+                    val results = repo.refreshAll(force = force)
+                    if (results.any { it.added > 0 || it.updated > 0 }) {
+                        pushRssFeeds()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log("RSS 后台刷新异常：${e.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
+    private suspend fun handleRssListReq(json: String) {
+        val repo = rssRepository ?: return
+        val check = FeedProtocol.validateRssListReq(json)
+        if (!check.ok) {
+            val id = (FeedProtocol.parse(json) as? FeedProtocol.ParseResult.Success)?.msg?.id
+            if (id != null && FeedProtocol.isValidId(id)) {
+                FeedProtocol.rssListResMessage(
+                    id = id, filter = "unread", ok = false,
+                    reason = FeedProtocol.REASONS.BAD_REQUEST, msg = "请求参数有误",
+                )?.let { send(it, FeedProtocol.TYPES.RSS_LIST_RES) }
+            }
+            return
+        }
+        val snap = repo.listSnapshot(check.filter, check.fid, check.page, check.pageSize)
+        FeedProtocol.rssListResMessage(
+            id = check.id!!,
+            filter = snap.filter,
+            fid = snap.fid,
+            page = snap.page,
+            pageCount = snap.pageCount,
+            total = snap.total,
+            fetchedAt = snap.fetchedAt,
+            cached = snap.cached,
+            items = snap.items,
+        )?.let { send(it, FeedProtocol.TYPES.RSS_LIST_RES) }
+    }
+
+    private suspend fun handleRssBodyReq(json: String) {
+        val repo = rssRepository ?: return
+        val check = FeedProtocol.validateRssBodyReq(json)
+        if (!check.ok) {
+            val id = (FeedProtocol.parse(json) as? FeedProtocol.ParseResult.Success)?.msg?.id
+            if (id != null && FeedProtocol.isValidId(id)) {
+                FeedProtocol.rssBodyResMessage(
+                    id = id, aid = "", ok = false,
+                    reason = FeedProtocol.REASONS.BAD_REQUEST, msg = "请求参数有误",
+                )?.let { send(it, FeedProtocol.TYPES.RSS_BODY_RES) }
+            }
+            return
+        }
+        repo.buildBodyRes(check)?.let { send(it, FeedProtocol.TYPES.RSS_BODY_RES) }
+    }
+
+    private suspend fun handleRssRead(json: String) {
+        val repo = rssRepository ?: return
+        val check = FeedProtocol.validateRssRead(json)
+        if (!check.ok) {
+            val id = (FeedProtocol.parse(json) as? FeedProtocol.ParseResult.Success)?.msg?.id
+            if (id != null && FeedProtocol.isValidId(id)) {
+                FeedProtocol.rssReadAckMessage(
+                    id = id, ok = false, reason = FeedProtocol.REASONS.BAD_REQUEST, msg = "请求参数有误",
+                )?.let { send(it, FeedProtocol.TYPES.RSS_READ_ACK) }
+            }
+            return
+        }
+        val updated = repo.applyWatchRead(check.aid, check.rev, check.offset, check.status)
+        if (updated == null) {
+            FeedProtocol.rssReadAckMessage(
+                id = check.id!!, aid = check.aid, ok = false,
+                reason = FeedProtocol.REASONS.NOT_FOUND, msg = "文章不存在",
+            )?.let { send(it, FeedProtocol.TYPES.RSS_READ_ACK) }
+            return
+        }
+        FeedProtocol.rssReadAckMessage(
+            id = check.id!!,
+            aid = updated.aid,
+            rev = updated.rev,
+            offset = updated.readOffset,
+            status = check.status,
+            ok = true,
+        )?.let { send(it, FeedProtocol.TYPES.RSS_READ_ACK) }
+    }
+
+    /** 手机「同步到手环」：热搜榜单推送。 */
+    suspend fun pushHot(platform: String? = null, force: Boolean = false): FeedPushResult {
+        val repo = hotRepository
+            ?: return FeedPushResult(false, FeedProtocol.TYPES.HOT_PUSH, error = "热搜模块未初始化")
+        val snapshot = try {
+            repo.get(platform, force = force)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return FeedPushResult(false, FeedProtocol.TYPES.HOT_PUSH, error = "手机端内部错误")
+        }
+        if (!snapshot.ok) {
+            return FeedPushResult(
+                false, FeedProtocol.TYPES.HOT_PUSH,
+                error = snapshot.msg ?: FeedProtocol.reasonText(snapshot.reason),
+            )
+        }
+        val json = FeedProtocol.hotPushMessage(
+            platform = snapshot.platform,
+            name = snapshot.name,
+            src = snapshot.src,
+            fetchedAt = snapshot.fetchedAt,
+            cached = snapshot.cached,
+            platforms = snapshot.platforms,
+            items = snapshot.wireItems(),
+        ) ?: return FeedPushResult(false, FeedProtocol.TYPES.HOT_PUSH, error = "数据过大或字段不完整")
+        return sendPush(json, FeedProtocol.TYPES.HOT_PUSH)
+    }
+
+    /** 手机「同步到手环」：RSS 订阅目录及首屏摘要推送。 */
+    suspend fun pushRssFeeds(): FeedPushResult {
+        val repo = rssRepository
+            ?: return FeedPushResult(false, FeedProtocol.TYPES.RSS_FEEDS_PUSH, error = "RSS 模块未初始化")
+        val snap = try {
+            repo.feedsSnapshot(includeFirstItems = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return FeedPushResult(false, FeedProtocol.TYPES.RSS_FEEDS_PUSH, error = "手机端内部错误")
+        }
+        val json = FeedProtocol.rssFeedsPushMessage(
+            fetchedAt = snap.fetchedAt,
+            cached = snap.cached,
+            totalUnread = snap.totalUnread,
+            feeds = snap.feeds,
+            items = snap.firstItems,
+        ) ?: return FeedPushResult(false, FeedProtocol.TYPES.RSS_FEEDS_PUSH, error = "数据过大或字段不完整")
+        return sendPush(json, FeedProtocol.TYPES.RSS_FEEDS_PUSH)
     }
 
     private suspend fun sendPush(json: String, type: String): FeedPushResult {

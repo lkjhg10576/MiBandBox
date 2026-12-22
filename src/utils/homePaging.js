@@ -4,9 +4,41 @@ import pager from './pager.js'
 /** 连续点击合并窗口：首次点击立即提交，窗口内的后续点击只累计一个待提交目标页 */
 export const PAGE_COALESCE_MS = 150
 
+/** 首页左右滑翻页：最小横向位移、横纵比、滑后点击守卫窗口、右滑返回去重窗口 */
+export const SWIPE_MIN_DIST = 60
+export const SWIPE_ORTHO_RATIO = 1.5
+export const SWIPE_CLICK_GUARD_MS = 400
+export const SWIPE_BACK_DEDUPE_MS = 500
+
 export function normalizeHomeLayout(mode) {
   if (mode === 'list' || mode === 'cat' || mode === 'grid2') return mode
   return 'grid'
+}
+
+/**
+ * 仅单栏列表与双栏网格启用左右滑动翻页：分类单栏不是工具分页，三栏大屏也不启用。
+ * grid 是否为双栏取决于设备 profile 的 HOME.cols（band10/band9 两列，Pro/rw 三列）。
+ */
+export function swipePagingEnabled(layout, homeCols) {
+  if (layout === 'list' || layout === 'grid2') return true
+  if (layout === 'grid') return homeCols !== 3
+  return false
+}
+
+/**
+ * 横向滑动判定（页面坐标）：横向位移 ≥ SWIPE_MIN_DIST 且横向占优才生效。
+ * 返回 +1（左滑 → 下一页）/ -1（右滑 → 上一页）/ 0（不是翻页滑动）。
+ */
+export function horizontalSwipeStep(sx, sy, ex, ey) {
+  if (!isFiniteNumber(sx) || !isFiniteNumber(sy) || !isFiniteNumber(ex) || !isFiniteNumber(ey)) return 0
+  const dx = ex - sx
+  const dy = ey - sy
+  if (Math.abs(dx) < SWIPE_MIN_DIST || Math.abs(dx) < Math.abs(dy) * SWIPE_ORTHO_RATIO) return 0
+  return dx < 0 ? 1 : -1
+}
+
+function isFiniteNumber(v) {
+  return typeof v === 'number' && isFinite(v)
 }
 
 export function getGridCols(layout, homeCols) {
@@ -152,7 +184,13 @@ export function pagingCancel(state) {
 
 export default {
   PAGE_COALESCE_MS,
+  SWIPE_MIN_DIST,
+  SWIPE_ORTHO_RATIO,
+  SWIPE_CLICK_GUARD_MS,
+  SWIPE_BACK_DEDUPE_MS,
   normalizeHomeLayout,
+  swipePagingEnabled,
+  horizontalSwipeStep,
   getGridCols,
   buildSignature,
   buildPrefsSignature,

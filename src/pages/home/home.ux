@@ -1,7 +1,7 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 
 <template>
-  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <!-- 伪毛玻璃底：黑色底 + 单团蓝色径向氛围光。Vela 无 backdrop-filter，且实测
          background-image: radial-gradient 在 Vela 渲染器上不生效（解析器支持、运行时
          画不出来），所以用预渲染 PNG 当光源层。圆屏版 PNG 的圆外像素 alpha=0，
@@ -471,6 +471,11 @@ export default life({
     this._remountTimer = null
     // 翻页合并窗口状态：timer = 窗口定时器，pending = 唯一待提交目标页
     this._pageState = { timer: null, pending: null }
+    // 左右滑动翻页：起手坐标、滑后点击守卫时间戳、右滑返回去重时间戳
+    this._swipeSx = null
+    this._swipeSy = null
+    this._swipeGuardAt = 0
+    this._lastSwipeBackAt = 0
     this.refreshClock()
     this.refreshDate()
   },
@@ -486,6 +491,10 @@ export default life({
     qaRoute.apply()
     this.watchLayout()
     this._visible = true
+    this._swipeSx = null
+    this._swipeSy = null
+    this._swipeGuardAt = 0
+    this._lastSwipeBackAt = 0
     this.syncAllOnShow()
     this.refresh()
     if (!this._ck) {
@@ -496,6 +505,8 @@ export default life({
   },
   onHide() {
     this._visible = false
+    this._swipeSx = null
+    this._swipeSy = null
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
@@ -503,6 +514,8 @@ export default life({
   },
   onDestroy() {
     this._visible = false
+    this._swipeSx = null
+    this._swipeSy = null
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
@@ -699,6 +712,64 @@ export default life({
   nextPage() {
     this.goPageStep(1)
   },
+  /** 只有单栏列表与双栏网格（含 Pro 的 grid2）启用左右滑翻页：分类单栏与三栏不启用 */
+  swipeEnabled() {
+    return homePaging.swipePagingEnabled(this._builtLayout || this.layout, HOME.cols)
+  },
+  /** 滑动/系统返回后的短暂点击守卫：防抬手后系统补发 click 误进工具（校时回拨不延长守卫） */
+  swipeGuarded() {
+    const at = this._swipeGuardAt || 0
+    if (!at) return false
+    const elapsed = Date.now() - at
+    return elapsed >= 0 && elapsed < homePaging.SWIPE_CLICK_GUARD_MS
+  },
+  onTouchStart(e) {
+    const t = e && e.changedTouches && e.changedTouches[0]
+    if (!t) return
+    this._swipeSx = typeof t.pageX === 'number' ? t.pageX : t.clientX
+    this._swipeSy = typeof t.pageY === 'number' ? t.pageY : t.clientY
+  },
+  /** 横向滑动切换工具页：左滑下一页、右滑上一页；纵向滚动与点按不受影响 */
+  onTouchEnd(e) {
+    if (this._swipeSx === null || this._swipeSx === undefined) return
+    const t = e && e.changedTouches && e.changedTouches[0]
+    const ex = t ? (typeof t.pageX === 'number' ? t.pageX : t.clientX) : this._swipeSx
+    const ey = t ? (typeof t.pageY === 'number' ? t.pageY : t.clientY) : this._swipeSy
+    const sx = this._swipeSx
+    const sy = this._swipeSy
+    this._swipeSx = null
+    this._swipeSy = null
+    if (!this.$valid || !this._visible || !this.layoutReady || !this.swipeEnabled()) return
+    const step = homePaging.horizontalSwipeStep(sx, sy, ex, ey)
+    if (step === 0) return
+    // 滑完抬手后系统可能补发 click：短窗口内不响应工具/目标日打开
+    this._swipeGuardAt = Date.now()
+    if (step < 0) {
+      this.onSwipeBack()
+      return
+    }
+    this.goPageStep(step)
+  },
+  /** 右滑返回：滑动事件与系统返回回调可能先后到达，按时间窗只执行一次 */
+  onSwipeBack() {
+    const last = this._lastSwipeBackAt || 0
+    const now = Date.now()
+    const elapsed = now - last
+    if (last && elapsed >= 0 && elapsed < homePaging.SWIPE_BACK_DEDUPE_MS) return
+    this._lastSwipeBackAt = now
+    this.goPageStep(-1)
+  },
+  /**
+   * 系统返回（右滑返回手势 / 返回实体按键）：单栏与双栏首页一律吞掉，
+   * 第 1 页原地不动、其余页退回上一页，绝不退出应用。其它布局沿用默认放行。
+   */
+  onBackPress() {
+    if (!this.$valid || this._visible === false || !this.layoutReady) return false
+    if (!this.swipeEnabled()) return false
+    this._swipeGuardAt = Date.now()
+    this.onSwipeBack()
+    return true
+  },
   /**
    * 合并窗口：首次点击立即提交；窗口内同向点击累计页码、反向点击抵消，
    * 只保留一个待提交目标页，窗口到期一次性提交。夹紧在合法页码内。
@@ -715,10 +786,15 @@ export default life({
     this.commitPage(next)
     this.schedulePageWindow()
   },
-  /** 实际提交：页码与内容在同一次渲染里更新，振动只在提交后反馈 */
+  /**
+   * 实际提交：页码与内容在同一次渲染里更新。
+   * 翻页短振走 shortNow（仍受全局触感开关与冷却约束）：延后到 setTimeout(0)
+   * 在真机重建 8 项列表期间容易超过 TAP_EXPIRY_MS(250ms) 而被静默丢弃。
+   */
   commitPage(next) {
     if (this._pageState) this._pageState.pending = null
-    g.haptic.short()
+    if (g.haptic && g.haptic.shortNow) g.haptic.shortNow()
+    else if (g.haptic && g.haptic.short) g.haptic.short()
     this.renderPage(next)
   },
   /** 打开 150ms 合并窗口；定时器申请失败返回 null，调用方保留已提交的当前页 */
@@ -782,6 +858,7 @@ export default life({
   },
   open(item) {
     if (!this.$valid || !this._visible || !item) return
+    if (this.swipeGuarded()) return
     // 开始导航：取消待处理翻页，避免旧页的待提交页码落到新页面上
     this.clearPendingPage()
     const elapsed = Date.now() - lastLongAt
@@ -806,6 +883,7 @@ export default life({
   },
   openDays() {
     if (!this.$valid || !this._visible) return
+    if (this.swipeGuarded()) return
     this.clearPendingPage()
     g.haptic.short()
     g.router.push('/pages/daysmatter/list')
