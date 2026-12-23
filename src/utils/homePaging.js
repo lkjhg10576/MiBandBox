@@ -4,11 +4,16 @@ import pager from './pager.js'
 /** 连续点击合并窗口：首次点击立即提交，窗口内的后续点击只累计一个待提交目标页 */
 export const PAGE_COALESCE_MS = 150
 
-/** 首页左右滑翻页：最小横向位移、横纵比、滑后点击守卫窗口、右滑返回去重窗口 */
+/** 首页左右滑翻页：最小横向位移、横纵比、滑后点击守卫窗口、右滑翻页去重窗口 */
 export const SWIPE_MIN_DIST = 60
 export const SWIPE_ORTHO_RATIO = 1.5
 export const SWIPE_CLICK_GUARD_MS = 400
 export const SWIPE_BACK_DEDUPE_MS = 500
+/** 系统返回手势归因窗口：右滑起手位置超过该时长不再作为拦截依据 */
+export const SWIPE_BACK_REGION_MS = 800
+/** 首页翻页条（.pagerTop）几何：高 40；目标日常驻时相对 contentTop 下移 90（卡片 88 + 间距 2） */
+export const HOME_PAGER_HEIGHT = 40
+export const HOME_PAGER_TODAY_OFFSET = 90
 
 export function normalizeHomeLayout(mode) {
   if (mode === 'list' || mode === 'cat' || mode === 'grid2') return mode
@@ -27,14 +32,29 @@ export function swipePagingEnabled(layout, homeCols) {
 
 /**
  * 横向滑动判定（页面坐标）：横向位移 ≥ SWIPE_MIN_DIST 且横向占优才生效。
- * 返回 +1（左滑 → 下一页）/ -1（右滑 → 上一页）/ 0（不是翻页滑动）。
+ * 返回 +1（右滑 → 下一页）/ -1（左滑 → 上一页）/ 0（不是翻页滑动）。
  */
 export function horizontalSwipeStep(sx, sy, ex, ey) {
   if (!isFiniteNumber(sx) || !isFiniteNumber(sy) || !isFiniteNumber(ex) || !isFiniteNumber(ey)) return 0
   const dx = ex - sx
   const dy = ey - sy
   if (Math.abs(dx) < SWIPE_MIN_DIST || Math.abs(dx) < Math.abs(dy) * SWIPE_ORTHO_RATIO) return 0
-  return dx < 0 ? 1 : -1
+  return dx > 0 ? 1 : -1
+}
+
+/**
+ * 翻页键（.pagerTop）底边 y：翻页条 top = contentTop + (showToday ? 90 : 0)，高 40，
+ * 底边即工具列表视口顶（.appsPg top）。起手在该 y 以下才由首页接管右滑翻页与系统返回。
+ */
+export function pagerBottom(contentTop, showToday) {
+  if (!isFiniteNumber(contentTop)) return null
+  return contentTop + (showToday ? HOME_PAGER_TODAY_OFFSET : 0) + HOME_PAGER_HEIGHT
+}
+
+/** 滑动起手 y 是否落在翻页键以下（列表翻页区） */
+export function inSwipeRegion(y, contentTop, showToday) {
+  const bottom = pagerBottom(contentTop, showToday)
+  return bottom !== null && isFiniteNumber(y) && y >= bottom
 }
 
 function isFiniteNumber(v) {
@@ -188,9 +208,14 @@ export default {
   SWIPE_ORTHO_RATIO,
   SWIPE_CLICK_GUARD_MS,
   SWIPE_BACK_DEDUPE_MS,
+  SWIPE_BACK_REGION_MS,
+  HOME_PAGER_HEIGHT,
+  HOME_PAGER_TODAY_OFFSET,
   normalizeHomeLayout,
   swipePagingEnabled,
   horizontalSwipeStep,
+  pagerBottom,
+  inSwipeRegion,
   getGridCols,
   buildSignature,
   buildPrefsSignature,

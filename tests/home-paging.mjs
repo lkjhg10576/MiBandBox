@@ -24,12 +24,17 @@ import paging, {
   SWIPE_MIN_DIST,
   SWIPE_CLICK_GUARD_MS,
   SWIPE_BACK_DEDUPE_MS,
+  SWIPE_BACK_REGION_MS,
+  HOME_PAGER_HEIGHT,
+  HOME_PAGER_TODAY_OFFSET,
   buildPrefsSignature,
   buildGridPlan,
   pageItems,
   pagingStep,
   pagingCancel,
   horizontalSwipeStep,
+  pagerBottom,
+  inSwipeRegion,
   swipePagingEnabled,
   trimToolItems,
   trimCatItems
@@ -94,7 +99,24 @@ function makeHomePage() {
   page._prefsSig = ''
   page._remountTimer = null
   page._pageState = { timer: null, pending: null }
+  page._swipeSx = null
+  page._swipeSy = null
+  page._swipeGuardAt = 0
+  page._lastRightSwipeAt = 0
+  page._swipeStartY = null
+  page._swipeStartAt = 0
+  page._swipeCanceling = false
   return page
+}
+
+function resetSwipe(page) {
+  page._swipeSx = null
+  page._swipeSy = null
+  page._swipeGuardAt = 0
+  page._lastRightSwipeAt = 0
+  page._swipeStartY = null
+  page._swipeStartAt = 0
+  page._swipeCanceling = false
 }
 
 function stubTimers() {
@@ -162,25 +184,48 @@ test('分页口径：单栏/双栏每页 8 项，三栏每页 9 项', () => {
   assert.equal(pager.clamp(9, 6), 6)
 })
 
-test('左右滑判定：仅单栏/双栏启用，横向位移与占优比例达标才翻页', () => {
+test('左右滑判定：仅单栏/双栏启用，右滑下一页、左滑上一页，横向位移与占优比例达标才翻页', () => {
   assert.equal(swipePagingEnabled('list', 2), true)
   assert.equal(swipePagingEnabled('grid2', 3), true)
   assert.equal(swipePagingEnabled('grid', 2), true)
   assert.equal(swipePagingEnabled('grid', 3), false)
   assert.equal(swipePagingEnabled('cat', 2), false)
   assert.equal(SWIPE_MIN_DIST, 60)
-  // 左滑 → 下一页 (+1)，右滑 → 上一页 (-1)
-  assert.equal(horizontalSwipeStep(180, 200, 90, 205), 1)
-  assert.equal(horizontalSwipeStep(60, 200, 180, 205), -1)
+  // 右滑 → 下一页 (+1)，左滑 → 上一页 (-1)
+  assert.equal(horizontalSwipeStep(90, 200, 180, 205), 1)
+  assert.equal(horizontalSwipeStep(180, 200, 90, 205), -1)
   // 距离硬边界：刚好达标生效，差 1px 忽略
-  assert.equal(horizontalSwipeStep(60, 200, 0, 200), 1)
+  assert.equal(horizontalSwipeStep(0, 200, 60, 200), 1)
+  assert.equal(horizontalSwipeStep(1, 200, 60, 200), 0)
+  assert.equal(horizontalSwipeStep(60, 200, 0, 200), -1)
   assert.equal(horizontalSwipeStep(60, 200, 1, 200), 0)
   // 纵横比不足 / 非法坐标都忽略
-  assert.equal(horizontalSwipeStep(180, 200, 90, 300), 0)
-  assert.equal(horizontalSwipeStep(180, 200, 90, 320), 0)
+  assert.equal(horizontalSwipeStep(90, 200, 180, 300), 0)
+  assert.equal(horizontalSwipeStep(90, 200, 180, 320), 0)
   assert.equal(horizontalSwipeStep(null, 200, 90, 200), 0)
   assert.equal(horizontalSwipeStep(180, 200, undefined, 200), 0)
-  assert.equal(horizontalSwipeStep(90, 200, 180, 200), -1)
+  assert.equal(horizontalSwipeStep(90, 200, 180, 200), 1)
+})
+
+test('翻页键区域：翻页键底边以下为翻页区，以上放行系统返回（随 profile contentTop 与目标日显隐变化）', () => {
+  assert.equal(HOME_PAGER_HEIGHT, 40)
+  assert.equal(HOME_PAGER_TODAY_OFFSET, 90)
+  assert.equal(SWIPE_BACK_REGION_MS >= 500, true)
+  // band10：contentTop 92 → 目标日显示时翻页条 182..222，收起时 92..132
+  assert.equal(pagerBottom(92, true), 222)
+  assert.equal(pagerBottom(92, false), 132)
+  // 41mm 圆屏：contentTop 96 → 226 / 136
+  assert.equal(pagerBottom(96, true), 226)
+  assert.equal(pagerBottom(96, false), 136)
+  assert.equal(inSwipeRegion(221, 92, true), false)
+  assert.equal(inSwipeRegion(222, 92, true), true)
+  assert.equal(inSwipeRegion(225, 96, true), false)
+  assert.equal(inSwipeRegion(226, 96, true), true)
+  assert.equal(inSwipeRegion(131, 92, false), false)
+  assert.equal(inSwipeRegion(132, 92, false), true)
+  assert.equal(inSwipeRegion(null, 92, true), false)
+  assert.equal(inSwipeRegion(undefined, 92, true), false)
+  assert.equal(inSwipeRegion(300, undefined, true), false)
 })
 
 test('合并窗口：同向累计、反向抵消、夹紧合法范围', () => {
@@ -463,7 +508,7 @@ test('行为：单栏与双栏翻页在渲染前同步触发 shortNow，边界�
   }
 })
 
-test('行为：单栏/双栏左右滑翻页，滑后点击守卫，分类与三栏不拦截', () => {
+test('行为：单栏/双栏右滑下一页、左滑上一页，翻页键以下拦系统返回、以上放行', () => {
   const items = trimToolItems(makeItems(24))
   const guards = {}
   for (const [mode, enabled] of [['list', true], ['grid', true], ['grid2', true], ['cat', false]]) {
@@ -475,38 +520,54 @@ test('行为：单栏/双栏左右滑翻页，滑后点击守卫，分类与三�
       globalThis.__bb.router.back = () => { backs++ }
       globalThis.__bb.router.push = (uri) => { pushes.push(uri) }
       const page = makeHomePage()
-      page._swipeSx = null
-      page._swipeSy = null
-      page._swipeGuardAt = 0
-      page._lastSwipeBackAt = 0
       page.mountLayout(mode, items, mode + '|sig', false)
-      page._swipeSx = null
-      page._swipeSy = null
-      page._swipeGuardAt = 0
-      page._lastSwipeBackAt = 0
+      resetSwipe(page)
 
       const touch = (x, y) => ({ changedTouches: [{ pageX: x, pageY: y }] })
-      page.onTouchStart(touch(190, 220))
-      page.onTouchEnd(touch(80, 224))
-      if (enabled && mode !== 'cat') {
-        assert.equal(page.page, 2, `${mode} 左滑应翻到第 2 页`)
+      // 翻页键以上（目标日卡 y<182）：右滑不翻页，系统返回放行
+      page.onTouchStart(touch(40, 150))
+      page.onTouchEnd(touch(190, 154))
+      assert.equal(page.page, 1, `${mode} 翻页键以上右滑不应翻页`)
+      if (enabled) assert.equal(page.onBackPress(), false, `${mode} 翻页键以上应放行系统返回`)
+
+      resetSwipe(page)
+      // 翻页键以下（列表区 y>=222）：右滑 → 下一页
+      page.onTouchStart(touch(40, 300))
+      page.onTouchEnd(touch(190, 304))
+      if (enabled) {
+        assert.equal(page.page, 2, `${mode} 右滑应翻到第 2 页`)
         assert.equal(page.swipeGuarded(), true, `${mode} 滑后应启用点击守卫`)
         // 滑后立刻补发的 click 不应打开工具
         page.open({ id: 'tool_8', route: '/pages/tool_8' })
         assert.deepEqual(pushes, [], `${mode} 滑后补发 click 不应跳转`)
-        // 合并窗口到期：右滑（上一页）经 pending 提交
+        // 合并窗口到期：左滑 → 上一页
         timer.pending()
-        page.onTouchStart(touch(80, 220))
-        page.onTouchEnd(touch(190, 224))
+        page.onTouchStart(touch(190, 300))
+        page.onTouchEnd(touch(40, 304))
         timer.pending()
-        assert.equal(page.page, 1, `${mode} 右滑应回第 1 页`)
-        assert.equal(backs, 0, `${mode} 右滑翻页不应退出应用`)
+        assert.equal(page.page, 1, `${mode} 左滑应回第 1 页`)
+        assert.equal(backs, 0, `${mode} 翻页不应退出应用`)
 
-        // 系统返回回调：第 1 页原地拦截，不回退不退出
-        page._lastSwipeBackAt = 0
-        assert.equal(page.onBackPress(), true, `${mode} 系统返回应被拦截`)
-        assert.equal(page.page, 1)
-        assert.equal(backs, 0)
+        // 翻页键以下右滑 + 系统返回回调先后到达：只翻一页且拦住系统返回
+        resetSwipe(page)
+        page.onTouchStart(touch(40, 300))
+        page.onTouchEnd(touch(190, 304))
+        assert.equal(page.page, 2, `${mode} 右滑到第 2 页`)
+        assert.equal(page.onBackPress(), true, `${mode} 翻页键以下系统返回应被拦截`)
+        timer.pending()
+        assert.equal(page.page, 2, `${mode} 同一手势不得连翻两页`)
+
+        // 仅系统返回回调（触摸端只收到 touchstart）：翻页键以下仍翻下一页
+        resetSwipe(page)
+        page.onTouchStart(touch(40, 300))
+        assert.equal(page.onBackPress(), true, `${mode} 翻页键以下右滑系统返回应被接管`)
+        timer.pending()
+        assert.equal(page.page, 3, `${mode} 系统返回右滑应翻到下一页`)
+
+        // 无触摸起手信息的实体返回键：放行系统默认返回（可退出应用）
+        resetSwipe(page)
+        assert.equal(page.onBackPress(), false, `${mode} 实体返回键应放行`)
+        assert.equal(page.page, 3)
       } else {
         assert.equal(page.page, 1, `${mode} 不应翻页`)
         assert.equal(page.onBackPress(), false, `${mode} 系统返回保持默认放行`)
@@ -522,43 +583,67 @@ test('行为：单栏/双栏左右滑翻页，滑后点击守卫，分类与三�
   assert.ok(SWIPE_CLICK_GUARD_MS > 0 && SWIPE_BACK_DEDUPE_MS >= SWIPE_CLICK_GUARD_MS)
 })
 
-test('行为：系统返回与右滑手势先后到达只回退一页', () => {
+test('行为：右滑手势与系统返回先后到达只翻下一页一页', () => {
   const items = trimToolItems(makeItems(24))
   try {
     const timer = stubTimers()
     const page = makeHomePage()
-    page._swipeSx = null
-    page._swipeSy = null
-    page._swipeGuardAt = 0
-    page._lastSwipeBackAt = 0
     page.mountLayout('list', items, 'list|sig', false)
-    page._swipeSx = null
-    page._swipeSy = null
-    page._swipeGuardAt = 0
-    page._lastSwipeBackAt = 0
-    // 先翻到第 3 页
-    page.commitPage(3)
-    assert.equal(page.page, 3)
-    // 触摸右滑触发回退，紧接着系统 onBackPress 重复回调
+    resetSwipe(page)
     const touch = (x, y) => ({ changedTouches: [{ pageX: x, pageY: y }] })
-    page.onTouchStart(touch(70, 220))
-    page.onTouchEnd(touch(180, 224))
+    // 第 1 → 2 页
+    page.onTouchStart(touch(40, 300))
+    page.onTouchEnd(touch(190, 304))
     timer.pending()
     assert.equal(page.page, 2)
-    assert.equal(page.onBackPress(), true, '系统返回被吞掉')
+    // 下一次右滑手势：触摸事件先翻到第 3 页，紧接着系统 onBackPress 重复回调
+    resetSwipe(page)
+    page.onTouchStart(touch(40, 300))
+    page.onTouchEnd(touch(190, 304))
+    assert.equal(page.page, 3)
+    assert.equal(page.onBackPress(), true, '系统返回被拦住')
     timer.pending()
-    assert.equal(page.page, 2, '同一手势不得被扣成两页')
+    assert.equal(page.page, 3, '同一手势不得被扣成两页')
   } finally {
     globalThis.setTimeout = realSetTimeout
     globalThis.clearTimeout = realClearTimeout
   }
 })
 
-test('home.ux：根节点挂触摸事件并覆写 onBackPress', () => {
+test('行为：翻页键以下右滑被 touchcancel 打断时，仍保留起手坐标供系统返回判区', () => {
+  const items = trimToolItems(makeItems(24))
+  try {
+    const timer = stubTimers()
+    const page = makeHomePage()
+    page.mountLayout('list', items, 'list|sig', false)
+    resetSwipe(page)
+    page.onTouchStart({ changedTouches: [{ pageX: 40, pageY: 300 }] })
+    // touchcancel 无 changedTouches：位移判定为 0，但起手 y 保留
+    page.onTouchCancel({})
+    assert.equal(page.page, 1)
+    assert.equal(page._swipeStartY, 300, 'touchcancel 后应保留起手 y')
+    assert.equal(page.onBackPress(), true, '翻页键以下系统返回仍被接管')
+    timer.pending()
+    assert.equal(page.page, 2, '取消手势后系统返回右滑应翻下一页')
+    // 翻页键以上 touchcancel 同样保留起手 y，但 onBackPress 放行
+    resetSwipe(page)
+    page.onTouchStart({ changedTouches: [{ pageX: 40, pageY: 150 }] })
+    page.onTouchCancel({})
+    assert.equal(page.onBackPress(), false, '翻页键以上 touchcancel 应放行系统返回')
+  } finally {
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  }
+})
+
+test('home.ux：根节点挂触摸事件并覆写 onBackPress，右滑按翻页键区域分流', () => {
   const tpl = homeSrc.match(/<template>([\s\S]*?)<\/template>/)[1]
-  assert.ok(/<div class="page"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchEnd"/.test(tpl))
+  assert.ok(/<div class="page"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchCancel"/.test(tpl))
   assert.ok(homeSrc.includes('onBackPress() {'))
   assert.ok(homeSrc.includes('horizontalSwipeStep('))
+  assert.ok(homeSrc.includes('homePaging.inSwipeRegion('))
+  assert.ok(homeSrc.includes('SAFE.contentTop'))
+  assert.ok(!homeSrc.includes('onSwipeBack'))
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

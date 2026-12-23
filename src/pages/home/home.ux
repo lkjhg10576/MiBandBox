@@ -1,7 +1,7 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 
 <template>
-  <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+  <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <!-- 伪毛玻璃底：黑色底 + 单团蓝色径向氛围光。Vela 无 backdrop-filter，且实测
          background-image: radial-gradient 在 Vela 渲染器上不生效（解析器支持、运行时
          画不出来），所以用预渲染 PNG 当光源层。圆屏版 PNG 的圆外像素 alpha=0，
@@ -420,7 +420,7 @@ import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
 import homePaging from '../../utils/homePaging'
 import pager from '../../utils/pager'
-import { HOME, SCREEN, SHAPE } from '../../common/layout.js'
+import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import qaRoute from '../../utils/qaRoute'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
@@ -471,11 +471,7 @@ export default life({
     this._remountTimer = null
     // 翻页合并窗口状态：timer = 窗口定时器，pending = 唯一待提交目标页
     this._pageState = { timer: null, pending: null }
-    // 左右滑动翻页：起手坐标、滑后点击守卫时间戳、右滑返回去重时间戳
-    this._swipeSx = null
-    this._swipeSy = null
-    this._swipeGuardAt = 0
-    this._lastSwipeBackAt = 0
+    this.resetSwipe()
     this.refreshClock()
     this.refreshDate()
   },
@@ -491,10 +487,7 @@ export default life({
     qaRoute.apply()
     this.watchLayout()
     this._visible = true
-    this._swipeSx = null
-    this._swipeSy = null
-    this._swipeGuardAt = 0
-    this._lastSwipeBackAt = 0
+    this.resetSwipe()
     this.syncAllOnShow()
     this.refresh()
     if (!this._ck) {
@@ -505,8 +498,7 @@ export default life({
   },
   onHide() {
     this._visible = false
-    this._swipeSx = null
-    this._swipeSy = null
+    this.resetSwipe()
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
@@ -514,8 +506,7 @@ export default life({
   },
   onDestroy() {
     this._visible = false
-    this._swipeSx = null
-    this._swipeSy = null
+    this.resetSwipe()
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
@@ -716,6 +707,22 @@ export default life({
   swipeEnabled() {
     return homePaging.swipePagingEnabled(this._builtLayout || this.layout, HOME.cols)
   },
+  /** 右滑起手 y 是否在翻页键（.pagerTop）以下：以下由本页翻页并拦系统返回，以上放行 */
+  inSwipeRegion(y) {
+    return homePaging.inSwipeRegion(y, SAFE.contentTop, this.showToday)
+  },
+  /** 重置滑动状态：进出页面与生命周期切换时清掉手指坐标/守卫/去重/区域判定时间 */
+  resetSwipe() {
+    // 左右滑动翻页：起手坐标、滑后点击守卫时间戳、右滑翻页去重时间戳、
+    // 最近一次触摸的起手 y / 时间（判断右滑是否落在翻页键以下）
+    this._swipeSx = null
+    this._swipeSy = null
+    this._swipeGuardAt = 0
+    this._lastRightSwipeAt = 0
+    this._swipeStartY = null
+    this._swipeStartAt = 0
+    this._swipeCanceling = false
+  },
   /** 滑动/系统返回后的短暂点击守卫：防抬手后系统补发 click 误进工具（校时回拨不延长守卫） */
   swipeGuarded() {
     const at = this._swipeGuardAt || 0
@@ -726,10 +733,16 @@ export default life({
   onTouchStart(e) {
     const t = e && e.changedTouches && e.changedTouches[0]
     if (!t) return
+    const y = typeof t.pageY === 'number' ? t.pageY : t.clientY
     this._swipeSx = typeof t.pageX === 'number' ? t.pageX : t.clientX
-    this._swipeSy = typeof t.pageY === 'number' ? t.pageY : t.clientY
+    this._swipeSy = y
+    this._swipeStartY = y
+    this._swipeStartAt = Date.now()
   },
-  /** 横向滑动切换工具页：左滑下一页、右滑上一页；纵向滚动与点按不受影响 */
+  /**
+   * 横向滑动切换工具页：右滑下一页、左滑上一页；纵向滚动与点按不受影响。
+   * 右滑与系统返回手势同向：只有起手落在翻页键以下才翻页，翻页键以上放行给系统返回。
+   */
   onTouchEnd(e) {
     if (this._swipeSx === null || this._swipeSx === undefined) return
     const t = e && e.changedTouches && e.changedTouches[0]
@@ -739,35 +752,68 @@ export default life({
     const sy = this._swipeSy
     this._swipeSx = null
     this._swipeSy = null
-    if (!this.$valid || !this._visible || !this.layoutReady || !this.swipeEnabled()) return
-    const step = homePaging.horizontalSwipeStep(sx, sy, ex, ey)
-    if (step === 0) return
-    // 滑完抬手后系统可能补发 click：短窗口内不响应工具/目标日打开
-    this._swipeGuardAt = Date.now()
-    if (step < 0) {
-      this.onSwipeBack()
+    if (!this.$valid || !this._visible || !this.layoutReady || !this.swipeEnabled()) {
+      this._swipeStartY = null
+      this._swipeStartAt = 0
       return
     }
+    const step = homePaging.horizontalSwipeStep(sx, sy, ex, ey)
+    if (step === 0) {
+      // touchcancel（手势被系统接管）时保留起手 y，交给 onBackPress 判区
+      if (!this._swipeCanceling) {
+        this._swipeStartY = null
+        this._swipeStartAt = 0
+      }
+      return
+    }
+    // 滑完抬手后系统可能补发 click：短窗口内不响应工具/目标日打开
+    this._swipeGuardAt = Date.now()
+    if (step > 0) {
+      // 右滑：保留起手 y 供系统返回回调判区；翻页键以上不翻页，放行系统返回
+      this._swipeStartY = sy
+      this._swipeStartAt = Date.now()
+      if (!this.inSwipeRegion(sy)) return
+      this.onRightSwipePage()
+      return
+    }
+    // 左滑上一页不涉及系统返回手势，整页可用
+    this._swipeStartY = null
+    this._swipeStartAt = 0
     this.goPageStep(step)
   },
-  /** 右滑返回：滑动事件与系统返回回调可能先后到达，按时间窗只执行一次 */
-  onSwipeBack() {
-    const last = this._lastSwipeBackAt || 0
+  /** 触摸被系统打断（touchcancel）：走同一判定，但保留起手 y 供系统返回回调判区 */
+  onTouchCancel(e) {
+    this._swipeCanceling = true
+    try {
+      this.onTouchEnd(e)
+    } finally {
+      this._swipeCanceling = false
+    }
+  },
+  /** 右滑翻到下一页：触摸事件与系统返回回调可能先后到达，按时间窗只翻一页 */
+  onRightSwipePage() {
+    const last = this._lastRightSwipeAt || 0
     const now = Date.now()
     const elapsed = now - last
     if (last && elapsed >= 0 && elapsed < homePaging.SWIPE_BACK_DEDUPE_MS) return
-    this._lastSwipeBackAt = now
-    this.goPageStep(-1)
+    this._lastRightSwipeAt = now
+    this.goPageStep(1)
   },
   /**
-   * 系统返回（右滑返回手势 / 返回实体按键）：单栏与双栏首页一律吞掉，
-   * 第 1 页原地不动、其余页退回上一页，绝不退出应用。其它布局沿用默认放行。
+   * 系统返回（右滑返回手势 / 返回实体按键）：只有最近一次右滑起手落在翻页键以下时，
+   * 才吞掉系统返回并翻到下一页（与触摸翻页 500ms 去重）。翻页键以上的右滑、无起手坐标
+   * 的实体返回键及其它布局一律返回 false 放行系统默认返回，保证能正常退出应用。
    */
   onBackPress() {
     if (!this.$valid || this._visible === false || !this.layoutReady) return false
     if (!this.swipeEnabled()) return false
+    const y = this._swipeStartY
+    const at = this._swipeStartAt || 0
+    const elapsed = Date.now() - at
+    if (y === null || y === undefined || !at || !(elapsed >= 0 && elapsed <= homePaging.SWIPE_BACK_REGION_MS)) return false
+    if (!this.inSwipeRegion(y)) return false
     this._swipeGuardAt = Date.now()
-    this.onSwipeBack()
+    this.onRightSwipePage()
     return true
   },
   /**
