@@ -11,6 +11,8 @@ export const SWIPE_CLICK_GUARD_MS = 400
 export const SWIPE_BACK_DEDUPE_MS = 500
 /** 系统返回手势归因窗口：右滑起手位置超过该时长不再作为拦截依据 */
 export const SWIPE_BACK_REGION_MS = 800
+/** 首页双击顶部时间区域退出的连点时间窗口 */
+export const HEAD_EXIT_DOUBLE_TAP_MS = 450
 /** 首页翻页条（.pagerTop）几何：高 40；目标日常驻时相对 contentTop 下移 90（卡片 88 + 间距 2） */
 export const HOME_PAGER_HEIGHT = 40
 export const HOME_PAGER_TODAY_OFFSET = 90
@@ -55,6 +57,19 @@ export function pagerBottom(contentTop, showToday) {
 export function inSwipeRegion(y, contentTop, showToday) {
   const bottom = pagerBottom(contentTop, showToday)
   return bottom !== null && isFiniteNumber(y) && y >= bottom
+}
+
+/**
+ * 读取触摸点视口坐标：Vela 上 pageX/pageY 会叠加祖先容器偏移，
+ * clientX/clientY 才是真实屏幕坐标；仅在 clientX/clientY 缺失时回退 pageX/pageY。
+ */
+export function touchPoint(e) {
+  const t = (e && e.changedTouches && e.changedTouches[0]) || (e && e.touches && e.touches[0]) || null
+  if (!t) return null
+  const x = isFiniteNumber(t.clientX) ? t.clientX : t.pageX
+  const y = isFiniteNumber(t.clientY) ? t.clientY : t.pageY
+  if (!isFiniteNumber(x) || !isFiniteNumber(y)) return null
+  return { x, y }
 }
 
 function isFiniteNumber(v) {
@@ -209,6 +224,7 @@ export default {
   SWIPE_CLICK_GUARD_MS,
   SWIPE_BACK_DEDUPE_MS,
   SWIPE_BACK_REGION_MS,
+  HEAD_EXIT_DOUBLE_TAP_MS,
   HOME_PAGER_HEIGHT,
   HOME_PAGER_TODAY_OFFSET,
   normalizeHomeLayout,
@@ -216,6 +232,7 @@ export default {
   horizontalSwipeStep,
   pagerBottom,
   inSwipeRegion,
+  touchPoint,
   getGridCols,
   buildSignature,
   buildPrefsSignature,

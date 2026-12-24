@@ -25,6 +25,7 @@ import paging, {
   SWIPE_CLICK_GUARD_MS,
   SWIPE_BACK_DEDUPE_MS,
   SWIPE_BACK_REGION_MS,
+  HEAD_EXIT_DOUBLE_TAP_MS,
   HOME_PAGER_HEIGHT,
   HOME_PAGER_TODAY_OFFSET,
   buildPrefsSignature,
@@ -35,6 +36,7 @@ import paging, {
   horizontalSwipeStep,
   pagerBottom,
   inSwipeRegion,
+  touchPoint,
   swipePagingEnabled,
   trimToolItems,
   trimCatItems
@@ -70,11 +72,13 @@ globalThis.__bb = {
   fs: { readText(uri, cb) { cb(null) } }
 }
 
+globalThis.__bbTestTerminateCount = 0
 function loadHomeOpts() {
   const m = homeSrc.match(/<script>([\s\S]*?)<\/script>/)
   assert.ok(m, 'home.ux 缺少 <script>')
   const script = m[1].replace(/from\s+'([^']+)'/g, (all, spec) => {
     if (spec === '@system.prompt') return "from 'data:text/javascript,export default { showToast(){} }'"
+    if (spec === '@system.app') return "from 'data:text/javascript,export default { terminate(){ globalThis.__bbTestTerminateCount++ } }'"
     if (spec.charAt(0) !== '.') return all
     let abs = path.resolve(path.join(ROOT, 'src/pages/home'), spec)
     if (!path.extname(abs)) abs += '.js'
@@ -106,6 +110,7 @@ function makeHomePage() {
   page._swipeStartY = null
   page._swipeStartAt = 0
   page._swipeCanceling = false
+  page._headTapAt = 0
   return page
 }
 
@@ -117,6 +122,7 @@ function resetSwipe(page) {
   page._swipeStartY = null
   page._swipeStartAt = 0
   page._swipeCanceling = false
+  page._headTapAt = 0
 }
 
 function stubTimers() {
@@ -636,14 +642,109 @@ test('行为：翻页键以下右滑被 touchcancel 打断时，仍保留起手�
   }
 })
 
-test('home.ux：根节点挂触摸事件并覆写 onBackPress，右滑按翻页键区域分流', () => {
+test('home.ux：根节点与单双栏列表均挂触摸事件，覆写 onBackPress 且支持双击页头退出', () => {
   const tpl = homeSrc.match(/<template>([\s\S]*?)<\/template>/)[1]
   assert.ok(/<div class="page"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchCancel"/.test(tpl))
+  assert.ok(/<pagehead[^>]*@headtap="onHeadTap"/.test(tpl))
+  // 单栏、双栏（grid 两列 & grid2）<list> 均须直接绑定触摸事件（Vela <list> 不冒泡）
+  for (const pat of [
+    /<list class="apps appsPg gridList[^"]*" if="\{\{ layoutReady && layout === 'grid' && !isThreeCol \}\}"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchCancel"/,
+    /<list class="apps appsPg gridList[^"]*" if="\{\{ layoutReady && layout === 'grid2' \}\}"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchCancel"/,
+    /<list class="apps appsPg listApps[^"]*" if="\{\{ layoutReady && layout === 'list' \}\}"[^>]*@touchstart="onTouchStart"[^>]*@touchend="onTouchEnd"[^>]*@touchcancel="onTouchCancel"/
+  ]) {
+    assert.ok(pat.test(tpl), `缺少列表触摸绑定: ${pat}`)
+  }
   assert.ok(homeSrc.includes('onBackPress() {'))
+  assert.ok(homeSrc.includes('onHeadTap() {'))
+  assert.ok(homeSrc.includes('homePaging.touchPoint('))
   assert.ok(homeSrc.includes('horizontalSwipeStep('))
   assert.ok(homeSrc.includes('homePaging.inSwipeRegion('))
   assert.ok(homeSrc.includes('SAFE.contentTop'))
   assert.ok(!homeSrc.includes('onSwipeBack'))
+  const phSrc = fs.readFileSync(path.join(ROOT, 'src/components/PageHead.ux'), 'utf8')
+  assert.ok(phSrc.includes("this.$emit('headtap')"))
+})
+
+test('touchPoint：优先使用 clientX/clientY 避开 Vela pageX/pageY 偏移，缺失时回退 pageX/pageY 与 touches', () => {
+  // 模拟 Vela .today 卡片实测：clientY=130（翻页键以上），pageY=246（错误叠加了偏移）
+  assert.deepEqual(touchPoint({ changedTouches: [{ clientX: 190, clientY: 130, pageX: 193, pageY: 246 }] }), { x: 190, y: 130 })
+  // 模拟 Vela 右侧网格单元实测：clientX=190, pageX=296
+  assert.deepEqual(touchPoint({ changedTouches: [{ clientX: 190, clientY: 300, pageX: 296, pageY: 303 }] }), { x: 190, y: 300 })
+  // 缺少 clientX/clientY 时回退 pageX/pageY
+  assert.deepEqual(touchPoint({ changedTouches: [{ pageX: 40, pageY: 300 }] }), { x: 40, y: 300 })
+  // changedTouches 为空时回退 touches
+  assert.deepEqual(touchPoint({ changedTouches: [], touches: [{ clientX: 50, clientY: 280 }] }), { x: 50, y: 280 })
+  assert.equal(touchPoint({}), null)
+  assert.equal(touchPoint(null), null)
+})
+
+test('行为：正常 touchend 后不再遗留 _swipeStartY 污染后续无坐标 onBackPress；500ms 内去重仍拦', () => {
+  const items = trimToolItems(makeItems(24))
+  const origNow = Date.now
+  try {
+    let now = 10000
+    Date.now = () => now
+    const timer = stubTimers()
+    const page = makeHomePage()
+    page.mountLayout('list', items, 'list|sig', false)
+    resetSwipe(page)
+    page.onTouchStart({ changedTouches: [{ clientX: 40, clientY: 300 }] })
+    page.onTouchEnd({ changedTouches: [{ clientX: 190, clientY: 304 }] })
+    assert.equal(page.page, 2)
+    assert.equal(page._swipeStartY, null, '正常 touchend 后应清空 _swipeStartY')
+    // 同手势 100ms 后补发 onBackPress：500ms 去重窗内应拦截且不连翻
+    now += 100
+    assert.equal(page.onBackPress(), true, '500ms 去重窗内补发 onBackPress 应拦截')
+    timer.pending()
+    assert.equal(page.page, 2)
+    // 超过 500ms 后的无坐标 onBackPress（方案 C）：放行系统退出
+    now += 500
+    assert.equal(page.onBackPress(), false, '超过去重窗的无坐标 onBackPress 应放行退出')
+    // 若页面同时收到 <list> 和 <div class="page"> 冒泡的两次 touchend，只翻一次
+    now += 500
+    page.onTouchStart({ changedTouches: [{ clientX: 40, clientY: 300 }] })
+    page.onTouchEnd({ changedTouches: [{ clientX: 190, clientY: 304 }] })
+    page.onTouchEnd({ changedTouches: [{ clientX: 190, clientY: 304 }] })
+    assert.equal(page.page, 3, '重复 touchend 不得连翻')
+  } finally {
+    Date.now = origNow
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  }
+})
+
+test('行为：顶部时间区域双击退出，单击不退出、超时重新计次、滑后守卫期间忽略', () => {
+  const origNow = Date.now
+  try {
+    let now = 20000
+    Date.now = () => now
+    globalThis.__bbTestTerminateCount = 0
+    const page = makeHomePage()
+    page.mountLayout('grid', trimToolItems(makeItems(16)), 'grid|sig', false)
+    resetSwipe(page)
+    assert.ok(HEAD_EXIT_DOUBLE_TAP_MS >= 300 && HEAD_EXIT_DOUBLE_TAP_MS <= 600)
+    // 单击不退出
+    page.onHeadTap()
+    assert.equal(globalThis.__bbTestTerminateCount, 0)
+    // 超过窗口再点只算新一次单击，不退出
+    now += HEAD_EXIT_DOUBLE_TAP_MS + 10
+    page.onHeadTap()
+    assert.equal(globalThis.__bbTestTerminateCount, 0)
+    // 窗口内再点：触发退出
+    now += 200
+    page.onHeadTap()
+    assert.equal(globalThis.__bbTestTerminateCount, 1)
+    assert.equal(page._headTapAt, 0)
+    // 滑后守卫期间的点按不计入双击退出
+    page._swipeGuardAt = now
+    now += 100
+    page.onHeadTap()
+    now += 100
+    page.onHeadTap()
+    assert.equal(globalThis.__bbTestTerminateCount, 1, '滑后守卫期间不应触发退出')
+  } finally {
+    Date.now = origNow
+  }
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

@@ -10,7 +10,7 @@
     <!-- 伪毛玻璃底：低性能模式开启时不挂载、不解码氛围光底图；未就绪前不先亮底图 -->
     <img if="{{ layoutReady && !lowPerf && !isCircle }}" class="homeBg" src="/common/images/homeGlow.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
     <img if="{{ layoutReady && !lowPerf && isCircle }}" class="homeBg" src="/common/images/homeGlowCircle.png" style="width: {{ bgW }}px; height: {{ bgH }}px;" />
-    <pagehead title="BandBox" clock="{{ clock }}" noback="{{ true }}" big="{{ true }}"></pagehead>
+    <pagehead title="BandBox" clock="{{ clock }}" noback="{{ true }}" big="{{ true }}" @headtap="onHeadTap"></pagehead>
 
     <!-- 不常驻模式（设置页开关）下没有目标日时整张卡不渲染，让出空间给工具列表：
          同「容器型 show 的动态翻转不可靠」的坑，这里用 if 而不是 show -->
@@ -37,7 +37,7 @@
     </div>
 
     <!-- 网格（两列）：当前页最多 8 项，按两列拆完整行；末页余 1 项走 tail 行 -->
-    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true">
+    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
       <list-item type="gridRow2" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
           <img class="icon" static src="{{ $item.a.icon }}" />
@@ -94,7 +94,7 @@
 
     <!-- 双栏网格（grid2）：Pro 专属的两列网格形态，与 grid 两列分支同构，
          仅卡片用 .cell2（更宽） -->
-    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid2' }}" bounces="true">
+    <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid2' }}" bounces="true" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
       <list-item type="gridRow2b" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
           <img class="icon" static src="{{ $item.a.icon }}" />
@@ -115,7 +115,7 @@
     </list>
 
     <!-- 单栏：当前页最多 8 行 -->
-    <list class="apps appsPg listApps {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true">
+    <list class="apps appsPg listApps {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
       <list-item type="app" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ cells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
         <img class="rowIcon" static src="{{ $item.icon }}" />
         <div class="rowMeta">
@@ -423,6 +423,7 @@ import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import qaRoute from '../../utils/qaRoute'
 import prompt from '@system.prompt'
+import sysApp from '@system.app'
 import life from '../../utils/pageLife'
 
 let lastLongAt = 0
@@ -714,7 +715,7 @@ export default life({
   /** 重置滑动状态：进出页面与生命周期切换时清掉手指坐标/守卫/去重/区域判定时间 */
   resetSwipe() {
     // 左右滑动翻页：起手坐标、滑后点击守卫时间戳、右滑翻页去重时间戳、
-    // 最近一次触摸的起手 y / 时间（判断右滑是否落在翻页键以下）
+    // 最近一次触摸的起手 y / 时间（判断右滑是否落在翻页键以下）及双击头部退出时间戳
     this._swipeSx = null
     this._swipeSy = null
     this._swipeGuardAt = 0
@@ -722,6 +723,32 @@ export default life({
     this._swipeStartY = null
     this._swipeStartAt = 0
     this._swipeCanceling = false
+    this._headTapAt = 0
+  },
+  /** 双击顶部时间区域退出应用（对应子页面单击页头返回；滑后守卫期间不计入点按） */
+  onHeadTap() {
+    if (!this.$valid || !this._visible || !this.layoutReady) return
+    if (this.swipeGuarded()) return
+    const now = Date.now()
+    const last = this._headTapAt || 0
+    const elapsed = now - last
+    if (last && elapsed >= 0 && elapsed <= homePaging.HEAD_EXIT_DOUBLE_TAP_MS) {
+      this._headTapAt = 0
+      this.exitApp()
+      return
+    }
+    this._headTapAt = now
+  },
+  /** 退出当前应用：清理定时器与手势状态并立即短振，调用 @system.app.terminate() */
+  exitApp() {
+    this.clearPendingPage()
+    this.clearRemount()
+    this.resetSwipe()
+    if (g.haptic && g.haptic.shortNow) g.haptic.shortNow()
+    else if (g.haptic && g.haptic.short) g.haptic.short()
+    try {
+      if (sysApp && typeof sysApp.terminate === 'function') sysApp.terminate()
+    } catch (e) {}
   },
   /** 滑动/系统返回后的短暂点击守卫：防抬手后系统补发 click 误进工具（校时回拨不延长守卫） */
   swipeGuarded() {
@@ -731,23 +758,24 @@ export default life({
     return elapsed >= 0 && elapsed < homePaging.SWIPE_CLICK_GUARD_MS
   },
   onTouchStart(e) {
-    const t = e && e.changedTouches && e.changedTouches[0]
-    if (!t) return
-    const y = typeof t.pageY === 'number' ? t.pageY : t.clientY
-    this._swipeSx = typeof t.pageX === 'number' ? t.pageX : t.clientX
-    this._swipeSy = y
-    this._swipeStartY = y
+    const pt = homePaging.touchPoint(e)
+    if (!pt) return
+    this._swipeSx = pt.x
+    this._swipeSy = pt.y
+    this._swipeStartY = pt.y
     this._swipeStartAt = Date.now()
   },
   /**
    * 横向滑动切换工具页：右滑下一页、左滑上一页；纵向滚动与点按不受影响。
+   * Vela 的 <list> 不向父级冒泡触摸事件，因此单栏/双栏 <list> 直接绑定本组回调；
+   * 坐标统一取 clientX/clientY（避免 Vela pageX/pageY 叠加祖先偏移）。
    * 右滑与系统返回手势同向：只有起手落在翻页键以下才翻页，翻页键以上放行给系统返回。
    */
   onTouchEnd(e) {
     if (this._swipeSx === null || this._swipeSx === undefined) return
-    const t = e && e.changedTouches && e.changedTouches[0]
-    const ex = t ? (typeof t.pageX === 'number' ? t.pageX : t.clientX) : this._swipeSx
-    const ey = t ? (typeof t.pageY === 'number' ? t.pageY : t.clientY) : this._swipeSy
+    const pt = homePaging.touchPoint(e)
+    const ex = pt ? pt.x : this._swipeSx
+    const ey = pt ? pt.y : this._swipeSy
     const sx = this._swipeSx
     const sy = this._swipeSy
     this._swipeSx = null
@@ -769,9 +797,15 @@ export default life({
     // 滑完抬手后系统可能补发 click：短窗口内不响应工具/目标日打开
     this._swipeGuardAt = Date.now()
     if (step > 0) {
-      // 右滑：保留起手 y 供系统返回回调判区；翻页键以上不翻页，放行系统返回
-      this._swipeStartY = sy
-      this._swipeStartAt = Date.now()
+      // touchcancel 时保留起手 y 供紧随其后的 onBackPress 判区；
+      // 正常 touchend 完成后清空 _swipeStartY，避免旧坐标污染下一次无坐标 onBackPress
+      if (this._swipeCanceling) {
+        this._swipeStartY = sy
+        this._swipeStartAt = Date.now()
+      } else {
+        this._swipeStartY = null
+        this._swipeStartAt = 0
+      }
       if (!this.inSwipeRegion(sy)) return
       this.onRightSwipePage()
       return
@@ -800,19 +834,29 @@ export default life({
     this.goPageStep(1)
   },
   /**
-   * 系统返回（右滑返回手势 / 返回实体按键）：只有最近一次右滑起手落在翻页键以下时，
-   * 才吞掉系统返回并翻到下一页（与触摸翻页 500ms 去重）。翻页键以上的右滑、无起手坐标
-   * 的实体返回键及其它布局一律返回 false 放行系统默认返回，保证能正常退出应用。
+   * 系统返回（右滑返回手势 / 返回实体按键）：
+   * 1) 刚通过触摸完成过翻页键以下右滑（500ms 去重窗内）时，拦截补发的系统返回避免误退；
+   * 2) 若收到本次手势起手坐标（touchstart/touchcancel 后 800ms 内）且落在翻页键以下，吞掉并返回下一页；
+   * 3) 无坐标的左边缘右滑/实体返回键、翻页键以上右滑及其它布局一律返回 false 放行系统退出（方案 C）。
    */
   onBackPress() {
     if (!this.$valid || this._visible === false || !this.layoutReady) return false
     if (!this.swipeEnabled()) return false
+    const now = Date.now()
+    const lastRight = this._lastRightSwipeAt || 0
+    const rightElapsed = now - lastRight
+    if (lastRight && rightElapsed >= 0 && rightElapsed < homePaging.SWIPE_BACK_DEDUPE_MS) {
+      this._swipeGuardAt = now
+      return true
+    }
     const y = this._swipeStartY
     const at = this._swipeStartAt || 0
-    const elapsed = Date.now() - at
+    const elapsed = now - at
     if (y === null || y === undefined || !at || !(elapsed >= 0 && elapsed <= homePaging.SWIPE_BACK_REGION_MS)) return false
     if (!this.inSwipeRegion(y)) return false
-    this._swipeGuardAt = Date.now()
+    this._swipeStartY = null
+    this._swipeStartAt = 0
+    this._swipeGuardAt = now
     this.onRightSwipePage()
     return true
   },
