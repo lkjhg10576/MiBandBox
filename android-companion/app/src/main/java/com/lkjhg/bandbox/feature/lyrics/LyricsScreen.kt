@@ -27,12 +27,17 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lkjhg.bandbox.ui.components.BandBoxDialog
+import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,6 +72,7 @@ import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 
 @Composable
 fun LyricsScreen(onBack: () -> Unit) {
@@ -104,7 +110,19 @@ fun LyricsScreen(onBack: () -> Unit) {
         PageScaffold(
             title = if (preview) "歌词预览" else "歌词本同步",
             onBack = { if (preview && !sending) vm.closePreview() else onBack() },
-            actions = { TextButton(onClick = { infoOpen = true }) { Text("使用说明") } },
+            actions = {
+                TextButton(
+                    text = "使用说明",
+                    onClick = { infoOpen = true },
+                    colors = ButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = BandBoxTheme.palette.brandPrimary,
+                        disabledTextColor = BandBoxTheme.palette.textSecondary,
+                    ),
+                    insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                )
+            },
             bottomBar = if (preview) {
                 {
                     TransferStatus(state)
@@ -112,7 +130,7 @@ fun LyricsScreen(onBack: () -> Unit) {
                         text = buttonText(state),
                         onClick = vm::send,
                         enabled = !sending,
-                        iconRes = R.drawable.ic_send,
+                        icon = BandBoxIcons.Send,
                     )
                 }
             } else null,
@@ -135,7 +153,7 @@ fun LyricsScreen(onBack: () -> Unit) {
                         vm.cancelLookup()
                         pickFile.launch(arrayOf("text/plain", "*/*"))
                     },
-                    iconRes = R.drawable.ic_lyrics,
+                    icon = BandBoxIcons.Lyrics,
                     neutral = true,
                 )
             }
@@ -143,17 +161,25 @@ fun LyricsScreen(onBack: () -> Unit) {
     }
 
     if (infoOpen) {
-        AlertDialog(
+        BandBoxDialog(
+            title = "使用说明",
             onDismissRequest = { infoOpen = false },
-            title = { Text("使用说明") },
-            text = {
+            content = {
                 Text(
-                    "选择歌词源，输入歌名或歌手搜索，点选歌曲预览。搜索词和所选歌曲信息只发送给所选平台；若外语歌词附带翻译，可选择「含翻译」或「仅原文」导入，当前平台暂无翻译时也可手动从另一平台补充搜索。也可读取本地 .lrc / .txt 文件。\n\n" +
+                    text = "选择歌词源，输入歌名或歌手搜索，点选歌曲预览。搜索词和所选歌曲信息只发送给所选平台；若外语歌词附带翻译，可选择「含翻译」或「仅原文」导入，当前平台暂无翻译时也可手动从另一平台补充搜索。也可读取本地 .lrc / .txt 文件。\n\n" +
                         "选好导入格式与翻译选项后，在手环打开「设置 → 从手机传输」，再点「导入手环」。请以手环保存回执为准。\n\n" +
-                        "在「专辑图片」搜索并点选封面，手机会从封面提取三种颜色并预览渐变。保持手环在「设置 → 从手机传输」页，选择已保存的歌词，点「应用渐变背景」。图片只在手机上处理。"
+                        "在「专辑图片」搜索并点选封面，手机会从封面提取三种颜色并预览渐变。保持手环在「设置 → 从手机传输」页，选择已保存的歌词，点「应用渐变背景」。图片只在手机上处理。",
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = BandBoxTheme.palette.textSecondary,
                 )
             },
-            confirmButton = { TextButton(onClick = { infoOpen = false }) { Text("知道了") } },
+            actions = {
+                BandBoxDialogButton(
+                    text = "知道了",
+                    onClick = { infoOpen = false },
+                    primary = true,
+                )
+            },
         )
     }
 }
@@ -180,13 +206,12 @@ internal fun SearchCard(search: SongSearchState, vm: LyricsViewModel, albums: Bo
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(
+            BandBoxTextField(
                 value = search.query,
                 onValueChange = { vm.editSearch(it) },
                 singleLine = true,
-                placeholder = { Text("歌名或歌手") },
+                placeholder = "歌名或歌手",
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }),
             )
@@ -209,25 +234,22 @@ internal fun SearchCard(search: SongSearchState, vm: LyricsViewModel, albums: Bo
 @Composable
 private fun ChoiceRow(labels: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
     val palette = BandBoxTheme.palette
-    Row(
-        Modifier.fillMaxWidth().selectableGroup()
-            .background(palette.surfaceSubtle, RoundedCornerShape(14.dp)).padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        labels.forEachIndexed { index, label ->
-            val active = selected == index
-            Text(
-                text = label,
-                style = BandBoxTheme.typography.body,
-                color = if (active) palette.brandPrimary else palette.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                    .background(if (active) palette.surfaceCard else Color.Transparent)
-                    .selectable(active, enabled, Role.RadioButton) { onSelect(index) }
-                    .padding(vertical = 11.dp),
-            )
-        }
-    }
+    TabRow(
+        tabs = labels,
+        selectedTabIndex = selected.coerceIn(0, (labels.size - 1).coerceAtLeast(0)),
+        onTabSelected = { index -> if (enabled) onSelect(index) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = TabRowDefaults.tabRowColors(
+            backgroundColor = palette.surfaceSubtle,
+            contentColor = palette.textSecondary,
+            selectedBackgroundColor = palette.brandPrimary,
+            selectedContentColor = Color.White,
+        ),
+        minWidth = 64.dp,
+        maxWidth = 160.dp,
+        height = 44.dp,
+        cornerRadius = 12.dp,
+    )
 }
 
 @Composable
@@ -259,9 +281,19 @@ private fun ResultsCard(search: SongSearchState, scroll: LazyListState, onPick: 
                     }
                     if (song.seconds > 0) Hint(clock(song.seconds))
                     if (song.id == search.fetchingId) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            size = 18.dp,
+                        )
                     } else {
-                        Icon(painterResource(R.drawable.ic_chevron), "预览", Modifier.size(18.dp), tint = palette.textSecondary)
+                        BandBoxIcon(
+                            icon = BandBoxIcons.Next,
+                            contentDescription = "预览",
+                            modifier = Modifier.size(18.dp),
+                            tint = palette.textSecondary,
+                            weight = 330f,
+                        )
                     }
                 }
             }
@@ -280,7 +312,7 @@ private fun PreviewCard(
     val colors = BandBoxTheme.features.lyrics
     BandBoxCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTile(R.drawable.ic_lyrics, null, colors.container, colors.primary)
+            IconTile(BandBoxIcons.Lyrics, null, colors.container, colors.primary)
             Column(Modifier.weight(1f)) {
                 Text(state.title, style = BandBoxTheme.typography.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val details = state.song?.let { listOf(it.artist, it.source.label) }
@@ -422,6 +454,7 @@ private fun buttonText(state: LyricsUiState): String = when (state.status) {
     LyricsStatus.SENT -> "再次导入手环"
     else -> "导入手环"
 }
+
 
 /** 读取 SAF 选中的文件：文件名走 OpenableColumns.DISPLAY_NAME，正文走 openInputStream。 */
 private fun readPickedFile(context: Context, uri: Uri): Result<Pair<String?, ByteArray>> = runCatching {

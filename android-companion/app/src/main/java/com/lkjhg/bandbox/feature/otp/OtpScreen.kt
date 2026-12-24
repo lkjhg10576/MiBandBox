@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,15 +21,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lkjhg.bandbox.ui.components.BandBoxDialog
+import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +60,8 @@ import com.lkjhg.bandbox.ui.components.BandBoxTopBar
 import com.lkjhg.bandbox.ui.components.PrimaryButton
 import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 /**
  * 动态口令双向同步页：时钟校准横幅 + 账户列表（验证码 + 倒计时环）+ 增量同步。
@@ -86,39 +92,31 @@ fun OtpScreen(onBack: () -> Unit) {
             title = "动态口令同步",
             onBack = onBack,
             actions = {
-                IconButton(onClick = { vm.refresh() }, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_refresh),
+                IconButton(
+                    onClick = { vm.refresh() },
+                    modifier = Modifier.size(48.dp),
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
+                ) {
+                    BandBoxIcon(
+                        icon = BandBoxIcons.Refresh,
                         contentDescription = "刷新",
+                        modifier = Modifier.size(24.dp),
                         tint = palette.textPrimary,
                     )
                 }
-                Box {
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more),
-                            contentDescription = "更多",
-                            tint = palette.textPrimary,
-                        )
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text("从手环拉取") },
-                            onClick = { menuOpen = false; vm.refresh() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("粘贴导入") },
-                            onClick = { menuOpen = false; showPaste = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("设置时钟偏移") },
-                            onClick = { menuOpen = false; showOffset = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("清空本地") },
-                            onClick = { menuOpen = false; showClear = true },
-                        )
-                    }
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.size(48.dp),
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
+                ) {
+                    BandBoxIcon(
+                        icon = BandBoxIcons.More,
+                        contentDescription = "更多",
+                        modifier = Modifier.size(24.dp),
+                        tint = palette.textPrimary,
+                    )
                 }
             },
         )
@@ -160,11 +158,11 @@ fun OtpScreen(onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_totp),
+                        BandBoxIcon(
+                            icon = BandBoxIcons.Totp,
                             contentDescription = null,
-                            tint = palette.brandPrimary,
                             modifier = Modifier.size(40.dp),
+                            tint = palette.brandPrimary,
                         )
                         Spacer(Modifier.height(12.dp))
                         Text(
@@ -176,7 +174,7 @@ fun OtpScreen(onBack: () -> Unit) {
                         PrimaryButton(
                             text = "从手环拉取",
                             onClick = { vm.refresh() },
-                            iconRes = R.drawable.ic_refresh,
+                            icon = BandBoxIcons.Refresh,
                         )
                     }
                 }
@@ -207,7 +205,7 @@ fun OtpScreen(onBack: () -> Unit) {
                 text = "扫码导入",
                 onClick = { showScan = true },
                 modifier = Modifier.weight(1f),
-                iconRes = R.drawable.ic_scan,
+                icon = BandBoxIcons.Scan,
                 fillMaxWidth = false,
                 neutral = true,
                 compact = true,
@@ -216,7 +214,7 @@ fun OtpScreen(onBack: () -> Unit) {
                 text = if (state.sending) "同步中…" else "增量同步至手环",
                 onClick = { vm.syncDelta() },
                 modifier = Modifier.weight(1f),
-                iconRes = R.drawable.ic_refresh,
+                icon = BandBoxIcons.Refresh,
                 fillMaxWidth = false,
                 compact = true,
                 enabled = !state.sending,
@@ -224,13 +222,52 @@ fun OtpScreen(onBack: () -> Unit) {
         }
     }
 
+    if (menuOpen) {
+        BandBoxDialog(
+            title = "更多操作",
+            onDismissRequest = { menuOpen = false },
+            content = {
+                Column {
+                    ArrowPreference(
+                        title = "从手环拉取",
+                        onClick = { menuOpen = false; vm.refresh() },
+                    )
+                    BandBoxDivider()
+                    ArrowPreference(
+                        title = "粘贴导入",
+                        onClick = { menuOpen = false; showPaste = true },
+                    )
+                    BandBoxDivider()
+                    ArrowPreference(
+                        title = "设置时钟偏移",
+                        onClick = { menuOpen = false; showOffset = true },
+                    )
+                    BandBoxDivider()
+                    ArrowPreference(
+                        title = "清空本地",
+                        onClick = { menuOpen = false; showClear = true },
+                    )
+                }
+            },
+            actions = {
+                BandBoxDialogButton(text = "取消", onClick = { menuOpen = false })
+            },
+        )
+    }
+
     if (showScan) {
-        AlertDialog(
+        BandBoxDialog(
+            title = "扫码导入",
             onDismissRequest = { showScan = false },
-            title = { Text("扫码导入") },
-            text = { Text("扫码导入为第二阶段能力，当前请用「粘贴导入 otpauth:// 文本」。") },
-            confirmButton = {
-                TextButton(onClick = { showScan = false }) { Text("知道了") }
+            content = {
+                Text(
+                    text = "扫码导入为第二阶段能力，当前请用「粘贴导入 otpauth:// 文本」。",
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = palette.textSecondary,
+                )
+            },
+            actions = {
+                BandBoxDialogButton(text = "知道了", onClick = { showScan = false }, primary = true)
             },
         )
     }
@@ -251,15 +288,26 @@ fun OtpScreen(onBack: () -> Unit) {
     }
 
     if (showClear) {
-        AlertDialog(
+        BandBoxDialog(
+            title = "清空本地账户",
             onDismissRequest = { showClear = false },
-            title = { Text("清空本地账户") },
-            text = { Text("将删除本机保存的全部账户并同步到手环，手环上的对应账户也会被移除。") },
-            confirmButton = {
-                TextButton(onClick = { vm.clearLocal(); showClear = false }) { Text("清空") }
+            content = {
+                Text(
+                    text = "将删除本机保存的全部账户并同步到手环，手环上的对应账户也会被移除。",
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = palette.textSecondary,
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { showClear = false }) { Text("取消") }
+            actions = {
+                BandBoxDialogButton(
+                    text = "清空",
+                    onClick = { vm.clearLocal(); showClear = false },
+                    danger = true,
+                )
+                BandBoxDialogButton(
+                    text = "取消",
+                    onClick = { showClear = false },
+                )
             },
         )
     }
@@ -272,21 +320,21 @@ private fun ClockBanner(driftSec: Int?, onApplyOffset: () -> Unit) {
     val color = if (calibrated) palette.statusInfo else palette.statusWarning
     val container = if (calibrated) palette.statusInfoContainer else palette.statusWarningContainer
     val accent = if (calibrated) palette.statusInfoAccent else color
-    Surface(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = container,
-        border = if (calibrated) BorderStroke(1.dp, palette.statusInfoBorder) else null,
+        cornerRadius = 16.dp,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        colors = CardDefaults.defaultColors(color = container, contentColor = color),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_clock),
+            BandBoxIcon(
+                icon = BandBoxIcons.Timer,
                 contentDescription = null,
-                tint = accent,
                 modifier = Modifier.size(20.dp),
+                tint = accent,
             )
             Spacer(Modifier.width(8.dp))
             Text(
@@ -300,11 +348,16 @@ private fun ClockBanner(driftSec: Int?, onApplyOffset: () -> Unit) {
             )
             if (driftSec != null && !calibrated) {
                 TextButton(
+                    text = "一键下发偏移",
                     onClick = onApplyOffset,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("一键下发偏移", color = color)
-                }
+                    colors = ButtonDefaults.textButtonColors(
+                        color = Color.Transparent,
+                        disabledColor = Color.Transparent,
+                        textColor = color,
+                        disabledTextColor = color.copy(alpha = 0.4f),
+                    ),
+                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                )
             }
         }
     }
@@ -490,23 +543,28 @@ private fun CountdownRing(
 @Composable
 private fun PasteImportDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
-    AlertDialog(
+    BandBoxDialog(
+        title = "粘贴导入 otpauth:// 文本",
         onDismissRequest = onDismiss,
-        title = { Text("粘贴导入 otpauth:// 文本") },
-        text = {
-            OutlinedTextField(
+        content = {
+            BandBoxTextField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text("每行一条 otpauth://totp/…") },
+                placeholder = "每行一条 otpauth://totp/…",
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
             )
         },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(text) }) { Text("导入") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+        actions = {
+            BandBoxDialogButton(
+                text = "导入",
+                onClick = { onConfirm(text) },
+                primary = true,
+            )
+            BandBoxDialogButton(
+                text = "取消",
+                onClick = onDismiss,
+            )
         },
     )
 }
@@ -515,14 +573,18 @@ private fun PasteImportDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit
 private fun SetOffsetDialog(initial: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var text by remember { mutableStateOf(initial.toString()) }
     val parsed = text.trim().toIntOrNull()
-    AlertDialog(
+    BandBoxDialog(
+        title = "设置时钟偏移",
         onDismissRequest = onDismiss,
-        title = { Text("设置时钟偏移") },
-        text = {
+        content = {
             Column {
-                Text("手环钟快了传负数，范围 -300..300 秒。")
+                Text(
+                    text = "手环钟快了传负数，范围 -300..300 秒。",
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = BandBoxTheme.palette.textSecondary,
+                )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                BandBoxTextField(
                     value = text,
                     onValueChange = { text = it.filter { c -> c.isDigit() || c == '-' } },
                     modifier = Modifier.fillMaxWidth(),
@@ -530,14 +592,17 @@ private fun SetOffsetDialog(initial: Int, onDismiss: () -> Unit, onConfirm: (Int
                 )
             }
         },
-        confirmButton = {
-            TextButton(
+        actions = {
+            BandBoxDialogButton(
+                text = "下发",
                 onClick = { if (parsed != null) onConfirm(parsed) },
                 enabled = parsed != null,
-            ) { Text("下发") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+                primary = true,
+            )
+            BandBoxDialogButton(
+                text = "取消",
+                onClick = onDismiss,
+            )
         },
     )
 }

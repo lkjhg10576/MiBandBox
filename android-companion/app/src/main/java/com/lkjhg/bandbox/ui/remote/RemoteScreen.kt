@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +33,8 @@ import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.components.rememberKeepAliveHandler
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import kotlin.math.roundToInt
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 /**
  * 五键翻页器（Phase 2.1）。
@@ -65,7 +67,7 @@ fun RemoteScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 IconTile(
-                    iconRes = R.drawable.ic_remote,
+                    icon = BandBoxIcons.Remote,
                     contentDescription = null,
                     container = palette.surfaceSubtle,
                     tint = if (a11yEnabled) palette.statusConnected else palette.textSecondary,
@@ -96,7 +98,7 @@ fun RemoteScreen(onBack: () -> Unit) {
             PrimaryButton(
                 text = "开启无障碍服务",
                 onClick = vm::openAccessibilitySettings,
-                iconRes = R.drawable.ic_remote,
+                icon = BandBoxIcons.Remote,
             )
         }
 

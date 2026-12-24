@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -53,16 +54,16 @@ fun ClipboardScreen(onBack: () -> Unit) {
             PrimaryButton(
                 text = if (vm.status == ClipUiStatus.SENDING) "发送中…" else "发送到手环",
                 onClick = { vm.send() },
-                iconRes = R.drawable.ic_send,
+                icon = BandBoxIcons.Send,
                 enabled = vm.canSend,
             )
         },
     ) {
         BandBoxCard {
-            OutlinedTextField(
+            BandBoxTextField(
                 value = vm.text,
                 onValueChange = vm::onTextChange,
-                placeholder = { Text("读取剪贴板后在此编辑") },
+                placeholder = "读取剪贴板后在此编辑",
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 200.dp),
@@ -89,7 +90,7 @@ fun ClipboardScreen(onBack: () -> Unit) {
             SecondaryButton(
                 text = "重新读取剪贴板",
                 onClick = vm::loadClipboard,
-                iconRes = R.drawable.ic_refresh,
+                icon = BandBoxIcons.Refresh,
                 enabled = vm.status != ClipUiStatus.SENDING,
             )
         }

@@ -1,18 +1,18 @@
 package com.lkjhg.bandbox.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 /**
- * 应用主题：把语义色板与功能色板通过 CompositionLocal 暴露给整棵组件树。
+ * 应用主题：MiuixTheme（HyperOS 浅色 / 深色）为唯一配色来源，
+ * 再通过 CompositionLocal 暴露 BandBox 语义色板与功能色板。
  *
  * ```
  * val palette = BandBoxTheme.palette
@@ -21,62 +21,28 @@ import androidx.compose.ui.platform.LocalContext
  */
 @Composable
 fun BandBoxAppTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val palette = if (darkTheme) DarkBandBoxPalette else LightBandBoxPalette
+    val darkTheme = isSystemInDarkTheme()
+    val controller = remember { ThemeController(ColorSchemeMode.System) }
     val features = if (darkTheme) DarkFeaturePalette else LightFeaturePalette
 
     // 系统「关闭动画」时降级为无动效；只在 context 变化时重算一次。
     val context = LocalContext.current
     val motion = remember(context) { BandBoxMotion(enabled = !reducedMotion(context)) }
 
-    val colorScheme = if (darkTheme) {
-        darkColorScheme(
-            primary = palette.brandPrimary,
-            onPrimary = androidx.compose.ui.graphics.Color.White,
-            background = palette.background,
-            onBackground = palette.textPrimary,
-            surface = palette.surfaceCard,
-            onSurface = palette.textPrimary,
-            surfaceVariant = palette.surfaceSubtle,
-            onSurfaceVariant = palette.textSecondary,
-            outline = palette.divider,
-            error = palette.statusWarning,
+    MiuixTheme(controller = controller) {
+        val palette = bandBoxPaletteOf(
+            colors = MiuixTheme.colorScheme,
+            dark = darkTheme,
         )
-    } else {
-        lightColorScheme(
-            primary = palette.brandPrimary,
-            onPrimary = androidx.compose.ui.graphics.Color.White,
-            background = palette.background,
-            onBackground = palette.textPrimary,
-            surface = palette.surfaceCard,
-            onSurface = palette.textPrimary,
-            surfaceVariant = palette.surfaceSubtle,
-            onSurfaceVariant = palette.textSecondary,
-            outline = palette.divider,
-            error = palette.statusWarning,
-        )
-    }
-
-    val materialTypography = Typography(
-        headlineLarge = BandBoxTypographyLight.pageTitle,
-        titleMedium = BandBoxTypographyLight.cardTitle,
-        bodyMedium = BandBoxTypographyLight.body,
-        bodySmall = BandBoxTypographyLight.bodySecondary,
-        labelSmall = BandBoxTypographyLight.tabLabel,
-    )
-
-    CompositionLocalProvider(
-        LocalBandBoxPalette provides palette,
-        LocalFeaturePalette provides features,
-        LocalBandBoxMotion provides motion,
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = materialTypography,
-            content = content,
-        )
+        CompositionLocalProvider(
+            LocalBandBoxPalette provides palette,
+            LocalFeaturePalette provides features,
+            LocalBandBoxMotion provides motion,
+        ) {
+            content()
+        }
     }
 }
 

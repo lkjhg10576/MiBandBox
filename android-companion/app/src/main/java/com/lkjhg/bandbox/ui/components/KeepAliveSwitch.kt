@@ -8,9 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lkjhg.bandbox.core.di.AppContainer
 import com.lkjhg.bandbox.core.service.KeepAlivePermissions
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * 统一的「后台保活服务」开关处理器，设置页 / 首页 / 翻页器共用（避免多份逻辑漂移）。
@@ -123,12 +121,10 @@ private fun KeepAliveGuideDialog(
     onDismiss: () -> Unit,
 ) {
     val palette = BandBoxTheme.palette
-    AlertDialog(
+    BandBoxDialog(
+        title = "提升后台保活成功率",
         onDismissRequest = onDismiss,
-        title = {
-            Text(text = "提升后台保活成功率", color = palette.textPrimary)
-        },
-        text = {
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "系统清理后台时保活服务可能被误杀。完成以下设置可显著降低概率：",
@@ -145,9 +141,12 @@ private fun KeepAliveGuideDialog(
                     title = "允许后台高耗电",
                     body = "在应用设置的电池 / 省电策略中，将 BandBox 设为「无限制」或「允许后台高耗电」。",
                 )
-                TextButton(onClick = onOpenBatterySettings) {
-                    Text(text = "打开应用设置", color = palette.brandPrimary)
-                }
+                SecondaryButton(
+                    text = "打开应用设置",
+                    onClick = onOpenBatterySettings,
+                    fillMaxWidth = false,
+                    compact = true,
+                )
                 GuideStep(
                     index = 3,
                     title = "悬浮窗权限",
@@ -157,16 +156,16 @@ private fun KeepAliveGuideDialog(
                         "未授权：已自动打开系统设置页，请允许「显示在其他应用上层」。"
                     },
                 )
-                TextButton(onClick = onOpenOverlaySettings) {
-                    Text(
-                        text = if (overlayGranted) "查看悬浮窗权限" else "打开悬浮窗设置",
-                        color = palette.brandPrimary,
-                    )
-                }
+                SecondaryButton(
+                    text = if (overlayGranted) "查看悬浮窗权限" else "打开悬浮窗设置",
+                    onClick = onOpenOverlaySettings,
+                    fillMaxWidth = false,
+                    compact = true,
+                )
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(text = "完成") }
+        actions = {
+            BandBoxDialogButton(text = "完成", onClick = onDismiss, primary = true)
         },
     )
 }

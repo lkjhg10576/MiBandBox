@@ -1,11 +1,21 @@
 # BandBox 伴侣（android-companion）
 
-BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的手机配套 App，支持 Android 8.0（API 26）及以上，使用 Kotlin + Jetpack Compose + Material3。
+BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的手机配套 App，支持 Android 8.0（API 26）及以上，使用 Kotlin + Jetpack Compose + **Miuix**（HyperOS 风格组件库）。
 
 - 应用名：`BandBox 伴侣`（`app/src/main/res/values/strings.xml:5`）
-- `applicationId` / `namespace`：`com.lkjhg.bandbox`（`app/build.gradle.kts:22,26`）
-- `minSdk = 26`，`targetSdk = 35`，`compileSdk = 35`（`app/build.gradle.kts:23-25`）
-- 构建插件：AGP 8.7.3 / Kotlin 2.1.21（`build.gradle.kts:4-7`）
+- `applicationId` / `namespace`：`com.lkjhg.bandbox`（`app/build.gradle.kts`）
+- `minSdk = 26`，`targetSdk = 35`，`compileSdk = 37.2`（`compileSdk { version = release(37) { minorApiLevel = 2 } }`），`buildToolsVersion = 37.0.0`
+- 构建插件：AGP 9.5.3（内置 Kotlin）/ `org.jetbrains.kotlin.android` 2.5.0（只用于选择内置 Kotlin 的 KGP 版本，**不在 app 模块 apply**）/ Compose Compiler Plugin 2.5.0
+- Gradle Wrapper：9.9.4；Compose UI / Foundation 1.13.0；Miuix `top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc06`（以及 `miuix-preference-android`、`miuix-icons-symbol-android`）
+
+### 视觉主题（Miuix）
+
+- `ui/theme/BandBoxTheme.kt` 用 `MiuixTheme(ThemeController(ColorSchemeMode.System))` 驱动浅色 / 深色 HyperOS 配色；`BandBoxPalette` 的页面底色、卡片、文字、分割线、主色全部从 Miuix `Colors` 推导（`bandBoxPaletteOf`），状态色 / 功能色只做少量补充。
+- 共享组件：`BandBoxCard` → Miuix `Card`（squircle 圆角 + 按压回弹）；`BandBoxTopBar` / `PageScaffold` → `SmallTopAppBar`；底栏 → `NavigationBar` + `NavigationBarItem`；按钮 → Miuix `Button`；`SectionTitle` → `SmallTitle`；`SettingRow` → `BasicComponent`；设置页直接使用 `ArrowPreference` / `SwitchPreference` / `RadioButtonPreference`；弹窗 → `OverlayDialog`（`BandBoxDialog` 封装）；输入框 → `TextField`（`BandBoxTextField` 封装）；进度条、滑杆、开关、分段页签（`TabRow`）全部换成 Miuix 原生组件。
+- 图标：功能 / 导航 / 工具栏图标统一换成 `miuix-icons-symbol` 可变字重 Symbol（`BandBoxIcons`），品牌标（GitHub / Google）保留矢量 drawable。
+- 根容器是 Miuix `Scaffold`，为 `OverlayDialog` 等弹层提供 Host；导航过渡仍是自研的 `Navigator` + `PageMotion` 几何。
+
+更多 Miuix 用法见 <https://compose-miuix-ui.github.io/miuix/zh_CN/guide/getting-started>。
 
 ## 已实现（可用）
 
@@ -146,13 +156,17 @@ BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的�
 
 ```bash
 cd android-companion
-./gradlew assembleDebug          # 产物 app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest      # 单测，结果 app/build/test-results/testDebugUnitTest/*.xml
+export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
+# 首次需要：sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+# 本机 /opt 已装 Gradle 9.9.4，直接用（无需 wrapper 联网下载）：
+/opt/gradle-9.9.4/bin/gradle :app:testDebugUnitTest :app:assembleDebug
+# 其他机器可改用 wrapper（9.9.4）：./gradlew :app:testDebugUnitTest :app:assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
 
 - 本机 SDK 路径写在被 `.gitignore` 忽略的 `local.properties`（`sdk.dir=...`），不入库。
-- 当前工作区已跑过 `testDebugUnitTest assembleDebug assembleRelease`，20 个单测 XML 全绿。
-- 依赖版本刻意内联冻结（`build.gradle.kts` 注释：frozen versions, do not bump）。
+- 本机 `/opt` 下的 Gradle 9.9.4 / Kotlin 2.5.0 可直接用 `/opt/gradle-9.9.4/bin/gradle` 代替 `./gradlew`（wrapper 已同步到 9.9.4）。
+- 依赖版本以 `app/build.gradle.kts` 为准：AGP 9.5.3 内置 Kotlin 2.5.0（用 `org.jetbrains.kotlin.android:2.5.0` `apply false` 指定 KGP 版本），Jetpack Compose 1.13.0，Miuix 0.9.5-rc06；更新 Miuix / Compose 时同步检查 SDK 平台要求（当前 Miuix 要求 compileSdk 37.2）。
 - **release 体积优化**：`isMinifyEnabled = true` + `isShrinkResources = true`，并在
   `gradle.properties` 显式固定 `android.enableR8.fullMode=true`（R8 完全模式：压缩 +
   混淆 + 优化）；资源只保留 `zh` / `zh-rCN` 语言配置，`packaging` 剔除无用元数据。
@@ -223,7 +237,8 @@ cd android-companion
 
 - `01`–`12` 来自模拟器上的 **debug/mock** 通道，用于界面走查；
 - `13-release-home.png` 来自 **release/AAR** 包在未安装小米运动健康时的引导态；
-- `06-lyrics-selected.png` 为 SAF 选中 `.lrc` 后的预览 + 贴底发送钮。
+- `06-lyrics-selected.png` 为歌词预览态（线上歌曲；SAF 本地 `.lrc` 同版式）+ 贴底发送钮。
+- 以上截图已按 Miuix 主题重新采集（浅色 / 深色跟随系统，2026-12-25）。
 - 截图不代表真实手环互通效果，真机效果需另做签收。
 
 ## 版本

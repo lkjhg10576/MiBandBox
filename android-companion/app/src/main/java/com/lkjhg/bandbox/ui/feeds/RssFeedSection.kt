@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
+import com.lkjhg.bandbox.ui.components.BandBoxDialog
+import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -46,6 +49,8 @@ import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 @Composable
 internal fun RssFeedCard(
@@ -100,7 +105,7 @@ internal fun RssFeedCard(
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(
-                iconRes = R.drawable.ic_rss,
+                icon = BandBoxIcons.Rss,
                 contentDescription = null,
                 container = colors.container,
                 tint = colors.primary,
@@ -163,25 +168,39 @@ internal fun RssFeedCard(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        TextButton(onClick = { onRefreshFeed(f.id) }) { Text("刷") }
-                        TextButton(onClick = { onDeleteFeed(f.id) }) { Text("删") }
+                        TextButton(
+                            text = "刷",
+                            onClick = { onRefreshFeed(f.id) },
+                            colors = compactTextButtonColors(),
+                            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            minWidth = 36.dp,
+                            minHeight = 36.dp,
+                        )
+                        TextButton(
+                            text = "删",
+                            onClick = { onDeleteFeed(f.id) },
+                            colors = compactTextButtonColors(BandBoxTheme.palette.stockUp),
+                            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            minWidth = 36.dp,
+                            minHeight = 36.dp,
+                        )
                         Switch(checked = f.enabled, onCheckedChange = { onToggleFeedEnabled(f.id, it) })
                     }
                 }
 
                 Spacer(Modifier.height(4.dp))
                 Text("添加自定义 HTTPS 订阅", style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary)
-                OutlinedTextField(
+                BandBoxTextField(
                     value = state.customUrlInput,
                     onValueChange = onCustomUrl,
-                    placeholder = { Text("https://example.com/feed.xml") },
+                    placeholder = "https://example.com/feed.xml",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                BandBoxTextField(
                     value = state.customTitleInput,
                     onValueChange = onCustomTitle,
-                    placeholder = { Text("名称（可选）") },
+                    placeholder = "名称（可选）",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -224,10 +243,10 @@ internal fun RssFeedCard(
                 Spacer(Modifier.height(4.dp))
                 Text("RSSHub 实例（可选，仅自建公网 HTTPS）", style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    BandBoxTextField(
                         value = state.rssHubInput,
                         onValueChange = onRssHubInput,
-                        placeholder = { Text("https://rsshub.example.com") },
+                        placeholder = "https://rsshub.example.com",
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -277,9 +296,14 @@ internal fun RssFeedCard(
                             )
                         }
                         if (art.readOffset > 0 && art.readState != RssArticle.STATE_READ) {
-                            TextButton(onClick = { onOpenArticle(art, true) }) {
-                                Text("续读", fontSize = 12.sp)
-                            }
+                            TextButton(
+                                text = "续读",
+                                onClick = { onOpenArticle(art, true) },
+                                colors = compactTextButtonColors(),
+                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                minWidth = 40.dp,
+                                minHeight = 36.dp,
+                            )
                         }
                     }
                 }
@@ -342,10 +366,10 @@ internal fun RssFeedCard(
         LaunchedEffect(article.aid, state.resumeFromOffset) {
             scroll.scrollTo(0)
         }
-        AlertDialog(
+        BandBoxDialog(
+            title = article.title,
             onDismissRequest = onCloseArticle,
-            title = { Text(article.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            text = {
+            content = {
                 Column(
                     modifier = Modifier
                         .heightIn(max = 420.dp)
@@ -359,35 +383,49 @@ internal fun RssFeedCard(
                     }.joinToString(" · ")
                     Text(
                         text = badges,
-                        style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                        style = BandBoxTheme.typography.bodySecondary,
                         color = palette.textSecondary,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = displayText.ifBlank { "（该文章暂无正文内容）" },
-                        style = BandBoxTheme.typography.body.copy(fontSize = 14.sp, lineHeight = 22.sp),
+                        style = BandBoxTheme.typography.body,
                         color = palette.textPrimary,
                     )
                 }
             },
-            confirmButton = {
+            actions = {
                 val isRead = article.readState == RssArticle.STATE_READ
-                TextButton(onClick = { onMarkRead(article.aid, !isRead) }) {
-                    Text(if (isRead) "标为未读" else "标为已读")
-                }
-            },
-            dismissButton = {
-                Row {
-                    if (article.link.startsWith("https://") || article.link.startsWith("http://")) {
-                        TextButton(onClick = {
+                BandBoxDialogButton(
+                    text = if (isRead) "标为未读" else "标为已读",
+                    onClick = { onMarkRead(article.aid, !isRead) },
+                    primary = true,
+                )
+                if (article.link.startsWith("https://") || article.link.startsWith("http://")) {
+                    BandBoxDialogButton(
+                        text = "打开原文",
+                        onClick = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.link)))
                             }
-                        }) { Text("原文") }
-                    }
-                    TextButton(onClick = onCloseArticle) { Text("关闭") }
+                        },
+                    )
                 }
+                BandBoxDialogButton(
+                    text = "关闭",
+                    onClick = onCloseArticle,
+                )
             },
         )
     }
 }
+
+@Composable
+private fun compactTextButtonColors(textColor: androidx.compose.ui.graphics.Color? = null) =
+    ButtonDefaults.textButtonColors(
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        disabledColor = androidx.compose.ui.graphics.Color.Transparent,
+        textColor = textColor ?: BandBoxTheme.palette.brandPrimary,
+        disabledTextColor = BandBoxTheme.palette.textSecondary,
+    )
+

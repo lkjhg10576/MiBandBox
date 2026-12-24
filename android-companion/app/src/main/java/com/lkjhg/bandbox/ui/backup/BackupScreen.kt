@@ -14,11 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lkjhg.bandbox.ui.components.BandBoxDialog
+import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +57,8 @@ import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 /**
  * 数据备份与恢复。
@@ -94,10 +100,16 @@ fun BackupScreen(onBack: () -> Unit) {
         title = "数据备份与恢复",
         onBack = onBack,
         actions = {
-            IconButton(onClick = { vm.onScreenOpened() }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more),
+            IconButton(
+                onClick = { vm.onScreenOpened() },
+                modifier = Modifier.size(48.dp),
+                minWidth = 48.dp,
+                minHeight = 48.dp,
+            ) {
+                BandBoxIcon(
+                    icon = BandBoxIcons.Refresh,
                     contentDescription = "刷新",
+                    modifier = Modifier.size(24.dp),
                     tint = palette.textPrimary,
                 )
             }
@@ -106,7 +118,7 @@ fun BackupScreen(onBack: () -> Unit) {
             PrimaryButton(
                 text = "导入本地备份",
                 onClick = { importLauncher.launch(arrayOf("application/json")) },
-                iconRes = R.drawable.ic_backup,
+                icon = BandBoxIcons.Backup,
             )
         },
     ) {
@@ -117,7 +129,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 CircleBadge(
-                    iconRes = R.drawable.ic_backup,
+                    icon = BandBoxIcons.Backup,
                     container = features.backup.container,
                     tint = features.backup.primary,
                 )
@@ -247,20 +259,29 @@ fun BackupScreen(onBack: () -> Unit) {
     }
 
     deleteTarget?.let { target ->
-        androidx.compose.material3.AlertDialog(
+        BandBoxDialog(
+            title = "删除快照",
             onDismissRequest = { deleteTarget = null },
-            title = { Text("删除快照") },
-            text = { Text("确定删除这份备份吗？删除后无法恢复。") },
-            confirmButton = {
-                TextButton(
+            content = {
+                Text(
+                    text = "确定删除这份备份吗？删除后无法恢复。",
+                    style = BandBoxTheme.typography.bodySecondary,
+                    color = palette.textSecondary,
+                )
+            },
+            actions = {
+                BandBoxDialogButton(
+                    text = "删除",
                     onClick = {
                         vm.delete(target.id)
                         deleteTarget = null
                     },
-                ) { Text("删除", color = palette.statusWarning) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("取消") }
+                    danger = true,
+                )
+                BandBoxDialogButton(
+                    text = "取消",
+                    onClick = { deleteTarget = null },
+                )
             },
         )
     }
@@ -294,7 +315,7 @@ private fun SnapshotCard(
                 )
             } else {
                 CircleBadge(
-                    iconRes = R.drawable.ic_backup,
+                    icon = BandBoxIcons.Backup,
                     container = features.backup.container,
                     tint = features.backup.primary,
                     size = 44.dp,
@@ -333,15 +354,35 @@ private fun SnapshotCard(
             text = if (restoring) "正在发送…" else "发送到手环恢复",
             onClick = onRestore,
             enabled = !restoring && ready,
-            iconRes = R.drawable.ic_send,
+            icon = BandBoxIcons.Send,
             compact = true,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = onExport) { Text("导出") }
-            TextButton(onClick = onDelete) { Text("删除", color = palette.statusWarning) }
+            TextButton(
+                text = "导出",
+                onClick = onExport,
+                colors = ButtonDefaults.textButtonColors(
+                    color = Color.Transparent,
+                    disabledColor = Color.Transparent,
+                    textColor = palette.brandPrimary,
+                    disabledTextColor = palette.textSecondary,
+                ),
+                insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            )
+            TextButton(
+                text = "删除",
+                onClick = onDelete,
+                colors = ButtonDefaults.textButtonColors(
+                    color = Color.Transparent,
+                    disabledColor = Color.Transparent,
+                    textColor = palette.statusWarning,
+                    disabledTextColor = palette.textSecondary,
+                ),
+                insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            )
         }
     }
 }
@@ -351,7 +392,7 @@ private fun SnapshotCard(
  */
 @Composable
 private fun CircleBadge(
-    iconRes: Int,
+    icon: VariableSymbol,
     container: Color,
     tint: Color,
     size: Dp = 56.dp,
@@ -364,11 +405,11 @@ private fun CircleBadge(
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(iconRes),
+        BandBoxIcon(
+            icon = icon,
             contentDescription = null,
-            tint = tint,
             modifier = Modifier.size(iconSize),
+            tint = tint,
         )
     }
 }

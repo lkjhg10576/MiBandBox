@@ -340,9 +340,9 @@ Vela 部分系统接口隐性内存泄漏且无内存/fps 查询 API；必须压
 
 ## Android 伴侣 App（android-companion/）
 
-- `android-companion/` 是同仓子目录（Android 伴侣 App，Kotlin + Compose + Material3），与手环端 `src/` 快应用**不共用构建**，改动不参与快应用门禁。
+- `android-companion/` 是同仓子目录（Android 伴侣 App，Kotlin + Compose + **Miuix**，HyperOS 风格 UI），与手环端 `src/` 快应用**不共用构建**，改动不参与快应用门禁。配色唯一来源是 `MiuixTheme`（`ui/theme/BandBoxTheme.kt` 从 Miuix `Colors` 推导 `BandBoxPalette`），共享组件/图标/弹窗/输入框统一走 Miuix（`BandBoxDialog`、`BandBoxTextField`、`BandBoxIcons`）。
 - `applicationId` 与 `namespace` 必须等于 `src/manifest.json` 的 `package`（`com.lkjhg.bandbox`）；改包名两处一起改。
-- 构建/测试：`cd android-companion && ./gradlew assembleDebug` / `./gradlew testDebugUnitTest`；本机 SDK 路径写在被忽略的 `local.properties`（`sdk.dir=…`）。
+- 构建/测试：`cd android-companion && ./gradlew assembleDebug` / `./gradlew testDebugUnitTest`（或用 `/opt/gradle-9.9.4/bin/gradle`）；工具链 AGP 9.5.3（内置 Kotlin，KGP 2.5.0）/ Gradle 9.9.4 / Compose 1.13.0 / Miuix 0.9.5-rc06 / compileSdk 37.2（需 `platforms;android-37.2` 与 `build-tools;37.0.0`）；本机 SDK 路径写在被忽略的 `local.properties`（`sdk.dir=…`）。
 - `versionName` 跟随手环端 `src/manifest.json`（当前 `0.2.1`），可用 `scripts/package.sh --version-name` 显式覆盖（打伴侣单发的老主版本时用）。`versionCode` 照手环端 `make-release.sh` 的策略**自动取号**：扫全部 git worktree 的 `android-companion/builds/*/说明.md` 与 APK 文件名、并上 `app/build.gradle.kts` 默认值，取已用过的最大号 + 1；`--version-code` 可显式覆盖（低于最大号会告警），`--dry-run` 只算号不构建。打包成功后脚本把最大号回写 `build.gradle.kts` 默认值（只升不降）。伴侣取号线独立于手环端（`builds/` 不入库，不参与 `beta/`/`release/` 取号）。
 - **首页 Hero 设备样式图按设备名匹配**：`app/src/main/assets/device_art/<asset>.webp`（当前 52 台机型，600px 高 WebP）+ `core/device/DeviceArtCatalog` 规范化匹配（中文名 / 英文蓝牙名 / 型号代码 / 变体，别名最长优先）。机型表唯一真源是 `android-companion/scripts/prepare-device-art.py` 的 `DEVICES`，改完重跑脚本生成 assets 与 `DeviceArtData.kt`，**不要手写别名或图片**；未匹配（含用户自定义蓝牙名）回退 `BandIllustration` 矢量插画，禁止拿基础图硬套未知机型。`DeviceArtCatalogTest` 校验别名唯一、展示名自匹配、资源齐全。
 - `local.properties`、`keystore.properties`、`*.jks` 一律不入库（`.gitignore` 已忽略）；release 签名只在本地 `keystore.properties` 存在时启用，仓库不含私钥/JKS。

@@ -13,12 +13,12 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import top.yukonga.miuix.kmp.basic.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -59,8 +59,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.abs
 
-/** 底栏高度，与 [BandBoxBottomBar] 的 64dp 行高一致。 */
-private val BOTTOM_BAR_HEIGHT = 64.dp
+/** 底栏内容高度，与 Miuix NavigationBar 的 56dp 行高一致（不含底部导航条 Insets）。 */
+private val BOTTOM_BAR_HEIGHT = 56.dp
 
 /** 上层页朝向另一侧边缘的阴影宽度。 */
 private val EDGE_SHADOW_WIDTH = 20.dp
@@ -123,10 +123,16 @@ fun BandBoxApp(startRoute: String? = null) {
             }
         }
 
-        // 与 Material3 Scaffold 默认口径一致：系统栏 ∪ 挖孔区（刘海屏上内容不被摄像头开孔遮住）。
+        // 系统栏 ∪ 挖孔区（刘海屏上内容不被摄像头开孔遮住）。
         val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         val navBottom = safeInsets.asPaddingValues().calculateBottomPadding()
 
+        // Miuix 根 Scaffold：提供 HyperOS 弹窗 / 下拉 / 气泡的宿主（OverlayDialog 等依赖它）。
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = palette.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        ) { _ ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -160,7 +166,6 @@ fun BandBoxApp(startRoute: String? = null) {
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
                         .zIndex(if (role == NavLayerRole.LOWER) Z_BAR_BETWEEN else Z_BAR_TOP)
                         .applyPose(pose)
                         .drawPose(pose, shadowWidth = 0f, towardRight = { true }),
@@ -172,6 +177,7 @@ fun BandBoxApp(startRoute: String? = null) {
                     )
                 }
             }
+        }
         }
     }
 }

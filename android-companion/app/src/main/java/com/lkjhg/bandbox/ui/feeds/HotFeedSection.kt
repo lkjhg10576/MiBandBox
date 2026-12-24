@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +40,8 @@ import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 @Composable
 internal fun HotFeedCard(
@@ -63,7 +67,7 @@ internal fun HotFeedCard(
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(
-                iconRes = R.drawable.ic_hot,
+                icon = BandBoxIcons.Hot,
                 contentDescription = null,
                 container = colors.container,
                 tint = colors.primary,
@@ -153,13 +157,34 @@ internal fun HotFeedCard(
                             )
                         }
                         if (st.blocked || st.failCount >= 3) {
-                            TextButton(onClick = { onReset(st.id) }) { Text("重置") }
+                            TextButton(
+                                text = "重置",
+                                onClick = { onReset(st.id) },
+                                colors = compactTextButtonColors(),
+                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                minWidth = 40.dp,
+                                minHeight = 36.dp,
+                            )
                         }
                         if (idx > 0) {
-                            TextButton(onClick = { onMove(st.id, -1) }) { Text("↑") }
+                            TextButton(
+                                text = "↑",
+                                onClick = { onMove(st.id, -1) },
+                                colors = compactTextButtonColors(),
+                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                minWidth = 40.dp,
+                                minHeight = 36.dp,
+                            )
                         }
                         if (idx < state.statuses.lastIndex) {
-                            TextButton(onClick = { onMove(st.id, 1) }) { Text("↓") }
+                            TextButton(
+                                text = "↓",
+                                onClick = { onMove(st.id, 1) },
+                                colors = compactTextButtonColors(),
+                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                minWidth = 40.dp,
+                                minHeight = 36.dp,
+                            )
                         }
                         Switch(
                             checked = st.enabled,
@@ -173,10 +198,10 @@ internal fun HotFeedCard(
                     style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
                     color = palette.textSecondary,
                 )
-                OutlinedTextField(
+                BandBoxTextField(
                     value = state.dailyHotInput,
                     onValueChange = onDailyHotInput,
-                    placeholder = { Text("https://hot.example.com") },
+                    placeholder = "https://hot.example.com",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -338,3 +363,11 @@ internal fun SmallPill(label: String, selected: Boolean, onClick: () -> Unit) {
         )
     }
 }
+
+@Composable
+private fun compactTextButtonColors() = ButtonDefaults.textButtonColors(
+    color = Color.Transparent,
+    disabledColor = Color.Transparent,
+    textColor = BandBoxTheme.palette.brandPrimary,
+    disabledTextColor = BandBoxTheme.palette.textSecondary,
+)

@@ -87,7 +87,17 @@ AAPT2="$BUILD_TOOLS/aapt2"
 [ -x "$APKSIGNER" ] || die "找不到 apksigner：$APKSIGNER"
 [ -x "$AAPT2" ] || die "找不到 aapt2：$AAPT2"
 
-[ -x "$APP_DIR/gradlew" ] || die "找不到 gradlew：$APP_DIR/gradlew"
+# 本机 /opt 的 Gradle 9.9.4 可直接用；否则回退项目 wrapper（9.9.4）。
+# BANDBOX_GRADLE=/path/to/gradle 可显式覆盖。
+GRADLE_BIN="${BANDBOX_GRADLE:-}"
+if [ -z "$GRADLE_BIN" ]; then
+  if [ -x /opt/gradle-9.9.4/bin/gradle ]; then
+    GRADLE_BIN=/opt/gradle-9.9.4/bin/gradle
+  else
+    GRADLE_BIN="$APP_DIR/gradlew"
+  fi
+fi
+[ -x "$GRADLE_BIN" ] || die "找不到 Gradle：$GRADLE_BIN（可用 BANDBOX_GRADLE 指定）"
 
 WATCH_VERSION="$(node -e "process.stdout.write(require(process.argv[1]).versionName)" "$ROOT_DIR/src/manifest.json" 2>/dev/null || true)"
 [ -n "$WATCH_VERSION" ] || WATCH_VERSION="$(sed -n 's/.*"versionName" *: *"\([^"]*\)".*/\1/p' "$ROOT_DIR/src/manifest.json" | sed -n '1p')"
@@ -224,11 +234,11 @@ GRADLE_ARGS+=("-PbandboxVersionCode=$VERSION_CODE")
 
 if [ "$SKIP_TESTS" -eq 0 ]; then
   log "运行 Android 单测"
-  ( cd "$APP_DIR" && ./gradlew :app:testDebugUnitTest )
+  ( cd "$APP_DIR" && "$GRADLE_BIN" :app:testDebugUnitTest )
 fi
 
 log "构建 $MODE 包"
-( cd "$APP_DIR" && ./gradlew "${GRADLE_ARGS[@]}" )
+( cd "$APP_DIR" && "$GRADLE_BIN" "${GRADLE_ARGS[@]}" )
 
 if [ "$MODE" = "debug" ]; then
   APK="$APP_DIR/app/build/outputs/apk/debug/app-debug.apk"

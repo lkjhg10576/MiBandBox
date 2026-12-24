@@ -4,7 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * 单个功能的软色底托 + 主色（UI_DESIGN_SPEC 4.2）。
+ * 单个功能的软色底托 + 主色（HyperOS 风格的淡彩卡片图标）。
  */
 data class FeatureColors(
     val container: Color,
@@ -30,33 +30,33 @@ data class FeaturePalette(
 )
 
 val LightFeaturePalette = FeaturePalette(
-    lyrics = FeatureColors(Color(0xFFE6F4FF), Color(0xFF0D84FF)),
-    totp = FeatureColors(Color(0xFFF3E8FF), Color(0xFF7C3AED)),
-    qrcode = FeatureColors(Color(0xFFEEF2FF), Color(0xFF4F46E5)),
-    note = FeatureColors(Color(0xFFFEF3C7), Color(0xFFD97706)),
-    remote = FeatureColors(Color(0xFFFFF0E6), Color(0xFFFF6900)),
-    clipboard = FeatureColors(Color(0xFFE6F0FF), Color(0xFF0D6EFF)),
-    backup = FeatureColors(Color(0xFFE6F9F1), Color(0xFF00B578)),
-    stock = FeatureColors(Color(0xFFFEE2E2), Color(0xFFE53935)),
-    exchange = FeatureColors(Color(0xFFE0F2FE), Color(0xFF0284C7)),
-    hot = FeatureColors(Color(0xFFFFEDD5), Color(0xFFEA580C)),
-    express = FeatureColors(Color(0xFFFEF9C3), Color(0xFFCA8A04)),
-    rss = FeatureColors(Color(0xFFFCE7F3), Color(0xFFDB2777)),
+    lyrics = FeatureColors(Color(0xFFEAF3FF), Color(0xFF3482FF)),
+    totp = FeatureColors(Color(0xFFF0EBFF), Color(0xFF7C4DFF)),
+    qrcode = FeatureColors(Color(0xFFE8EEFF), Color(0xFF3D5AFE)),
+    note = FeatureColors(Color(0xFFFFF4E3), Color(0xFFF08A00)),
+    remote = FeatureColors(Color(0xFFFFF0E3), Color(0xFFFF6900)),
+    clipboard = FeatureColors(Color(0xFFEAF2FF), Color(0xFF0D6EFF)),
+    backup = FeatureColors(Color(0xFFE6F7EF), Color(0xFF00B578)),
+    stock = FeatureColors(Color(0xFFFFEDED), Color(0xFFF04438)),
+    exchange = FeatureColors(Color(0xFFE5F5FF), Color(0xFF0A84D8)),
+    hot = FeatureColors(Color(0xFFFFF1E2), Color(0xFFF97316)),
+    express = FeatureColors(Color(0xFFFFF8DD), Color(0xFFD89A00)),
+    rss = FeatureColors(Color(0xFFFFEAF3), Color(0xFFE0458B)),
 )
 
 val DarkFeaturePalette = FeaturePalette(
-    lyrics = FeatureColors(Color(0xFF0D2A44), Color(0xFF66B2FF)),
-    totp = FeatureColors(Color(0xFF2E1A47), Color(0xFFB07FE8)),
-    qrcode = FeatureColors(Color(0xFF1B1C3A), Color(0xFF8B85F0)),
-    note = FeatureColors(Color(0xFF3A2A08), Color(0xFFE5A23A)),
-    remote = FeatureColors(Color(0xFF431407), Color(0xFFFB923C)),
-    clipboard = FeatureColors(Color(0xFF0E2A52), Color(0xFF3B8BFF)),
-    backup = FeatureColors(Color(0xFF064E3B), Color(0xFF34D399)),
-    stock = FeatureColors(Color(0xFF450A0A), Color(0xFFF87171)),
-    exchange = FeatureColors(Color(0xFF083344), Color(0xFF38BDF8)),
-    hot = FeatureColors(Color(0xFF431407), Color(0xFFFB923C)),
-    express = FeatureColors(Color(0xFF422006), Color(0xFFEAB308)),
-    rss = FeatureColors(Color(0xFF500724), Color(0xFFF472B6)),
+    lyrics = FeatureColors(Color(0xFF15294A), Color(0xFF7FB5FF)),
+    totp = FeatureColors(Color(0xFF2A1E4D), Color(0xFFB79BFF)),
+    qrcode = FeatureColors(Color(0xFF1B2352), Color(0xFF93A0FF)),
+    note = FeatureColors(Color(0xFF3D2B0C), Color(0xFFF0A84A)),
+    remote = FeatureColors(Color(0xFF44230C), Color(0xFFFF9F45)),
+    clipboard = FeatureColors(Color(0xFF12294F), Color(0xFF6FA8FF)),
+    backup = FeatureColors(Color(0xFF0F3628), Color(0xFF34D399)),
+    stock = FeatureColors(Color(0xFF451515), Color(0xFFFF7A7A)),
+    exchange = FeatureColors(Color(0xFF0F2F45), Color(0xFF5BB8F0)),
+    hot = FeatureColors(Color(0xFF45230F), Color(0xFFFF9F45)),
+    express = FeatureColors(Color(0xFF3C320F), Color(0xFFE8C34D)),
+    rss = FeatureColors(Color(0xFF451A31), Color(0xFFF78FB8)),
 )
 
 val LocalFeaturePalette = staticCompositionLocalOf { LightFeaturePalette }
