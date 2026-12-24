@@ -766,10 +766,10 @@ export default life({
     this._swipeStartAt = Date.now()
   },
   /**
-   * 横向滑动切换工具页：右滑下一页、左滑上一页；纵向滚动与点按不受影响。
+   * 横向滑动切换工具页：左滑下一页、右滑上一页；纵向滚动与点按不受影响。
    * Vela 的 <list> 不向父级冒泡触摸事件，因此单栏/双栏 <list> 直接绑定本组回调；
    * 坐标统一取 clientX/clientY（避免 Vela pageX/pageY 叠加祖先偏移）。
-   * 右滑与系统返回手势同向：只有起手落在翻页键以下才翻页，翻页键以上放行给系统返回。
+   * 右滑（上一页）与系统返回手势同向：只有起手落在翻页键以下才翻页，翻页键以上放行给系统返回。
    */
   onTouchEnd(e) {
     if (this._swipeSx === null || this._swipeSx === undefined) return
@@ -797,23 +797,23 @@ export default life({
     // 滑完抬手后系统可能补发 click：短窗口内不响应工具/目标日打开
     this._swipeGuardAt = Date.now()
     if (step > 0) {
-      // touchcancel 时保留起手 y 供紧随其后的 onBackPress 判区；
-      // 正常 touchend 完成后清空 _swipeStartY，避免旧坐标污染下一次无坐标 onBackPress
-      if (this._swipeCanceling) {
-        this._swipeStartY = sy
-        this._swipeStartAt = Date.now()
-      } else {
-        this._swipeStartY = null
-        this._swipeStartAt = 0
-      }
-      if (!this.inSwipeRegion(sy)) return
-      this.onRightSwipePage()
+      // 左滑下一页不涉及系统返回手势，整页可用
+      this._swipeStartY = null
+      this._swipeStartAt = 0
+      this.goPageStep(step)
       return
     }
-    // 左滑上一页不涉及系统返回手势，整页可用
-    this._swipeStartY = null
-    this._swipeStartAt = 0
-    this.goPageStep(step)
+    // 右滑上一页与系统返回手势同向：touchcancel 时保留起手 y 供紧随其后的 onBackPress 判区；
+    // 正常 touchend 完成后清空 _swipeStartY，避免旧坐标污染下一次无坐标 onBackPress
+    if (this._swipeCanceling) {
+      this._swipeStartY = sy
+      this._swipeStartAt = Date.now()
+    } else {
+      this._swipeStartY = null
+      this._swipeStartAt = 0
+    }
+    if (!this.inSwipeRegion(sy)) return
+    this.onRightSwipePrev()
   },
   /** 触摸被系统打断（touchcancel）：走同一判定，但保留起手 y 供系统返回回调判区 */
   onTouchCancel(e) {
@@ -824,19 +824,19 @@ export default life({
       this._swipeCanceling = false
     }
   },
-  /** 右滑翻到下一页：触摸事件与系统返回回调可能先后到达，按时间窗只翻一页 */
-  onRightSwipePage() {
+  /** 右滑翻到上一页：触摸事件与系统返回回调可能先后到达，按时间窗只翻一页 */
+  onRightSwipePrev() {
     const last = this._lastRightSwipeAt || 0
     const now = Date.now()
     const elapsed = now - last
     if (last && elapsed >= 0 && elapsed < homePaging.SWIPE_BACK_DEDUPE_MS) return
     this._lastRightSwipeAt = now
-    this.goPageStep(1)
+    this.goPageStep(-1)
   },
   /**
    * 系统返回（右滑返回手势 / 返回实体按键）：
    * 1) 刚通过触摸完成过翻页键以下右滑（500ms 去重窗内）时，拦截补发的系统返回避免误退；
-   * 2) 若收到本次手势起手坐标（touchstart/touchcancel 后 800ms 内）且落在翻页键以下，吞掉并返回下一页；
+   * 2) 若收到本次手势起手坐标（touchstart/touchcancel 后 800ms 内）且落在翻页键以下，吞掉并翻上一页；
    * 3) 无坐标的左边缘右滑/实体返回键、翻页键以上右滑及其它布局一律返回 false 放行系统退出（方案 C）。
    */
   onBackPress() {
@@ -857,7 +857,7 @@ export default life({
     this._swipeStartY = null
     this._swipeStartAt = 0
     this._swipeGuardAt = now
-    this.onRightSwipePage()
+    this.onRightSwipePrev()
     return true
   },
   /**

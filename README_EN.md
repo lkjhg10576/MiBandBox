@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.4</code> (versionCode 436) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.4</code> (versionCode 437) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 52 local tools for Xiaomi Band" />
@@ -82,7 +82,7 @@ Every image below is the **actual running app inside the Vela simulator** (Xiaom
 | <img src="assets/screenshots/page_31_about.png" width="180" alt="About page" /> | <img src="assets/screenshots/page_30_settings.png" width="180" alt="Settings" /> | <img src="assets/screenshots/page_18_system.png" width="180" alt="System info" /> |
 | **About** (icon / version) | **Settings** (home layout / categories / date card) | **System info** (model / screen / storage) |
 
-The home screen supports switching between **two-column grid / single-column list / category list** styles (*Settings → Home layout / Tool categories*) and shows the countdown of your nearest saved date on top by default (*Settings → Non-persistent date card* hides the card and gives the freed space to the tool list when no date is saved). In single-column and two-column layouts, **swipe left/right to turn pages** (swipe right for the next page, swipe left for the previous page; right swipes below the pager row are handled by the app for paging and capture the system back gesture, while right swipes above the pager row still trigger the system back gesture so you can exit the app). Three-column and category layouts do not enable swipe paging. **Tool management via long press**: long press any tool on the home screen, category view, or favourites page to **pin** (up to 4 tools to the top), **favourite** (adds a quick access tile), or **hide** (hidden from home and categories, manageable under *Settings → Hidden tools*).
+The home screen supports switching between **two-column grid / single-column list / category list** styles (*Settings → Home layout / Tool categories*) and shows the countdown of your nearest saved date on top by default (*Settings → Non-persistent date card* hides the card and gives the freed space to the tool list when no date is saved). In single-column and two-column layouts, **swipe left/right to turn pages** (swipe left for the next page, swipe right for the previous page; right swipes below the pager row are handled by the app to go back a page and capture the system back gesture, while right swipes above the pager row still trigger the system back gesture so you can exit the app). Three-column and category layouts do not enable swipe paging. **Tool management via long press**: long press any tool on the home screen, category view, or favourites page to **pin** (up to 4 tools to the top), **favourite** (adds a quick access tile), or **hide** (hidden from home and categories, manageable under *Settings → Hidden tools*).
 
 ---
 

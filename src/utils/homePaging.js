@@ -4,7 +4,7 @@ import pager from './pager.js'
 /** 连续点击合并窗口：首次点击立即提交，窗口内的后续点击只累计一个待提交目标页 */
 export const PAGE_COALESCE_MS = 150
 
-/** 首页左右滑翻页：最小横向位移、横纵比、滑后点击守卫窗口、右滑翻页去重窗口 */
+/** 首页左右滑翻页：最小横向位移、横纵比、滑后点击守卫窗口、右滑（上一页）翻页去重窗口 */
 export const SWIPE_MIN_DIST = 60
 export const SWIPE_ORTHO_RATIO = 1.5
 export const SWIPE_CLICK_GUARD_MS = 400
@@ -34,19 +34,19 @@ export function swipePagingEnabled(layout, homeCols) {
 
 /**
  * 横向滑动判定（页面坐标）：横向位移 ≥ SWIPE_MIN_DIST 且横向占优才生效。
- * 返回 +1（右滑 → 下一页）/ -1（左滑 → 上一页）/ 0（不是翻页滑动）。
+ * 返回 +1（左滑 → 下一页）/ -1（右滑 → 上一页）/ 0（不是翻页滑动）。
  */
 export function horizontalSwipeStep(sx, sy, ex, ey) {
   if (!isFiniteNumber(sx) || !isFiniteNumber(sy) || !isFiniteNumber(ex) || !isFiniteNumber(ey)) return 0
   const dx = ex - sx
   const dy = ey - sy
   if (Math.abs(dx) < SWIPE_MIN_DIST || Math.abs(dx) < Math.abs(dy) * SWIPE_ORTHO_RATIO) return 0
-  return dx > 0 ? 1 : -1
+  return dx < 0 ? 1 : -1
 }
 
 /**
  * 翻页键（.pagerTop）底边 y：翻页条 top = contentTop + (showToday ? 90 : 0)，高 40，
- * 底边即工具列表视口顶（.appsPg top）。起手在该 y 以下才由首页接管右滑翻页与系统返回。
+ * 底边即工具列表视口顶（.appsPg top）。起手在该 y 以下才由首页接管右滑（上一页）翻页与系统返回。
  */
 export function pagerBottom(contentTop, showToday) {
   if (!isFiniteNumber(contentTop)) return null
