@@ -23,9 +23,17 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.PaddingValues as LayoutPaddingValues
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import com.lkjhg.bandbox.ui.components.BandBoxCard
 import com.lkjhg.bandbox.ui.components.BandBoxDialog
 import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.LocalBottomInset
+import com.lkjhg.bandbox.ui.components.LocalTopInset
+import com.lkjhg.bandbox.ui.components.optionalLayerBackdrop
+import com.lkjhg.bandbox.ui.components.rememberSafeLayerBackdrop
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -63,18 +71,32 @@ internal fun AlbumScreen(
     onImport: () -> Unit,
 ) {
     val palette = BandBoxTheme.palette
+    val density = LocalDensity.current
+    val topInset = LocalTopInset.current
+    val bottomInset = LocalBottomInset.current
+    val gridState = rememberLazyGridState()
+    val pageBackdrop = rememberSafeLayerBackdrop(backgroundColor = palette.background)
+    val isScrolled by remember(gridState) {
+        derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 2 }
+    }
+    val minHeaderHeight = topInset + 54.dp
+    var measuredHeaderHeight by remember(topInset) { mutableStateOf(minHeaderHeight) }
     val loader = remember { AlbumArtLoader() }
     var selected by remember { mutableStateOf<Pair<OnlineSong, AlbumArt>?>(null) }
     val covers = remember(search.results) {
         search.results.filter { it.coverUrl.isNotEmpty() }.distinctBy { it.coverUrl }
     }
-    Column(Modifier.fillMaxSize().background(palette.background)) {
-        BandBoxTopBar("歌词本同步", onBack) {
-            TextButton(text = "使用说明", onClick = onHelp)
-        }
+    Box(Modifier.fillMaxSize().background(palette.background)) {
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            modifier = Modifier.fillMaxSize().optionalLayerBackdrop(pageBackdrop),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = measuredHeaderHeight + 10.dp,
+                bottom = bottomInset + 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -89,6 +111,21 @@ internal fun AlbumScreen(
             items(covers, key = { it.coverUrl }) { song ->
                 CoverCard(song, loader) { selected = song to it }
             }
+        }
+        BandBoxTopBar(
+            title = "歌词本同步",
+            onBack = onBack,
+            backdrop = pageBackdrop,
+            isContentScrolled = isScrolled,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onSizeChanged { size ->
+                    val h = with(density) { size.height.toDp() }
+                    if (h > measuredHeaderHeight) measuredHeaderHeight = h
+                },
+        ) {
+            TextButton(text = "说明", onClick = onHelp)
         }
     }
     selected?.let { (song, art) ->

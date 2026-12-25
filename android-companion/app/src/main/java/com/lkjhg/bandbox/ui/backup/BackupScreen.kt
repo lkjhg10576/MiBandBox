@@ -17,8 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import com.lkjhg.bandbox.ui.components.BandBoxDialog
 import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
 import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxTopBarAction
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -100,19 +103,11 @@ fun BackupScreen(onBack: () -> Unit) {
         title = "数据备份与恢复",
         onBack = onBack,
         actions = {
-            IconButton(
+            BandBoxTopBarAction(
+                icon = BandBoxIcons.Refresh,
+                contentDescription = "刷新",
                 onClick = { vm.onScreenOpened() },
-                modifier = Modifier.size(48.dp),
-                minWidth = 48.dp,
-                minHeight = 48.dp,
-            ) {
-                BandBoxIcon(
-                    icon = BandBoxIcons.Refresh,
-                    contentDescription = "刷新",
-                    modifier = Modifier.size(24.dp),
-                    tint = palette.textPrimary,
-                )
-            }
+            )
         },
         bottomBar = {
             PrimaryButton(
@@ -128,12 +123,27 @@ fun BackupScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                CircleBadge(
-                    icon = BandBoxIcons.Backup,
-                    container = features.backup.container,
-                    tint = features.backup.primary,
-                )
-                Spacer(Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    (if (state.ready) palette.statusConnected else features.backup.primary)
+                                        .copy(alpha = if (palette.isDark) 0.24f else 0.16f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircleBadge(
+                        icon = BandBoxIcons.Backup,
+                        container = features.backup.container,
+                        tint = features.backup.primary,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = "数据备份与恢复",
                     style = BandBoxTheme.typography.cardTitle,
@@ -151,11 +161,12 @@ fun BackupScreen(onBack: () -> Unit) {
                     color = palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 StatusChip(
                     text = if (state.ready) "已就绪" else "未就绪",
                     color = if (state.ready) palette.statusConnected else palette.textSecondary,
                     container = if (state.ready) palette.statusConnectedContainer else palette.surfaceSubtle,
+                    showDot = true,
                 )
                 if (!state.connected) {
                     Spacer(Modifier.height(8.dp))
@@ -228,17 +239,33 @@ fun BackupScreen(onBack: () -> Unit) {
         SectionTitle("历史快照")
         if (state.entries.isEmpty()) {
             BandBoxCard {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(72.dp),
-                    contentAlignment = Alignment.Center,
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "暂无快照",
+                        text = "暂无历史快照",
+                        style = BandBoxTheme.typography.cardTitle,
+                        color = palette.textPrimary,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "备份完成后将自动保存在手机本地，或点下方导入已有备份文件。",
                         style = BandBoxTheme.typography.bodySecondary,
                         color = palette.textSecondary,
+                        textAlign = TextAlign.Center,
                     )
+                    Spacer(Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BackupStepRow("1", "在手环打开「设置 → 数据备份与恢复」")
+                        BackupStepRow("2", "点击手环上的「备份到手机」等待完成")
+                        BackupStepRow("3", "快照自动入库，支持随时导出或恢复")
+                    }
                 }
             }
         } else {
@@ -410,6 +437,35 @@ private fun CircleBadge(
             contentDescription = null,
             modifier = Modifier.size(iconSize),
             tint = tint,
+        )
+    }
+}
+
+@Composable
+private fun BackupStepRow(step: String, text: String) {
+    val palette = BandBoxTheme.palette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(palette.brandContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = step,
+                style = BandBoxTheme.typography.caption.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+                color = palette.brandPrimary,
+            )
+        }
+        Text(
+            text = text,
+            style = BandBoxTheme.typography.bodySecondary,
+            color = palette.textSecondary,
         )
     }
 }

@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Activity
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.icon.symbol.Bluetooth
 import top.yukonga.miuix.kmp.icon.symbol.Bookmarked
+import top.yukonga.miuix.kmp.icon.symbol.ConnectionSpeed
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.CurrencyConversion
 import top.yukonga.miuix.kmp.icon.symbol.Delete
@@ -19,8 +19,8 @@ import top.yukonga.miuix.kmp.icon.symbol.ExpressDeliveryTakeout
 import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
 import top.yukonga.miuix.kmp.icon.symbol.Feedback1
 import top.yukonga.miuix.kmp.icon.symbol.Help
-import top.yukonga.miuix.kmp.icon.symbol.HomeButton
 import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Key
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.More
@@ -33,8 +33,10 @@ import top.yukonga.miuix.kmp.icon.symbol.PasteEditPoint
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.SecurityStatus
 import top.yukonga.miuix.kmp.icon.symbol.Send
 import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.SignalStrength
 import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
 import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
 import top.yukonga.miuix.kmp.icon.symbol.Timer
@@ -59,7 +61,6 @@ object BandBoxIcons {
     val Search: VariableSymbol = MiuixIcons.Symbol.Search
     val Timer: VariableSymbol = MiuixIcons.Symbol.Timer
     val Stopwatch: VariableSymbol = MiuixIcons.Symbol.Stopwatch
-    val Activity: VariableSymbol = MiuixIcons.Symbol.Activity
     val Add: VariableSymbol = MiuixIcons.Symbol.Add
     val Delete: VariableSymbol = MiuixIcons.Symbol.Delete
     val Copy: VariableSymbol = MiuixIcons.Symbol.Copy
@@ -71,12 +72,14 @@ object BandBoxIcons {
     val Feedback: VariableSymbol = MiuixIcons.Symbol.Feedback1
     val Error: VariableSymbol = MiuixIcons.Symbol.Error1
     val Bluetooth: VariableSymbol = MiuixIcons.Symbol.Bluetooth
+    val Shield: VariableSymbol = MiuixIcons.Symbol.SecurityStatus
+    val Signal: VariableSymbol = MiuixIcons.Symbol.SignalStrength
 
-    // 底部导航
-    val Home: VariableSymbol = MiuixIcons.Symbol.HomeButton
+    // 底部导航（使用通用四宫格仪表盘图标，避免米家 MiHome Logo 混淆；诊断用仪表盘图标）
+    val Home: VariableSymbol = MiuixIcons.Symbol.GridView
     val Transfer: VariableSymbol = MiuixIcons.Symbol.SwapSmallWindows
     val Feeds: VariableSymbol = MiuixIcons.Symbol.ListView
-    val Diagnostics: VariableSymbol = MiuixIcons.Symbol.Activity
+    val Diagnostics: VariableSymbol = MiuixIcons.Symbol.ConnectionSpeed
 
     // 功能图标
     val Lyrics: VariableSymbol = MiuixIcons.Symbol.Music1

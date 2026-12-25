@@ -1,10 +1,13 @@
 package com.lkjhg.bandbox.ui.remote
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.font.FontWeight
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
@@ -90,6 +93,7 @@ fun RemoteScreen(onBack: () -> Unit) {
                     } else {
                         palette.surfaceSubtle
                     },
+                    showDot = true,
                 )
             }
         }
@@ -102,7 +106,7 @@ fun RemoteScreen(onBack: () -> Unit) {
             )
         }
 
-        BandBoxCard {
+        BandBoxCard(contentPadding = PaddingValues(0.dp)) {
             SettingRow(
                 title = "手环连接",
                 subtitle = ConnectionStatusUi.subtitle(
@@ -113,17 +117,17 @@ fun RemoteScreen(onBack: () -> Unit) {
                     reconnectExhausted,
                 ),
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "连接心跳",
                 subtitle = ConnectionStatusUi.heartbeatSubtitle(heartbeat, connection),
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "手机屏幕",
                 subtitle = if (screenOn) "已亮屏" else "已息屏 / 锁屏（暂不派发）",
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "后台保活服务",
                 subtitle = if (keepAlive) "后台常驻运行中" else "已关闭",
@@ -134,7 +138,7 @@ fun RemoteScreen(onBack: () -> Unit) {
         }
 
         SectionTitle("手势设置")
-        BandBoxCard {
+        BandBoxCard(contentPadding = PaddingValues(0.dp)) {
             StepSliderRow(
                 title = "滑动幅度",
                 valueText = "${prefs.amplitudePercent}%",
@@ -142,10 +146,10 @@ fun RemoteScreen(onBack: () -> Unit) {
                 valueRange = RemotePrefsState.MIN_AMPLITUDE_PERCENT.toFloat()..
                     RemotePrefsState.MAX_AMPLITUDE_PERCENT.toFloat(),
                 steps = (RemotePrefsState.MAX_AMPLITUDE_PERCENT - RemotePrefsState.MIN_AMPLITUDE_PERCENT - 1),
+                enabled = true,
                 onValue = { vm.setAmplitudePercent(it.roundToInt()) },
             )
-            BandBoxDivider()
-            // 自动时长是显式开关：被拖动过的时长只能从这里恢复「自动」。
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "自动时长",
                 subtitle = "竖滑 ${RemotePrefsState.DEFAULT_VERTICAL_UI_MS}ms · " +
@@ -159,7 +163,7 @@ fun RemoteScreen(onBack: () -> Unit) {
                     )
                 },
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             StepSliderRow(
                 title = "滑动时长",
                 valueText = durationText(prefs),
@@ -167,9 +171,10 @@ fun RemoteScreen(onBack: () -> Unit) {
                 valueRange = RemotePrefsState.MIN_DURATION_MS.toFloat()..
                     RemotePrefsState.MAX_DURATION_MS.toFloat(),
                 steps = 0,
+                enabled = prefs.durationMs != null,
                 onValue = { vm.setDurationMs(it.roundToInt()) },
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "上下反转",
                 subtitle = "上键 → 下滑，下键 → 上滑",
@@ -177,7 +182,7 @@ fun RemoteScreen(onBack: () -> Unit) {
                     Switch(checked = prefs.invertVertical, onCheckedChange = vm::setInvertVertical)
                 },
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "左右反转",
                 subtitle = "左键 → 右滑，右键 → 左滑",
@@ -185,7 +190,7 @@ fun RemoteScreen(onBack: () -> Unit) {
                     Switch(checked = prefs.invertHorizontal, onCheckedChange = vm::setInvertHorizontal)
                 },
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "节流保护",
                 subtitle = "同一方向 ${prefs.throttleMs}ms 内不重复派发，防止手势互相取消",
@@ -195,14 +200,14 @@ fun RemoteScreen(onBack: () -> Unit) {
         Text(
             text = "在手环「五键翻页器」按上 / 下 / 左 / 右 / 中，手机即执行对应滑动手势或中心单点。" +
                 "需先开启无障碍服务；手机息屏或锁屏时暂不派发。",
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+            style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
             color = palette.textSecondary,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 6.dp),
         )
     }
 }
 
-/** 滑杆行：标题 + 当前值 + 滑杆。 */
+/** 滑杆行：标题左 + 主色数值胶囊右 + 充裕上下呼吸留白 + 禁用态视觉置灰。 */
 @Composable
 private fun StepSliderRow(
     title: String,
@@ -210,19 +215,39 @@ private fun StepSliderRow(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
+    enabled: Boolean,
     onValue: (Float) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "$title · $valueText",
-            style = BandBoxTheme.typography.cardTitle,
-            color = BandBoxTheme.palette.textPrimary,
-        )
+    val palette = BandBoxTheme.palette
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = BandBoxTheme.typography.cardTitle,
+                color = if (enabled) palette.textPrimary else palette.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            StatusChip(
+                text = valueText,
+                color = if (enabled) palette.brandPrimary else palette.textSecondary,
+                container = if (enabled) palette.brandContainer else palette.surfaceSubtle,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
         Slider(
             value = value,
             onValueChange = onValue,
+            enabled = enabled,
             valueRange = valueRange,
             steps = steps,
+            height = 22.dp,
         )
     }
 }

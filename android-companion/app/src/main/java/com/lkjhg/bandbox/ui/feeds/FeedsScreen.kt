@@ -17,15 +17,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import com.lkjhg.bandbox.ui.components.BandBoxDivider
 import com.lkjhg.bandbox.ui.components.BandBoxDialog
 import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
 import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxSegmentedControl
 import com.lkjhg.bandbox.ui.components.BandBoxTextField
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import com.lkjhg.bandbox.ui.components.BandBoxTopBarAction
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -96,21 +98,14 @@ fun FeedsScreen() {
 
     PageScaffold(
         title = "信息流",
+        largeTitle = true,
         actions = {
             if (refreshAction != null) {
-                IconButton(
+                BandBoxTopBarAction(
+                    icon = BandBoxIcons.Refresh,
+                    contentDescription = "刷新",
                     onClick = refreshAction,
-                    modifier = Modifier.size(48.dp),
-                    minWidth = 48.dp,
-                    minHeight = 48.dp,
-                ) {
-                    BandBoxIcon(
-                        icon = BandBoxIcons.Refresh,
-                        contentDescription = "刷新",
-                        modifier = Modifier.size(24.dp),
-                        tint = palette.textPrimary,
-                    )
-                }
+                )
             }
         },
         header = {
@@ -211,17 +206,32 @@ fun FeedsScreen() {
 @Composable
 private fun KeepAliveNotice() {
     val palette = BandBoxTheme.palette
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(palette.stockUp.copy(alpha = 0.08f))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clip(shape)
+            .background(palette.stockUpContainer.copy(alpha = if (palette.isDark) 0.75f else 0.9f))
+            .border(0.75.dp, palette.stockUp.copy(alpha = if (palette.isDark) 0.28f else 0.16f), shape)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        BandBoxIcon(
+            icon = BandBoxIcons.Info,
+            contentDescription = null,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(16.dp),
+            tint = palette.stockUp,
+        )
         Text(
             text = FeedNotices.KEEPALIVE,
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp, lineHeight = 19.sp),
+            style = BandBoxTheme.typography.caption.copy(
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             color = palette.stockUp,
         )
     }
@@ -287,6 +297,7 @@ private fun StockFeedCard(
                     cached -> palette.statusWarningContainer
                     else -> palette.statusConnectedContainer
                 },
+                showDot = !state.loading && snapshot != null,
             )
         }
 
@@ -304,9 +315,10 @@ private fun StockFeedCard(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         if (snapshot != null && snapshot.ok) {
-            for (item in snapshot.items) {
+            snapshot.items.forEachIndexed { index, item ->
+                if (index > 0) BandBoxDivider()
                 val editable = state.group == "custom" && state.customCodes.contains(item.code)
                 StockQuoteRow(
                     item = item,
@@ -365,7 +377,7 @@ private fun StockFeedCard(
         Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SecondaryButton(
                 text = if (state.loading) "刷新中…" else "刷新",
@@ -373,6 +385,7 @@ private fun StockFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.loading,
                 fillMaxWidth = false,
+                compact = true,
             )
             SecondaryButton(
                 text = if (state.pushing) "同步中…" else "同步到手环",
@@ -380,6 +393,8 @@ private fun StockFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.pushing,
                 fillMaxWidth = false,
+                tonal = true,
+                compact = true,
             )
         }
         state.notice?.let {
@@ -441,6 +456,11 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem, onClick: (() -> Unit)? =
         -1 -> palette.stockDown
         else -> palette.textSecondary
     }
+    val pctBg = when (sign) {
+        1 -> palette.stockUpContainer
+        -1 -> palette.stockDownContainer
+        else -> palette.surfaceSubtle
+    }
     val hasHoldingInput = item.buy.isNotBlank() || item.shares.isNotBlank()
     val holding = if (hasHoldingInput) FeedProtocol.computeStockHolding(item) else null
     val pnlColor = when (holding?.pnlSign) {
@@ -452,13 +472,13 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem, onClick: (() -> Unit)? =
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.name,
-                style = BandBoxTheme.typography.body,
+                style = BandBoxTheme.typography.body.copy(fontWeight = FontWeight.Medium),
                 color = palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -488,19 +508,32 @@ private fun StockQuoteRow(item: FeedProtocol.StockItem, onClick: (() -> Unit)? =
         Spacer(Modifier.width(8.dp))
         Text(
             text = item.price,
-            style = BandBoxTheme.typography.numeric,
+            style = BandBoxTheme.typography.numeric.copy(fontWeight = FontWeight.SemiBold),
             color = palette.textPrimary,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(96.dp),
+            modifier = Modifier.width(88.dp),
         )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = "${item.pct}%",
-            style = BandBoxTheme.typography.numeric,
-            color = pctColor,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(76.dp),
-        )
+        Spacer(Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .width(74.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(pctBg)
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Text(
+                text = "${item.pct}%",
+                style = BandBoxTheme.typography.numeric.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = pctColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -915,7 +948,8 @@ private fun FxFeedCard(
 
         Spacer(Modifier.height(10.dp))
         if (snapshot != null && snapshot.ok) {
-            for (item in snapshot.items) {
+            snapshot.items.forEachIndexed { index, item ->
+                if (index > 0) BandBoxDivider()
                 FxRateRow(item = item, base = snapshot.base)
             }
             Spacer(Modifier.height(8.dp))
@@ -966,7 +1000,7 @@ private fun FxFeedCard(
         Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SecondaryButton(
                 text = if (state.loading) "刷新中…" else "刷新",
@@ -974,6 +1008,7 @@ private fun FxFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.loading,
                 fillMaxWidth = false,
+                compact = true,
             )
             SecondaryButton(
                 text = if (state.pushing) "同步中…" else "同步到手环",
@@ -981,6 +1016,8 @@ private fun FxFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.pushing,
                 fillMaxWidth = false,
+                tonal = true,
+                compact = true,
             )
         }
         state.notice?.let {
@@ -1107,7 +1144,7 @@ private fun FxQuoteEditor(
 // 公共小件
 // ----------------------------------------------------------------------
 
-/** 分组 / 币种胶囊：选中蓝底白字，未选中浅灰；触控高度 ≥ 48dp。 */
+/** 分组胶囊：精致 36dp 视觉胶囊（淡主色选中态 + 微描边）。 */
 @Composable
 private fun GroupPill(
     label: String,
@@ -1117,18 +1154,29 @@ private fun GroupPill(
     val palette = BandBoxTheme.palette
     val container = if (selected) palette.brandPrimary else palette.surfaceSubtle
     val content = if (selected) Color.White else palette.textSecondary
+    val shape = RoundedCornerShape(999.dp)
     Box(
         modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .height(34.dp)
+            .clip(shape)
             .background(container)
+            .then(
+                if (!selected) {
+                    Modifier.border(0.5.dp, palette.cardBorder, shape)
+                } else {
+                    Modifier
+                },
+            )
             .clickable { onClick() }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+            style = BandBoxTheme.typography.caption.copy(
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
             color = content,
         )
     }
@@ -1174,7 +1222,7 @@ internal fun sourceLabel(src: String): String = when (src) {
     else -> src
 }
 
-/** 分类页签行：横向排布 [FeedTab] 全集，选中项高亮，点选切换当前功能界面。 */
+/** 分类页签行：连续灰槽滑块分段器（告别旧版 5 个碎描边小方框）。 */
 @Composable
 private fun FeedCategoryRow(
     selected: FeedTab,
@@ -1182,22 +1230,13 @@ private fun FeedCategoryRow(
 ) {
     val palette = BandBoxTheme.palette
     val tabs = FeedTab.entries
-    TabRow(
-        tabs = tabs.map { it.label },
-        selectedTabIndex = tabs.indexOf(selected).coerceAtLeast(0),
-        onTabSelected = { index -> onSelect(tabs[index]) },
-        modifier = Modifier.fillMaxWidth(),
-        colors = TabRowDefaults.tabRowColors(
-            backgroundColor = palette.background,
-            contentColor = palette.textSecondary,
-            selectedBackgroundColor = palette.surfaceCard,
-            selectedContentColor = palette.textPrimary,
-        ),
-        minWidth = 64.dp,
-        maxWidth = 120.dp,
-        height = 44.dp,
-        cornerRadius = 12.dp,
-        itemSpacing = 6.dp,
+    BandBoxSegmentedControl(
+        labels = tabs.map { it.label },
+        selectedIndex = tabs.indexOf(selected).coerceAtLeast(0),
+        onSelect = { index -> onSelect(tabs[index]) },
+        height = 40.dp,
+        trackColor = if (palette.isDark) Color(0xFF1F2228) else Color(0xFFE5E7EC),
+        thumbColor = if (palette.isDark) Color(0xFF353942) else Color.White,
     )
 }
 
