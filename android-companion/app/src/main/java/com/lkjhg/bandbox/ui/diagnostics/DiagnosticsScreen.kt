@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,10 +55,12 @@ import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import kotlinx.coroutines.launch
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 
 // ------------------------------------------------------------------
 // 纯逻辑（可单测，不依赖 Android framework）
 // ------------------------------------------------------------------
+
 
 /** 日志区最多显示的条数（取最近 [LOG_LIMIT] 条）。 */
 const val DIAG_LOG_LIMIT = 50
@@ -253,10 +255,13 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             IconButton(
                 onClick = { clearedAt = System.currentTimeMillis() },
                 modifier = Modifier.size(48.dp),
+                minWidth = 48.dp,
+                minHeight = 48.dp,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more),
+                BandBoxIcon(
+                    icon = BandBoxIcons.Delete,
                     contentDescription = "清空日志",
+                    modifier = Modifier.size(24.dp),
                     tint = palette.textPrimary,
                 )
             }
@@ -415,7 +420,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             text = if (pingState is PingState.Running) "正在测试…" else "发送测试 Ping",
             onClick = { startPing() },
             enabled = pingState !is PingState.Running,
-            iconRes = R.drawable.ic_ping,
+            icon = BandBoxIcons.Send,
         )
 
         val launchText = launchStatusText(launchState)
@@ -434,13 +439,13 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             text = if (launchState is LaunchState.Running) "正在唤醒…" else "唤醒并打开手环端",
             onClick = { startLaunch() },
             enabled = launchState !is LaunchState.Running,
-            iconRes = R.drawable.ic_remote,
+            icon = BandBoxIcons.Remote,
         )
         if (connection != ConnectionState.CONNECTED) {
             SecondaryButton(
                 text = "重新连接手环",
                 onClick = { AppContainer.client.restart() },
-                iconRes = R.drawable.ic_refresh,
+                icon = BandBoxIcons.Refresh,
             )
         }
     }

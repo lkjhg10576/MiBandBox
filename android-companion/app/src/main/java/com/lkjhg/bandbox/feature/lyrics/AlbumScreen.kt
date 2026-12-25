@@ -22,11 +22,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues as LayoutPaddingValues
+import com.lkjhg.bandbox.ui.components.BandBoxCard
+import com.lkjhg.bandbox.ui.components.BandBoxDialog
+import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +70,7 @@ internal fun AlbumScreen(
     }
     Column(Modifier.fillMaxSize().background(palette.background)) {
         BandBoxTopBar("歌词本同步", onBack) {
-            TextButton(onClick = onHelp) { Text("使用说明") }
+            TextButton(text = "使用说明", onClick = onHelp)
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -110,11 +113,14 @@ private fun CoverCard(song: OnlineSong, loader: AlbumArtLoader, onPick: (AlbumAr
             failed = true
         }
     }
-    Column(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(palette.surfaceCard)
-            .clickable(enabled = art != null || failed, onClickLabel = if (failed) "重试" else "提取背景色") {
-                if (failed) retry++ else art?.let(onPick)
-            },
+    BandBoxCard(
+        modifier = Modifier,
+        onClick = if (art != null || failed) {
+            { if (failed) retry++ else art?.let(onPick) }
+        } else {
+            null
+        },
+        contentPadding = LayoutPaddingValues(0.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).background(palette.surfaceSubtle), contentAlignment = Alignment.Center) {
             val loaded = art
@@ -129,7 +135,11 @@ private fun CoverCard(song: OnlineSong, loader: AlbumArtLoader, onPick: (AlbumAr
                     )
                 }
                 failed -> Hint("加载失败，点按重试", true)
-                else -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                else -> CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp,
+                    size = 24.dp,
+                )
             }
         }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
@@ -167,10 +177,10 @@ private fun BackgroundDialog(song: OnlineSong, art: AlbumArt, sync: AlbumSync, o
             loading = false
         }
     }
-    AlertDialog(
+    BandBoxDialog(
+        title = if (saved) "渐变背景已保存" else "选择手环歌词",
         onDismissRequest = { if (!saving) onClose() },
-        title = { Text(if (saved) "渐变背景已保存" else "选择手环歌词") },
-        text = {
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (colors.isNotEmpty()) {
                     val stops = remember(colors) { colors.map { Color(android.graphics.Color.parseColor(it)) } }
@@ -193,7 +203,11 @@ private fun BackgroundDialog(song: OnlineSong, art: AlbumArt, sync: AlbumSync, o
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { Hint("请在手环打开「设置 → 从手机传输」") }
-                        TextButton(onClick = { refresh++ }, enabled = !loading && !saving) { Text("刷新") }
+                        TextButton(
+                            text = "刷新",
+                            onClick = { refresh++ },
+                            enabled = !loading && !saving,
+                        )
                     }
                     error?.let { Hint(it, true) }
                     when {
@@ -217,24 +231,40 @@ private fun BackgroundDialog(song: OnlineSong, art: AlbumArt, sync: AlbumSync, o
                 }
             }
         },
-        dismissButton = { if (!saved) TextButton(onClick = onClose, enabled = !saving) { Text("取消") } },
-        confirmButton = {
-            if (saved) TextButton(onClick = onClose) { Text("完成") }
-            else TextButton(enabled = target != null && !saving && !loading, onClick = {
-                val name = target ?: return@TextButton
-                error = null
-                saving = true
-                scope.launch {
-                    try {
-                        sync.save(name, colors)
-                        saved = true
-                    } catch (e: IOException) {
-                        error = e.message
-                    } finally {
-                        saving = false
-                    }
-                }
-            }) { Text(if (saving) "保存中…" else "应用渐变背景") }
+        actions = {
+            if (saved) {
+                BandBoxDialogButton(
+                    text = "完成",
+                    onClick = onClose,
+                    primary = true,
+                )
+            } else {
+                BandBoxDialogButton(
+                    text = if (saving) "保存中…" else "应用渐变背景",
+                    onClick = {
+                        val name = target ?: return@BandBoxDialogButton
+                        error = null
+                        saving = true
+                        scope.launch {
+                            try {
+                                sync.save(name, colors)
+                                saved = true
+                            } catch (e: IOException) {
+                                error = e.message
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    },
+                    primary = true,
+                    enabled = target != null && !saving && !loading,
+                )
+                BandBoxDialogButton(
+                    text = "取消",
+                    onClick = onClose,
+                    enabled = !saving,
+                )
+            }
         },
     )
 }

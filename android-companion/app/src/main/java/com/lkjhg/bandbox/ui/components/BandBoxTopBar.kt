@@ -1,29 +1,20 @@
 package com.lkjhg.bandbox.ui.components
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 
 /**
- * 通用页头：可选返回箭头 + 标题 + 右侧 actions。
- * 有返回时标题左对齐（参考图样式）。
+ * 通用页头：Miuix SmallTopAppBar（HyperOS 标题栏），可选返回箭头 + 标题 + 右侧 actions。
+ *
+ * 页面根节点已经处理过状态栏安全区，所以这里关闭 Miuix 的默认窗口 Insets，
+ * 避免重复留白。
  */
 @Composable
 fun BandBoxTopBar(
@@ -32,34 +23,31 @@ fun BandBoxTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val palette = BandBoxTheme.palette
-    Surface(color = palette.surfaceCard) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    SmallTopAppBar(
+        title = title,
+        color = palette.background,
+        titleColor = palette.textPrimary,
+        navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(48.dp),
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
+                ) {
+                    BandBoxIcon(
+                        icon = BandBoxIcons.Back,
                         contentDescription = "返回",
+                        modifier = Modifier.size(24.dp),
                         tint = palette.textPrimary,
                     )
                 }
-            } else {
-                Spacer(Modifier.width(16.dp))
             }
-            Text(
-                text = title,
-                style = BandBoxTheme.typography.topBarTitle,
-                color = palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            actions()
-        }
-    }
+        },
+        actions = actions,
+        defaultWindowInsetsPadding = false,
+        titlePadding = 16.dp,
+        navigationIconPadding = 4.dp,
+        actionIconPadding = 4.dp,
+    )
 }

@@ -2,7 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    // AGP 9 built-in Kotlin: do not apply org.jetbrains.kotlin.android here.
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -40,7 +40,7 @@ val watchVersionName =
 // Last versionCode used by a packaged build. scripts/package.sh keeps this in
 // sync (auto "max used + 1" when --version-code is omitted), so plain Gradle
 // builds without -P do not fall back to a stale code.
-val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 20
+val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 21
 
 // Debug defaults to the mock channel; release defaults to the real Xiaomi Wear
 // channel. -PbandboxTransport=mock|xiaomi overrides for special builds.
@@ -48,7 +48,13 @@ val transportOverride = findProperty("bandboxTransport") as String?
 
 android {
     namespace = "com.lkjhg.bandbox"
-    compileSdk = 35
+    // Compose 1.13 / Miuix 0.9.5 AAR metadata requires API 37.2.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.lkjhg.bandbox"
@@ -58,9 +64,6 @@ android {
         // Kept in sync with src/manifest.json versionName (BandBox quick app).
         versionName = watchVersionName
 
-        // App UI and strings are Chinese-only; drop the ~80 locale translations that
-        // bundled AndroidX/Compose libraries ship to keep resources.arsc small.
-        resourceConfigurations += listOf("zh", "zh-rCN")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -112,14 +115,18 @@ android {
         checkReleaseBuilds = false
     }
 
+    androidResources {
+        // App UI and strings are Chinese-only; drop the ~80 locale translations that
+        // bundled AndroidX/Compose libraries ship to keep resources.arsc small.
+        localeFilters += listOf("zh", "zh-rCN")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    // Built-in Kotlin defaults kotlin.compilerOptions.jvmTarget to targetCompatibility (17).
 
     buildFeatures {
         compose = true
@@ -167,15 +174,22 @@ dependencies {
     // debug builds deliberately stay mock-only and AAR-free.
     add("releaseImplementation", bundledLibs)
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.activity:activity-compose:1.10.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
 
-    implementation("androidx.compose.ui:ui:1.9.5")
-    implementation("androidx.compose.foundation:foundation:1.9.5")
-    implementation("androidx.compose.material3:material3:1.4.0")
+    // Jetpack Compose 1.13.0 is the Android side of Compose Multiplatform 1.13.0
+    // that Miuix 0.9.5 is built against.
+    implementation("androidx.compose.ui:ui:1.13.0")
+    implementation("androidx.compose.foundation:foundation:1.13.0")
+
+    // Miuix (HyperOS / MIUI-style Compose UI). Android-only artifacts, see
+    // https://compose-miuix-ui.github.io/miuix/zh_CN/guide/getting-started
+    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:0.9.5-rc06")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.google.code.gson:gson:2.11.0")

@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +29,8 @@ import com.lkjhg.bandbox.ui.components.PageScaffold
 import com.lkjhg.bandbox.ui.components.PrimaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 /**
  * 手机闪传便签（对照参考图左屏）：
@@ -47,37 +47,28 @@ fun NoteScreen(onBack: () -> Unit) {
     PageScaffold(
         title = "闪传便签",
         onBack = onBack,
-        actions = {
-            IconButton(onClick = { /* 更多操作预留 */ }, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more),
-                    contentDescription = "更多",
-                    tint = palette.textPrimary,
-                )
-            }
-        },
         bottomBar = {
             PrimaryButton(
                 text = if (vm.status == NoteUiStatus.SENDING) "发送中…" else "发送至手环笔记本",
                 onClick = vm::send,
-                iconRes = R.drawable.ic_send,
+                icon = BandBoxIcons.Send,
                 enabled = vm.canSend && vm.status != NoteUiStatus.SENDING,
             )
         },
     ) {
         BandBoxCard {
-            OutlinedTextField(
+            BandBoxTextField(
                 value = vm.title,
                 onValueChange = vm::onTitleChange,
-                placeholder = { Text("标题（可选，留空取首行）") },
+                placeholder = "标题（可选，留空取首行）",
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
+            BandBoxTextField(
                 value = vm.body,
                 onValueChange = vm::onBodyChange,
-                placeholder = { Text("正文") },
+                placeholder = "正文",
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 300.dp),

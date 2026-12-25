@@ -1,0 +1,412 @@
+<import name="pagehead" src="../../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../../components/BackBtn.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <pagehead title="{{ headerTitle }}" clock="{{ clock }}"></pagehead>
+
+    <div class="metaRow">
+      <text class="f pageInd">{{ pageInd }}</text>
+      <div class="fontBtn glassPill" @click="toggleFont"><text class="f fontBtnT">{{ fontSize }}px</text></div>
+    </div>
+
+    <scroll class="bodyScroll" scroll-y="true" bounces="true">
+      <div class="bodyInner" style="height: {{ bodyH }}px;">
+        <text class="f bodyText" style="font-size: {{ fontSize }}px; line-height: {{ lineH }}px;">{{ bodyText }}</text>
+      </div>
+    </scroll>
+
+    <div class="noticeRow">
+      <text class="f noticeT" if="{{ noticeText }}">{{ noticeText }}</text>
+    </div>
+
+    <div class="navRow">
+      <div class="navBtn glassPill" @click="prevPage"><text class="f navT" style="color: {{ page > 1 ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }};">上一页</text></div>
+      <div class="navBtn navPrimary" if="{{ !missingRetry }}" @click="nextOrFinish"><text class="f navT">{{ nextLabel }}</text></div>
+      <div class="navBtn navPrimary" if="{{ missingRetry }}" @click="retryFetch"><text class="f navT">重试</text></div>
+    </div>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../../common/styles/theme.css';
+
+.metaRow { position: absolute; left: 6px; top: 76px; width: 200px; height: 22px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pageInd { width: 120px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.fontBtn { width: 58px; height: 22px; border-radius: 11px; align-items: center; justify-content: center; }
+.fontBtnT { width: 58px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: #9FC4FF; }
+
+.bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }
+.bodyInner { width: 200px; padding: 4px 5px 16px 5px; flex-direction: column; }
+.bodyText { width: 190px; color: #FFFFFF; font-size: 16px; line-height: 24px; }
+
+.noticeRow { position: absolute; left: 6px; top: 396px; width: 200px; height: 18px; }
+.noticeT { width: 200px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
+
+.navRow { position: absolute; left: 6px; top: 418px; width: 200px; height: 46px; flex-direction: row; align-items: center; justify-content: space-between; }
+.navBtn { width: 96px; height: 44px; border-radius: 22px; align-items: center; justify-content: center; }
+.navPrimary { background-color: #0D6EFF; }
+.navT { width: 96px; height: 44px; line-height: 44px; text-align: center; font-size: 15px; color: #FFFFFF; }
+</style>
+
+<script>
+import g from '../../../utils/g'
+import life from '../../../utils/pageLife'
+import feed from '../../../utils/rssProtocol'
+import feedBridge from '../../../utils/rssBridge'
+import feedCache from '../../../utils/rssCache'
+import rssDict from '../../../utils/rssDict'
+import textMetrics from '../../../utils/textMetrics'
+
+const BODY_W = 190
+const MAX_BATCHES = 2
+
+export default life({
+  protected: {
+    aid: '',
+    title: '',
+    rev: '1'
+  },
+
+  private: {
+    _ck: null,
+    _sub: null,
+    _batches: null,
+    _prefetching: false,
+    _dirtyOffline: false,
+    _activeRev: 1,
+    _curStart: 0,
+    _curEnd: 0,
+    _pendingOffset: 0,
+    clock: '--:--',
+    headerTitle: '阅读正文',
+    fontSize: 16,
+    lineH: 24,
+    page: 1,
+    pageCount: 1,
+    totalChars: 0,
+    truncated: false,
+    dictVersion: 1,
+    src: '',
+    pubAt: '',
+    readState: 'unread',
+    bodyText: '加载中…',
+    bodyH: 260,
+    pageInd: '1/1',
+    noticeText: '',
+    nextLabel: '下一页',
+    missingRetry: false
+  },
+
+  onShow() {
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    if (!this._sub) {
+      this._sub = feedBridge.subscribe((ev) => {
+        if (page.$valid && ev && ev.kind === 'rssRead' && ev.ack) {
+          if (ev.res && ev.res.ok && ev.res.aid === page.aid && ev.res.status === 'read') {
+            page.readState = 'read'
+          }
+        }
+      })
+    }
+    feedBridge.init()
+
+    this.headerTitle = this.title ? feed.truncateCodePoints(this.title, 10) : '阅读正文'
+    this._batches = []
+    this._activeRev = parseInt(this.rev, 10) || 1
+    this.dictVersion = rssDict.isValid() ? rssDict.version() : 0
+
+    feedCache.readRssPrefs((prefs) => {
+      if (!page.$valid) return
+      page.fontSize = prefs.fontSize === 20 ? 20 : 16
+      page.lineH = page.fontSize === 20 ? 30 : 24
+      page.flushPendingReads(prefs.pendingReads || [])
+      feedCache.readRssOfflineBody(page.aid, (offline) => {
+        if (!page.$valid) return
+        if (offline && offline.pages && offline.pages.length) {
+          page.applyMeta(offline)
+          page.storeBatch(offline.pages)
+          const targetPage = offline.activePage || offline.pages[0].page
+          page.showPage(targetPage, false)
+        }
+        page.fetchBatch(page.page || 1, false)
+      })
+    })
+  },
+
+  onHide() {
+    this.flushOffline()
+    this.unsubscribe()
+  },
+
+  onDestroy() {
+    this.flushOffline()
+    this.unsubscribe()
+    feedBridge.cancel('rssBody')
+    this._batches = null
+    this.bodyText = ''
+  },
+
+  unsubscribe() {
+    if (this._ck) {
+      g.clock.unsub(this._ck)
+      this._ck = null
+    }
+    if (this._sub) {
+      this._sub()
+      this._sub = null
+    }
+  },
+
+  flushPendingReads(list) {
+    if (!Array.isArray(list) || !list.length) return
+    const first = list[0]
+    if (!first || !first.aid) return
+    feedBridge.request('rssRead', {
+      id: first.id,
+      aid: first.aid,
+      rev: first.rev,
+      offset: first.offset,
+      status: first.status
+    }, () => {})
+  },
+
+  applyMeta(meta) {
+    if (meta.title) {
+      this.title = meta.title
+      this.headerTitle = feed.truncateCodePoints(meta.title, 10)
+    }
+    if (meta.src) this.src = meta.src
+    if (meta.pubAt) this.pubAt = meta.pubAt
+    if (meta.pageCount >= 1) this.pageCount = meta.pageCount
+    if (meta.totalChars >= 0) this.totalChars = meta.totalChars
+    if (meta.truncated === true) this.truncated = true
+    if (meta.read) this.readState = meta.read
+  },
+
+  storeBatch(pages) {
+    if (!Array.isArray(pages) || !pages.length) return
+    if (!this._batches) this._batches = []
+    const start = pages[0].page
+    const end = pages[pages.length - 1].page
+    // 同起点批次替换
+    const next = []
+    for (let i = 0; i < this._batches.length; i++) {
+      const b = this._batches[i]
+      if (b.start === start && b.end === end) continue
+      next.push(b)
+    }
+    next.push({ start: start, end: end, pages: pages })
+    while (next.length > MAX_BATCHES) next.shift()
+    this._batches = next
+    this._dirtyOffline = true
+  },
+
+  findPage(targetPage) {
+    const batches = this._batches || []
+    for (let i = batches.length - 1; i >= 0; i--) {
+      const pages = batches[i].pages
+      for (let j = 0; j < pages.length; j++) {
+        if (pages[j].page === targetPage) {
+          return { page: pages[j], batchEnd: batches[i].end }
+        }
+      }
+    }
+    return null
+  },
+
+  allCachedPages() {
+    const out = []
+    const batches = this._batches || []
+    for (let i = 0; i < batches.length; i++) {
+      const pages = batches[i].pages
+      for (let j = 0; j < pages.length; j++) out.push(pages[j])
+    }
+    return out
+  },
+
+  flushOffline() {
+    if (!this._dirtyOffline || !this.aid) return
+    const pages = this.allCachedPages()
+    if (!pages.length) return
+    this._dirtyOffline = false
+    feedCache.saveRssOfflineBody({
+      aid: this.aid,
+      title: this.title,
+      src: this.src,
+      pubAt: this.pubAt,
+      rev: this._activeRev || 1,
+      pageCount: this.pageCount,
+      totalChars: this.totalChars,
+      truncated: this.truncated,
+      dictVersion: this.dictVersion,
+      read: this.readState
+    }, pages, this.page)
+  },
+
+  fetchBatch(startPage, isPrefetch) {
+    if (!this.aid) return
+    if (isPrefetch && this._prefetching) return
+    const page = this
+    if (isPrefetch) this._prefetching = true
+    else {
+      feedBridge.cancel('rssBody')
+      this._prefetching = false
+    }
+    const sent = feedBridge.request('rssBody', {
+      aid: this.aid,
+      rev: this._activeRev || 1,
+      page: startPage,
+      count: feed.RSS_BATCH_SIZE,
+      dictVersion: this.dictVersion,
+      pageBytes: feed.RSS_PAGE_MAX_BYTES
+    }, (r) => {
+      if (!page.$valid) return
+      if (isPrefetch) page._prefetching = false
+      page.onBodyRes(r, startPage, isPrefetch)
+    })
+    if (!sent) {
+      if (isPrefetch) this._prefetching = false
+      else if (!this.findPage(this.page)) {
+        this.missingRetry = true
+        this.noticeText = '手机未连接'
+      }
+    }
+  },
+
+  onBodyRes(r, startPage, isPrefetch) {
+    if (!r || r.canceled) return
+    if (!r.ok || !r.res || !r.res.ok) {
+      // 预取失败不影响当前页阅读
+      if (isPrefetch) return
+      if (!this.findPage(this.page)) {
+        this.missingRetry = true
+        this.noticeText = r.timeout ? '手机未响应，请重试' : (r.res && r.res.msg ? r.res.msg : '加载失败，请重试')
+      }
+      return
+    }
+    const res = r.res
+    // 正文修订号变化：清旧缓存，按当前原文偏移重新定位
+    if (this._activeRev && res.rev !== this._activeRev) {
+      this._batches = []
+      this._activeRev = res.rev
+      this.applyMeta(res)
+      this.storeBatch(res.pages)
+      const target = this.pageForOffset(res.pages, this._curStart || 0)
+      this.showPage(target, false)
+      return
+    }
+    this._activeRev = res.rev
+    this.dictVersion = res.dictVersion
+    this.applyMeta(res)
+    this.storeBatch(res.pages)
+    if (!isPrefetch || !this.findPage(this.page)) {
+      const showTarget = this.findPage(this.page) ? this.page : res.pages[0].page
+      this.showPage(showTarget, false)
+    } else {
+      // 批量切换时合并落盘
+      this.flushOffline()
+    }
+  },
+
+  pageForOffset(pages, offset) {
+    for (let i = 0; i < pages.length; i++) {
+      if (offset >= pages[i].start && offset < pages[i].end) return pages[i].page
+    }
+    return pages[0].page
+  },
+
+  showPage(targetPage, triggerPrefetch) {
+    const hit = this.findPage(targetPage)
+    if (!hit) {
+      this.missingRetry = true
+      this.noticeText = '正在获取第 ' + targetPage + ' 页…'
+      this.fetchBatch(targetPage, false)
+      return
+    }
+    const decoded = rssDict.decodePage(hit.page.enc, hit.page.text, this.dictVersion)
+    if (!decoded.ok) {
+      // 若编码/字表不匹配，自动退回 raw（dictVersion=0）重取
+      if (this.dictVersion !== 0) {
+        this.dictVersion = 0
+        this._batches = []
+        this.noticeText = '编码不兼容，切换原文'
+        this.fetchBatch(targetPage, false)
+      } else {
+        this.missingRetry = true
+        this.noticeText = '正文解码异常'
+      }
+      return
+    }
+    this.page = targetPage
+    this._curStart = hit.page.start
+    this._curEnd = hit.page.end
+    this.missingRetry = false
+    this.bodyText = decoded.text
+    this.recomputeHeight()
+    this.pageInd = this.page + '/' + this.pageCount
+    this.nextLabel = this.page >= this.pageCount ? (this.truncated ? '读完节选' : '完成阅读') : '下一页'
+    if (this.page >= this.pageCount && this.truncated) {
+      this.noticeText = '已读完节选，手机可继续阅读'
+    } else {
+      this.noticeText = ''
+    }
+    // 剩余 ≤ 2 页时发起下一次批量预取
+    if (triggerPrefetch && this.page < this.pageCount && (hit.batchEnd - this.page) <= 1) {
+      const nextStart = hit.batchEnd + 1
+      if (nextStart <= this.pageCount && !this.findPage(nextStart)) {
+        this.flushOffline()
+        this.fetchBatch(nextStart, true)
+      }
+    }
+  },
+
+  recomputeHeight() {
+    const h = textMetrics.textHeight(this.bodyText, BODY_W, this.fontSize, this.lineH)
+    this.bodyH = Math.max(260, h + 24)
+  },
+
+  toggleFont() {
+    g.haptic.short()
+    this.fontSize = this.fontSize === 16 ? 20 : 16
+    this.lineH = this.fontSize === 20 ? 30 : 24
+    this.recomputeHeight()
+    feedCache.saveRssPrefs({ fontSize: this.fontSize })
+  },
+
+  prevPage() {
+    if (this.page <= 1) return
+    g.haptic.short()
+    this.showPage(this.page - 1, false)
+  },
+
+  nextOrFinish() {
+    g.haptic.short()
+    if (this.page < this.pageCount) {
+      this.showPage(this.page + 1, true)
+      return
+    }
+    const status = this.truncated ? 'excerpt' : 'read'
+    const offset = this._curEnd || this._curStart || 0
+    const id = feed.makeId('fd')
+    feedCache.enqueuePendingRead({ id: id, aid: this.aid, rev: this._activeRev || 1, offset: offset, status: status })
+    feedBridge.request('rssRead', { id: id, aid: this.aid, rev: this._activeRev || 1, offset: offset, status: status }, () => {})
+    this.noticeText = this.truncated ? '已读完节选，手机可继续阅读' : '已标记为已读'
+    if (!this.truncated) this.readState = 'read'
+  },
+
+  retryFetch() {
+    g.haptic.short()
+    this.missingRetry = false
+    this.noticeText = '重试中…'
+    this.fetchBatch(this.page, false)
+  }
+})
+</script>

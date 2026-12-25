@@ -31,10 +31,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -65,6 +66,8 @@ import com.lkjhg.bandbox.core.transport.WearCompanionClient
 import com.lkjhg.bandbox.ui.Routes
 import com.lkjhg.bandbox.ui.components.BandBoxCard
 import com.lkjhg.bandbox.ui.components.BandBoxDivider
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import com.lkjhg.bandbox.ui.components.ConnectionStatusUi
 import com.lkjhg.bandbox.ui.components.IconTile
 import com.lkjhg.bandbox.ui.components.PrimaryButton
@@ -145,35 +148,35 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             .fillMaxSize()
             .background(palette.background),
     ) {
-        // 1) 页头：左「BandBox」28sp Bold，右侧圆形浅底齿轮按钮。
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "BandBox",
-                style = BandBoxTheme.typography.pageTitle,
-                color = palette.textPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(palette.surfaceSubtle)
-                    .clickable { onNavigate(Routes.SETTINGS) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_settings),
-                    contentDescription = "设置",
-                    tint = palette.textPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
+        // 1) 页头：Miuix 大标题 TopAppBar（HyperOS 32sp 标题 + 右侧设置按钮）。
+        TopAppBar(
+            title = "BandBox",
+            largeTitle = "BandBox",
+            expandable = true,
+            color = palette.background,
+            titleColor = palette.textPrimary,
+            largeTitleColor = palette.textPrimary,
+            navigationIcon = {},
+            actions = {
+                IconButton(
+                    onClick = { onNavigate(Routes.SETTINGS) },
+                    modifier = Modifier.size(48.dp),
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
+                ) {
+                    BandBoxIcon(
+                        icon = BandBoxIcons.Settings,
+                        contentDescription = "设置",
+                        modifier = Modifier.size(24.dp),
+                        tint = palette.textPrimary,
+                    )
+                }
+            },
+            defaultWindowInsetsPadding = false,
+            titlePadding = 20.dp,
+            navigationIconPadding = 8.dp,
+            actionIconPadding = 12.dp,
+        )
 
         Column(
             modifier = Modifier
@@ -220,7 +223,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 FeatureCard(
                     title = "剪贴板传入",
                     subtitle = "一键推送至手环",
-                    iconRes = R.drawable.ic_clipboard,
+                    icon = BandBoxIcons.PasteEditPoint,
                     colors = features.clipboard,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Routes.CLIPBOARD) },
@@ -228,7 +231,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 FeatureCard(
                     title = "五键翻页器",
                     subtitle = "手势遥控 · 上下左右中",
-                    iconRes = R.drawable.ic_remote,
+                    icon = BandBoxIcons.Remote,
                     colors = features.remote,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Routes.REMOTE) },
@@ -238,7 +241,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 FeatureCard(
                     title = "全量备份",
                     subtitle = "手环数据备份与恢复",
-                    iconRes = R.drawable.ic_backup,
+                    icon = BandBoxIcons.Backup,
                     colors = features.backup,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Routes.BACKUP) },
@@ -246,7 +249,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 FeatureCard(
                     title = "插件同步",
                     subtitle = "歌词 · 口令 · 码 · 便签",
-                    iconRes = R.drawable.ic_nav_transfer,
+                    icon = BandBoxIcons.Transfer,
                     colors = features.qrcode,
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Routes.TRANSFER) },
@@ -342,35 +345,27 @@ private fun HeroCard(
 private fun FeatureCard(
     title: String,
     subtitle: String,
-    iconRes: Int,
+    icon: VariableSymbol,
     colors: FeatureColors,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val palette = BandBoxTheme.palette
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() },
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surfaceCard,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            IconTile(
-                iconRes = iconRes,
-                contentDescription = null,
-                container = colors.container,
-                tint = colors.primary,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(text = title, style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = BandBoxTheme.typography.bodySecondary,
-                color = palette.textSecondary,
-            )
-        }
+    BandBoxCard(modifier = modifier, onClick = onClick) {
+        IconTile(
+            icon = icon,
+            contentDescription = null,
+            container = colors.container,
+            tint = colors.primary,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(text = title, style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = BandBoxTheme.typography.bodySecondary,
+            color = palette.textSecondary,
+        )
     }
 }
 
@@ -396,26 +391,27 @@ private fun QuickPushCard(
                 color = palette.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron),
+            BandBoxIcon(
+                icon = BandBoxIcons.Next,
                 contentDescription = null,
-                tint = palette.textSecondary,
                 modifier = Modifier.size(20.dp),
+                tint = palette.textSecondary,
+                weight = 330f,
             )
         }
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
-            QuickPushItem(R.drawable.ic_lyrics, "歌词本", features.lyrics) { onOpen(Routes.LYRICS) }
-            QuickPushItem(R.drawable.ic_totp, "动态口令", features.totp) { onOpen(Routes.OTP) }
-            QuickPushItem(R.drawable.ic_qrcode, "二维码", features.qrcode) { onOpen(Routes.QR) }
-            QuickPushItem(R.drawable.ic_note, "闪传便签", features.note) { onOpen(Routes.NOTE) }
+            QuickPushItem(BandBoxIcons.Lyrics, "歌词本", features.lyrics) { onOpen(Routes.LYRICS) }
+            QuickPushItem(BandBoxIcons.Totp, "动态口令", features.totp) { onOpen(Routes.OTP) }
+            QuickPushItem(BandBoxIcons.QrCode, "二维码", features.qrcode) { onOpen(Routes.QR) }
+            QuickPushItem(BandBoxIcons.Note, "闪传便签", features.note) { onOpen(Routes.NOTE) }
         }
     }
 }
 
 @Composable
 private fun RowScope.QuickPushItem(
-    iconRes: Int,
+    icon: VariableSymbol,
     label: String,
     colors: FeatureColors,
     onClick: () -> Unit,
@@ -430,7 +426,7 @@ private fun RowScope.QuickPushItem(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconTile(
-            iconRes = iconRes,
+            icon = icon,
             contentDescription = null,
             container = colors.container,
             tint = colors.primary,
@@ -621,7 +617,7 @@ private fun ConnectionHelpCard(
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(
-                iconRes = R.drawable.ic_remote,
+                icon = BandBoxIcons.Remote,
                 contentDescription = null,
                 container = palette.statusWarningContainer,
                 tint = palette.statusWarning,
@@ -648,7 +644,7 @@ private fun ConnectionHelpCard(
                 if (actionIsSettings) onOpenSettings() else openXiaomiWear(context)
             },
             fillMaxWidth = false,
-            iconRes = if (actionIsSettings) R.drawable.ic_settings else R.drawable.ic_refresh,
+            icon = if (actionIsSettings) BandBoxIcons.Settings else BandBoxIcons.Refresh,
         )
         if (exhausted) {
             Spacer(Modifier.height(8.dp))

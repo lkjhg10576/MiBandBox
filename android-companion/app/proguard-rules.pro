@@ -8,6 +8,10 @@
 # package (including the debug mock transport); replaced with targeted keeps.
 -keep class com.lkjhg.bandbox.feature.feeds.StockRepository$CachedStock { <fields>; }
 -keep class com.lkjhg.bandbox.feature.feeds.FxRepository$CachedFx { <fields>; }
+# 热搜缓存同样走 Gson 反射：items 的泛型 List<HotEntry> 被 R8 降成裸 ArrayList 后，
+# 反序列化元素是 LinkedTreeMap，切换来源读缓存时 UI 取 rank/title 抛 ClassCastException 闪退。
+-keep class com.lkjhg.bandbox.feature.feeds.HotRepository$CachedHot { <fields>; }
+-keep class com.lkjhg.bandbox.feature.feeds.HotEntry { <fields>; }
 -keep class com.lkjhg.bandbox.feature.feeds.FeedProtocol$StockItem { <fields>; }
 -keep class com.lkjhg.bandbox.feature.feeds.FeedProtocol$FxItem { <fields>; }
 -keep class com.lkjhg.bandbox.feature.backup.BackupEntry { <fields>; }

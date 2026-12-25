@@ -2,21 +2,22 @@ package com.lkjhg.bandbox.ui.components
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 
 /**
- * 占位卡片：图标底托 + 标题 + 副标题。用于 Phase 1.1 的页面占位。
+ * 占位卡片：图标底托 + 标题 + 副标题。
  */
 @Composable
 fun PlaceholderCard(
     title: String,
     subtitle: String? = null,
-    iconRes: Int? = null,
+    icon: VariableSymbol? = null,
     container: Color? = null,
     tint: Color? = null,
     modifier: Modifier = Modifier,
@@ -24,9 +25,9 @@ fun PlaceholderCard(
 ) {
     val palette = BandBoxTheme.palette
     BandBoxCard(modifier = modifier, onClick = onClick) {
-        if (iconRes != null) {
+        if (icon != null) {
             IconTile(
-                iconRes = iconRes,
+                icon = icon,
                 contentDescription = null,
                 container = container ?: palette.surfaceSubtle,
                 tint = tint ?: palette.brandPrimary,

@@ -117,7 +117,10 @@ const ROUTES = [
   'pages/ledger',
   'pages/stock',
   'pages/stock/detail',
-  'pages/exchange'
+  'pages/exchange',
+  'pages/hot',
+  'pages/rss/list',
+  'pages/rss/read'
 ]
 
 function parse(text) {

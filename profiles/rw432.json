@@ -3246,6 +3246,160 @@
         "width: 48px;",
         "width: 56px;"
       ]
+    ],
+    "src/pages/hot/hot.ux": [
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 118px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 220px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 120px; top: 0px; width: 86px;",
+        ".statusErr { position: absolute; left: 224px; top: 0px; width: 192px;"
+      ],
+      [
+        ".segName { width: 126px; height: 26px;",
+        ".segName { width: 336px; height: 26px;"
+      ],
+      [
+        ".hMain { width: 162px; height: 44px;",
+        ".hMain { width: 372px; height: 44px;"
+      ],
+      [
+        ".hTitle { width: 162px; height: 28px;",
+        ".hTitle { width: 372px; height: 28px;"
+      ],
+      [
+        ".hMeta { width: 162px; height: 15px;",
+        ".hMeta { width: 372px; height: 15px;"
+      ],
+      [
+        ".detMeta { width: 186px;",
+        ".detMeta { width: 396px;"
+      ],
+      [
+        ".detTitle { width: 186px;",
+        ".detTitle { width: 396px;"
+      ],
+      [
+        ".detSub { width: 186px;",
+        ".detSub { width: 396px;"
+      ],
+      [
+        "const DETAIL_W = 186",
+        "const DETAIL_W = 396"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 390px;"
+      ],
+      [
+        "left: 3px;",
+        "left: 8px;"
+      ],
+      [
+        ".actRow { top: 418px; }",
+        ".actRow { top: 436px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 18px; width: 396px; }"
+      ],
+      [
+        "width: 206px",
+        "width: 416px"
+      ]
+    ],
+    "src/pages/rss/list/list.ux": [
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 118px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 220px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 120px; top: 0px; width: 86px;",
+        ".statusErr { position: absolute; left: 224px; top: 0px; width: 192px;"
+      ],
+      [
+        ".segMid { width: 126px; height: 30px;",
+        ".segMid { width: 336px; height: 30px;"
+      ],
+      [
+        ".segName { width: 126px; height: 30px;",
+        ".segName { width: 336px; height: 30px;"
+      ],
+      [
+        ".aTitle { width: 186px;",
+        ".aTitle { width: 396px;"
+      ],
+      [
+        ".aMeta { width: 186px;",
+        ".aMeta { width: 396px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 390px;"
+      ],
+      [
+        "left: 3px;",
+        "left: 8px;"
+      ],
+      [
+        ".actRow { top: 418px; }",
+        ".actRow { top: 436px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 18px; width: 396px; }"
+      ],
+      [
+        "width: 206px",
+        "width: 416px"
+      ]
+    ],
+    "src/pages/rss/read/read.ux": [
+      [
+        ".metaRow { position: absolute; left: 6px; top: 76px; width: 200px;",
+        ".metaRow { position: absolute; left: 8px; top: 76px; width: 416px;"
+      ],
+      [
+        ".pageInd { width: 120px;",
+        ".pageInd { width: 320px;"
+      ],
+      [
+        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
+        ".bodyScroll { position: absolute; left: 8px; top: 100px; width: 416px; height: 310px; }"
+      ],
+      [
+        ".bodyInner { width: 200px;",
+        ".bodyInner { width: 416px;"
+      ],
+      [
+        ".bodyText { width: 190px;",
+        ".bodyText { width: 406px;"
+      ],
+      [
+        "const BODY_W = 190",
+        "const BODY_W = 406"
+      ],
+      [
+        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
+        ".noticeRow { position: absolute; left: 8px; top: 414px; width: 416px;"
+      ],
+      [
+        ".noticeT { width: 200px;",
+        ".noticeT { width: 416px;"
+      ],
+      [
+        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
+        ".navRow { position: absolute; left: 8px; top: 436px; width: 416px;"
+      ],
+      [
+        ".navBtn { width: 96px;",
+        ".navBtn { width: 202px;"
+      ],
+      [
+        ".navT { width: 96px;",
+        ".navT { width: 202px;"
+      ]
     ]
   }
 }

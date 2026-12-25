@@ -1,5 +1,6 @@
 <template>
   <!-- 桌面显示页：整页长按 1 秒退出（短振提示后返回），双击旋转 180°（90° ↔ 270°），轻触不退出，没有 PageHead。
+       屏蔽系统返回（右滑返回手势与返回实体按键）：onBackPress 恒吞掉，强制只能长按 1 秒退出。
        番茄钟复用精美样式，左侧上下分为倒计时和时钟（两行按 pomodoroFor 的
        widths 横向拓宽铺满左半屏），电量下方显示阶段与轮次。
        结构全部是流式子元素 —— 旋转容器里只放流式内容（绝对定位子元素在真机上未验证）。
@@ -42,9 +43,10 @@
             </div>
             <!-- 电量与周几同处下排：系统不支持电量接口时整组不渲染，行高保留，不影响左侧对齐 -->
             <div class="batRow" style="width: {{ geo.timeColW }}px; height: {{ geo.bottomH }}px;">
-              <div class="batInner" if="{{ batShow }}" style="width: {{ geo.batGroupW }}px; height: {{ geo.batLineH }}px;">
-                <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geo.boltW }}px; height: {{ geo.boltH }}px; margin-right: {{ geo.batGap }}px;" />
-                <text class="f batTxt" style="width: {{ geo.pctW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.batFont }}px;">{{ batText }}</text>
+              <div class="batInner" if="{{ batShow }}" style="width: {{ chgShow ? geo.batChargeW : geo.batGroupW }}px; height: {{ geo.batLineH }}px;">
+                <img class="batBolt" src="{{ batBolt }}" style="width: {{ geo.boltW }}px; height: {{ geo.boltH }}px; margin-right: {{ geo.batGap }}px;" />
+                <text class="f batTxt" style="width: {{ geo.pctW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.batFont }}px; color: {{ batColor }};">{{ batText }}</text>
+                <text class="f chgTxt" if="{{ chgShow }}" style="width: {{ geo.chgW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.chgFont }}px; margin-left: {{ geo.chgGap }}px;">{{ chgText }}</text>
               </div>
             </div>
           </div>
@@ -58,9 +60,10 @@
               <div class="gap" style="width: {{ geo.dayWeekGap }}px; height: 1px;"></div>
               <text class="f weekTxt" style="width: {{ geo.weekW }}px; height: {{ geo.dateRowH }}px; line-height: {{ geo.dateRowH }}px; font-size: {{ geo.weekFont }}px;">{{ week }}</text>
             </div>
-            <div class="batInner" if="{{ batShow }}" style="width: {{ geo.batGroupW }}px; height: {{ geo.batLineH }}px;">
-              <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geo.boltW }}px; height: {{ geo.boltH }}px; margin-right: {{ geo.batGap }}px;" />
-              <text class="f batTxt" style="width: {{ geo.pctW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.batFont }}px;">{{ batText }}</text>
+            <div class="batInner" if="{{ batShow }}" style="width: {{ chgShow ? geo.batChargeW : geo.batGroupW }}px; height: {{ geo.batLineH }}px;">
+              <img class="batBolt" src="{{ batBolt }}" style="width: {{ geo.boltW }}px; height: {{ geo.boltH }}px; margin-right: {{ geo.batGap }}px;" />
+              <text class="f batTxt" style="width: {{ geo.pctW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.batFont }}px; color: {{ batColor }};">{{ batText }}</text>
+              <text class="f chgTxt" if="{{ chgShow }}" style="width: {{ geo.chgW }}px; height: {{ geo.batLineH }}px; line-height: {{ geo.batLineH }}px; font-size: {{ geo.chgFont }}px; margin-left: {{ geo.chgGap }}px;">{{ chgText }}</text>
             </div>
           </div>
           <div class="gapH" style="width: 1px; height: {{ turns ? 0 : geo.rowGap }}px;"></div>
@@ -98,11 +101,11 @@
           <div class="fTime countRow" if="{{ pomo }}" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.countTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
             <div class="fDigit" style="left: {{ count.l1 }}px; top: 0px; width: {{ count.fw1 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc1 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask {{ count.mc1 }}" src="/common/images/fdm_{{ count.h1 }}.png" style="width: {{ count.nw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc1 }}" src="/common/images/{{ maskDir }}fdm_{{ count.h1 }}.png" style="width: {{ count.nw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ count.l2 }}px; top: 0px; width: {{ count.fw2 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc2 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask {{ count.mc2 }}" src="/common/images/fdm_{{ count.h2 }}.png" style="width: {{ count.nw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc2 }}" src="/common/images/{{ maskDir }}fdm_{{ count.h2 }}.png" style="width: {{ count.nw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fColon" style="left: {{ count.lc }}px; top: 0px; width: {{ geoF.colonW }}px; height: {{ geoF.digitH }}px;">
               <div class="fDot" style="width: {{ geoF.dotD }}px; height: {{ geoF.dotD }}px; background-color: {{ countBg }};"></div>
@@ -111,22 +114,22 @@
             </div>
             <div class="fDigit" style="left: {{ count.l3 }}px; top: 0px; width: {{ count.fw3 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc3 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask {{ count.mc3 }}" src="/common/images/fdm_{{ count.m1 }}.png" style="width: {{ count.nw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc3 }}" src="/common/images/{{ maskDir }}fdm_{{ count.m1 }}.png" style="width: {{ count.nw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ count.l4 }}px; top: 0px; width: {{ count.fw4 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ count.fc4 }}px; height: {{ geoF.inkH }}px; background-color: {{ countBg }};"></div>
-              <img class="fMask {{ count.mc4 }}" src="/common/images/fdm_{{ count.m2 }}.png" style="width: {{ count.nw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ count.mc4 }}" src="/common/images/{{ maskDir }}fdm_{{ count.m2 }}.png" style="width: {{ count.nw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
           </div>
           <div class="splitLine" if="{{ pomo }}" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.splitTop }}px; width: {{ geoF.timeRowW }}px;"></div>
           <div class="fTime" style="left: {{ geoF.timeLeft }}px; top: {{ geoF.timeTop }}px; width: {{ geoF.timeRowW }}px; height: {{ geoF.digitH }}px;">
             <div class="fDigit" style="left: {{ l1 }}px; top: 0px; width: {{ fw1 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc1 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask {{ mc1 }}" src="/common/images/fdm_{{ h1 }}.png" style="width: {{ nw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc1 }}" src="/common/images/{{ maskDir }}fdm_{{ h1 }}.png" style="width: {{ nw1 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ l2 }}px; top: 0px; width: {{ fw2 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc2 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask {{ mc2 }}" src="/common/images/fdm_{{ h2 }}.png" style="width: {{ nw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc2 }}" src="/common/images/{{ maskDir }}fdm_{{ h2 }}.png" style="width: {{ nw2 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fColon" style="left: {{ lc }}px; top: 0px; width: {{ geoF.colonW }}px; height: {{ geoF.digitH }}px;">
               <div class="fDot" style="width: {{ geoF.dotD }}px; height: {{ geoF.dotD }}px; background-color: {{ digBg }};"></div>
@@ -135,11 +138,11 @@
             </div>
             <div class="fDigit" style="left: {{ l3 }}px; top: 0px; width: {{ fw3 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc3 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask {{ mc3 }}" src="/common/images/fdm_{{ m1 }}.png" style="width: {{ nw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc3 }}" src="/common/images/{{ maskDir }}fdm_{{ m1 }}.png" style="width: {{ nw3 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
             <div class="fDigit" style="left: {{ l4 }}px; top: 0px; width: {{ fw4 }}px; height: {{ geoF.digitH }}px;">
               <div class="fInk" style="width: {{ fc4 }}px; height: {{ geoF.inkH }}px; background-color: {{ digBg }};"></div>
-              <img class="fMask {{ mc4 }}" src="/common/images/fdm_{{ m2 }}.png" style="width: {{ nw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
+              <img class="fMask {{ mc4 }}" src="/common/images/{{ maskDir }}fdm_{{ m2 }}.png" style="width: {{ nw4 }}px; height: {{ geoF.digitH }}px;" oncomplete="maskReady" />
             </div>
           </div>
           <div class="fInfo" style="right: {{ geoF.infoRight }}px; top: {{ geoF.infoTop }}px; width: {{ geoF.infoW }}px; height: {{ geoF.infoH }}px;">
@@ -156,9 +159,10 @@
             </div>
             <div class="fGapV" if="{{ midShow }}" style="width: 1px; height: {{ geoF.rowGap }}px;"></div>
             <div class="fBat" style="width: {{ geoF.infoW }}px; height: {{ pomo && !batShow ? 0 : geoF.batLineH }}px;">
-              <div class="batInner" if="{{ batShow }}" style="width: {{ geoF.batGroupW }}px; height: {{ geoF.batLineH }}px;">
-                <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoF.boltW }}px; height: {{ geoF.boltH }}px; margin-right: {{ geoF.batGap }}px;" />
-                <text class="f batTxt" style="width: {{ geoF.pctW }}px; height: {{ geoF.batLineH }}px; line-height: {{ geoF.batLineH }}px; font-size: {{ geoF.batFont }}px;">{{ batText }}</text>
+              <div class="batInner" if="{{ batShow }}" style="width: {{ chgShow ? geoF.batChargeW : geoF.batGroupW }}px; height: {{ geoF.batLineH }}px;">
+                <img class="batBolt" src="{{ batBolt }}" style="width: {{ geoF.boltW }}px; height: {{ geoF.boltH }}px; margin-right: {{ geoF.batGap }}px;" />
+                <text class="f batTxt" style="width: {{ geoF.pctW }}px; height: {{ geoF.batLineH }}px; line-height: {{ geoF.batLineH }}px; font-size: {{ geoF.batFont }}px; color: {{ batColor }};">{{ batText }}</text>
+                <text class="f chgTxt" if="{{ chgShow }}" style="width: {{ geoF.chgW }}px; height: {{ geoF.batLineH }}px; line-height: {{ geoF.batLineH }}px; font-size: {{ geoF.chgFont }}px; margin-left: {{ geoF.chgGap }}px;">{{ chgText }}</text>
               </div>
             </div>
             <text class="f phaseText" if="{{ pomo }}" style="width: {{ geoF.infoW }}px; margin-top: {{ batShow ? geoF.rowGap : 0 }}px; height: {{ geoF.statusH }}px; line-height: {{ geoF.statusH }}px; font-size: {{ geoF.statusFont }}px; color: {{ phaseColor }};">{{ phaseText }}</text>
@@ -225,8 +229,8 @@
       </div>
       <div class="fcBat" style="left: {{ geoPC.batLeft }}px; top: {{ geoPC.batTop }}px; width: {{ geoPC.batGroupW }}px; height: {{ geoPC.batLineH }}px;">
         <div class="batInner" if="{{ batShow }}" style="width: {{ geoPC.batGroupW }}px; height: {{ geoPC.batLineH }}px;">
-          <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoPC.boltW }}px; height: {{ geoPC.boltH }}px; margin-right: {{ geoPC.batGap }}px;" />
-          <text class="f batTxt" style="width: {{ geoPC.pctW }}px; height: {{ geoPC.batLineH }}px; line-height: {{ geoPC.batLineH }}px; font-size: {{ geoPC.batFont }}px;">{{ batText }}</text>
+          <img class="batBolt" src="{{ batBolt }}" style="width: {{ geoPC.boltW }}px; height: {{ geoPC.boltH }}px; margin-right: {{ geoPC.batGap }}px;" />
+          <text class="f batTxt" style="width: {{ geoPC.pctW }}px; height: {{ geoPC.batLineH }}px; line-height: {{ geoPC.batLineH }}px; font-size: {{ geoPC.batFont }}px; color: {{ batColor }};">{{ batText }}</text>
         </div>
       </div>
       <text class="f pcHint" style="left: 0px; top: {{ geoPC.hintTop }}px; width: {{ geoPC.hintW }}px; height: {{ geoPC.hintH }}px; line-height: {{ geoPC.hintH }}px; font-size: {{ geoPC.hintFont }}px;">长按 1 秒退出 · 双击转屏</text>
@@ -270,8 +274,8 @@
       <!-- 电量：时间下方居中；系统不支持电量时整组不渲染 -->
       <div class="fcBat" style="left: {{ geoFC.batLeft }}px; top: {{ geoFC.batTop }}px; width: {{ geoFC.batGroupW }}px; height: {{ geoFC.batLineH }}px;">
         <div class="batInner" if="{{ batShow }}" style="width: {{ geoFC.batGroupW }}px; height: {{ geoFC.batLineH }}px;">
-          <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoFC.boltW }}px; height: {{ geoFC.boltH }}px; margin-right: {{ geoFC.batGap }}px;" />
-          <text class="f batTxt" style="width: {{ geoFC.pctW }}px; height: {{ geoFC.batLineH }}px; line-height: {{ geoFC.batLineH }}px; font-size: {{ geoFC.batFont }}px;">{{ batText }}</text>
+          <img class="batBolt" src="{{ batBolt }}" style="width: {{ geoFC.boltW }}px; height: {{ geoFC.boltH }}px; margin-right: {{ geoFC.batGap }}px;" />
+          <text class="f batTxt" style="width: {{ geoFC.pctW }}px; height: {{ geoFC.batLineH }}px; line-height: {{ geoFC.batLineH }}px; font-size: {{ geoFC.batFont }}px; color: {{ batColor }};">{{ batText }}</text>
         </div>
       </div>
       <text class="f fcHint" style="left: 0px; top: {{ geoFC.hintTop }}px; width: {{ geoFC.hintW }}px; height: {{ geoFC.hintH }}px; line-height: {{ geoFC.hintH }}px; font-size: {{ geoFC.hintFont }}px;">长按 1 秒退出 · 双击转屏</text>
@@ -310,8 +314,8 @@
       <!-- 电量：时间下方居中；系统不支持电量时整组不渲染 -->
       <div class="scBat" style="left: {{ geoSC.batLeft }}px; top: {{ geoSC.batTop }}px; width: {{ geoSC.batGroupW }}px; height: {{ geoSC.batLineH }}px;">
         <div class="batInner" if="{{ batShow }}" style="width: {{ geoSC.batGroupW }}px; height: {{ geoSC.batLineH }}px;">
-          <img class="batBolt" src="/common/images/bolt.png" style="width: {{ geoSC.boltW }}px; height: {{ geoSC.boltH }}px; margin-right: {{ geoSC.batGap }}px;" />
-          <text class="f batTxt" style="width: {{ geoSC.pctW }}px; height: {{ geoSC.batLineH }}px; line-height: {{ geoSC.batLineH }}px; font-size: {{ geoSC.batFont }}px;">{{ batText }}</text>
+          <img class="batBolt" src="{{ batBolt }}" style="width: {{ geoSC.boltW }}px; height: {{ geoSC.boltH }}px; margin-right: {{ geoSC.batGap }}px;" />
+          <text class="f batTxt" style="width: {{ geoSC.pctW }}px; height: {{ geoSC.batLineH }}px; line-height: {{ geoSC.batLineH }}px; font-size: {{ geoSC.batFont }}px; color: {{ batColor }};">{{ batText }}</text>
         </div>
       </div>
       <text class="f scHint" style="left: 0px; top: {{ geoSC.hintTop }}px; width: {{ geoSC.hintW }}px; height: {{ geoSC.hintH }}px; line-height: {{ geoSC.hintH }}px; font-size: {{ geoSC.hintFont }}px;">长按 1 秒退出 · 双击转屏</text>
@@ -359,6 +363,8 @@
 .tDig { text-align: center; color: #FFFFFF; font-weight: bold; }
 .tCol { text-align: center; color: #FFFFFF; font-weight: bold; }
 .batTxt { text-align: center; color: #FFFFFF; font-weight: bold; }
+/* 充电预计时间：紧接电量百分比右侧（宽度按最长样张预留，组宽变化不抖动） */
+.chgTxt { text-align: left; color: #00C853; font-weight: bold; }
 .exitHint { text-align: center; color: rgba(255,255,255,0.5); }
 
 /* ===== 精美样式：方向/对齐/颜色，几何由 layoutFancy 内联；唯一的例外是带 if 的
@@ -467,6 +473,8 @@ import companionGeo from '../../../utils/companionGeo'
 import { FOCUS_COLOR, REST_COLOR, settings, phaseAt } from '../../../utils/pomodoro'
 import homeEvents from '../../../utils/homeEvents'
 import battery from '@system.battery'
+import device from '@system.device'
+import { capacityForModel, chargeText } from '../../../utils/chargeEstimate'
 import life from '../../../utils/pageLife'
 import { SCREEN, SHAPE, COMPANION } from '../../../common/layout.js'
 import { nextDeg } from '../../../utils/marqueeState'
@@ -487,6 +495,8 @@ const GF = face(companionGeo.buildFancy())
 const GFC = face(IS_CIRCLE
   ? companionGeo.buildFancyCircle()
   : companionGeo.fancyCircleFor({ w: SCREEN.w, h: SCREEN.h }))
+// 充电态精美样式几何（非圆屏）：电量行右侧多出预计时间，右栏加宽 → 时间字高按同一公式重算（非充电态仍是 GF，逐字段不变）
+const GF_CHG = face(companionGeo.buildFancy(true))
 // 圆屏简洁样式（四行堆叠 + 双击旋转）几何：与精美版式同一套帧，时间用普通 text 数字
 const GSC = IS_CIRCLE
   ? companionGeo.buildSimpleCircle()
@@ -496,6 +506,8 @@ const GPC = face(IS_CIRCLE
   ? companionGeo.buildPomodoroCircle()
   : companionGeo.pomodoroCircleFor({ w: SCREEN.w, h: SCREEN.h }))
 let splitFace = null
+// 设备型号 → 电池容量（mAh），只查一次；-1 未查询 / 0 未匹配
+let modelCap = -1
 
 /** HH:MM 和 MM:SS 共用紧排算法。只改原有字段，每秒不重建数字节点。
  *  fw* = 目标盒宽（番茄钟为横向拓宽后的宽），fc* = 彩色底宽（fw − 2×FD_INSET），
@@ -620,6 +632,7 @@ export default life({
     geoSC: GSC,
     // 圆屏番茄钟堆叠几何（同上：非圆屏只用于填默认字段）
     geoPC: GPC,
+    maskDir: '',
     useFancy: false,
     pomo: false,
     plan: null,
@@ -667,7 +680,15 @@ export default life({
     midShow: false,
     midText: '',
     batText: '',
-    batShow: false
+    batShow: false,
+    // 充电态：电量百分比与闪电变绿，右侧显示按 0.5W 估算的预计充满分钟数
+    charging: false,
+    batColor: '#FFFFFF',
+    batBolt: '/common/images/bolt.png',
+    batLevel: 0,
+    capMah: 0,
+    chgText: '',
+    chgShow: false
   },
   /**
    * 首帧就要是对的：onInit 里就把颜色、当前时间与日期算好。
@@ -682,10 +703,21 @@ export default life({
     this.pomo = this.mode === 'pomodoro'
     this.useFancy = this.pomo || this.fancy === '1'
     this.geoF = this.pomo
-      ? (IS_CIRCLE ? GPC : (splitFace || (splitFace = face(companionGeo.buildPomodoro()))))
+      ? (IS_CIRCLE ? GPC : GF)
       : (IS_CIRCLE ? GFC : GF)
     this.flipped = false
     this.applyRotation()
+    if (this.pomo && !IS_CIRCLE) {
+      this.maskDir = COMPANION.pomodoroMaskDir || ''
+      if (!splitFace) {
+        splitFace = face(companionGeo.buildPomodoro())
+        // 手环 9 旋转画布上的 scaleX 可能失效。两行均用目标尺寸遮罩，复用精美模式的等宽路径。
+        if (this.maskDir) splitFace.natWidths = null
+      }
+      this.geoF = splitFace
+    } else {
+      this.maskDir = ''
+    }
     if (this.pomo) {
       this.plan = settings(this)
       this.startedAt = now.getTime()
@@ -694,6 +726,7 @@ export default life({
     }
     this.applyTime(g.time.formatClock(now))
     this.applyDate(now)
+    this.loadModelCap()
   },
   onShow() {
     // 路由参数在重建（小睡恢复）后仍是同一份，但这里再同步一次，防 fancy 在栈内被改写
@@ -883,7 +916,62 @@ export default life({
     })
   },
   /**
+   * 设备型号 → 电池容量（mAh）：@system.device.getInfo 只查一次并缓存（模块作用域）。
+   * 型号匹配不到时容量记 0：充电态仍变绿，只是不显示预计时间。
+   */
+  loadModelCap() {
+    const page = this
+    if (modelCap >= 0) {
+      this.capMah = modelCap
+      this.refreshChgText()
+      return
+    }
+    try {
+      device.getInfo({
+        success: (d) => {
+          const info = d || {}
+          modelCap = capacityForModel([info.model, info.product])
+          page.capMah = modelCap
+          if (page.$valid) page.refreshChgText()
+        },
+        fail: () => {
+          modelCap = 0
+          page.capMah = 0
+        }
+      })
+    } catch (e) {
+      modelCap = 0
+      page.capMah = 0
+    }
+  },
+  /** 按当前电量/充电态/容量刷新右侧预计时间文案与显隐，并同步精美样式几何。 */
+  refreshChgText() {
+    this.chgText = chargeText(this.batLevel, this.charging, this.capMah)
+    this.chgShow = this.chgText !== ''
+    this.syncChargeGeo()
+  },
+  /** 精美样式仅在真正显示预计时间时才切换加宽几何；圆屏/非精美/番茄钟几何不变。 */
+  syncChargeGeo() {
+    if (IS_CIRCLE || !this.useFancy || this.pomo) return
+    const want = this.chgShow ? GF_CHG : GF
+    if (this.geoF === want) return
+    this.geoF = want
+    writeDigits(this, g.time.formatClock(new Date()), want)
+  },
+  /** 充电态切换时更新绿色样式与精美样式几何；非精美/番茄钟几何不变。 */
+  applyChargeState(charging, lv) {
+    const on = !!charging
+    this.batLevel = lv
+    if (on !== this.charging) {
+      this.charging = on
+      this.batColor = on ? '#00C853' : '#FFFFFF'
+      this.batBolt = on ? '/common/images/boltGreen.png' : '/common/images/bolt.png'
+    }
+    this.refreshChgText()
+  },
+  /**
    * 电量：官方文档 level 是 0.0-1.0，样例却按百分数打印 —— 两种实现都兼容。
+   * data.charging 为真时进入充电态（百分比与闪电显示绿色 + 右侧预计充满时间）。
    * 失败（部分机型不支持 @system.battery）时保留上一次成功值；从未成功过就整组不渲染。
    */
   refreshBattery() {
@@ -900,6 +988,7 @@ export default life({
           if (lv > 100) lv = 100
           page.batText = lv + '%'
           page.batShow = true
+          page.applyChargeState(!!(data && data.charging), lv)
         },
         fail: () => {}
       })
@@ -969,6 +1058,10 @@ export default life({
     this.rotW = f.width
     this.rotH = f.height
     g.haptic.short()
+  },
+  /** 屏蔽系统返回（右滑返回手势 / 返回实体按键）：本页强制仅允许长按 1 秒退出 */
+  onBackPress() {
+    return true
   }
 })
 </script>

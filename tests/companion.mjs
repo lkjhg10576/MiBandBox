@@ -9,6 +9,7 @@ import color from '../src/utils/color.js'
 import numInputSession from '../src/utils/numInputSession.js'
 import { SCREEN, SHAPE, COMPANION } from '../src/common/layout.js'
 import { nextDeg } from '../src/utils/marqueeState.js'
+import chargeEstimate, { capacityForModel, chargeText } from '../src/utils/chargeEstimate.js'
 import { textWidth } from '../src/utils/textMetrics.js'
 
 const { phaseAt, settings, FOCUS_COLOR, REST_COLOR } = pomodoro
@@ -75,7 +76,12 @@ function page(name, deps, params = {}) {
   const script = readFileSync(new URL('../src/pages/companion/' + name + '.ux', import.meta.url), 'utf8')
     .split('<script>')[1].split('</script>')[0]
     .replace(/^import .*$/gm, '').replace('export default life(', 'return (')
-  const env = { ...pomodoro, COMPANION, companionGeo, color, numInputSession, SCREEN, SHAPE, nextDeg, ...deps }
+  const env = {
+    ...pomodoro, COMPANION, companionGeo, color, numInputSession, SCREEN, SHAPE, nextDeg,
+    ...chargeEstimate, capacityForModel, chargeText,
+    device: { getInfo({ success }) { success({ model: 'Xiaomi Smart Band 10' }) } },
+    ...deps
+  }
   const def = new Function(...Object.keys(env), script)(...Object.values(env))
   return { ...def, ...def.data, ...def.private, ...def.protected, ...params, $valid: true }
 }
@@ -406,6 +412,9 @@ test('桌面伴侣长按 1 秒才短振退出，轻触与提前松手不退出',
   assert.equal(timers.size, 0)
   assert.equal(vibrations, 1)
   assert.equal(backs, 1)
+  // 系统返回（右滑手势 / 返回键）一律屏蔽：仅长按 1 秒能退出
+  assert.equal(p.onBackPress(), true)
+  assert.equal(backs, 1)
   p.onDestroy()
 })
 
@@ -579,4 +588,134 @@ test('桌面伴侣双击旋转 180°（普通/精美/REDMI 分行），不误触
   assert.equal(r.frameL, 0)
   assert.equal(r.frameT, 0)
   r.onDestroy()
+})
+
+test('手环 9 番茄钟两行均按遮罩原尺寸绘制，精美时钟仍用通用遮罩', () => {
+  const b = JSON.parse(readFileSync(new URL('../profiles/band9.json', import.meta.url)))
+  const cfg = b.layout.companion
+  const geo = pomodoroFor(b.screen, cfg.drawableH)
+  const env = {
+    COMPANION: cfg, g: { time },
+    companionGeo: {
+      ...companionGeo,
+      build: () => companionGeo.layoutFor(b.screen, cfg.drawableH),
+      buildFancy: () => fancyFor(b.screen, cfg.drawableH),
+      buildPomodoro: () => geo
+    },
+    Date: class extends Date { constructor() { super(2026, 11, 21, 23, 4) } }
+  }
+  const p = page('clock/clock', env, { mode: 'pomodoro' })
+  p.onInit()
+  p.updatePhase(p.startedAt + 18000) // 照片中的 24:42
+  assert.ok(p.maskDir)
+  for (const row of [p.count, p]) {
+    for (let i = 1; i <= 4; i++) {
+      assert.equal(row['mc' + i], '')
+      assert.equal(row['nw' + i], row['fw' + i])
+    }
+  }
+  for (let d = 0; d < 10; d++) {
+    const png = readFileSync(new URL('../assets/' + p.maskDir + 'fdm_' + d + '.png', import.meta.url))
+    assert.equal(png.readUInt32BE(16), geo.widths[d])
+    assert.equal(png.readUInt32BE(20), geo.digitH)
+    assert.equal(png[25], 6) // RGBA，保留反相透明度
+  }
+  const fancy = page('clock/clock', env, { fancy: '1' })
+  fancy.onInit()
+  assert.equal(fancy.maskDir, '')
+})
+
+test('充电预计：机型别名最长匹配、0.5W 匀速分钟数与文本', () => {
+  assert.equal(capacityForModel('Xiaomi Smart Band 10'), 233)
+  assert.equal(capacityForModel('小米手环 10 Pro'), 350)
+  assert.equal(capacityForModel('Xiaomi Watch S4 Sport'), 586)
+  assert.equal(capacityForModel('Xiaomi Watch S4 41mm'), 320)
+  assert.equal(capacityForModel('Xiaomi Watch S4'), 486)
+  assert.equal(capacityForModel('REDMI Watch 5 Active'), 470)
+  assert.equal(capacityForModel('REDMI Watch 5'), 550)
+  assert.equal(capacityForModel(['Xiaomi', 'M2530W1']), 815)
+  assert.equal(capacityForModel('M2459B1'), 233)
+  assert.equal(capacityForModel('Some Unknown Watch'), 0)
+  assert.equal(chargeEstimate.estimateMinutes(80, 233), 21)
+  assert.equal(chargeEstimate.estimateMinutes(50, 815), 186)
+  assert.equal(chargeEstimate.estimateMinutes(100, 233), 0)
+  assert.equal(chargeEstimate.estimateMinutes(80, 0), 0)
+  assert.equal(chargeText(80, true, 233), '21分')
+  assert.equal(chargeText(100, true, 233), '已满')
+  assert.equal(chargeText(80, false, 233), '')
+  assert.equal(chargeText(80, true, 0), '')
+})
+
+test('桌面伴侣充电态：电量与闪电变绿、右侧显示预计分钟、精美样式切充电几何，断电还原', () => {
+  let reads = []
+  const p = page('clock/clock', {
+    battery: { getStatus({ success }) { reads.push(success) } },
+    device: { getInfo({ success }) { success({ model: 'Xiaomi Smart Band 10' }) } },
+    g: { time, screen: { hold() {}, releaseSoon() {} }, haptic: { short() {}, long() {} } },
+    homeEvents: { load(cb) { cb({}) } },
+    setTimeout(cb) { return cb }, clearTimeout() {}, setInterval(cb) { return cb }, clearInterval() {}
+  }, { fancy: '1' })
+  p.onInit()
+  p.onShow()
+  const base = p.geoF
+  assert.equal(p.useFancy, true)
+  assert.equal(p.charging, false)
+  assert.equal(p.batColor, '#FFFFFF')
+  assert.equal(p.batBolt, '/common/images/bolt.png')
+  assert.equal(p.chgShow, false)
+  reads[0]({ level: 0.8, charging: true })
+  assert.equal(p.charging, true)
+  assert.equal(p.batColor, '#00C853')
+  assert.equal(p.batBolt, '/common/images/boltGreen.png')
+  assert.equal(p.chgText, '21分')
+  assert.equal(p.chgShow, true)
+  assert.ok(p.geoF !== base)
+  assert.equal(p.geoF.rowW, base.rowW)
+  assert.equal(p.geoF.padL, base.padL)
+  assert.ok(p.geoF.infoW > base.infoW)
+  assert.ok(p.geoF.digitH < base.digitH)
+  reads[0]({ level: 0.99, charging: false })
+  assert.equal(p.charging, false)
+  assert.equal(p.batColor, '#FFFFFF')
+  assert.equal(p.batBolt, '/common/images/bolt.png')
+  assert.equal(p.chgShow, false)
+  assert.equal(p.geoF, base)
+  p.onDestroy()
+})
+
+test('桌面伴侣充电态：未知机型仍变绿但不显示预计时间；番茄钟几何不随充电改变', () => {
+  let reads = []
+  const p = page('clock/clock', {
+    mode: 'pomodoro',
+    battery: { getStatus({ success }) { reads.push(success) } },
+    device: { getInfo({ success }) { success({ model: 'Unknown Wearable' }) } },
+    g: { time, screen: { hold() {}, releaseSoon() {} }, haptic: { short() {}, long() {} } },
+    homeEvents: { load(cb) { cb({}) } },
+    setTimeout(cb) { return cb }, clearTimeout() {}, setInterval(cb) { return cb }, clearInterval() {}
+  })
+  p.onInit()
+  p.onShow()
+  const geo = p.geoF
+  reads[0]({ level: 0.5, charging: true })
+  assert.equal(p.charging, true)
+  assert.equal(p.batColor, '#00C853')
+  assert.equal(p.batBolt, '/common/images/boltGreen.png')
+  assert.equal(p.capMah, 0)
+  assert.equal(p.chgShow, false)
+  assert.equal(p.geoF, geo)
+  p.onDestroy()
+})
+
+test('桌面伴侣充电态模板与资源：绿色闪电图、充电子项与颜色绑定齐全', () => {
+  const text = readFileSync(new URL('../src/pages/companion/clock/clock.ux', import.meta.url), 'utf8')
+  const greens = (text.match(/boltGreen\.png/g) || []).length
+  assert.equal(greens, 1, 'clock.ux 应只引用一次 boltGreen.png（动态 src 由脚本切换）')
+  assert.equal((text.match(/class="f chgTxt"/g) || []).length, 3, '非圆屏三种版式各有一个 chgTxt')
+  assert.equal((text.match(/color: \{\{ batColor \}\}/g) || []).length, 6, '非圆屏与圆屏共六种版式的 batTxt 都应绑定 batColor')
+  assert.equal((text.match(/src="\{\{ batBolt \}\}"/g) || []).length, 6, '非圆屏与圆屏共六种版式的闪电都应绑定 batBolt')
+  assert.match(text, /\.chgTxt \{[^}]*color: #00C853/)
+  const g = readFileSync(new URL('../src/common/images/boltGreen.png', import.meta.url))
+  assert.equal(g.readUInt32BE(16), 40)
+  assert.equal(g.readUInt32BE(20), 66)
+  assert.equal(g[25], 6, 'boltGreen.png 必须是 RGBA（与 bolt.png 同 alpha 形状）')
 })

@@ -707,7 +707,7 @@ for (const f of walk('src', '.ux')) {
 }
 
 // ---------- R9 资源尺寸与 profile 匹配 ----------
-// shadow.png 是唯一随 profile 变尺寸的资源：band10 212×84 / pro336 336×84。
+// 检查页头渐变、桌面图标及手环 9 专用番茄钟数字。
 {
   const want = process.env.BANDBOX_PROFILE || 'band10'
   const profFile = path.join(ROOT, 'profiles', want + '.json')
@@ -721,6 +721,21 @@ for (const f of walk('src', '.ux')) {
       if (iw !== w || ih !== h) {
         fail('R9', 'src/common/shadow.png', `尺寸 ${iw}x${ih} != profile ${want} 要求的 ${w}x${h}（物化后又被手改？）`)
       }
+    }
+    const masks = 'src/common/images/pomo9'
+    if (want === 'band9') {
+      if (prof.layout.companion.pomodoroMaskDir !== 'pomo9/') {
+        fail('R9', 'profiles/band9.json', '番茄钟须启用手环 9 原尺寸遮罩')
+      }
+      for (let d = 0; d < 10; d++) {
+        const name = 'fdm_' + d + '.png'
+        const dest = path.join(ROOT, masks, name)
+        if (!fs.existsSync(dest) || !fs.readFileSync(dest).equals(fs.readFileSync(path.join(ROOT, 'assets/pomo9', name)))) {
+          fail('R9', masks + '/' + name, '物化 band9 时须从 assets/pomo9 复制原尺寸遮罩')
+        }
+      }
+    } else if (fs.existsSync(path.join(ROOT, masks))) {
+      fail('R9', masks, '手环 9 专用遮罩不应进入 ' + want + ' 包')
     }
     const [icW, icH] = (prof.assets && prof.assets.icon) || []
     // 手环 9 真机应用列表会裁切 192px 源图，防止 profile 回退或漏配。

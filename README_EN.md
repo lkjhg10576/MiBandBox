@@ -3,7 +3,7 @@
 
   <h1>BandBox · The Xiaomi Band Toolbox</h1>
 
-  <p><b>50 local tools, packed into the 212 × 520 strip screen on your wrist.</b></p>
+  <p><b>52 local tools, packed into the 212 × 520 strip screen on your wrist.</b></p>
   <p>Fully offline · No fees · No accounts · No closed-source dependencies · MIT licensed</p>
 
   <p>
@@ -17,10 +17,10 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.3</code> (versionCode 431) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.4</code> (versionCode 439) · Built with Vela JS Quick Apps</p>
 </div>
 
-<img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 50 local tools for Xiaomi Band" />
+<img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 52 local tools for Xiaomi Band" />
 
 ---
 
@@ -28,13 +28,13 @@
 
 BandBox is a **fully local** toolbox built for the **Xiaomi Band 10 / 10 NFC / 11 / 11 NFC** (212 × 520 narrow strip display), the **Xiaomi Band 9 Pro / 10 Pro** (336 × 480 rectangular display), the **Xiaomi Band 9** (192 × 490 capsule display), and the **REDMI Watch 5 / 5 eSIM / 6** (432 × 514 square display), plus the round-display **Xiaomi Watch S3 / S4 / S4 Sport** (466 × 466), **S4 41mm / S5 41mm** (466 × 466 at 352 ppi, its own package) and **S5 46mm** (480 × 480). Each form factor ships as its own package (same app package name, pick the one for your device). Band 11 uses the same package as Band 10 (identical 212 × 520 geometry) and is supported since `0.1.2-271`; REDMI Watch 5 / 5 eSIM / 6 (`rw432`) has completed full simulator UI and sensor E2E verification and ships with upcoming Beta builds. The three round-display packages (`watch466`, `watch466_41`, `watch480`) join the Beta from this round on: safe areas are tightened box by box with the circle equation, while emulator runs and 41 mm physical legibility still await real-device checks.
 
-A band screen is narrow and tiny — usually it only shows the time and your steps. BandBox squeezes 50 small tools into that space: a calculator, a notebook, countdowns, a lunar calendar, QR codes, Morse code, a wooden fish, a marquee, local lyrics, TOTP codes…
+A band screen is narrow and tiny — usually it only shows the time and your steps. BandBox squeezes 52 small tools into that space: a calculator, a notebook, countdowns, a lunar calendar, QR codes, Morse code, a wooden fish, a marquee, local lyrics, TOTP codes…
 
-The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online. For the **Info feed** category, the companion fetches stock quotes and reference FX rates and pushes them to the band; the band itself does not go online, and FX conversion works offline from cache.
+The band runs offline with **no fees or sign-up**. The optional Android companion can search for lyrics online. For the **Info feed** category, the companion fetches stock quotes, reference FX rates, hot search boards, and RSS articles and pushes them to the band; the band itself does not go online, FX conversion works offline from cache, and RSS keeps recent 3 articles × 3 pages offline.
 
 | Highlights | Details |
 | --- | --- |
-| Tools | **50**, covering everyday, notes, fun and system-information use cases |
+| Tools | **52**, covering everyday, notes, fun and system-information use cases |
 | Network requests on the band | **0** (no third-party APIs, no telemetry, no ads) |
 | Accounts / payments | **0** (no login, no subscription, no activation) |
 | Closed-source dependencies | **0** (nothing but the optional official AstroBox plugin) |
@@ -82,7 +82,7 @@ Every image below is the **actual running app inside the Vela simulator** (Xiaom
 | <img src="assets/screenshots/page_31_about.png" width="180" alt="About page" /> | <img src="assets/screenshots/page_30_settings.png" width="180" alt="Settings" /> | <img src="assets/screenshots/page_18_system.png" width="180" alt="System info" /> |
 | **About** (icon / version) | **Settings** (home layout / categories / date card) | **System info** (model / screen / storage) |
 
-The home screen supports switching between **two-column grid / single-column list / category list** styles (*Settings → Home layout / Tool categories*) and shows the countdown of your nearest saved date on top by default (*Settings → Non-persistent date card* hides the card and gives the freed space to the tool list when no date is saved). **Tool management via long press**: long press any tool on the home screen, category view, or favourites page to **pin** (up to 4 tools to the top), **favourite** (adds a quick access tile), or **hide** (hidden from home and categories, manageable under *Settings → Hidden tools*).
+The home screen supports switching between **two-column grid / single-column list / category list** styles (*Settings → Home layout / Tool categories*) and shows the countdown of your nearest saved date on top by default (*Settings → Non-persistent date card* hides the card and gives the freed space to the tool list when no date is saved). In single-column and two-column layouts, **swipe left/right to turn pages** (swipe left for the next page, swipe right for the previous page; right swipes below the pager row are handled by the app to go back a page and capture the system back gesture, while right swipes above the pager row still trigger the system back gesture so you can exit the app). Three-column and category layouts do not enable swipe paging. **Tool management via long press**: long press any tool on the home screen, category view, or favourites page to **pin** (up to 4 tools to the top), **favourite** (adds a quick access tile), or **hide** (hidden from home and categories, manageable under *Settings → Hidden tools*).
 
 ---
 
@@ -126,7 +126,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | Fluorescent stick | Full-screen single-colour loop, pausable, stays at max brightness |
 | Red light | Red / warm orange / white / cool light at full brightness, lights up on entry |
 | Color card | Enter a colour as HEX or RGB with a live preview in both formats; tap "View" for a full-screen look, tap the screen or swipe back to exit; max brightness and keep-screen-on can be enabled while viewing (remembered) |
-| Desktop companion | A landscape desk clock with ten brightness levels, system brightness and a keep-awake option. Normal mode offers seconds or a watchface with the date, event countdown and battery level. Pomodoro mode defaults to four rounds of 25 minutes of focus and 5 minutes of rest. Each setting accepts 1–99. The countdown above the clock is orange during focus and blue during rest. The right column shows the phase and the current/total round (e.g. 专注中 1/4轮). The clock keeps running after the last rest. Hold for 1 second to exit (a short vibration confirms). Starting again resets the timer to round one. On round-screen watches the exquisite layout and Pomodoro use a vertical stack and keep double-tap 90° rotation. The screen stays bright while it runs |
+| Desktop companion | A landscape desk clock with ten brightness levels, system brightness and a keep-awake option. Normal mode offers seconds or a watchface with the date, event countdown and battery level. Pomodoro mode defaults to four rounds of 25 minutes of focus and 5 minutes of rest. Each setting accepts 1–99. The countdown above the clock is orange during focus and blue during rest. The right column shows the phase and the current/total round (e.g. 专注中 1/4轮). The clock keeps running after the last rest. Hold for 1 second to exit (a short vibration confirms; system back gesture and back key are disabled, only hold-to-exit works). Starting again resets the timer to round one. On round-screen watches the exquisite layout and Pomodoro use a vertical stack and keep double-tap 90° rotation. The screen stays bright while it runs |
 | Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape. Round-screen watches get a single "Play" entry (portrait playback); rotate the display by double-tapping once on the playback page |
 | Lyrics | Local lyrics with auto-scroll in portrait and landscape, plus "transfer from phone" via Settings → Transfer from phone |
 | Level | Dual-axis tilt dot with a crosshair, calibratable; four tiers (green / blue / orange / red) follow the tilt |

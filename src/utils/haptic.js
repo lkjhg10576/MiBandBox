@@ -136,7 +136,17 @@ function feedback(mode) {
   }
 }
 
+function feedbackNow(mode) {
+  if (!feedbackOn) return
+  const now = Date.now()
+  if (lastTapAt != null && now >= lastTapAt && now - lastTapAt < TAP_GAP_MS) return
+  cancelTap()
+  vibrateMode(mode)
+  lastTapAt = Date.now()
+}
+
 function short() { feedback('short') }
+function shortNow() { feedbackNow('short') }
 function long() { feedback('long') }
 
 /** 「已就绪」提示振的目标时长：拉长到 1s，跟普通长振明确拉开差距 */
@@ -315,7 +325,7 @@ function toggleFeedback(cb) {
 }
 
 export default {
-  short, long, rawShort, rawLong, ready, pattern, rawPattern, stop, beat, label,
+  short, shortNow, long, rawShort, rawLong, ready, pattern, rawPattern, stop, beat, label,
   isFeedbackOn, setFeedback, readFeedback, toggleFeedback, FEEDBACK_KEY,
   LEVELS, LEVEL_ORDER, READY_MS, LONG_MS, READY_TICK_MS
 }

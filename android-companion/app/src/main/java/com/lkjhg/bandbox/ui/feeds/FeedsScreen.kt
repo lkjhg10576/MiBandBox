@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lkjhg.bandbox.ui.components.BandBoxDialog
+import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,6 +49,7 @@ import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.feature.feeds.FeedProtocol
 import com.lkjhg.bandbox.feature.feeds.FeedsViewModel
+import com.lkjhg.bandbox.feature.feeds.HotRssViewModel
 import com.lkjhg.bandbox.feature.feeds.StockSearchItem
 import com.lkjhg.bandbox.feature.feeds.StockUniverse
 import com.lkjhg.bandbox.ui.components.BandBoxCard
@@ -55,14 +59,15 @@ import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
+
 
 /**
  * 信息流（Tab 根页）。
  *
  * 结构：顶部红色保活提示（逐字见 [FeedNotices.KEEPALIVE]）与分类页签固定在页头下方，
  * 点选页签只渲染对应功能界面：股指卡（分组 / 行情列表 / 自选编辑 / 刷新 / 同步）/
- * 汇率卡（基准币 / 币种 / 汇率列表 / 刷新 / 同步）/ 快递占位卡。
- * 热搜榜与 RSS 阅读已暂时下线，不再显示页签。
+ * 汇率卡（基准币 / 币种 / 汇率列表 / 刷新 / 同步）/ 热搜 / 快递 / RSS 占位卡。
  *
  * 数据来自手机端直连的免 Key 公开接口（腾讯 / 东财 / Frankfurter），
  * 手环端只收裁剪后的紧凑帧；这里展示的只是手机侧缓存与最近一次上游结果。
@@ -72,8 +77,11 @@ fun FeedsScreen() {
     val palette = BandBoxTheme.palette
     val features = BandBoxTheme.features
     val vm: FeedsViewModel = viewModel(factory = FeedsViewModel.factory())
+    val hotRssVm: HotRssViewModel = viewModel(factory = HotRssViewModel.factory())
     val stock by vm.stock.collectAsStateWithLifecycle()
     val fx by vm.fx.collectAsStateWithLifecycle()
+    val hot by hotRssVm.hot.collectAsStateWithLifecycle()
+    val rss by hotRssVm.rss.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val connected = connection == ConnectionState.CONNECTED
     var selectedTab by rememberSaveable { mutableStateOf(FeedTab.DEFAULT) }
@@ -81,6 +89,8 @@ fun FeedsScreen() {
     val refreshAction: (() -> Unit)? = when (selectedTab) {
         FeedTab.STOCK -> vm::refreshStock
         FeedTab.FX -> vm::refreshFx
+        FeedTab.HOT -> hotRssVm::refreshHot
+        FeedTab.RSS -> hotRssVm::refreshRssAll
         FeedTab.EXPRESS -> null
     }
 
@@ -88,12 +98,17 @@ fun FeedsScreen() {
         title = "信息流",
         actions = {
             if (refreshAction != null) {
-                IconButton(onClick = refreshAction) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_refresh),
+                IconButton(
+                    onClick = refreshAction,
+                    modifier = Modifier.size(48.dp),
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
+                ) {
+                    BandBoxIcon(
+                        icon = BandBoxIcons.Refresh,
                         contentDescription = "刷新",
+                        modifier = Modifier.size(24.dp),
                         tint = palette.textPrimary,
-                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
@@ -136,11 +151,50 @@ fun FeedsScreen() {
                 onAddQuote = vm::addQuote,
                 onRemoveQuote = vm::removeQuote,
             )
+            FeedTab.HOT -> HotFeedCard(
+                state = hot,
+                connected = connected,
+                colors = features.hot,
+                onSelectPlatform = hotRssVm::selectHotPlatform,
+                onRefresh = hotRssVm::refreshHot,
+                onPush = hotRssVm::pushHot,
+                onToggleManager = hotRssVm::toggleHotManager,
+                onSetEnabled = hotRssVm::setHotPlatformEnabled,
+                onMove = hotRssVm::moveHotPlatform,
+                onReset = hotRssVm::resetHotPlatform,
+                onDailyHotInput = hotRssVm::onDailyHotInputChange,
+                onSaveDailyHot = hotRssVm::saveDailyHotUrl,
+                onTestDailyHot = hotRssVm::testDailyHotUrl,
+            )
             FeedTab.EXPRESS -> FeedPlaceholderCard(
                 title = "快递查询",
-                iconRes = R.drawable.ic_express,
+                icon = BandBoxIcons.Express,
                 colors = features.express,
                 description = "手机代理查询 · 取件码高亮同步\n支持手动添加包裹与取件码",
+            )
+            FeedTab.RSS -> RssFeedCard(
+                state = rss,
+                connected = connected,
+                colors = features.rss,
+                feedNameOf = hotRssVm::feedNameOf,
+                onSelectFilter = hotRssVm::selectRssFilter,
+                onToggleManage = hotRssVm::toggleRssManage,
+                onRefreshAll = hotRssVm::refreshRssAll,
+                onRefreshFeed = hotRssVm::refreshSingleFeed,
+                onPush = hotRssVm::pushRssFeeds,
+                onCustomUrl = hotRssVm::onCustomFeedUrlChange,
+                onCustomTitle = hotRssVm::onCustomFeedTitleChange,
+                onAddCustom = hotRssVm::addCustomFeed,
+                onAddCatalog = hotRssVm::addCatalogFeed,
+                onToggleFeedEnabled = hotRssVm::toggleFeedEnabled,
+                onDeleteFeed = hotRssVm::deleteFeed,
+                onRssHubInput = hotRssVm::onRssHubInputChange,
+                onSaveRssHub = hotRssVm::saveRssHubUrl,
+                onOpenArticle = hotRssVm::openArticle,
+                onCloseArticle = hotRssVm::closeArticle,
+                onMarkRead = hotRssVm::markArticleRead,
+                onImportOpml = hotRssVm::importOpmlText,
+                onExportOpml = hotRssVm::exportOpmlText,
             )
         }
     }
@@ -202,7 +256,7 @@ private fun StockFeedCard(
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(
-                iconRes = R.drawable.ic_stock,
+                icon = BandBoxIcons.Stock,
                 contentDescription = null,
                 container = colors.container,
                 tint = colors.primary,
@@ -494,10 +548,10 @@ private fun CustomStockEditor(
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        BandBoxTextField(
             value = state.customInput,
             onValueChange = onCustomInput,
-            placeholder = { Text("600519 / 贵州茅台 / gzmt / sh600519") },
+            placeholder = "600519 / 贵州茅台 / gzmt / sh600519",
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -517,20 +571,20 @@ private fun CustomStockEditor(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OutlinedTextField(
+        BandBoxTextField(
             value = state.buyInput,
             onValueChange = onBuyInput,
-            label = { Text("买入价（可选）") },
-            placeholder = { Text("如 1450.00") },
+            label = "买入价（可选）",
+            placeholder = "如 1450.00",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
-        OutlinedTextField(
+        BandBoxTextField(
             value = state.sharesInput,
             onValueChange = onSharesInput,
-            label = { Text("买入股数（可选）") },
-            placeholder = { Text("如 100") },
+            label = "买入股数（可选）",
+            placeholder = "如 100",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f),
@@ -677,32 +731,30 @@ private fun EditCustomHoldingDialog(
     var shares by remember(code, initialShares) { mutableStateOf(initialShares) }
     var error by remember(code) { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    BandBoxDialog(
+        title = if (name.isNotBlank()) "持仓设置 · $name" else "持仓设置 · $code",
         onDismissRequest = onDismiss,
-        title = {
-            Text(text = if (name.isNotBlank()) "持仓设置 · $name" else "持仓设置 · $code")
-        },
-        text = {
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "代码 $code · 留空表示清除该项设置",
-                    style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
+                    style = BandBoxTheme.typography.bodySecondary,
                     color = palette.textSecondary,
                 )
-                OutlinedTextField(
+                BandBoxTextField(
                     value = buy,
                     onValueChange = { buy = it; error = null },
-                    label = { Text("买入价格") },
-                    placeholder = { Text("如 1450.00") },
+                    label = "买入价格",
+                    placeholder = "如 1450.00",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                BandBoxTextField(
                     value = shares,
                     onValueChange = { shares = it; error = null },
-                    label = { Text("已买入股数") },
-                    placeholder = { Text("如 100") },
+                    label = "已买入股数",
+                    placeholder = "如 100",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -716,15 +768,16 @@ private fun EditCustomHoldingDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = { error = onConfirm(buy, shares) }) {
-                Text("保存并同步")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消")
-            }
+        actions = {
+            BandBoxDialogButton(
+                text = "保存并同步",
+                onClick = { error = onConfirm(buy, shares) },
+                primary = true,
+            )
+            BandBoxDialogButton(
+                text = "取消",
+                onClick = onDismiss,
+            )
         },
     )
 }
@@ -801,7 +854,7 @@ private fun FxFeedCard(
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(
-                iconRes = R.drawable.ic_exchange,
+                icon = BandBoxIcons.Exchange,
                 contentDescription = null,
                 container = colors.container,
                 tint = colors.primary,
@@ -843,10 +896,10 @@ private fun FxFeedCard(
                 color = palette.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            OutlinedTextField(
+            BandBoxTextField(
                 value = state.baseInput,
                 onValueChange = onBaseInput,
-                placeholder = { Text("CNY") },
+                placeholder = "CNY",
                 singleLine = true,
                 modifier = Modifier.width(96.dp),
             )
@@ -1024,10 +1077,10 @@ private fun FxQuoteEditor(
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        BandBoxTextField(
             value = state.quoteInput,
             onValueChange = onQuoteInput,
-            placeholder = { Text("USD / JPY") },
+            placeholder = "USD / JPY",
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -1127,49 +1180,25 @@ private fun FeedCategoryRow(
     selected: FeedTab,
     onSelect: (FeedTab) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (tab in FeedTab.entries) {
-            FeedCategoryChip(
-                label = tab.label,
-                selected = selected == tab,
-                onClick = { onSelect(tab) },
-            )
-        }
-    }
-}
-
-/**
- * 分类胶囊：选中蓝底白字，未选中浅灰。触控高度 ≥ 48dp。
- */
-@Composable
-private fun FeedCategoryChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
     val palette = BandBoxTheme.palette
-    val container = if (selected) palette.brandPrimary else palette.surfaceSubtle
-    val content = if (selected) Color.White else palette.textSecondary
-    Box(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(container)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
-            color = content,
-        )
-    }
+    val tabs = FeedTab.entries
+    TabRow(
+        tabs = tabs.map { it.label },
+        selectedTabIndex = tabs.indexOf(selected).coerceAtLeast(0),
+        onTabSelected = { index -> onSelect(tabs[index]) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = TabRowDefaults.tabRowColors(
+            backgroundColor = palette.background,
+            contentColor = palette.textSecondary,
+            selectedBackgroundColor = palette.surfaceCard,
+            selectedContentColor = palette.textPrimary,
+        ),
+        minWidth = 64.dp,
+        maxWidth = 120.dp,
+        height = 44.dp,
+        cornerRadius = 12.dp,
+        itemSpacing = 6.dp,
+    )
 }
 
 /**
@@ -1178,7 +1207,7 @@ private fun FeedCategoryChip(
 @Composable
 private fun FeedPlaceholderCard(
     title: String,
-    iconRes: Int,
+    icon: VariableSymbol,
     colors: FeatureColors,
     description: String,
 ) {
@@ -1186,7 +1215,7 @@ private fun FeedPlaceholderCard(
     BandBoxCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(
-                iconRes = iconRes,
+                icon = icon,
                 contentDescription = null,
                 container = colors.container,
                 tint = colors.primary,

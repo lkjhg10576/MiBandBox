@@ -75,7 +75,7 @@
 - **三写范式**：任何布局变更 `app.setHomeLayout(mode)` → `layoutFlag.write(mode)` → `g.kv.set('home', mode)` + `g.kv.flush()` 三处同写。`set.ux` 的「恢复默认设置」必须补 `layoutFlag.write('grid')`。
 - 设置页开关卡**不能换 `<switch>`**（内联 style 三元 + 文字「开/关」，照 `calculator.ux` 的 `.swRow`）。设置页六张卡内容超两机型 body，`.body` 是 `<scroll>` + `.inner`（照 `about.ux` 结构）且 `.inner` 必须显式高度 —— **别改回普通 `<div>`**。
 - `set.ux` 的 `'双栏网格'` 字面量带单引号（pro336 替换对靠它命中），只许出现在 `layoutName()` 与 data 默认值两处；**全文件严禁 `'三栏网格'`**（注释也算，test-profile 按整文件子串匹配）。
-- **工具数唯一口径 = `apps.js` 条目数**（当前 50）：头图、README / README_EN、发布说明写「N 个工具」都以它为准。「进制转换」是「单位换算」第 13 类（radix 卡），不进首页网格不占名额；「体感手枪/空气投篮」是同一工具「体感游戏」。
+- **工具数唯一口径 = `apps.js` 条目数**（当前 52）：头图、README / README_EN、发布说明写「N 个工具」都以它为准。「进制转换」是「单位换算」第 13 类（radix 卡），不进首页网格不占名额；「体感手枪/空气投篮」是同一工具「体感游戏」。
 - **门禁 R16**：构建前核对 cats 成员并集 == apps 全部工具 id，无重复/未知 id/图标文件存在。新增工具漏挂分类会在分类模式静默消失（分类模式默认关，运行期无症状），构建期硬约束。
 
 ## 滚动内容高约定
@@ -134,6 +134,7 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 - **非圆屏只在工具列表上方保留一条翻页条 `.pagerTop`**（today 显示 182 / 收起 92）；2026-12-08 起下方翻页条 `.pagerBot` 已移除，`.appsPg/.appsPgUp` 视口下探到原下翻页条所在的底部窄带（band10 500 / Pro 440 / band9 466 / rw432 500）。左 ‹ 中 x/y 右 ›；翻页键 64×40（旧 44×36 手环上不好点），x/y 字 21px 且相对下移 3px。到头一侧灰 `rgba(255,255,255,0.3)`、可翻侧 `#4E87FF`，成功翻页 `g.haptic.short()`。
 - **圆屏例外：只保留底部一条 `.pagerC` + `.pgNumC`**（`.pagerTop` 在圆屏 `!isCircle` 不渲染）：两键各 `(pagerW−4)/2` 铺满整行，页码 120×28 沉到键行下方 `contentBottom+16`（不再夹在两键中间，2026-12-12 用户定）。
 - 分类模式（cat）不是工具列表：整页一次性挂载、无翻页条（`showPager=false`）。
+- **左右滑动翻页与系统返回拦截**（仅单栏 `list` 与双栏 `grid`/`grid2`；三栏与 `cat` 不启用，判据真源 `homePaging.swipePagingEnabled(layout, HOME.cols)`）：左滑下一页、右滑上一页，复用手势位移纯函数 `horizontalSwipeStep`（横向 ≥60px 且横向 ≥纵向×1.5），坐标经 `homePaging.touchPoint` 优先取 `clientX`/`clientY`（避开 Vela `pageX`/`pageY` 祖先偏移叠加）。`home.ux` 根节点及单栏/双栏三个 `<list>` 均直接挂 `@touchstart/@touchend/@touchcancel`（Vela `<list>` 不向父级冒泡触摸事件），滑后 400ms 点击守卫（`_swipeGuardAt` + `swipeGuarded()`，防抬手补发 click 误进工具）并短振。**右滑（上一页）只在翻页键（`.pagerTop`）以下生效**：区域真源 `homePaging.inSwipeRegion(y, SAFE.contentTop, showToday)`（翻页键底边 = `contentTop + (showToday ? 90 : 0) + 40`，即列表视口顶）；翻页键以上右滑不翻页。**`home.ux` 显式重写 `onBackPress()`（方案 C）**：仅当刚完成翻页键以下右滑（500ms `_lastRightSwipeAt` 去重窗内）或 `touchstart`/`touchcancel` 带起手坐标且落在翻页键以下（800ms `SWIPE_BACK_REGION_MS` 内）时返回 `true` 拦截并翻上一页；正常 `touchend` 完成后清空 `_swipeStartY` 防污染后续无坐标调用；无坐标的左边缘右滑（Vela `x<40` 系统手势不向 JS 派发触摸事件）与实体返回键、翻页键以上右滑及其它布局一律返回 `false` 放行系统退出。**首页双击顶部时间区域退出**：`PageHead.ux` 在 `noback` 时抛出 `@headtap`，`home.ux` 在 `HEAD_EXIT_DOUBLE_TAP_MS`（450ms）内连点两次（且非滑后守卫期间）调用 `sysApp.terminate()` 退出应用。左滑下一页不涉及系统返回手势，整页可用。
 - 改 `.appsPg`/翻页条几何要同步 pro336/band9/rw432 替换对，并重跑 `tools/gen-watch-profile.mjs` 生成圆屏三包。
 
 ## 首页长按工具管理（置顶/收藏/隐藏）
@@ -201,6 +202,10 @@ KV 键 `'todayAuto'`（默认关 = 常驻）。
 ## 桌面伴侣「精美样式」
 
 设置页「精美样式」开关（KV `companionCfg.fancy`）：时钟页换表盘风版式，固定 HH:MM（秒钟开关不作用）。非圆屏仍是「左侧自绘数字时间 + 右侧信息列（周几+几号 / 目标日倒计时 / 分隔线 / 电量徽标）」，同一套公式；**圆屏改为纵向堆叠：日期在上、时间压在圆心直径线上、电量在下，并支持双击把界面旋转 90°**（2026-12-12 用户定，几何在 `companionGeo.fancyCircleFor`，页面分支 `SHAPE === 'circle'` 运行期隔离）。
+
+- **强制长按 1 秒退出**：时钟页 `companion/clock/clock.ux` 显式写 `onBackPress() { return true }`，屏蔽系统返回（右滑返回手势与返回实体的返回键），只有整页长按 1 秒（短振提示后 `g.router.back()`）能退出；提示文案 `双击转屏 · 长按 1 秒退出`，`tests/companion.mjs` 断言长按退出路径与 `onBackPress()` 恒为 true。
+
+- **充电态（`@system.battery.getStatus().charging`）**：充电期间电量百分比文字与闪电图标显示绿色 `#00C853`（`boltGreen.png` = bolt.png 同 alpha 形状、RGB 改绿；`batTxt` 内联色 `batColor`、`batBolt` 动态 src），并在百分比右侧显示按 **0.5W 匀速充电**估算的预计充满时间（分钟数，文案「N分」，100% 显示「已满」）。容量表唯一真源 `src/utils/chargeEstimate.js`（按官方规格 mAh 整理、别名最长匹配 `model`/`product`；锂聚合物标称 3.8V → 满电全程 = capacity×0.456 分钟，剩余分钟 ≈ capacity×0.456×(100−level)/100 四舍五入，最少 1 分）。型号容量在时钟页 `loadModelCap()` 只查一次并缓存（模块级 `modelCap`）；匹配不到（含模拟器 Emulator-Vela）仍变绿但不显示预计时间。充电时间只在显示时（`chgShow`）才启用加宽几何：`batteryGeo` 增加 `chgFont=round(batFont×0.6)`/`chgGap`/`chgW`（宽度样张「888分」）/`batChargeW`，简洁与精美右栏宽按它预留；`fancyFor(screen, drawableH, true)`（`buildFancy(true)` → `GFC`）在**不改 base pad/rowW（`.fbody` 类级盒）** 的前提下重试数字字高（band10 165→154、band9 149→141、pro336/rw432 190→175、watch466 185→169、watch480 190→175），非充电态逐字段不变（`test-companion-geo` 第 10 节锁表）；番茄钟 `pomodoroFor(..., true)` 只扩 `infoW`（各机型 `batChargeW ≤ infoW` 不触发几何变化）。
 
 - **字形 = 反相遮罩位图 + 彩色底容器（唯一方案，禁 div 拼字形）**。每位数字 3 节点：`position:absolute` 的 `.fDigit` 容器（**恒黑底 #000000**）+ 内层彩色底 `.fInk`（运行时取色）+ `<img class="fMask" src="/common/images/fdm_N.png">`（fancy 模式正好铺满容器，番茄钟拓宽见下）。冒号是两个圆点 div。遮罩 PNG **RGB 恒纯黑、alpha = 255 − 墨迹 alpha**（合成 = 彩底 × 字形 alpha，任意 #RRGGBB 取色生效且保平滑边缘）。
 - **页面底色必须保持纯黑 #000000**（遮罩黑底靠无缝）；将来改底色必须同步遮罩底色或换方案，否则露黑矩形。
@@ -338,17 +343,17 @@ Vela 部分系统接口隐性内存泄漏且无内存/fps 查询 API；必须压
 
 手环端三个工具经 AstroBox 插件 / Android 伴侣与手机互通，登记与实现口径如下。
 
-- **app id 清单**：`remote`（翻页器 `/pages/remote`）、`clipboard`（剪贴板同步 `/pages/clipboard` + 详情 `/pages/clipboard/show`）、`backup`（数据备份 `/pages/backup`）。工具数唯一口径仍是 `src/data/apps.js` 条目数（当前 50）；路由必须三处同步：`manifest.json` 的 `router.pages`、`src/utils/qaRoute.js` 的 `ROUTES`、`tools/circle-routes.json`（`node tools/circle-routes.mjs --check` 对账），新增页面文件缺失会被拦下。
-- **分类**：第 10 类 `{ id: 'phone', name: '手机联动', icon: '/common/icons/catPhone.png' }`，成员 `['remote','clipboard','backup']`；第 11 类 `{ id: 'feed', name: '信息流', icon: '/common/icons/catFeed.png' }`，成员 `['stock','exchange']`（股指行情 / 汇率换算，数据经手机伴侣 `bandbox-feed` 通道取回）；`cats.js` 是唯一真源，`apps.js` 一律不加 `cat` 字段（R16 硬约束）。
+- **app id 清单**：`remote`（翻页器 `/pages/remote`）、`clipboard`（剪贴板同步 `/pages/clipboard` + 详情 `/pages/clipboard/show`）、`backup`（数据备份 `/pages/backup`）。工具数唯一口径仍是 `src/data/apps.js` 条目数（当前 52）；路由必须三处同步：`manifest.json` 的 `router.pages`、`src/utils/qaRoute.js` 的 `ROUTES`、`tools/circle-routes.json`（`node tools/circle-routes.mjs --check` 对账），新增页面文件缺失会被拦下。
+- **分类**：第 10 类 `{ id: 'phone', name: '手机联动', icon: '/common/icons/catPhone.png' }`，成员 `['remote','clipboard','backup']`；第 11 类 `{ id: 'feed', name: '信息流', icon: '/common/icons/catFeed.png' }`，成员 `['stock','exchange','hot','rss']`（股指行情 / 汇率换算 / 热搜榜 / RSS 阅读，数据经手机伴侣 `bandbox-feed` 通道取回）；`cats.js` 是唯一真源，`apps.js` 一律不加 `cat` 字段（R16 硬约束）。
 - **clip 桶**：`pushInbox` buckets 增加 `clip`，`classify()` 先按 `'"bandbox-clip"'` 字面量过滤再 JSON.parse；只进缓冲层，**不进启动路径**（`app.ux` 禁 import 协议栈）。回执帧只由 `clipProtocol.ackMessage`/`errMessage` 构造并经 `interconnectUtil.send`；重复 id 在正文校验前命中即只回 ack（幂等重发），reason 仅 `empty`/`too-large`。历史 KV `'clipHistory'` 上限 10 条、新条在前。
 - **restoreBoot 顺序与 3KB 预算**：`app.ux` onCreate 用 `restoreBoot.begin()` 包裹原有 `layoutFlag.read`/`g.kv.init`；顺序 = 读 pending → CRC/schema 校验 → 旧 store 备份 → 写新 store → `layoutFlag.write(新 kv.home)` → 清空并重写 notes/lyrics → 删 flag/pending/bak → 置 `__bbJustRestored`。**任何一步写盘失败 = store 回滚到备份，flag/pending 故意保留供下次启动重试**（目录是整清重写、幂等）；只有校验不过 / pending 缺失才清 flag/pending 放弃恢复。两条路径都保证回调且不卡启动。`src/utils/restoreBoot.js` 源码 **≤3072B**（实测 3062B，纯协议 `backupProtocol`，不 import `docs.js`）；超限须把 CRC/校验内联或抽极小纯函数。
 - **备份包不含 qa/暂存文件**：快照只含用户数据（store/layout/notes/lyrics），不得打包 `internal://files/bandbox/qa/` 标记（route.json / last.txt）与恢复用 pending/bak 暂存文件；恢复方向按 seq 乱序聚合，每片回 `chunk_ack`。
 
 ## Android 伴侣 App（android-companion/）
 
-- `android-companion/` 是同仓子目录（Android 伴侣 App，Kotlin + Compose + Material3），与手环端 `src/` 快应用**不共用构建**，改动不参与快应用门禁。
+- `android-companion/` 是同仓子目录（Android 伴侣 App，Kotlin + Compose + **Miuix**，HyperOS 风格 UI），与手环端 `src/` 快应用**不共用构建**，改动不参与快应用门禁。配色唯一来源是 `MiuixTheme`（`ui/theme/BandBoxTheme.kt` 从 Miuix `Colors` 推导 `BandBoxPalette`），共享组件/图标/弹窗/输入框统一走 Miuix（`BandBoxDialog`、`BandBoxTextField`、`BandBoxIcons`）。
 - `applicationId` 与 `namespace` 必须等于 `src/manifest.json` 的 `package`（`com.lkjhg.bandbox`）；改包名两处一起改。
-- 构建/测试：`cd android-companion && ./gradlew assembleDebug` / `./gradlew testDebugUnitTest`；本机 SDK 路径写在被忽略的 `local.properties`（`sdk.dir=…`）。
+- 构建/测试：`cd android-companion && ./gradlew assembleDebug` / `./gradlew testDebugUnitTest`（或用 `/opt/gradle-9.9.4/bin/gradle`）；工具链 AGP 9.5.3（内置 Kotlin，KGP 2.5.0）/ Gradle 9.9.4 / Compose 1.13.0 / Miuix 0.9.5-rc06 / compileSdk 37.2（需 `platforms;android-37.2` 与 `build-tools;37.0.0`）；本机 SDK 路径写在被忽略的 `local.properties`（`sdk.dir=…`）。
 - `versionName` 跟随手环端 `src/manifest.json`（当前 `0.2.1`），可用 `scripts/package.sh --version-name` 显式覆盖（打伴侣单发的老主版本时用）。`versionCode` 照手环端 `make-release.sh` 的策略**自动取号**：扫全部 git worktree 的 `android-companion/builds/*/说明.md` 与 APK 文件名、并上 `app/build.gradle.kts` 默认值，取已用过的最大号 + 1；`--version-code` 可显式覆盖（低于最大号会告警），`--dry-run` 只算号不构建。打包成功后脚本把最大号回写 `build.gradle.kts` 默认值（只升不降）。伴侣取号线独立于手环端（`builds/` 不入库，不参与 `beta/`/`release/` 取号）。
 - **首页 Hero 设备样式图按设备名匹配**：`app/src/main/assets/device_art/<asset>.webp`（当前 52 台机型，600px 高 WebP）+ `core/device/DeviceArtCatalog` 规范化匹配（中文名 / 英文蓝牙名 / 型号代码 / 变体，别名最长优先）。机型表唯一真源是 `android-companion/scripts/prepare-device-art.py` 的 `DEVICES`，改完重跑脚本生成 assets 与 `DeviceArtData.kt`，**不要手写别名或图片**；未匹配（含用户自定义蓝牙名）回退 `BandIllustration` 矢量插画，禁止拿基础图硬套未知机型。`DeviceArtCatalogTest` 校验别名唯一、展示名自匹配、资源齐全。
 - `local.properties`、`keystore.properties`、`*.jks` 一律不入库（`.gitignore` 已忽略）；release 签名只在本地 `keystore.properties` 存在时启用，仓库不含私钥/JKS。

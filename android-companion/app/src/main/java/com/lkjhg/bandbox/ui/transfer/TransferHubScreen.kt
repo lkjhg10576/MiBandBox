@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.sp
 import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.ui.Routes
 import com.lkjhg.bandbox.ui.components.BandBoxCard
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import com.lkjhg.bandbox.ui.components.IconTile
 import com.lkjhg.bandbox.ui.components.PageScaffold
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
@@ -39,35 +41,36 @@ fun TransferHubScreen(onNavigate: (String) -> Unit) {
     PageScaffold(title = "传输") {
         Text(
             text = "能力总览 · 均可用",
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+            style = BandBoxTheme.typography.bodySecondary,
             color = palette.textSecondary,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
 
         TransferFeatureRow(
             title = "歌词",
             subtitle = "在线搜歌词 · 本地文件",
-            iconRes = R.drawable.ic_lyrics,
+            icon = BandBoxIcons.Lyrics,
             colors = features.lyrics,
             onClick = { onNavigate(Routes.LYRICS) },
         )
         TransferFeatureRow(
             title = "动态口令",
             subtitle = "TOTP 双向同步",
-            iconRes = R.drawable.ic_totp,
+            icon = BandBoxIcons.Totp,
             colors = features.totp,
             onClick = { onNavigate(Routes.OTP) },
         )
         TransferFeatureRow(
             title = "二维码",
             subtitle = "512 B 文本",
-            iconRes = R.drawable.ic_qrcode,
+            icon = BandBoxIcons.QrCode,
             colors = features.qrcode,
             onClick = { onNavigate(Routes.QR) },
         )
         TransferFeatureRow(
             title = "闪传便签",
             subtitle = "笔记本闪传",
-            iconRes = R.drawable.ic_note,
+            icon = BandBoxIcons.Note,
             colors = features.note,
             onClick = { onNavigate(Routes.NOTE) },
         )
@@ -75,7 +78,7 @@ fun TransferHubScreen(onNavigate: (String) -> Unit) {
         TransferFeatureRow(
             title = "剪贴板传入",
             subtitle = "读取手机剪贴板 · 推送至手环",
-            iconRes = R.drawable.ic_clipboard,
+            icon = BandBoxIcons.PasteEditPoint,
             colors = features.clipboard,
             onClick = { onNavigate(Routes.CLIPBOARD) },
         )
@@ -90,7 +93,7 @@ fun TransferHubScreen(onNavigate: (String) -> Unit) {
 private fun TransferFeatureRow(
     title: String,
     subtitle: String,
-    iconRes: Int,
+    icon: VariableSymbol,
     colors: FeatureColors,
     onClick: () -> Unit,
 ) {
@@ -103,7 +106,7 @@ private fun TransferFeatureRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconTile(
-                iconRes = iconRes,
+                icon = icon,
                 contentDescription = null,
                 container = colors.container,
                 tint = colors.primary,
@@ -122,11 +125,12 @@ private fun TransferFeatureRow(
                     color = palette.textSecondary,
                 )
             }
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron),
+            BandBoxIcon(
+                icon = BandBoxIcons.Next,
                 contentDescription = null,
-                tint = palette.textSecondary,
                 modifier = Modifier.size(20.dp),
+                tint = palette.textSecondary,
+                weight = 330f,
             )
         }
     }

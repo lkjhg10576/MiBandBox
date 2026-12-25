@@ -237,7 +237,7 @@ def install_rpk(serial, rpk, pkg=PKG):
 def seed_store(serial, profile):
     """清空布局标志 + 写种子存档（12 条收藏 → 收藏页 3 页；home=grid 让首页走网格分页）。
 
-    同时清掉 pinApps/hideApps/favApps，让工具数恒为 apps.js 的 50，分页页数可预期；
+    同时清掉 pinApps/hideApps/favApps，让工具数恒为 apps.js 的工具总数，分页页数可预期；
     band9 额外删掉 @system.storage 的 UnQLite 镜像库，否则 chooseBand9Record() 可能
     用旧镜像盖过刚 push 的 store.json（同机二次 --seed 时种子不生效）。
     """

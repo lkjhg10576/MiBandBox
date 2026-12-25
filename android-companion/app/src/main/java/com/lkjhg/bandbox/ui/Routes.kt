@@ -1,6 +1,6 @@
 package com.lkjhg.bandbox.ui
 
-import com.lkjhg.bandbox.R
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import com.lkjhg.bandbox.ui.components.BottomTab
 
 /**
@@ -23,10 +23,10 @@ object Routes {
     val bottomTabs = listOf(HOME, TRANSFER, FEEDS, DIAGNOSTICS)
 
     val bottomTabItems: List<BottomTab> = listOf(
-        BottomTab(HOME, "首页", R.drawable.ic_nav_home),
-        BottomTab(TRANSFER, "传输", R.drawable.ic_nav_transfer),
-        BottomTab(FEEDS, "信息流", R.drawable.ic_nav_feeds),
-        BottomTab(DIAGNOSTICS, "诊断", R.drawable.ic_nav_diag),
+        BottomTab(HOME, "首页", BandBoxIcons.Home),
+        BottomTab(TRANSFER, "传输", BandBoxIcons.Transfer),
+        BottomTab(FEEDS, "信息流", BandBoxIcons.Feeds),
+        BottomTab(DIAGNOSTICS, "诊断", BandBoxIcons.Diagnostics),
     )
 
     fun isBottomTab(route: String): Boolean = route in bottomTabs

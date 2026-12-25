@@ -17,7 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 
 /**
- * 详情页通用骨架：页头 + 可选固定头部 + 可滚动内容 + 可选贴底操作条，左右 16dp、卡片纵向 12dp。
+ * 详情页通用骨架：Miuix 页头 + 可选固定头部 + 可滚动内容 + 可选贴底操作条，
+ * 左右 16dp、卡片纵向 12dp。
  *
  * [header] 非空时固定在内容区上方（不随内容滚动），供页签 / 提示条等使用；
  * [bottomBar] 非空时固定在内容区下方（不随内容滚动），供主操作按钮贴底；

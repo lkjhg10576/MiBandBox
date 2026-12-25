@@ -1,0 +1,111 @@
+package com.lkjhg.bandbox.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Activity
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Bluetooth
+import top.yukonga.miuix.kmp.icon.symbol.Bookmarked
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.CurrencyConversion
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.DigitalStatistics
+import top.yukonga.miuix.kmp.icon.symbol.Error1
+import top.yukonga.miuix.kmp.icon.symbol.ExpressDeliveryTakeout
+import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
+import top.yukonga.miuix.kmp.icon.symbol.Feedback1
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.HomeButton
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Key
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Music1
+import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.icon.symbol.NotesFill
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.icon.symbol.PasteEditPoint
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Scan
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Send
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
+import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.symbol.UniversalRemote
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+
+/**
+ * 应用用到的 Miuix 可变 Symbol 图标（HyperOS 同款字形、连续字重）。
+ * 统一从这里取，避免各页面散落 icon import；品牌标（GitHub / Google）仍用矢量 drawable。
+ */
+object BandBoxIcons {
+    val Settings: VariableSymbol = MiuixIcons.Symbol.Settings
+    val Back: VariableSymbol = MiuixIcons.Symbol.Back
+    val Next: VariableSymbol = MiuixIcons.Symbol.Next
+    val Refresh: VariableSymbol = MiuixIcons.Symbol.Refresh
+    val More: VariableSymbol = MiuixIcons.Symbol.More
+    val Send: VariableSymbol = MiuixIcons.Symbol.Send
+    val Scan: VariableSymbol = MiuixIcons.Symbol.Scan
+    val Search: VariableSymbol = MiuixIcons.Symbol.Search
+    val Timer: VariableSymbol = MiuixIcons.Symbol.Timer
+    val Stopwatch: VariableSymbol = MiuixIcons.Symbol.Stopwatch
+    val Activity: VariableSymbol = MiuixIcons.Symbol.Activity
+    val Add: VariableSymbol = MiuixIcons.Symbol.Add
+    val Delete: VariableSymbol = MiuixIcons.Symbol.Delete
+    val Copy: VariableSymbol = MiuixIcons.Symbol.Copy
+    val Paste: VariableSymbol = MiuixIcons.Symbol.Paste
+    val PasteEditPoint: VariableSymbol = MiuixIcons.Symbol.PasteEditPoint
+    val Ok: VariableSymbol = MiuixIcons.Symbol.Ok
+    val Info: VariableSymbol = MiuixIcons.Symbol.Info
+    val Help: VariableSymbol = MiuixIcons.Symbol.Help
+    val Feedback: VariableSymbol = MiuixIcons.Symbol.Feedback1
+    val Error: VariableSymbol = MiuixIcons.Symbol.Error1
+    val Bluetooth: VariableSymbol = MiuixIcons.Symbol.Bluetooth
+
+    // 底部导航
+    val Home: VariableSymbol = MiuixIcons.Symbol.HomeButton
+    val Transfer: VariableSymbol = MiuixIcons.Symbol.SwapSmallWindows
+    val Feeds: VariableSymbol = MiuixIcons.Symbol.ListView
+    val Diagnostics: VariableSymbol = MiuixIcons.Symbol.Activity
+
+    // 功能图标
+    val Lyrics: VariableSymbol = MiuixIcons.Symbol.Music1
+    val Totp: VariableSymbol = MiuixIcons.Symbol.Key
+    val QrCode: VariableSymbol = MiuixIcons.Symbol.Scan
+    val Note: VariableSymbol = MiuixIcons.Symbol.NotesFill
+    val Remote: VariableSymbol = MiuixIcons.Symbol.UniversalRemote
+    val Backup: VariableSymbol = MiuixIcons.Symbol.Backup
+    val Stock: VariableSymbol = MiuixIcons.Symbol.DigitalStatistics
+    val Exchange: VariableSymbol = MiuixIcons.Symbol.CurrencyConversion
+    val Hot: VariableSymbol = MiuixIcons.Symbol.FavoritesFill
+    val Express: VariableSymbol = MiuixIcons.Symbol.ExpressDeliveryTakeout
+    val Rss: VariableSymbol = MiuixIcons.Symbol.Bookmarked
+}
+
+/** 用 Miuix 可变字重 Symbol 画图标；默认继承 Miuix 的 LocalContentColor。 */
+@Composable
+fun BandBoxIcon(
+    icon: VariableSymbol,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+    weight: Float = SymbolWeights.Medium,
+) {
+    Symbol(
+        symbol = icon,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        weight = weight,
+        tint = tint,
+    )
+}
