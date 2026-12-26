@@ -1184,7 +1184,7 @@
       ],
       [
         ".apps {\n  position: absolute;\n  left: 0px;\n  top: 182px;\n  width: 212px;\n  height: 304px;\n  flex-direction: column;",
-        ".apps {\n  position: absolute;\n  left: 0px;\n  top: 92px;\n  width: 466px;\n  height: 314px;\n  flex-direction: column;\n  align-items: center;"
+        ".apps {\n  position: absolute;\n  left: 0px;\n  top: 162px;\n  width: 466px;\n  height: 244px;\n  flex-direction: column;\n  align-items: center;"
       ],
       [
         ".appsUp {\n  top: 92px;\n  height: 394px;",
