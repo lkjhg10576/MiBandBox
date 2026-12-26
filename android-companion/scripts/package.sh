@@ -265,7 +265,12 @@ if [ "$MODE" = "release" ]; then
 $SIGN_INFO"
   fi
 else
-  if ! printf '%s' "$SIGN_INFO" | grep -q "CN=Android Debug"; then
+  if [ -f "$APP_DIR/keystore.properties" ] && grep -q '^storeFile=.' "$APP_DIR/keystore.properties"; then
+    if ! printf '%s' "$SIGN_INFO" | grep -q "CN=com.lkjhg.bandbox"; then
+      die "已配置发行签名但 debug APK 签名 CN 不是 com.lkjhg.bandbox。签名输出：
+$SIGN_INFO"
+    fi
+  elif ! printf '%s' "$SIGN_INFO" | grep -q "CN=Android Debug"; then
     echo "提示：debug 包未使用标准 debug 签名（这不是错误，仅提示）。" >&2
   fi
 fi
@@ -317,7 +322,11 @@ if [ "$MODE" = "release" ]; then
   TRANSPORT="XiaomiWearTransport（AAR 真机通道，默认）"
 else
   AAR_LIST="未使用（mock 构建不打包 AAR）"
-  SIGN_MODE="debug 签名"
+  if printf '%s' "$SIGN_INFO" | grep -q "CN=com.lkjhg.bandbox"; then
+    SIGN_MODE="release JKS（CN=com.lkjhg.bandbox，与发行包同源）"
+  else
+    SIGN_MODE="debug 签名"
+  fi
   TRANSPORT="MockWearTransport（模拟设备）"
 fi
 

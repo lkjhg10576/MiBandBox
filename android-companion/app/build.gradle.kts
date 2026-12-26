@@ -40,7 +40,7 @@ val watchVersionName =
 // Last versionCode used by a packaged build. scripts/package.sh keeps this in
 // sync (auto "max used + 1" when --version-code is omitted), so plain Gradle
 // builds without -P do not fall back to a stale code.
-val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 24
+val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 28
 
 // Debug defaults to the mock channel; release defaults to the real Xiaomi Wear
 // channel. -PbandboxTransport=mock|xiaomi overrides for special builds.
@@ -87,6 +87,13 @@ android {
                 "BANDBOX_TRANSPORT",
                 "\"${transportOverride ?: "mock"}\""
             )
+            // Mirror watch-side sign/debug == sign/release so local debug/Beta APKs
+            // share the release cert (CN=com.lkjhg.bandbox) instead of Android Debug,
+            // avoiding HyperOS "开发者签名异常" and upgrade signature conflicts.
+            // Open-source builds without keystore.properties keep default debug signing.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         release {
             // R8 full mode (pinned in gradle.properties): shrink + obfuscate + optimize
