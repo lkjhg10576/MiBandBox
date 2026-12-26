@@ -167,6 +167,7 @@ export default life({
   loadItem() {
     const root = typeof globalThis !== 'undefined' ? globalThis : (typeof global !== 'undefined' ? global : null)
     const sess = root && root.__bbStockDetail ? root.__bbStockDetail : null
+    if (root) root.__bbStockDetail = null
     const gname = feed.normalizeGroup(this.group) ||
       (sess && feed.normalizeGroup(sess.group)) ||
       feed.DEFAULT_STOCK_GROUP

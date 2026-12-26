@@ -86,8 +86,10 @@ export default life({
   },
   load() {
     const rows = this.rows.slice()
+    const page = this
     device.getInfo({
       success: (d) => {
+        if (!page.$valid) return
         rows[0] = { k: '设备类型', v: d.deviceType || 'watch' }
         rows[1] = { k: '品牌', v: d.brand || '—' }
         rows[2] = { k: '型号', v: d.model || '—' }
@@ -98,26 +100,30 @@ export default life({
         rows[7] = { k: '屏幕高度', v: (d.screenHeight || '—') + ' px' }
         rows[8] = { k: '屏幕密度', v: String(d.screenDensity || '—') }
         rows[9] = { k: '屏幕形状', v: d.screenShape || '—' }
-        this.rows = rows.slice()
+        page.rows = rows.slice()
       },
       fail: () => {}
     })
     device.getDeviceId({
       success: (d) => {
+        if (!page.$valid) return
         rows[10] = { k: '设备标识', v: mask(d.deviceId) }
         this.rows = rows.slice()
       },
       fail: () => {
+        if (!page.$valid) return
         rows[10] = { k: '设备标识', v: '不可用' }
         this.rows = rows.slice()
       }
     })
     device.getTotalStorage({
       success: (d) => {
+        if (!page.$valid) return
         rows[11] = { k: '总存储', v: gb(d.totalStorage) }
         this.rows = rows.slice()
       },
       fail: () => {
+        if (!page.$valid) return
         rows[11] = { k: '总存储', v: '不可用' }
         this.rows = rows.slice()
       }

@@ -129,6 +129,7 @@ export default life({
   remove() {
     const page = this
     clipBridge.remove(this.id, (res) => {
+      if (!page.$valid) return
       if (!res.ok) {
         page.toast('删除失败，请重试')
         return

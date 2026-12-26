@@ -185,15 +185,15 @@ function stopBright() {
 
 export function enter(opts) {
   const o = opts || {}
-  if (active) return
-  active = true
-  keepOnOn = o.keepOn !== false
-  target = normalizeValue(o.value)
-  // 新会话开始：清掉可能残留的延迟释放与归属（旧页 onHide 排的队不应影响新会话）
+  // 新会话开始：先取消旧页 onHide 排的延迟释放（即便本会话仍 active 也不能留着 500ms 后误 leave）
   if (releaseTimer) {
     clearTimeout(releaseTimer)
     releaseTimer = null
   }
+  if (active) return
+  active = true
+  keepOnOn = o.keepOn !== false
+  target = normalizeValue(o.value)
   clearRetry()
   owner = null
   brightOn = false

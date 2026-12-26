@@ -47,6 +47,17 @@ if (!g[KEY]) {
 }
 
 const st = g[KEY]
+// 分片会话惰性 TTL：对端中途放弃分片时 parts 不无限期挂在全局桥上，无需常驻定时器。
+const SESSION_TTL_MS = 60 * 1000
+if (typeof st.sessionAt !== 'number') st.sessionAt = 0
+
+function sweepSession(nowMs) {
+  const t = typeof nowMs === 'number' ? nowMs : Date.now()
+  if (st.session && st.session.seq >= 0 && t - (st.sessionAt || 0) > SESSION_TTL_MS) {
+    st.session = otpProtocol.createSession()
+    st.sessionAt = 0
+  }
+}
 
 // 本 bundle 的连接状态订阅句柄（各 bundle 的 interconnect 副本独立，句柄也独立）
 let statusUnsub = null
@@ -204,7 +215,10 @@ function handleMessage(msg) {
   }
 
   if (type === 'chunk') {
+    sweepSession()
     const res = otpProtocol.acceptChunk(st.session, msg)
+    st.sessionAt = Date.now()
+    if (res.done) st.sessionAt = 0
     if (!res.ok) {
       reply(otpProtocol.errMessage(id, res.reason))
       st.session = otpProtocol.createSession()
@@ -251,6 +265,7 @@ function handleMessage(msg) {
  * 处理一条原始文本：严格 parse 且 app 必须是 bandbox-otp。
  */
 function handle(raw) {
+  sweepSession()
   const parsed = otpProtocol.parse(raw)
   if (!parsed.ok) return
   handleMessage(parsed.msg)
@@ -268,6 +283,7 @@ function handle(raw) {
  * 重复进入页面时先退订旧的，避免监听器累积。
  */
 function init() {
+  sweepSession()
   if (!st.inited) {
     st.inited = true
     // 认领启动期间缓冲的 OTP 推送，原样回放（落库 + 回执照旧）
@@ -275,6 +291,7 @@ function init() {
       disarm()
       st.syncListeners.length = 0
       st.session = otpProtocol.createSession()
+      st.sessionAt = 0
       st.lastAnnounceAt = st.lastHelloTime = 0
       st.inited = false
     })

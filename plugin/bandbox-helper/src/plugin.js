@@ -438,14 +438,23 @@ async function refreshDevices() {
  * 返回成功注册的数量。
  */
 async function registerRecvAll() {
+  // WIT 没有 unregisterInterconnectRecv：宿主若按追加持有回调，重复注册会累积原生监听。
+  // 组件实例内按地址去重，只对新地址/尚未成功的地址发起注册；已成功的地址仍计入 ok。
+  if (!Array.isArray(state.registeredAddrs)) state.registeredAddrs = []
+  if (typeof state.registeredCatchAll !== 'boolean') state.registeredCatchAll = false
   let ok = 0
   for (let i = 0; i < state.devices.length; i++) {
     const addr = state.devices[i].addr
+    if (state.registeredAddrs.indexOf(addr) >= 0) {
+      ok++
+      continue
+    }
     const res = await hostCall('registerInterconnectRecv', () =>
       registerInterconnectRecv(addr, protocol.TARGET_PKG)
     )
     if (res.ok) {
       ok++
+      state.registeredAddrs.push(addr)
       // 注册成功时清掉自己写的注册错误，避免恢复后界面仍挂着失败提示
       if (String(state.lastError).indexOf('注册手环消息接收失败：') === 0) {
         state.lastError = ''
@@ -455,18 +464,26 @@ async function registerRecvAll() {
     }
   }
   if (!state.devices.length) {
-    // 部分宿主允许空地址作为“任意设备”兜底；失败也不影响后续按设备注册
-    const res = await hostCall('registerInterconnectRecv', () =>
-      registerInterconnectRecv('', protocol.TARGET_PKG)
-    )
-    if (res.ok) ok++
-  } else if (state.deviceSource === 'saved') {
+    if (state.registeredCatchAll) {
+      ok++
+    } else {
+      // 部分宿主允许空地址作为“任意设备”兜底；失败也不影响后续按设备注册
+      const res = await hostCall('registerInterconnectRecv', () =>
+        registerInterconnectRecv('', protocol.TARGET_PKG)
+      )
+      if (res.ok) {
+        ok++
+        state.registeredCatchAll = true
+      }
+    }
+  } else if (state.deviceSource === 'saved' && !state.registeredCatchAll) {
     // 已连接列表拿不到时回退的是历史设备记录，其 addr 未必是当前实际连接的
     // 设备；宿主按「地址+包名」精确匹配投递，注册错地址会永久收不到手环
     // 回执。补一次空地址 catch-all 注册兜底（失败不影响已按设备注册的计数）。
-    await hostCall('registerInterconnectRecv', () =>
+    const res = await hostCall('registerInterconnectRecv', () =>
       registerInterconnectRecv('', protocol.TARGET_PKG)
     )
+    if (res.ok) state.registeredCatchAll = true
   }
   return ok
 }
@@ -666,6 +683,8 @@ async function handleTimer(raw) {
     if (id !== state.otpPendingId) return
     state.otpTimer = null
     if (!state.otpBusy) return
+    state.otpSession = null
+    state.otpSessionAt = 0
     state.otpBusy = false
     state.otpPendingId = ''
     state.otpPendingKind = ''
@@ -823,7 +842,12 @@ async function handleOtpReply(env) {
 
   if (msg.type === 'chunk') {
     // 手表→手机方向的 accounts 应答也可能分片（账户多时）
+    // 惰性 TTL：中途断连的残片会话 60s 后丢弃，不常驻定时器
+    if (state.otpSession && state.otpSession.seq >= 0 && Date.now() - (state.otpSessionAt || 0) > 60000) {
+      state.otpSession = null
+    }
     if (!state.otpSession) state.otpSession = otpProtocol.createSession()
+    state.otpSessionAt = Date.now()
     const res = otpProtocol.acceptChunk(state.otpSession, msg)
     if (!res.ok) {
       state.otpSession = otpProtocol.createSession()

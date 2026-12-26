@@ -65,7 +65,7 @@
 
 <script>
 import g from '../../../utils/g'
-import sensor from '@system.sensor'
+import accelHub from '../../../utils/accelHub'
 import brightness from '@system.brightness'
 import motionCore from '../../../utils/motionCore'
 import motionGun from '../../../utils/motionGun'
@@ -94,6 +94,7 @@ let lastEmpty = false
 let flashTimer = null
 let armedTimer = null
 let sensorOk = true
+let myConsumer = null
 
 function now() {
   return Date.now()
@@ -137,6 +138,7 @@ export default life({
     gun = motionGun.createGun(Object.assign({ reloadOn: true }, motionSensitivity.gunOptions(sensLevel)))
 
     g.kv.init(() => {
+      if (!page.$valid) return
       const saved = g.kv.get(RELOAD_KEY, true)
       const reloadOn = saved !== false
       stats = motionStats.load(g.kv.get(motionStats.KV_KEY, null))
@@ -175,8 +177,8 @@ export default life({
   },
   subscribe() {
     const page = this
-    const onData = (ret) => {
-      if (!core || !gun) return
+    myConsumer = (ret) => {
+      if (!page.$valid || !core || !gun || !ret) return
       const snap = core.feed(ret.x || 0, ret.y || 0, ret.z || 0, now())
       const events = gun.feed(snap, now())
       for (let i = 0; i < events.length; i++) {
@@ -184,27 +186,14 @@ export default life({
       }
       page.apply()
     }
-    const onFail = () => {
-      // 'game'（20ms）个别固件不支持，退回 'ui'（60ms）
-      if (!page.triedUi) {
-        page.triedUi = true
-        try {
-          sensor.subscribeAccelerometer({ interval: 'ui', callback: onData, fail: () => page.sensorDown() })
-          return
-        } catch (e) {}
-      }
-      page.sensorDown()
-    }
-    try {
-      sensor.subscribeAccelerometer({ interval: 'game', callback: onData, fail: onFail })
-    } catch (e) {
-      onFail()
-    }
+    accelHub.setConsumer(myConsumer)
+    if (!accelHub.ensureSubscribed()) this.sensorDown()
   },
   unsubscribe() {
-    try {
-      sensor.unsubscribeAccelerometer()
-    } catch (e) {}
+    if (accelHub.clearConsumer(myConsumer)) accelHub.unsubscribe()
+    myConsumer = null
+    core = null
+    gun = null
   },
   sensorDown() {
     sensorOk = false

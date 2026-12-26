@@ -154,6 +154,8 @@ object OtpProtocol {
     const val VERSION = 1
     const val TARGET_PKG = "com.lkjhg.bandbox"
     const val CHUNK_LIMIT = 12 * 1024
+    const val MAX_SESSION_PARTS = 512
+    const val MAX_SESSION_BYTES = 2 * 1024 * 1024
     const val ENVELOPE_RESERVE = 256
 
     const val OFFSET_MIN = -300
@@ -427,6 +429,7 @@ object OtpProtocol {
         var seq: Int = -1,
         var kind: String = "",
         val parts: MutableList<Pair<String, String>> = mutableListOf(),
+        var bytes: Int = 0,
     )
 
     fun createSession(): ChunkSession = ChunkSession()
@@ -480,7 +483,7 @@ object OtpProtocol {
         val seq = intOf(msg, "seq")
         val total = intOf(msg, "total")
         if (seq == null || total == null) return ChunkResult(false, reason = ERR_BAD_SEQ)
-        if (total <= 0 || seq < 0 || seq >= total) return ChunkResult(false, reason = ERR_BAD_SEQ)
+        if (total <= 0 || total > MAX_SESSION_PARTS || seq < 0 || seq >= total) return ChunkResult(false, reason = ERR_BAD_SEQ)
         val kind = isStringPrimitive(msg, "kind")
         val field = isStringPrimitive(msg, "field")
         if (kind.isEmpty() || field.isEmpty()) return ChunkResult(false, reason = ERR_BAD_TYPE)
@@ -492,12 +495,19 @@ object OtpProtocol {
             session.seq = -1
             session.kind = kind
             session.parts.clear()
+            session.bytes = 0
         }
         if (session.total != total) return ChunkResult(false, reason = ERR_BAD_SEQ)
         if (seq != session.seq + 1) return ChunkResult(false, reason = ERR_BAD_SEQ)
 
+        val partData = strOf(msg, "data")
+        val partBytes = partData.toByteArray(Charsets.UTF_8).size
+        if (session.bytes + partBytes > MAX_SESSION_BYTES) {
+            return ChunkResult(false, reason = ERR_TOO_LARGE)
+        }
         session.seq = seq
-        session.parts.add(field to strOf(msg, "data"))
+        session.bytes += partBytes
+        session.parts.add(field to partData)
         val received = session.parts.size
         if (received < session.total) {
             return ChunkResult(true, done = false, received = received, total = session.total)

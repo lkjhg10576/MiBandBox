@@ -184,7 +184,9 @@ export default life({
       prompt.showToast({ message: '请先输入项目名称', duration: 1500 })
       return
     }
-    habitStore.upsert({ id: this.id, name: clean, target: this.target }, (res) => {
+    const page = this
+    habitStore.upsert({ id: page.id, name: clean, target: page.target }, (res) => {
+      if (!page.$valid) return
       if (!res || !res.ok) {
         const msg = res && res.reason === 'max' ? '最多保留 12 个打卡项' : '保存失败'
         prompt.showToast({ message: msg, duration: 1500 })
@@ -202,7 +204,9 @@ export default life({
       g.haptic.short()
       return
     }
-    habitStore.remove(this.id, () => {
+    const page = this
+    habitStore.remove(page.id, () => {
+      if (!page.$valid) return
       g.haptic.short()
       prompt.showToast({ message: '已删除', duration: 1000 })
       g.router.back()

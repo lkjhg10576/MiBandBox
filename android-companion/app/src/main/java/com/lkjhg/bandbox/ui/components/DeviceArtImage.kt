@@ -48,8 +48,13 @@ fun rememberDeviceArtByAsset(asset: String?): ImageBitmap? {
 }
 
 private object DeviceArtCache {
-    /** 同时只展示一台设备，4 张足够覆盖最近连接过的机型。 */
-    private val cache = LruCache<String, ImageBitmap>(4)
+    /** 按解码后字节数计容量（上限 6MB），避免只按张数计量时大分辨率 WebP 常驻过多原生内存。 */
+    private const val MAX_CACHE_BYTES = 6 * 1024 * 1024
+    private val cache = object : LruCache<String, ImageBitmap>(MAX_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int {
+            return value.width * value.height * 4
+        }
+    }
 
     fun get(asset: String): ImageBitmap? = cache.get(asset)
 

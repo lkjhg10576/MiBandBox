@@ -22,7 +22,8 @@ function defaultRssPrefs() {
     lastPage: 1,
     lastAid: '',
     lastOffset: 0,
-    pendingReads: []
+    pendingReads: [],
+    rssListKeys: []
   }
 }
 
@@ -35,6 +36,12 @@ function normalizeRssPrefs(raw) {
   out.lastPage = typeof raw.lastPage === 'number' && raw.lastPage >= 1 ? Math.floor(raw.lastPage) : 1
   out.lastAid = feed.normalizeRssId(raw.lastAid)
   out.lastOffset = typeof raw.lastOffset === 'number' && raw.lastOffset >= 0 ? Math.floor(raw.lastOffset) : 0
+  if (Array.isArray(raw.rssListKeys)) {
+    for (let i = 0; i < raw.rssListKeys.length && out.rssListKeys.length < RSS_LIST_CACHE_MAX; i++) {
+      const k = raw.rssListKeys[i]
+      if (typeof k === 'string' && k && out.rssListKeys.indexOf(k) < 0) out.rssListKeys.push(k)
+    }
+  }
   if (Array.isArray(raw.pendingReads)) {
     for (let i = 0; i < raw.pendingReads.length && out.pendingReads.length < PENDING_READ_MAX; i++) {
       const p = raw.pendingReads[i]
@@ -252,7 +259,33 @@ function saveRssList(filter, fid, res, cb) {
     items: Array.isArray(res.items) ? res.items.slice(0, feed.MAX_RSS_LIST_ITEMS) : [],
     savedAt: Date.now()
   }
-  writeJsonFile(rssListUri(key), rec, cb)
+  writeJsonFile(rssListUri(key), rec, (written) => {
+    if (!written) {
+      if (cb) cb(false)
+      return
+    }
+    // 列表缓存按最近使用淘汰，防止按 fid 维度的文件无限累积
+    const store = kv()
+    if (!store) {
+      if (cb) cb(true)
+      return
+    }
+    store.init(() => {
+      const meta = normalizeRssPrefs(store.get(RSS_PREFS_KEY, null))
+      const keys = [key]
+      for (let i = 0; i < meta.rssListKeys.length; i++) {
+        if (meta.rssListKeys[i] !== key) keys.push(meta.rssListKeys[i])
+      }
+      while (keys.length > RSS_LIST_CACHE_MAX) {
+        const evicted = keys.pop()
+        if (evicted && evicted !== key) removeFileQuiet(rssListUri(evicted))
+      }
+      meta.rssListKeys = keys
+      store.set(RSS_PREFS_KEY, meta)
+      store.flush()
+      if (cb) cb(true)
+    })
+  })
   return true
 }
 

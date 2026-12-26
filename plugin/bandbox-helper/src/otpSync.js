@@ -66,7 +66,10 @@ export function applyLocalUpsert(sync, accounts) {
 export function applyLocalRemove(sync, id) {
   const key = String(id == null ? '' : id)
   sync.local = sync.local.filter((a) => a.id !== key)
-  if (sync.deletedIds.indexOf(key) < 0) sync.deletedIds.push(key)
+  if (sync.deletedIds.indexOf(key) < 0) {
+    sync.deletedIds.push(key)
+    if (sync.deletedIds.length > 256) sync.deletedIds.shift()
+  }
 }
 
 /**

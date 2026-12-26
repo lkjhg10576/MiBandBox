@@ -155,7 +155,9 @@ export default life({
       this.delStep = 1
       return
     }
-    docs.remove('notes', this.name, (ok) => {
+    const page = this
+    docs.remove('notes', page.name, (ok) => {
+      if (!page.$valid) return
       g.haptic.long()
       if (ok) {
         prompt.showToast({ message: '删除成功', duration: 1200 })
