@@ -56,8 +56,18 @@ export function charWidthEm(code) {
 export function textWidth(text, fontSize, letterSpacing) {
   const s = String(text == null ? '' : text)
   let em = 0
-  for (let i = 0; i < s.length; i++) em += charWidthEm(s.charCodeAt(i))
-  return em * fontSize + (letterSpacing || 0) * s.length
+  let count = 0
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i)
+    em += charWidthEm(code)
+    count++
+    // UTF-16 代理对（如 Emoji）占 1 个字宽，跳过低代理避免按 2 个全角字高估
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < s.length) {
+      const c2 = s.charCodeAt(i + 1)
+      if (c2 >= 0xdc00 && c2 <= 0xdfff) i++
+    }
+  }
+  return em * fontSize + (letterSpacing || 0) * count
 }
 
 /**

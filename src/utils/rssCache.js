@@ -402,6 +402,7 @@ function saveRssOfflineBody(meta, pages, activePage, cb) {
     dictVersion: meta.dictVersion || 0,
     read: meta.read || 'unread',
     activePage: activePage || sliced[0].page,
+    resumeOffset: typeof meta.resumeOffset === 'number' && meta.resumeOffset >= 0 ? Math.floor(meta.resumeOffset) : 0,
     savedAt: Date.now(),
     pages: sliced
   }

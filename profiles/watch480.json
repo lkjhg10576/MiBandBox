@@ -1063,40 +1063,48 @@
         ".pageInd { width: 235px;"
       ],
       [
-        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
-        ".bodyScroll { position: absolute; left: 83px; top: 116px; width: 315px; height: 230px; }"
+        ".bodyScroll { position: absolute; left: 6px; top: 102px; width: 200px; height: 364px; }",
+        ".bodyScroll { position: absolute; left: 83px; top: 118px; width: 315px; height: 296px; }"
       ],
       [
         ".bodyInner { width: 200px;",
         ".bodyInner { width: 315px;"
       ],
       [
-        ".bodyText { width: 190px;",
-        ".bodyText { width: 305px;"
+        ".topHint { width: 190px;",
+        ".topHint { width: 305px;"
+      ],
+      [
+        ".bodyContent { width: 190px;",
+        ".bodyContent { width: 305px;"
+      ],
+      [
+        ".paraText { width: 190px;",
+        ".paraText { width: 305px;"
+      ],
+      [
+        ".footBox { width: 190px;",
+        ".footBox { width: 305px;"
+      ],
+      [
+        ".footNotice { width: 190px;",
+        ".footNotice { width: 305px;"
+      ],
+      [
+        ".footBtn { width: 190px;",
+        ".footBtn { width: 305px;"
+      ],
+      [
+        ".footBtnT { width: 190px;",
+        ".footBtnT { width: 305px;"
       ],
       [
         "const BODY_W = 190",
         "const BODY_W = 305"
       ],
       [
-        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
-        ".noticeRow { position: absolute; left: 83px; top: 348px; width: 315px;"
-      ],
-      [
-        ".noticeT { width: 200px;",
-        ".noticeT { width: 315px;"
-      ],
-      [
-        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
-        ".navRow { position: absolute; left: 83px; top: 368px; width: 315px;"
-      ],
-      [
-        ".navBtn { width: 96px;",
-        ".navBtn { width: 153px;"
-      ],
-      [
-        ".navT { width: 96px;",
-        ".navT { width: 153px;"
+        "const VIEW_H = 364",
+        "const VIEW_H = 296"
       ]
     ],
     "src/pages/companion/companion.ux": [
