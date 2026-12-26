@@ -40,11 +40,13 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
  * 设置页（HyperOS 严格对齐分组设置列表）：
  * - 修复原 `RadioButtonPreference` 文字缩进错位：统一左对齐基准线，单选圆点置于右侧；
  * - 调试通道说明移出卡片至脚注；
- * - 「关于」项采用左右分栏，值右对齐。
+ * - 「关于」项采用左右分栏，值右对齐；
+ * - 作为底栏根 Tab 显示大标题（无返回箭头），「连接与后台」组内提供连接诊断详情入口。
  */
 @Composable
 fun SettingsScreen(
-    onBack: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val palette = BandBoxTheme.palette
     val keepAlive by AppContainer.keepAlive.running.collectAsStateWithLifecycle()
@@ -67,7 +69,7 @@ fun SettingsScreen(
         AppContainer.client.restart()
     }
 
-    PageScaffold(title = "设置", onBack = onBack) {
+    PageScaffold(title = "设置", onBack = onBack, largeTitle = onBack == null) {
         SectionTitle("连接与后台")
         BandBoxCard(contentPadding = PaddingValues(0.dp)) {
             val connectionSummary = ConnectionStatusUi.subtitle(
@@ -126,6 +128,13 @@ fun SettingsScreen(
                     AppContainer.settings.setAutoLaunchWatch(enabled)
                     AppContainer.watchAutoLauncher.onAutoLaunchSettingChanged(enabled)
                 },
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            )
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
+            ArrowPreference(
+                title = "连接诊断",
+                summary = "签名指纹、连接心跳与实时通信日志",
+                onClick = onOpenDiagnostics,
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             )
         }

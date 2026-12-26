@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +61,12 @@ import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.transfer.TransferHubScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import com.lkjhg.bandbox.ui.components.createLayerStackBackdrop
+import com.lkjhg.bandbox.ui.components.isGlassBlurSupported
 import com.lkjhg.bandbox.ui.components.optionalLayerBackdrop
 import com.lkjhg.bandbox.ui.components.rememberSafeLayerBackdrop
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import kotlin.math.abs
 
 /** 悬浮玻璃底栏避让高度（胶囊 58dp + 悬浮底外距 12dp + 呼吸空间 10dp）。 */
@@ -91,9 +96,11 @@ private const val Z_BAR_TOP = 3f
 /**
  * 应用导航壳：route 栈（[Navigator]）+ 全屏通透页面层 + 悬浮液态玻璃底栏。
  *
- * - 根页面层通过 [layerBackdrop] 捕获到 `appBackdrop`（不包含底栏与 Scaffold 弹窗），
- *   悬浮玻璃底栏 [BandBoxBottomBar] 与玻璃弹窗 [com.lkjhg.bandbox.ui.components.BandBoxDialog]
- *   直接采样该层，零自采样且支持 Android 13+ 实时模糊。
+ * - 每个页面层直接作为根 `Box` 的兄弟节点参与 `zIndex` 排序（下层页 < 夹层底栏 < 上层页 < 顶置底栏），
+ *   确保进入 / 退出详情页时上层页立刻盖住 / 揭开底栏，避免底栏滞留在新页面之上。
+ * - 每个页面层各自挂载独立 [LayerBackdrop]（仅 API 33+ 启用），悬浮底栏与玻璃弹窗通过
+ *   组合采样源只读采样对应页面层，避免外层大 `layerBackdrop` 包裹所有页面破坏 `zIndex`
+ *   以及快速切换时跨层引用已释放图层。
  * - Tab 根页与详情页均铺满屏幕上下边缘（状态栏与底部导航条背后通透滚动），
  *   通过 [LocalTopInset] 与 [LocalBottomInset] 把避让高度传给内容滚动容器。
  * - Tab 切换严格保持 `alpha = 1f`（EMUI 防闪屏契约，见 [PageMotion]）。
@@ -111,6 +118,8 @@ fun BandBoxApp(startRoute: String? = null) {
                 nav.onBackCommitted()
             } catch (e: CancellationException) {
                 nav.onBackCancelled()
+                // 按 AndroidX PredictiveBackHandler 契约重抛取消异常，避免落入未完成 collect 断言。
+                throw e
             }
         }
 
@@ -119,11 +128,38 @@ fun BandBoxApp(startRoute: String? = null) {
         val topInset = insetPadding.calculateTopPadding()
         val navBottom = insetPadding.calculateBottomPadding()
 
-        // 捕获所有页面层供悬浮底栏与玻璃弹窗采样（仅 API 33+ 启用）。
-        val appBackdrop = rememberSafeLayerBackdrop(backgroundColor = palette.background)
+        // 各页面层的独立 Backdrop 注册表（仅 API 33+ 启用），页面退出时自动移除。
+        val blurSupported = remember { isGlassBlurSupported() }
+        val layerBackdrops = remember { mutableStateMapOf<String, LayerBackdrop>() }
+        // 悬浮底栏采样源：PUSH/POP 期间只采样归属的 Tab 层，防止上层详情页穿透到底栏玻璃里。
+        val barBackdrop = remember(nav, blurSupported) {
+            if (!blurSupported) {
+                null
+            } else {
+                createLayerStackBackdrop {
+                    val role = nav.barRole
+                    val layers = if (role == null) {
+                        nav.layers
+                    } else {
+                        nav.layers.filter { it.role == role }
+                    }
+                    layers.mapNotNull { layer -> layerBackdrops[layer.route] }
+                }
+            }
+        }
+        // 玻璃弹窗采样源：按叠放顺序采样全部当前可见层。
+        val dialogBackdrop = remember(nav, blurSupported) {
+            if (!blurSupported) {
+                null
+            } else {
+                createLayerStackBackdrop {
+                    nav.layers.mapNotNull { layer -> layerBackdrops[layer.route] }
+                }
+            }
+        }
 
         CompositionLocalProvider(
-            LocalAppBackdrop provides appBackdrop,
+            LocalAppBackdrop provides dialogBackdrop,
             LocalTopInset provides topInset,
         ) {
             // Miuix 根 Scaffold：提供 OverlayDialog / GlassDialog 等弹层宿主。
@@ -139,25 +175,35 @@ fun BandBoxApp(startRoute: String? = null) {
                         .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Horizontal))
                         .edgeBackGesture(nav),
                 ) {
-                    // 页面层统一挂载到 appBackdrop：内容直抵屏幕底边，穿透到玻璃底栏后方。
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .optionalLayerBackdrop(appBackdrop),
-                    ) {
-                        nav.layers.forEach { layer ->
-                            key(layer.route) {
-                                NavPage(
-                                    layer = layer,
-                                    nav = nav,
-                                    bottomInset = if (Routes.isBottomTab(layer.route)) {
-                                        navBottom + FLOATING_BOTTOM_BAR_SPACE
-                                    } else {
-                                        navBottom
-                                    },
-                                ) {
-                                    RouteContent(route = layer.route, nav = nav)
+                    // 页面层直接作为根 Box 子节点，保证 Z_LOWER < Z_BAR_BETWEEN < Z_UPPER < Z_BAR_TOP 生效。
+                    nav.layers.forEach { layer ->
+                        key(layer.route) {
+                            val layerBackdrop = if (blurSupported) {
+                                rememberSafeLayerBackdrop(backgroundColor = palette.background)
+                            } else {
+                                null
+                            }
+                            if (layerBackdrop != null) {
+                                DisposableEffect(layerBackdrop, layer.route) {
+                                    layerBackdrops[layer.route] = layerBackdrop
+                                    onDispose {
+                                        if (layerBackdrops[layer.route] === layerBackdrop) {
+                                            layerBackdrops.remove(layer.route)
+                                        }
+                                    }
                                 }
+                            }
+                            NavPage(
+                                layer = layer,
+                                nav = nav,
+                                bottomInset = if (Routes.isBottomTab(layer.route)) {
+                                    navBottom + FLOATING_BOTTOM_BAR_SPACE
+                                } else {
+                                    navBottom
+                                },
+                                backdrop = layerBackdrop,
+                            ) {
+                                RouteContent(route = layer.route, nav = nav)
                             }
                         }
                     }
@@ -182,14 +228,13 @@ fun BandBoxApp(startRoute: String? = null) {
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .zIndex(barZ)
-                                .applyPose(pose)
-                                .drawPose(pose, shadowWidth = 0f, towardRight = { true }),
+                                .applyPose(pose),
                         ) {
                             BandBoxBottomBar(
                                 tabs = Routes.bottomTabItems,
-                                currentRoute = nav.current,
+                                currentRoute = nav.barRoute,
                                 onSelect = { route -> nav.selectTab(route) },
-                                backdrop = appBackdrop,
+                                backdrop = barBackdrop,
                             )
                         }
                     }
@@ -210,6 +255,7 @@ private fun NavPage(
     layer: NavLayer,
     nav: Navigator,
     bottomInset: Dp,
+    backdrop: LayerBackdrop?,
     content: @Composable () -> Unit,
 ) {
     val palette = BandBoxTheme.palette
@@ -220,8 +266,11 @@ private fun NavPage(
             .fillMaxSize()
             .zIndex(if (layer.role == NavLayerRole.UPPER) Z_UPPER else Z_LOWER)
             .applyPose(pose)
-            .background(palette.background)
-            .drawPose(pose, shadowWidth = shadowWidth, towardRight = { nav.direction >= 0f }),
+            // drawPose 放在 layerBackdrop 外层，保证上层页边缘阴影不会被 LayerBackdrop 裁剪，
+            // 同时下层页压暗遮罩只作用在页面上，不在悬浮胶囊四周画矩形暗框。
+            .drawPose(pose, shadowWidth = shadowWidth, towardRight = { nav.direction >= 0f })
+            .optionalLayerBackdrop(backdrop)
+            .background(palette.background),
     ) {
         CompositionLocalProvider(LocalBottomInset provides bottomInset) {
             content()
@@ -283,7 +332,9 @@ private fun Modifier.edgeBackGesture(nav: Navigator): Modifier = pointerInput(na
                 } else {
                     startX - change.position.x
                 }
-                progress = (inward / (size.width * FULL_PROGRESS_FRACTION)).coerceIn(0f, 1f)
+                if (size.width <= 0) break
+                val rawProgress = inward / (size.width * FULL_PROGRESS_FRACTION)
+                progress = if (rawProgress.isFinite()) rawProgress.coerceIn(0f, 1f) else 0f
                 nav.onAppBackEvent(progress, edge)
             }
         } finally {
@@ -330,12 +381,16 @@ private fun Modifier.drawPose(
 @Composable
 private fun RouteContent(route: String, nav: Navigator) {
     when (route) {
-        Routes.HOME -> HomeScreen(onNavigate = { nav.navigate(it) })
+        Routes.HOME -> HomeScreen(
+            onNavigate = { nav.navigate(it) },
+            onSelectTab = { nav.selectTab(it) },
+        )
         Routes.TRANSFER -> TransferHubScreen(onNavigate = { nav.navigate(it) })
         Routes.FEEDS -> FeedsScreen()
-        // 诊断是底栏根 Tab，不再显示返回箭头。
-        Routes.DIAGNOSTICS -> DiagnosticsScreen(onBack = null)
-        Routes.SETTINGS -> SettingsScreen(onBack = { nav.goBack() })
+        // 诊断从设置页进入，是带返回箭头的详情页。
+        Routes.DIAGNOSTICS -> DiagnosticsScreen(onBack = { nav.goBack() })
+        // 设置是底栏根 Tab，不再显示返回箭头。
+        Routes.SETTINGS -> SettingsScreen(onOpenDiagnostics = { nav.navigate(Routes.DIAGNOSTICS) })
         Routes.LYRICS -> LyricsScreen(onBack = { nav.goBack() })
         Routes.OTP -> OtpScreen(onBack = { nav.goBack() })
         Routes.QR -> QrScreen(onBack = { nav.goBack() })

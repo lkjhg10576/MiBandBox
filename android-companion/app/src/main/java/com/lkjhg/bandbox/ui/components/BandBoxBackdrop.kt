@@ -14,9 +14,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
@@ -32,7 +36,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
  * 根级页面内容 Backdrop（不包含悬浮底栏与 root Scaffold 弹窗）。
  * 供悬浮液态玻璃底栏 [BandBoxBottomBar] 与玻璃弹窗 [BandBoxDialog] 实时采样，避免自采样。
  */
-val LocalAppBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+val LocalAppBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /** 屏幕顶部系统栏 / 挖孔安全区高度（由 [com.lkjhg.bandbox.ui.BandBoxApp] 下发）。 */
 val LocalTopInset = staticCompositionLocalOf { 0.dp }
@@ -66,6 +70,40 @@ fun Modifier.optionalLayerBackdrop(backdrop: LayerBackdrop?): Modifier =
     } else {
         this
     }
+
+/**
+ * 组合多个 [LayerBackdrop] 的只读采样源（仅 API 33+ 使用）。
+ *
+ * 用于让各个 `NavPage` 保持为导航根 `Box` 的直接兄弟节点（确保 `zIndex` 正常生效、
+ * 详情页能立刻滑入盖住底栏），同时仍允许悬浮底栏与玻璃弹窗按当前可见层顺序采样模糊背景。
+ */
+fun createLayerStackBackdrop(layers: () -> List<LayerBackdrop>): Backdrop? =
+    if (isGlassBlurSupported()) {
+        LayerStackBackdrop(layers)
+    } else {
+        null
+    }
+
+private class LayerStackBackdrop(
+    private val layers: () -> List<LayerBackdrop>,
+) : Backdrop {
+    override val isCoordinatesDependent: Boolean = true
+
+    override fun DrawScope.drawBackdrop(
+        density: Density,
+        coordinates: LayoutCoordinates?,
+        layerBlock: (GraphicsLayerScope.() -> Unit)?,
+        downscaleFactor: Float,
+    ) {
+        val active = layers()
+        for (i in active.indices) {
+            val layer = active[i]
+            with(layer) {
+                this@drawBackdrop.drawBackdrop(density, coordinates, layerBlock, downscaleFactor)
+            }
+        }
+    }
+}
 
 /**
  * 贴底渐进毛玻璃操作栏容器。

@@ -1,7 +1,6 @@
 package com.lkjhg.bandbox.ui.components
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,7 +20,9 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
  * - [largeTitle] = true：Tab 根页左对齐大标题模式（滚动后收起并居中模糊过渡）；
  * - [largeTitle] = false：详情页紧凑标题模式；
  * - [backdrop] 必须挂在滚动内容兄弟层上（由 [PageScaffold] 或根页自建），零自采样；
- * - 内置 `topInset` 处理状态栏安全区，背景渐进模糊层自动贯穿屏幕最顶边。
+ * - 状态栏顶部避让由 `GlassTopAppBar` 内部 `TopAppBarLayout` 自带的 `systemBars` 顶部
+ *   `windowInsetsPadding` 处理（背景渐进模糊层自动贯穿屏幕最顶边），此处不再在
+ *   `contentModifier` 上重复叠加 `topInset` padding，避免标题栏双倍下移。
  */
 @Composable
 fun BandBoxTopBar(
@@ -37,7 +38,6 @@ fun BandBoxTopBar(
     bottomContent: @Composable () -> Unit = {},
 ) {
     val palette = BandBoxTheme.palette
-    val topInset = LocalTopInset.current
     val bandBrush = remember(palette.background) {
         GlassTopAppBarDefaults.bandBrush(palette.background)
     }
@@ -56,7 +56,7 @@ fun BandBoxTopBar(
             title = title,
             isContentScrolled = isContentScrolled,
             modifier = modifier,
-            contentModifier = Modifier.padding(top = topInset),
+            contentModifier = Modifier,
             expandable = largeTitle,
             progressiveBlur = backdrop != null,
             backdrop = backdrop,
@@ -73,7 +73,7 @@ fun BandBoxTopBar(
         GlassTopAppBar(
             title = title,
             modifier = modifier,
-            contentModifier = Modifier.padding(top = topInset),
+            contentModifier = Modifier,
             expandable = largeTitle,
             progressiveBlur = backdrop != null,
             backdrop = backdrop,

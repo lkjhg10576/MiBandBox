@@ -56,7 +56,7 @@ BandBox 伴侣是手环端 BandBox 快应用（包名 `com.lkjhg.bandbox`）的�
 5. **连接诊断**
    - 诊断页 `ui/diagnostics/DiagnosticsScreen.kt`：`hello`/`pong` Ping（超时 3s，`DiagnosticsScreen.kt:65-68`）、
      RTT、实时收发日志（`LogBus`）、当前签名 SHA-256 指纹与调试构建标记（`ui/diagnostics/SignatureInfo.kt`）。
-     入口只在底栏「诊断」Tab，设置页不再重复放（点不到的空入口已移除）。
+     入口在底栏最后一项「设置」→「连接与后台」→「连接诊断」，作为带返回箭头的详情页打开（底栏四项为「首页 / 传输 / 信息流 / 设置」，首页右上角不再放设置按钮）。
 
 6. **后台保活开关**
    - 设置页 / 首页开关 → `core/service/AndroidKeepAliveController.kt` → `CompanionKeepAliveService` 前台服务

@@ -92,6 +92,9 @@ class Navigator(
     /** 进行中的过渡最终会落在哪一页（被打断时直接落到这里）。 */
     private var landing: String = startRoute
 
+    /** 单调递增的过渡代数，防止被取消/被打断的旧动画协程误调 [settle]。 */
+    private var transitionToken = 0
+
     /** 预见式返回手势是否正在拖动（尚未提交 / 取消）。 */
     private var gestureActive = false
 
@@ -104,7 +107,8 @@ class Navigator(
     /** 当前需要画出来的层；顺序即叠放顺序，最后一层在最上面。 */
     val layers: List<NavLayer>
         get() {
-            val from = fromRoute ?: return listOf(NavLayer(toRoute, NavLayerRole.LOWER))
+            val from = fromRoute
+            if (from == null || from == toRoute) return listOf(NavLayer(toRoute, NavLayerRole.LOWER))
             return when (kind) {
                 // PUSH / TAB：新页在上层。TAB 是两页同速横向平移（旧页同时滑出），不做整页淡出。
                 NavTransitionKind.PUSH, NavTransitionKind.TAB ->
@@ -122,6 +126,18 @@ class Navigator(
 
     /** 底栏是否需要参与组合：空闲时看当前页是不是 Tab 页；过渡中只要有一端是 Tab 页就要画。 */
     val barVisible: Boolean get() = fromIsTab || toIsTab
+
+    /**
+     * 底栏当前应高亮的 Tab 路由：从「传输」「设置」等 Tab 推入详情页时，
+     * [current] 已经切到详情路由，这里保持停在来源 Tab，避免指示胶囊误跳回「首页」。
+     */
+    val barRoute: String
+        get() {
+            if (Routes.isBottomTab(current)) return current
+            val from = fromRoute
+            if (from != null && Routes.isBottomTab(from)) return from
+            return stack.lastOrNull { Routes.isBottomTab(it) } ?: Routes.HOME
+        }
 
     /**
      * 底栏属于哪一层：
@@ -150,6 +166,7 @@ class Navigator(
     fun navigate(route: String) {
         if (route == current) return
         interrupt()
+        appCommittedAt = 0L
         val from = current
         stack.add(route)
         begin(NavTransitionKind.PUSH, from, route)
@@ -170,6 +187,7 @@ class Navigator(
     fun selectTab(route: String) {
         if (route == current) return
         interrupt()
+        appCommittedAt = 0L
         val from = current
         stack.clear()
         stack.add(route)
@@ -206,7 +224,7 @@ class Navigator(
             // 起点事件没给边缘时，用第一个带边缘信息的进度事件校正方向。
             direction = directionOf(swipeEdge)
         }
-        this.progress.floatValue = progress.coerceIn(0f, 1f)
+        this.progress.floatValue = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
     }
 
     /**
@@ -218,7 +236,7 @@ class Navigator(
         if (!motion.enabled || !canGoBack) return false
         if (gestureActive && gestureSource == BackGestureSource.SYSTEM) return false
         if (!gestureActive) startGesture(BackGestureSource.APP, swipeEdge)
-        this.progress.floatValue = progress.coerceIn(0f, 1f)
+        this.progress.floatValue = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
         return true
     }
 
@@ -288,6 +306,7 @@ class Navigator(
      * 手势若还在进行（手指没抬起就来了别的导航），下一次进度事件会按新的当前页重建过渡。
      */
     private fun interrupt() {
+        transitionToken++
         job?.cancel()
         job = null
         gestureActive = false
@@ -296,6 +315,7 @@ class Navigator(
     }
 
     private fun begin(kind: NavTransitionKind, from: String, to: String, direction: Float = 1f) {
+        transitionToken++
         this.kind = kind
         fromRoute = from
         toRoute = to
@@ -310,6 +330,7 @@ class Navigator(
         landing: String,
         easing: Easing = motion.emphasized,
     ) {
+        val token = ++transitionToken
         job?.cancel()
         this.landing = landing
         if (!motion.enabled || durationMillis <= 0) {
@@ -323,9 +344,13 @@ class Navigator(
                 targetValue = target,
                 animationSpec = tween(durationMillis, easing = easing),
             ) { value, _ ->
-                progress.floatValue = value
+                if (token == transitionToken) {
+                    progress.floatValue = value
+                }
             }
-            settle()
+            if (token == transitionToken) {
+                settle()
+            }
         }
     }
 

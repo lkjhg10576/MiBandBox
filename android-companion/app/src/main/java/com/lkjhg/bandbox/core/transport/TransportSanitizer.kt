@@ -1,6 +1,10 @@
 package com.lkjhg.bandbox.core.transport
 
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 
 /**
  * 通信日志脱敏工具。
@@ -64,18 +68,18 @@ object TransportSanitizer {
             // 非 JSON（如裸 otpauth:// URI）：只做 URI 参数掩码。
             return OTPAUTH_SECRET.replace(text) { m -> m.groupValues[1] + maskSecret(m.groupValues[2]) }
         }
-        val out = redactValue(parsed)
+        val out = redactElement(parsed, depth = 0).toString()
         return OTPAUTH_SECRET.replace(out) { match ->
             match.groupValues[1] + maskSecret(match.groupValues[2])
         }
     }
 
-    /** 递归脱敏一个 JSON 值；解析异常时回退原始文本。 */
-    private fun redactValue(element: com.google.gson.JsonElement): String {
+    /** 递归脱敏一个 JSON 元素，直接构造 JsonElement 树，避免把未加引号的字符串重新喂给 JsonParser。 */
+    private fun redactElement(element: JsonElement, depth: Int): JsonElement {
         return when {
             element.isJsonObject -> {
                 val obj = element.asJsonObject
-                val out = com.google.gson.JsonObject()
+                val out = JsonObject()
                 for ((key, value) in obj.entrySet()) {
                     val lower = key.lowercase()
                     when {
@@ -91,60 +95,56 @@ object TransportSanitizer {
                             )
 
                         value.isJsonPrimitive && value.asJsonPrimitive.isString ->
-                            out.addProperty(key, redactString(value.asString))
+                            out.addProperty(key, redactString(value.asString, depth))
 
-                        else -> out.add(key, JsonParser.parseString(redactValue(value)))
+                        else -> out.add(key, redactElement(value, depth))
                     }
                 }
-                out.toString()
+                out
             }
 
             element.isJsonArray -> {
                 val arr = element.asJsonArray
-                val out = com.google.gson.JsonArray()
+                val out = JsonArray()
                 for (item in arr) {
-                    out.add(JsonParser.parseString(redactValue(item)))
+                    out.add(redactElement(item, depth))
                 }
-                out.toString()
+                out
             }
 
-            element.isJsonPrimitive && element.asJsonPrimitive.isString -> redactString(element.asString)
+            element.isJsonPrimitive && element.asJsonPrimitive.isString ->
+                JsonPrimitive(redactString(element.asString, depth))
 
-            else -> element.toString()
+            else -> element
         }
     }
 
     /** 字符串值：掩码后若仍是 JSON，解一层继续脱敏（备份 chunk 的 data 即此形态）。 */
-    private fun redactString(s: String): String {
+    private fun redactString(s: String, depth: Int): String {
         val masked = OTPAUTH_SECRET.replace(s) { m -> m.groupValues[1] + maskSecret(m.groupValues[2]) }
+        if (depth >= MAX_DECODE_DEPTH) return masked
         return try {
             val el = JsonParser.parseString(masked)
-            if (el.isJsonObject || el.isJsonArray) redactValue(el) else masked
+            if (el.isJsonObject || el.isJsonArray) redactElement(el, depth + 1).toString() else masked
         } catch (_: Exception) {
             masked
         }
     }
 
-    /** 解析顶层 app 字段；无法解析时返回 "unknown"。 */
+    /** 解析顶层 app 字段；无法解析或非字符串时返回 "unknown"。 */
     fun appOf(json: String): String = try {
         val element = JsonParser.parseString(json)
-        if (element.isJsonObject && element.asJsonObject.has("app")) {
-            element.asJsonObject.get("app").asString
-        } else {
-            "unknown"
-        }
+        val app = if (element.isJsonObject) element.asJsonObject.get("app") else null
+        if (app != null && app.isJsonPrimitive && app.asJsonPrimitive.isString) app.asString else "unknown"
     } catch (_: Exception) {
         "unknown"
     }
 
-    /** 解析顶层 type 字段；无法解析时返回 "bad-json"。 */
+    /** 解析顶层 type 字段；无法解析或非字符串时返回 "bad-json"。 */
     fun typeOf(json: String): String = try {
         val element = JsonParser.parseString(json)
-        if (element.isJsonObject && element.asJsonObject.has("type")) {
-            element.asJsonObject.get("type").asString
-        } else {
-            "bad-json"
-        }
+        val type = if (element.isJsonObject) element.asJsonObject.get("type") else null
+        if (type != null && type.isJsonPrimitive && type.asJsonPrimitive.isString) type.asString else "bad-json"
     } catch (_: Exception) {
         "bad-json"
     }

@@ -137,4 +137,39 @@ class TransportSanitizerTest {
         assertFalse("备份内剪贴板正文泄漏：$out", out.contains("123456"))
         assertTrue(out.contains("clipHistory"))
     }
+
+    /**
+     * 回归：字符串数组（如歌词 list_result.names 与 set_bg.colors）曾把未加引号的字符串
+     * 重新交给 JsonParser.parseString，含空格、括号、冒号、井号、未闭合大括号等字符时
+     * 直接抛 JsonSyntaxException，导致读取手环歌词时未捕获闪退。
+     */
+    @Test
+    fun redactLyricsListResultAndColorsWithSpecialCharsDoesNotCrash() {
+        val listRaw = """{"app":"bandbox-lyrics","v":1,"type":"list_result","id":"bg-1","names":["晴天 (Live)","See You Again","稻香 - 周杰伦","a:b","a/b","a,b","a#b","{bad","","123","Don't Stop","[Live]"],"more":false}"""
+        val listText = TransportSanitizer.entryText("list_result", listRaw)
+        assertTrue(listText.startsWith("list_result "))
+        assertTrue(listText.contains("\"type\":\"list_result\""))
+        val parsed = com.google.gson.JsonParser.parseString(TransportSanitizer.redact(listRaw)).asJsonObject
+        val names = parsed.getAsJsonArray("names")
+        assertEquals(12, names.size())
+        assertEquals("晴天 (Live)", names[0].asString)
+        assertEquals("See You Again", names[1].asString)
+        assertEquals("", names[8].asString)
+        assertEquals("123", names[9].asString)
+
+        val setBgRaw = """{"app":"bandbox-lyrics","v":1,"type":"set_bg","id":"bg-2","name":"晴天 (Live)","colors":["#34476A","#202A43","#0C1424"]}"""
+        val bgParsed = com.google.gson.JsonParser.parseString(TransportSanitizer.redact(setBgRaw)).asJsonObject
+        assertEquals(
+            listOf("#34476A", "#202A43", "#0C1424"),
+            bgParsed.getAsJsonArray("colors").map { it.asString },
+        )
+    }
+
+    @Test
+    fun appOfAndTypeOfHandleNonStringFieldsSafely() {
+        assertEquals("unknown", TransportSanitizer.appOf("""{"app":null,"type":{}}"""))
+        assertEquals("bad-json", TransportSanitizer.typeOf("""{"app":null,"type":{}}"""))
+        assertEquals("unknown", TransportSanitizer.appOf("""{"app":123,"type":[]}"""))
+        assertEquals("bad-json", TransportSanitizer.typeOf("""{"app":123,"type":[]}"""))
+    }
 }
