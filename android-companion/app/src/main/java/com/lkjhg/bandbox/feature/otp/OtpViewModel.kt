@@ -97,6 +97,7 @@ class OtpViewModel(
 
     /** 离开页面：取消协程，释放资源。 */
     fun onClose() {
+        sessions.clear()
         ackJob?.cancel()
         pullJob?.cancel()
         if (ownsScope) {
@@ -109,6 +110,7 @@ class OtpViewModel(
 
     /** 重新全量拉取。 */
     fun refresh() {
+        if (sessions.isNotEmpty()) sessions.clear()
         startCollectorOnce()
         pullJob?.cancel()
         val id = OtpProtocol.makeId("ol")
@@ -593,6 +595,13 @@ class OtpViewModel(
 
     private fun handleChunk(m: JsonObject) {
         val id = m.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: ""
+        if (id.isEmpty()) return
+        if (!sessions.containsKey(id)) {
+            while (sessions.size >= 4) {
+                val eldest = sessions.keys.first()
+                sessions.remove(eldest)
+            }
+        }
         val session = sessions.getOrPut(id) { OtpProtocol.createSession() }
         val res = OtpProtocol.acceptChunk(session, m)
         if (!res.ok) {

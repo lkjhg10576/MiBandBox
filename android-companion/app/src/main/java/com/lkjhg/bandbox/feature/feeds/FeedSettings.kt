@@ -248,6 +248,13 @@ class FeedSettings(private val store: KeyValueStore) {
         if (clean.isEmpty()) store.remove(KEY_RSSHUB_URL) else store.putString(KEY_RSSHUB_URL, clean)
     }
 
+    /** 是否已完成过 RSS 默认精选源的首次初始化（区分初次安装与用户主动清空）。 */
+    fun rssDefaultsInitialized(): Boolean = store.getString(KEY_RSS_DEFAULTS_INITIALIZED) == "1"
+
+    fun markRssDefaultsInitialized() {
+        store.putString(KEY_RSS_DEFAULTS_INITIALIZED, "1")
+    }
+
     companion object {
         const val KEY_STOCK_CUSTOM = "feeds.stock.custom"
         const val KEY_STOCK_NAMES = "feeds.stock.names"
@@ -259,6 +266,7 @@ class FeedSettings(private val store: KeyValueStore) {
         const val KEY_HOT_ORDER = "feeds.hot.order"
         const val KEY_DAILY_HOT_URL = "feeds.hot.dailyhot_url"
         const val KEY_RSSHUB_URL = "feeds.rss.rsshub_url"
+        const val KEY_RSS_DEFAULTS_INITIALIZED = "feeds.rss.defaults_initialized"
 
         /** 默认关注币种（详细计划 §5.1）。 */
         val DEFAULT_FX_QUOTES: List<String> = listOf(

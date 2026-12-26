@@ -62,6 +62,7 @@ export default life({
     g.clock.sub(this._ck)
     device.getInfo({
       success: (d) => {
+        if (!this.$valid) return
         const model = String(d.model || '')
         const modelUp = model.toUpperCase()
         this.devices = perf.devices.map((x) => {

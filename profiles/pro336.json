@@ -2947,40 +2947,44 @@
         ".pageInd { width: 244px;"
       ],
       [
-        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
-        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 324px; height: 294px; }"
+        ".bodyScroll { position: absolute; left: 6px; top: 102px; width: 200px; height: 364px; }",
+        ".bodyScroll { position: absolute; left: 6px; top: 102px; width: 324px; height: 364px; }"
       ],
       [
         ".bodyInner { width: 200px;",
         ".bodyInner { width: 324px;"
       ],
       [
-        ".bodyText { width: 190px;",
-        ".bodyText { width: 314px;"
+        ".topHint { width: 190px;",
+        ".topHint { width: 314px;"
+      ],
+      [
+        ".bodyContent { width: 190px;",
+        ".bodyContent { width: 314px;"
+      ],
+      [
+        ".paraText { width: 190px;",
+        ".paraText { width: 314px;"
+      ],
+      [
+        ".footBox { width: 190px;",
+        ".footBox { width: 314px;"
+      ],
+      [
+        ".footNotice { width: 190px;",
+        ".footNotice { width: 314px;"
+      ],
+      [
+        ".footBtn { width: 190px;",
+        ".footBtn { width: 314px;"
+      ],
+      [
+        ".footBtnT { width: 190px;",
+        ".footBtnT { width: 314px;"
       ],
       [
         "const BODY_W = 190",
         "const BODY_W = 314"
-      ],
-      [
-        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
-        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 324px;"
-      ],
-      [
-        ".noticeT { width: 200px;",
-        ".noticeT { width: 324px;"
-      ],
-      [
-        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
-        ".navRow { position: absolute; left: 6px; top: 418px; width: 324px;"
-      ],
-      [
-        ".navBtn { width: 96px;",
-        ".navBtn { width: 156px;"
-      ],
-      [
-        ".navT { width: 96px;",
-        ".navT { width: 156px;"
       ]
     ]
   },

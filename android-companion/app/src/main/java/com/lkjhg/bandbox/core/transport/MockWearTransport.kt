@@ -253,21 +253,21 @@ class MockWearTransport(
 
     private fun mockStockItems(group: String): List<FeedProtocol.StockItem> = when (group) {
         "hk" -> listOf(
-            FeedProtocol.StockItem("hkHSI", "恒生指数", "22227.410", "-0.88"),
-            FeedProtocol.StockItem("hkHSTECH", "恒生科技", "3560.250", "+0.31"),
+            FeedProtocol.StockItem("hkHSI", "恒生指数", "22227.410", "-0.88", change = "-197.020"),
+            FeedProtocol.StockItem("hkHSTECH", "恒生科技", "3560.250", "+0.31", change = "11.000"),
         )
         "us" -> listOf(
-            FeedProtocol.StockItem("usDJI", "道琼斯", "48993.88", "-0.31"),
-            FeedProtocol.StockItem("usIXIC", "纳斯达克", "23587.96", "+1.09"),
+            FeedProtocol.StockItem("usDJI", "道琼斯", "48993.88", "-0.31", change = "-154.71"),
+            FeedProtocol.StockItem("usIXIC", "纳斯达克", "23587.96", "+1.09", change = "253.62"),
         )
         "custom" -> listOf(
-            FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00", "100"),
-            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50", "420.000", "200"),
+            FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00", "100", "18.52"),
+            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50", "420.000", "200", "-2.000"),
         )
         else -> listOf(
-            FeedProtocol.StockItem("sh000001", "上证指数", "3629.10", "-0.65"),
-            FeedProtocol.StockItem("sz399001", "深证成指", "10684.36", "-1.03"),
-            FeedProtocol.StockItem("sz399006", "创业板指", "2316.96", "+0.42"),
+            FeedProtocol.StockItem("sh000001", "上证指数", "3629.10", "-0.65", change = "-23.61"),
+            FeedProtocol.StockItem("sz399001", "深证成指", "10684.36", "-1.03", change = "-111.19"),
+            FeedProtocol.StockItem("sz399006", "创业板指", "2316.96", "+0.42", change = "9.69"),
         )
     }
 

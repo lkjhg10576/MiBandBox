@@ -66,6 +66,7 @@ export default life({
     this.mode = m
     g.haptic.short()
     g.kv.init(() => {
+      if (!this.$valid) return
       g.kv.set('lyricsm', m)
       g.kv.flush()
       g.router.back()

@@ -232,11 +232,31 @@ function formatCents(cents) {
   return (cents.sign < 0 ? '-' : '') + head + '.' + tail
 }
 
+function formatPnl(cents) {
+  if (!cents) return { text: '--', sign: 0, color: FLAT_COLOR }
+  if (cents.sign > 0) {
+    return {
+      text: '赚 +' + formatCents({ sign: 1, abs: cents.abs }),
+      sign: 1,
+      color: UP_COLOR
+    }
+  }
+  if (cents.sign < 0) {
+    return {
+      text: '亏 -' + formatCents({ sign: 1, abs: cents.abs }),
+      sign: -1,
+      color: DOWN_COLOR
+    }
+  }
+  return { text: '持平 0.00', sign: 0, color: FLAT_COLOR }
+}
+
 /**
- * 股票详情页展示模型（含持仓总额与盈亏状态，红涨绿跌）：
+ * 股票详情页展示模型（含持仓总额、总盈亏状态与今日盈亏，红涨绿跌）：
  *   - 买入时总额 = buy × shares
  *   - 当前总额   = price × shares
  *   - 盈亏状态   = 当前总额 − 买入时总额（正数：赚 +…，负数：亏 -…）
+ *   - 今日盈亏   = change × shares（今日涨跌额 × 已买入股数）
  */
 export function stockDetail(item) {
   if (!item || typeof item !== 'object') {
@@ -253,7 +273,10 @@ export function stockDetail(item) {
       curTotal: '--',
       pnlText: '--',
       pnlSign: 0,
-      pnlColor: FLAT_COLOR
+      pnlColor: FLAT_COLOR,
+      todayPnlText: '--',
+      todayPnlSign: 0,
+      todayPnlColor: FLAT_COLOR
     }
   }
   const tone = pctTone('cn', item.pct)
@@ -263,31 +286,16 @@ export function stockDetail(item) {
   const buyRaw = feed.normalizeBuy(item.buy)
   const sharesRaw = feed.normalizeShares(item.shares)
   const priceRaw = feed.normalizePrice(item.price)
+  const changeRaw = feed.normalizeChange(item.change)
 
   const buyCents = buyRaw && sharesRaw ? mulToCents(buyRaw, sharesRaw) : null
   const curCents = priceRaw && sharesRaw ? mulToCents(priceRaw, sharesRaw) : null
+  const todayCents = changeRaw && sharesRaw ? mulToCents(changeRaw, sharesRaw) : null
   const buyTotal = buyCents ? formatCents(buyCents) : '--'
   const curTotal = curCents ? formatCents(curCents) : '--'
 
-  let pnlText = '--'
-  let pnlSign = 0
-  let pnlColor = FLAT_COLOR
-  if (buyCents && curCents) {
-    const diff = subCents(curCents, buyCents)
-    if (diff.sign > 0) {
-      pnlSign = 1
-      pnlText = '赚 +' + formatCents({ sign: 1, abs: diff.abs })
-      pnlColor = UP_COLOR
-    } else if (diff.sign < 0) {
-      pnlSign = -1
-      pnlText = '亏 -' + formatCents({ sign: 1, abs: diff.abs })
-      pnlColor = DOWN_COLOR
-    } else {
-      pnlSign = 0
-      pnlText = '持平 0.00'
-      pnlColor = FLAT_COLOR
-    }
-  }
+  const pnl = buyCents && curCents ? formatPnl(subCents(curCents, buyCents)) : formatPnl(null)
+  const todayPnl = formatPnl(todayCents)
 
   return {
     name: typeof item.name === 'string' && item.name ? item.name : '--',
@@ -300,9 +308,12 @@ export function stockDetail(item) {
     shares: sharesRaw || '--',
     buyTotal: buyTotal,
     curTotal: curTotal,
-    pnlText: pnlText,
-    pnlSign: pnlSign,
-    pnlColor: pnlColor
+    pnlText: pnl.text,
+    pnlSign: pnl.sign,
+    pnlColor: pnl.color,
+    todayPnlText: todayPnl.text,
+    todayPnlSign: todayPnl.sign,
+    todayPnlColor: todayPnl.color
   }
 }
 

@@ -34,6 +34,7 @@ const layoutState = {
   kvReady: false,
   kvDegraded: false,
   initStarted: false,
+  retryTimer: null,
   watchers: []
 }
 
@@ -52,7 +53,8 @@ function kvHealthy() {
 
 function scheduleKvRetry(session, attempt) {
   if (attempt <= 0) return
-  setTimeout(() => {
+  layoutState.retryTimer = setTimeout(() => {
+    layoutState.retryTimer = null
     if (session !== layoutState.session) return
     let settled = false
     const done = (healthy) => {
@@ -88,6 +90,7 @@ function notifyLayout() {
 
 export default {
   onCreate() {
+    if (layoutState.retryTimer) { clearTimeout(layoutState.retryTimer); layoutState.retryTimer = null }
     const session = ++layoutState.session
     layoutState.mode = 'grid'
     layoutState.ready = false
@@ -185,6 +188,7 @@ export default {
   // 退出时兜底。息屏或暂时切后台仍保留导航和接收会话，不在这里写 KV。
   onDestroy() {
     layoutState.session++
+    if (layoutState.retryTimer) { clearTimeout(layoutState.retryTimer); layoutState.retryTimer = null }
     layoutState.watchers.length = 0
     try { g.router.dispose() } catch (e) {}
     try { g.clock.dispose() } catch (e) {}

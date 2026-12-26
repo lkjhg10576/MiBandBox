@@ -288,10 +288,12 @@ class StockRepositoryTest {
         assertFalse(fresh.cached)
         assertEquals("1450.00", fresh.items.first { it.code == "sh600519" }.buy)
         assertEquals("100", fresh.items.first { it.code == "sh600519" }.shares)
+        assertEquals("20.00", fresh.items.first { it.code == "sh600519" }.change)
         assertEquals("", fresh.items.first { it.code == "hk00700" }.buy)
         assertEquals("", fresh.items.first { it.code == "hk00700" }.shares)
+        assertEquals("-2.000", fresh.items.first { it.code == "hk00700" }.change)
 
-        // TTL 内改买入价与股数：读缓存也返回最新持仓。
+        // TTL 内改买入价与股数：读缓存也返回最新持仓，同时保留行情涨跌额。
         settings.saveCustomStockCodes(
             listOf("sh600519", "hk00700"),
             settings.customStockNames(),
@@ -303,8 +305,10 @@ class StockRepositoryTest {
         assertTrue(cached.cached)
         assertEquals("1480.00", cached.items.first { it.code == "sh600519" }.buy)
         assertEquals("200", cached.items.first { it.code == "sh600519" }.shares)
+        assertEquals("20.00", cached.items.first { it.code == "sh600519" }.change)
         assertEquals("420.000", cached.items.first { it.code == "hk00700" }.buy)
         assertEquals("300", cached.items.first { it.code == "hk00700" }.shares)
+        assertEquals("-2.000", cached.items.first { it.code == "hk00700" }.change)
 
         // 内置分组不带买入价与股数（即便自选里配置了同一代码）。
         val cn = repo.get("cn")

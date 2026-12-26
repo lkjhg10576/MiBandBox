@@ -65,8 +65,11 @@ export function planChunks(json) {
 }
 
 /** 恢复接收会话：按 seq 聚合，乱序也接受，重复 seq 只计一次。 */
-export function createRestoreSession() {
-  return { id: '', total: 0, map: {}, received: 0 }
+export function createRestoreSession(maxBytes) {
+  return {
+    id: '', total: 0, map: {}, received: 0, bytes: 0,
+    maxBytes: typeof maxBytes === 'number' && isFinite(maxBytes) && maxBytes > 0 ? maxBytes : 0
+  }
 }
 
 export function acceptRestoreChunk(session, msg) {
@@ -75,11 +78,21 @@ export function acceptRestoreChunk(session, msg) {
     return { ok: false, reason: ERRORS.BAD_SEQ }
   }
   if (total <= 0 || seq < 0 || seq >= total) return { ok: false, reason: ERRORS.BAD_SEQ }
+  // total 不得超过 meta 声明大小换算出的片数上界，防止恶意/异常对端无限发送分片撑大 map
+  const maxBytes = session.maxBytes || 0
+  if (maxBytes > 0 && total > Math.ceil(maxBytes / MAX_PAYLOAD_BYTES) + 2) {
+    return { ok: false, reason: ERRORS.BAD_SEQ }
+  }
   const id = msg.id == null ? '' : String(msg.id)
-  if (session.id !== id) { session.id = id; session.total = total; session.map = {}; session.received = 0 }
+  if (session.id !== id) { session.id = id; session.total = total; session.map = {}; session.received = 0; session.bytes = 0 }
   if (session.total !== total) return { ok: false, reason: ERRORS.BAD_SEQ }
   if (session.map[seq] === undefined) {
-    session.map[seq] = typeof msg.data === 'string' ? msg.data : ''
+    const piece = typeof msg.data === 'string' ? msg.data : ''
+    if (maxBytes > 0 && session.bytes + piece.length > (maxBytes + MAX_PAYLOAD_BYTES) * 2) {
+      return { ok: false, reason: ERRORS.BAD_SEQ }
+    }
+    session.map[seq] = piece
+    session.bytes += piece.length
     session.received++
   }
   const out = { ok: true, done: session.received >= total, received: session.received, total: session.total }
@@ -261,7 +274,8 @@ export function createBackupBridge(deps) {
       sendRaw(restoreStagedMessage(msg.id, false, ERRORS.BAD_SCHEMA_VERSION))
       return
     }
-    restore = { session: createRestoreSession(), id: msg.id, crc: msg.crc, totalBytes: msg.totalBytes }
+    const maxB = typeof msg.totalBytes === 'number' && msg.totalBytes > 0 ? msg.totalBytes : 0
+    restore = { session: createRestoreSession(maxB), id: msg.id, crc: msg.crc, totalBytes: msg.totalBytes }
     spaceOk(msg.totalBytes, (ok) => {
       if (!ok) {
         sendRaw(restoreStagedMessage(msg.id, false, ERRORS.STORAGE_FULL))

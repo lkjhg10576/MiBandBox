@@ -176,7 +176,11 @@ function reconcile(route) {
     popFrame()
   }
   if (route === '/pages/home') {
+    const old = store.frames
     store.frames = [{ id: 'f' + store.seq++, route: '/pages/home', params: {}, frozen: false }]
+    for (let i = 0; i < old.length; i++) {
+      if (old[i] && old[i].id) dropCapsule(old[i].id)
+    }
   }
 }
 

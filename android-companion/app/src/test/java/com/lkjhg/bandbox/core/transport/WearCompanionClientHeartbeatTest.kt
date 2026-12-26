@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import com.lkjhg.bandbox.core.log.InMemoryLogBus
 import com.lkjhg.bandbox.core.settings.SettingsStore
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -39,7 +40,8 @@ class WearCompanionClientHeartbeatTest {
         override val incoming: MutableSharedFlow<IncomingMessage> =
             MutableSharedFlow(extraBufferCapacity = 64)
 
-        val sent = mutableListOf<Pair<String, String>>()
+        // worker 线程发送与测试线程轮询并发读写，必须线程安全
+        val sent = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
 
         override suspend fun start() {
             connection.value = ConnectionState.CONNECTED
@@ -52,7 +54,7 @@ class WearCompanionClientHeartbeatTest {
         }
 
         override suspend fun send(app: String, json: String): SendResult {
-            sent += app to json
+            sent.add(app to json)
             if (connection.value != ConnectionState.CONNECTED) {
                 return SendResult(ok = false, error = TransportErrorText.NOT_CONNECTED)
             }
@@ -201,5 +203,80 @@ class WearCompanionClientHeartbeatTest {
         }
         assertEquals(HeartbeatState.UNKNOWN, client.heartbeat.value.state)
         assertNull(client.heartbeat.value.rttMs)
+    }
+
+    @Test
+    fun `incoming ping burst is serialized by single worker and bounded queue`() = runBlocking {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val inFlight = java.util.concurrent.atomic.AtomicInteger(0)
+        val maxInFlight = java.util.concurrent.atomic.AtomicInteger(0)
+        val pongStarted = java.util.concurrent.atomic.AtomicInteger(0)
+        val pongDone = java.util.concurrent.atomic.AtomicInteger(0)
+
+        val transport = object : WearTransport {
+            override val connection: MutableStateFlow<ConnectionState> = MutableStateFlow(ConnectionState.DISCONNECTED)
+            override val device: MutableStateFlow<ConnectedDevice?> = MutableStateFlow(null)
+            override val rttMs: MutableStateFlow<Int?> = MutableStateFlow(null)
+            override val incoming: MutableSharedFlow<IncomingMessage> = MutableSharedFlow(extraBufferCapacity = 256)
+            override suspend fun start() { connection.value = ConnectionState.CONNECTED }
+            override fun stop() { connection.value = ConnectionState.DISCONNECTED }
+            override suspend fun send(app: String, json: String): SendResult {
+                val obj = JsonParser.parseString(json).asJsonObject
+                if (obj.get("type")?.asString == "pong") {
+                    val cur = inFlight.incrementAndGet()
+                    maxInFlight.updateAndGet { prev -> maxOf(prev, cur) }
+                    pongStarted.incrementAndGet()
+                    gate.await()
+                    inFlight.decrementAndGet()
+                    pongDone.incrementAndGet()
+                }
+                return SendResult(ok = true)
+            }
+        }
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+        val client = WearCompanionClient(
+            settings = FakeSettingsStore(),
+            logs = InMemoryLogBus(),
+            transportFactory = { transport },
+            scope = scope,
+            heartbeatIntervalMillis = 10_000L,
+            reconnectDelayMillis = 50L,
+            maxReconnectDelayMillis = 50L,
+            sendConnectTimeoutMillis = 50L,
+        )
+
+        client.start()
+        try {
+            withTimeout(2_000) { client.connection.first { it == ConnectionState.CONNECTED } }
+            // 第 1 个 ping 让 worker 卡在发送上
+            transport.incoming.emit(IncomingMessage(app = "bandbox-otp", type = "ping", json = """{"app":"bandbox-otp","v":1,"type":"ping","id":"p0"}""", atMillis = 1L))
+            withTimeout(2_000) { while (pongStarted.get() < 1) delay(5L) }
+
+            // 再发 60 个 ping：有界队列最多缓存 8 条，其余丢弃；绝不每 ping 起一个并发协程
+            for (i in 1..60) {
+                transport.incoming.emit(
+                    IncomingMessage(app = "bandbox-otp", type = "ping", json = """{"app":"bandbox-otp","v":1,"type":"ping","id":"p$i"}""", atMillis = 1L)
+                )
+            }
+            delay(150L)
+            assertEquals("worker 卡住时不得并发发起更多 pong 发送", 1, pongStarted.get())
+
+            gate.complete(Unit)
+            var lastDone = -1
+            var stableRounds = 0
+            withTimeout(3_000) {
+                while (stableRounds < 6) {
+                    val cur = pongDone.get()
+                    if (cur == lastDone) stableRounds++ else { lastDone = cur; stableRounds = 0 }
+                    delay(20L)
+                }
+            }
+            assertTrue("实际回复 pong 数应在 1..9（1 在途 + 8 队列），实际 ${pongDone.get()}", pongDone.get() in 1..9)
+            assertEquals("任意时刻最多只有 1 个 pong send 在飞", 1, maxInFlight.get())
+        } finally {
+            gate.complete(Unit)
+            client.stop()
+            scope.cancel()
+        }
     }
 }

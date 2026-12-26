@@ -21,6 +21,8 @@ const g =
 
 const KEY = '__bbNoteBridge'
 const SEEN_MAX = 32
+const QUEUE_MAX = 32
+const PROCESS_TIMEOUT_MS = 15000
 
 if (!g[KEY]) {
   g[KEY] = {
@@ -28,6 +30,7 @@ if (!g[KEY]) {
     seen: [],
     queue: [],
     processing: false,
+    processTimer: null,
     subs: [],
     lastNote: null
   }
@@ -146,14 +149,36 @@ function drainQueue() {
   if (st.processing || !st.queue.length) return
   st.processing = true
   const msg = st.queue.shift()
-  processOne(msg, () => {
+  let settled = false
+  const next = () => {
+    if (settled) return
+    settled = true
+    if (st.processTimer) { clearTimeout(st.processTimer); st.processTimer = null }
     st.processing = false
     if (st.queue.length) drainQueue()
-  })
+  }
+  // 看门狗：底层写回调若意外丢失，15s 后释放 processing，避免队列永久卡死增长
+  st.processTimer = setTimeout(() => {
+    if (!settled) {
+      const id = msg && typeof msg.id === 'string' ? msg.id : ''
+      try { send(noteProtocol.noteErrMessage(id, noteProtocol.ERRORS.WRITE_FAILED)) } catch (e) {}
+    }
+    next()
+  }, PROCESS_TIMEOUT_MS)
+  try {
+    processOne(msg, next)
+  } catch (e) {
+    next()
+  }
 }
 
 function handleMessage(msg) {
   if (!msg || msg.type !== 'note_push') return
+  if (st.queue.length >= QUEUE_MAX) {
+    const id = typeof msg.id === 'string' && msg.id ? msg.id : noteProtocol.makeId('np')
+    send(noteProtocol.noteErrMessage(id, noteProtocol.ERRORS.WRITE_FAILED))
+    return
+  }
   st.queue.push(msg)
   drainQueue()
 }
@@ -169,6 +194,9 @@ function init() {
   st.inited = true
   pushInbox.claim('note', handle, () => {
     st.seen.length = st.subs.length = 0
+    st.queue.length = 0
+    if (st.processTimer) { clearTimeout(st.processTimer); st.processTimer = null }
+    st.processing = false
     st.lastNote = null
     st.inited = false
   })

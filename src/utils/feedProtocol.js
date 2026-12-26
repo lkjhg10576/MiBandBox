@@ -16,7 +16,7 @@
  * 消息集（本期冻结 stock / fx，其余类型仅保留常量供后续扩展）：
  *   手环→手机 stock_req { id, group, force }
  *   手机→手环 stock_res / stock_push { id, ok, group, src, tz, quoteAt, fetchedAt, cached, items[] }
- *   （items[] 为 code / name / price / pct / 可选 buy / 可选 shares；为空时不出现在线格式里）
+ *   （items[] 为 code / name / price / pct / 可选 buy / 可选 shares / 可选 change；为空时不出现在线格式里）
  *   手环→手机 fx_req    { id, base, force }
  *   手机→手环 fx_res / fx_push       { id, ok, base, src, date, fetchedAt, cached, items[] }
  *
@@ -633,6 +633,12 @@ export function normalizeShares(raw) {
   return normalizePositiveNumber(raw, true)
 }
 
+/** 今日涨跌额（可选）：数字字符串（允许正负与 0，保留源精度）；空/非法返回空串，不丢弃条目。 */
+export function normalizeChange(raw) {
+  if (typeof raw !== 'string') return ''
+  return normalizePositiveNumber(raw, false)
+}
+
 function normalizePositiveNumber(raw, positiveOnly) {
   if (typeof raw !== 'string') return ''
   const s = trimText(raw)
@@ -720,7 +726,8 @@ function normalizeStockItem(item) {
     price: price,
     pct: pct,
     buy: normalizeBuy(item.buy),
-    shares: normalizeShares(item.shares)
+    shares: normalizeShares(item.shares),
+    change: normalizeChange(item.change)
   }
 }
 
@@ -974,11 +981,12 @@ export function fxReqMessage(opts) {
   return encode(TYPES.FX_REQ, { id: id, base: base, force: force })
 }
 
-/** 线格式条目：buy / shares 为空（未设置）时不输出该字段，保持旧帧字节不变。 */
+/** 线格式条目：buy / shares / change 为空（未设置或缺失）时不输出该字段，保持旧帧字节不变。 */
 function stockWireItem(item) {
   const out = { code: item.code, name: item.name, price: item.price, pct: item.pct }
   if (item.buy) out.buy = item.buy
   if (item.shares) out.shares = item.shares
+  if (item.change) out.change = item.change
   return out
 }
 
@@ -1147,6 +1155,7 @@ export default {
   normalizeInv,
   normalizeBuy,
   normalizeShares,
+  normalizeChange,
   fxDisplayUnit,
   formatFxValue,
   updatedHm,

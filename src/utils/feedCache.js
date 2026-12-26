@@ -102,7 +102,8 @@ function stockRecord(res) {
       price: it.price,
       pct: it.pct,
       buy: it.buy || '',
-      shares: it.shares || ''
+      shares: it.shares || '',
+      change: it.change || ''
     })
   }
   return out

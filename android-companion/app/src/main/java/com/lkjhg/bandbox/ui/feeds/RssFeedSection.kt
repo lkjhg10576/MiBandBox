@@ -1,436 +1,459 @@
 package com.lkjhg.bandbox.ui.feeds
 
-import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.PaddingValues
-import com.lkjhg.bandbox.ui.components.BandBoxDialog
-import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
-import com.lkjhg.bandbox.ui.components.BandBoxDivider
-import com.lkjhg.bandbox.ui.components.BandBoxTextField
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lkjhg.bandbox.R
-import com.lkjhg.bandbox.feature.feeds.FeedProtocol
-import com.lkjhg.bandbox.feature.feeds.FeedTime
 import com.lkjhg.bandbox.feature.feeds.HotRssViewModel
 import com.lkjhg.bandbox.feature.feeds.RssArticle
-import com.lkjhg.bandbox.feature.feeds.RssCatalog
-import com.lkjhg.bandbox.feature.feeds.RssCatalogEntry
 import com.lkjhg.bandbox.ui.components.BandBoxCard
-import com.lkjhg.bandbox.ui.components.IconTile
+import com.lkjhg.bandbox.ui.components.BandBoxDivider
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import com.lkjhg.bandbox.ui.components.SecondaryButton
-import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
-import com.lkjhg.bandbox.ui.components.BandBoxIcons
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 
-
+/**
+ * RSS 阅读主页（V2 改版）。
+ *
+ * - 「管理订阅」始终固定在标题栏右侧；
+ * - 「全部未读 / 最近阅读 / 按来源⌄」等宽分段排列，按来源弹出底部搜索选择面板；
+ * - 未读用圆点 + 稍高字重区分，去掉每行重复的「未读」文字；
+ * - 相对时间：今天 HH:mm / 昨天 / MM-dd；保留续读、仅摘要与阅读进度。
+ */
 @Composable
-internal fun RssFeedCard(
+internal fun RssFeedSection(
     state: HotRssViewModel.RssUiState,
     connected: Boolean,
     colors: FeatureColors,
     feedNameOf: (String) -> String,
-    onSelectFilter: (String, String) -> Unit,
-    onToggleManage: () -> Unit,
+    onSelectFilter: (filter: String, fid: String) -> Unit,
+    onOpenSourcePicker: () -> Unit,
+    onOpenManager: () -> Unit,
+    onOpenAddFeed: () -> Unit,
     onRefreshAll: () -> Unit,
-    onRefreshFeed: (String) -> Unit,
     onPush: () -> Unit,
-    onCustomUrl: (String) -> Unit,
-    onCustomTitle: (String) -> Unit,
-    onAddCustom: () -> Unit,
-    onAddCatalog: (RssCatalogEntry) -> Unit,
-    onToggleFeedEnabled: (String, Boolean) -> Unit,
-    onDeleteFeed: (String) -> Unit,
-    onRssHubInput: (String) -> Unit,
-    onSaveRssHub: () -> Unit,
     onOpenArticle: (RssArticle, Boolean) -> Unit,
-    onCloseArticle: () -> Unit,
-    onMarkRead: (String, Boolean) -> Unit,
-    onImportOpml: (String) -> Unit,
-    onExportOpml: () -> String,
 ) {
     val palette = BandBoxTheme.palette
-    val context = LocalContext.current
-
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-            }.getOrNull()?.let { xml -> onImportOpml(xml) }
-        }
-    }
-
-    val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/x-opml"),
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use {
-                    it.write(onExportOpml())
-                }
-            }
-        }
+    val now = remember(state.articles.size, state.refreshing) { System.currentTimeMillis() }
+    val enabledFeeds = state.feeds.filter { it.enabled }
+    val selectedFeedLabel = if (state.filter == "feed" && state.selectedFid.isNotEmpty()) {
+        feedNameOf(state.selectedFid).take(6)
+    } else {
+        "按来源"
     }
 
     BandBoxCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(
-                icon = BandBoxIcons.Rss,
-                contentDescription = null,
-                container = colors.container,
-                tint = colors.primary,
-                size = 40.dp,
-                iconSize = 24.dp,
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = "RSS 阅读",
-                style = BandBoxTheme.typography.cardTitle,
-                color = palette.textPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            StatusChip(
-                text = if (state.refreshing) "刷新中" else "未读 ${state.totalUnread}",
-                color = if (state.refreshing) palette.textSecondary else colors.primary,
-                container = if (state.refreshing) palette.surfaceSubtle else colors.container,
+        // 标题行：「RSS 阅读」+ 未读计数 + 右侧常驻「管理订阅」
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "RSS 阅读",
+                        style = BandBoxTheme.typography.cardTitle.copy(fontSize = 18.sp),
+                        color = palette.textPrimary,
+                    )
+                    if (state.refreshing) {
+                        InfiniteProgressIndicator(modifier = Modifier.size(14.dp))
+                    }
+                }
+                if (state.feeds.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (state.refreshing) "正在同步订阅…" else "${state.totalUnread} 篇未读",
+                        style = BandBoxTheme.typography.caption.copy(
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        color = palette.textSecondary,
+                    )
+                }
+            }
+            FeedActionTextButton(
+                text = "管理订阅",
+                onClick = onOpenManager,
             )
         }
 
         Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SmallPill("全部未读", !state.showManage && state.filter == "unread") { onSelectFilter("unread", "") }
-            SmallPill("最近阅读", !state.showManage && state.filter == "recent") { onSelectFilter("recent", "") }
-            for (feed in state.feeds.filter { it.enabled }) {
-                SmallPill(feed.title, !state.showManage && state.filter == "feed" && state.selectedFid == feed.id) {
-                    onSelectFilter("feed", feed.id)
-                }
+
+        // 等宽三段筛选：全部未读 / 最近阅读 / 按来源⌄
+        RssFilterBar(
+            filter = state.filter,
+            sourceLabel = selectedFeedLabel,
+            onSelectUnread = { onSelectFilter("unread", "") },
+            onSelectRecent = { onSelectFilter("recent", "") },
+            onOpenSourcePicker = onOpenSourcePicker,
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        when {
+            state.feeds.isEmpty() && !state.localLoading -> {
+                FeedEmptyState(
+                    icon = BandBoxIcons.Rss,
+                    title = "还没有订阅源",
+                    subtitle = "从精选列表添加，或输入自定义 HTTPS 地址",
+                    actionLabel = "添加订阅",
+                    onAction = onOpenAddFeed,
+                )
             }
-            SmallPill(if (state.showManage) "收起管理" else "订阅管理", state.showManage) { onToggleManage() }
-        }
-
-        if (state.showManage) {
-            Spacer(Modifier.height(10.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.surfaceSubtle)
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("已添加订阅（每源保留 30 篇 / 14 天）", style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary)
-                state.feeds.forEach { f ->
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = f.title + if (f.summaryOnly) "（仅摘要）" else "",
-                                style = BandBoxTheme.typography.body.copy(fontSize = 14.sp),
-                                color = palette.textPrimary,
-                            )
-                            Text(
-                                text = f.lastError.ifEmpty { f.url },
-                                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
-                                color = if (f.lastError.isNotEmpty()) palette.stockUp else palette.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        TextButton(
-                            text = "刷",
-                            onClick = { onRefreshFeed(f.id) },
-                            colors = compactTextButtonColors(),
-                            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            minWidth = 36.dp,
-                            minHeight = 36.dp,
-                        )
-                        TextButton(
-                            text = "删",
-                            onClick = { onDeleteFeed(f.id) },
-                            colors = compactTextButtonColors(BandBoxTheme.palette.stockUp),
-                            insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                            minWidth = 36.dp,
-                            minHeight = 36.dp,
-                        )
-                        Switch(checked = f.enabled, onCheckedChange = { onToggleFeedEnabled(f.id, it) })
-                    }
-                }
-
-                Spacer(Modifier.height(4.dp))
-                Text("添加自定义 HTTPS 订阅", style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary)
-                BandBoxTextField(
-                    value = state.customUrlInput,
-                    onValueChange = onCustomUrl,
-                    placeholder = "https://example.com/feed.xml",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+            enabledFeeds.isEmpty() && state.filter == "unread" && !state.localLoading -> {
+                FeedEmptyState(
+                    icon = BandBoxIcons.Rss,
+                    title = "已停用全部订阅",
+                    subtitle = "打开订阅管理重新启用需要的来源",
+                    actionLabel = "管理订阅",
+                    onAction = onOpenManager,
                 )
-                BandBoxTextField(
-                    value = state.customTitleInput,
-                    onValueChange = onCustomTitle,
-                    placeholder = "名称（可选）",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton("添加订阅", onAddCustom, Modifier.weight(1f), fillMaxWidth = false, compact = true)
-                    SecondaryButton(
-                        "OPML 导入",
-                        { importLauncher.launch(arrayOf("text/*", "application/xml", "*/*")) },
-                        Modifier.weight(1f),
-                        fillMaxWidth = false,
-                        compact = true,
-                    )
-                    SecondaryButton(
-                        "OPML 导出",
-                        { exportLauncher.launch("bandbox-feeds.opml") },
-                        Modifier.weight(1f),
-                        fillMaxWidth = false,
-                        compact = true,
-                    )
-                }
-
-                Spacer(Modifier.height(4.dp))
-                Text("精选可选源", style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+            }
+            state.articles.isEmpty() && state.localLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val existingIds = state.feeds.map { it.id }.toSet()
-                    RssCatalog.ENTRIES.filter { !existingIds.contains(it.id) }.forEach { entry ->
-                        val label = buildString {
-                            append("＋ ")
-                            append(entry.title)
-                            if (entry.summaryOnly) append("·摘要")
-                            if (entry.english) append("·EN")
-                        }
-                        SmallPill(label, false) { onAddCatalog(entry) }
-                    }
-                }
-
-                Spacer(Modifier.height(4.dp))
-                Text("RSSHub 实例（可选，仅自建公网 HTTPS）", style = BandBoxTheme.typography.bodySecondary, color = palette.textSecondary)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BandBoxTextField(
-                        value = state.rssHubInput,
-                        onValueChange = onRssHubInput,
-                        placeholder = "https://rsshub.example.com",
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SecondaryButton("保存", onSaveRssHub, fillMaxWidth = false, compact = true)
-                }
-            }
-        } else {
-            Spacer(Modifier.height(10.dp))
-            if (state.articles.isEmpty()) {
-                Text(
-                    text = "暂无文章。点「刷新全部」抓取最新订阅内容。",
-                    style = BandBoxTheme.typography.bodySecondary,
-                    color = palette.textSecondary,
-                )
-            } else {
-                state.articles.forEachIndexed { idx, art ->
-                    if (idx > 0) BandBoxDivider()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenArticle(art, false) }
-                            .padding(vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = art.title,
-                                style = BandBoxTheme.typography.body.copy(fontSize = 14.sp),
-                                color = if (art.readState == RssArticle.STATE_READ) palette.textSecondary else palette.textPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val timeStr = if (art.timeUnknown || art.pubAtMillis == null) {
-                                "时间未知"
-                            } else {
-                                FeedTime.formatShortTime(art.pubAtMillis, FeedTime.BEIJING)
-                            }
-                            val stateStr = when (art.readState) {
-                                RssArticle.STATE_READ -> "已读"
-                                RssArticle.STATE_EXCERPT -> "节选已读"
-                                else -> "未读"
-                            }
-                            val sumStr = if (art.summaryOnly) " · 仅摘要" else ""
-                            Text(
-                                text = "${feedNameOf(art.fid)} · $timeStr · $stateStr$sumStr",
-                                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
-                                color = palette.textSecondary,
-                            )
-                        }
-                        if (art.readOffset > 0 && art.readState != RssArticle.STATE_READ) {
-                            TextButton(
-                                text = "续读",
-                                onClick = { onOpenArticle(art, true) },
-                                colors = compactTextButtonColors(),
-                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                minWidth = 40.dp,
-                                minHeight = 36.dp,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        state.error?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(text = it, style = BandBoxTheme.typography.bodySecondary, color = palette.stockUp)
-        }
-        if (!connected) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "手环未连接：可在手机阅读全文，连接后可「同步目录到手环」。",
-                style = BandBoxTheme.typography.bodySecondary,
-                color = palette.textSecondary,
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SecondaryButton(
-                text = if (state.refreshing) "刷新中…" else "刷新全部",
-                onClick = onRefreshAll,
-                modifier = Modifier.weight(1f),
-                enabled = !state.refreshing,
-                fillMaxWidth = false,
-                compact = true,
-            )
-            SecondaryButton(
-                text = if (state.pushing) "同步中…" else "同步到手环",
-                onClick = onPush,
-                modifier = Modifier.weight(1f),
-                enabled = !state.pushing,
-                fillMaxWidth = false,
-                tonal = true,
-                compact = true,
-            )
-        }
-        state.notice?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = it,
-                style = BandBoxTheme.typography.bodySecondary,
-                color = if (it.startsWith("同步失败")) palette.stockUp else palette.statusConnected,
-            )
-        }
-    }
-
-    state.openArticle?.let { article ->
-        val scroll = androidx.compose.foundation.rememberScrollState()
-        val displayText = if (state.resumeFromOffset && article.readOffset > 0) {
-            val len = FeedProtocol.codePointLength(article.body)
-            val skip = article.readOffset.coerceAtMost(len)
-            val startIdx = article.body.offsetByCodePoints(0, skip)
-            "…（已从手环阅读位置 $skip 字处继续）\n\n" + article.body.substring(startIdx)
-        } else {
-            article.body
-        }
-        LaunchedEffect(article.aid, state.resumeFromOffset) {
-            scroll.scrollTo(0)
-        }
-        BandBoxDialog(
-            title = article.title,
-            onDismissRequest = onCloseArticle,
-            content = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(scroll),
-                ) {
-                    val badges = buildList {
-                        add(feedNameOf(article.fid))
-                        if (article.summaryOnly) add("仅摘要")
-                        if (article.truncatedPhone) add("已截断至 50000 字")
-                        if (article.readOffset > 0) add("手环进度 ${article.readOffset} 字")
-                    }.joinToString(" · ")
                     Text(
-                        text = badges,
+                        text = "读取本地文章…",
                         style = BandBoxTheme.typography.bodySecondary,
                         color = palette.textSecondary,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = displayText.ifBlank { "（该文章暂无正文内容）" },
-                        style = BandBoxTheme.typography.body,
-                        color = palette.textPrimary,
+                }
+            }
+            state.articles.isEmpty() -> {
+                val (emptyTitle, emptySub) = when (state.filter) {
+                    "recent" -> "还没有阅读记录" to "打开任意文章后将出现在这里"
+                    "feed" -> "该来源暂无文章" to "点击下方刷新获取最新内容"
+                    else -> "暂无未读文章" to "刷新订阅以检查最新更新"
+                }
+                FeedEmptyState(
+                    icon = BandBoxIcons.Rss,
+                    title = emptyTitle,
+                    subtitle = emptySub,
+                    actionLabel = if (state.filter == "recent") null else "刷新全部",
+                    onAction = if (state.filter == "recent") null else onRefreshAll,
+                )
+            }
+            else -> {
+                state.articles.forEachIndexed { idx, article ->
+                    if (idx > 0) BandBoxDivider(startIndent = 14.dp)
+                    RssArticleRowV2(
+                        article = article,
+                        sourceName = feedNameOf(article.fid),
+                        nowMillis = now,
+                        accentColor = palette.brandPrimary,
+                        onOpen = { onOpenArticle(article, false) },
+                        onResume = { onOpenArticle(article, true) },
                     )
                 }
-            },
-            actions = {
-                val isRead = article.readState == RssArticle.STATE_READ
-                BandBoxDialogButton(
-                    text = if (isRead) "标为未读" else "标为已读",
-                    onClick = { onMarkRead(article.aid, !isRead) },
-                    primary = true,
+            }
+        }
+
+        state.error?.takeIf { state.articles.isNotEmpty() }?.let { err ->
+            Spacer(Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                BandBoxIcon(
+                    icon = BandBoxIcons.Error,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                    tint = palette.stockUp,
                 )
-                if (article.link.startsWith("https://") || article.link.startsWith("http://")) {
-                    BandBoxDialogButton(
-                        text = "打开原文",
-                        onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.link)))
-                            }
-                        },
-                    )
-                }
-                BandBoxDialogButton(
-                    text = "关闭",
-                    onClick = onCloseArticle,
+                Text(
+                    text = err,
+                    style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
+                    color = palette.stockUp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            },
-        )
+            }
+        }
+
+        if (enabledFeeds.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            SecondaryButton(
+                text = if (state.pushing) "同步中…" else "同步到手环",
+                onClick = onPush,
+                enabled = !state.pushing,
+                tonal = true,
+                fillMaxWidth = true,
+            )
+            if (!connected) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "手环未连接，可在手机阅读全文，连接后可同步目录",
+                    style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
+                    color = palette.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun compactTextButtonColors(textColor: androidx.compose.ui.graphics.Color? = null) =
-    ButtonDefaults.textButtonColors(
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        disabledColor = androidx.compose.ui.graphics.Color.Transparent,
-        textColor = textColor ?: BandBoxTheme.palette.brandPrimary,
-        disabledTextColor = BandBoxTheme.palette.textSecondary,
-    )
+private fun RssFilterBar(
+    filter: String,
+    sourceLabel: String,
+    onSelectUnread: () -> Unit,
+    onSelectRecent: () -> Unit,
+    onOpenSourcePicker: () -> Unit,
+) {
+    val palette = BandBoxTheme.palette
+    val selectedIndex = when (filter) {
+        "recent" -> 1
+        "feed" -> 2
+        else -> 0
+    }
+    val height = 38.dp
+    val trackPadding = 3.dp
+    val outerCorner = height / 2.9f
+    val innerCorner = (height - trackPadding * 2) / 2.9f
+    val thumbShape = remember(innerCorner) { RoundedCornerShape(innerCorner) }
+    val trackColor = palette.surfaceSubtle
+    val thumbColor = if (palette.isDark) Color(0xFF3A3E48) else Color.White
 
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .squircleSurface(color = trackColor, cornerRadius = outerCorner)
+            .squircleBorder(width = 0.5.dp, color = palette.cardBorder, cornerRadius = outerCorner)
+            .padding(trackPadding)
+            .selectableGroup(),
+    ) {
+        val segWidth = maxWidth / 3f
+        val offset by animateDpAsState(
+            targetValue = segWidth * selectedIndex,
+            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+            label = "rssFilterOffset",
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = offset)
+                .width(segWidth)
+                .fillMaxHeight()
+                .shadow(
+                    elevation = if (palette.isDark) 0.dp else 2.5.dp,
+                    shape = thumbShape,
+                    ambientColor = Color.Black.copy(alpha = 0.08f),
+                    spotColor = Color.Black.copy(alpha = 0.10f),
+                )
+                .squircleSurface(color = thumbColor, cornerRadius = innerCorner)
+                .squircleBorder(
+                    width = 0.5.dp,
+                    color = if (palette.isDark) Color(0x28FFFFFF) else Color(0x0A000000),
+                    cornerRadius = innerCorner,
+                ),
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            RssFilterSegment("全部未读", selected = selectedIndex == 0, onClick = onSelectUnread, modifier = Modifier.weight(1f))
+            RssFilterSegment("最近阅读", selected = selectedIndex == 1, onClick = onSelectRecent, modifier = Modifier.weight(1f))
+            RssFilterSegment(
+                label = sourceLabel,
+                selected = selectedIndex == 2,
+                showChevron = true,
+                onClick = onOpenSourcePicker,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RssFilterSegment(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showChevron: Boolean = false,
+) {
+    val palette = BandBoxTheme.palette
+    val textColor by animateColorAsState(
+        targetValue = if (selected) palette.textPrimary else palette.textSecondary,
+        label = "rssFilterTextColor",
+    )
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = BandBoxTheme.typography.bodySecondary.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (showChevron) {
+            Spacer(Modifier.width(3.dp))
+            BandBoxIcon(
+                icon = BandBoxIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(12.dp)
+                    .rotate(90f),
+                tint = textColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RssArticleRowV2(
+    article: RssArticle,
+    sourceName: String,
+    nowMillis: Long,
+    accentColor: Color,
+    onOpen: () -> Unit,
+    onResume: () -> Unit,
+) {
+    val palette = BandBoxTheme.palette
+    val isRead = article.readState == RssArticle.STATE_READ
+    val hasResume = article.readOffset > 0 && !isRead
+    val timeStr = FeedFormatters.formatRelativeRssTime(
+        epochMillis = article.pubAtMillis ?: if (article.timeUnknown) null else article.firstSeenAtMillis,
+        nowMillis = nowMillis,
+        timeUnknown = article.timeUnknown,
+    )
+    val meta = buildString {
+        append(sourceName)
+        append(" · ")
+        append(timeStr)
+        if (article.summaryOnly) append(" · 仅摘要")
+        if (article.readState == RssArticle.STATE_EXCERPT) append(" · 节选已读")
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .clickable(onClick = onOpen)
+            .padding(vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 未读圆点（已读保留占位留白，使标题垂直左对齐如阅读器）
+        Box(
+            modifier = Modifier.width(14.dp).padding(top = 6.dp).align(Alignment.Top),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (!isRead) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(accentColor),
+                )
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = article.title,
+                style = BandBoxTheme.typography.body.copy(
+                    fontSize = 15.5.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = if (isRead) FontWeight.Normal else FontWeight.SemiBold,
+                ),
+                color = if (isRead) palette.textSecondary else palette.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = meta,
+                style = BandBoxTheme.typography.caption.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                ),
+                color = palette.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (hasResume) {
+            Spacer(Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button, onClick = onResume)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "续读",
+                    style = BandBoxTheme.typography.caption.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = accentColor,
+                )
+            }
+        }
+    }
+}

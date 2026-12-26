@@ -102,7 +102,7 @@
 
 <script>
 import g from '../../utils/g'
-import sensor from '@system.sensor'
+import accelHub from '../../utils/accelHub'
 import brightness from '@system.brightness'
 import cubeMotion from '../../utils/cubeMotion'
 import cubeStats from '../../utils/cubeStats'
@@ -195,6 +195,7 @@ let lastBig = ''
 let lastSub = ''
 let lastBtn = ''
 let modeCache = null  // 会话内已确认的模式（'flat'|'cd'）：热重进页即取即用，kv 读盘后校正
+let myConsumer = null // 挂进 accelHub 的帧消费者
 let tapGuardUntil = 0 // 刚点开始后的连点保护窗：这段里的点不当作「取消」
 
 export default life({
@@ -279,8 +280,9 @@ export default life({
     g.haptic.stop()
     this.clearTimers()
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    // 中途离开：放弃本次，不保存半次成绩
+    // 中途离开：放弃本次，不保存半次成绩；释放模块级内核引用
     if (core) core.abort()
+    core = null
   },
   clearTimers() {
     if (ticker) { clearInterval(ticker); ticker = null }
@@ -350,35 +352,20 @@ export default life({
   },
   subscribe() {
     const page = this
-    const onData = (ret) => {
-      if (!core) return
+    myConsumer = (ret) => {
+      if (!page.$valid || !core || !ret) return
       const snap = core.feed(ret.x || 0, ret.y || 0, ret.z || 0, Date.now())
       for (let i = 0; i < snap.events.length; i++) {
         page.handle(snap.events[i])
       }
       page.syncPhase()
     }
-    const onFail = () => {
-      // 'game'（20ms）个别固件不支持，退回 'ui'（60ms）
-      if (!page.triedUi) {
-        page.triedUi = true
-        try {
-          sensor.subscribeAccelerometer({ interval: 'ui', callback: onData, fail: () => page.sensorDown() })
-          return
-        } catch (e) {}
-      }
-      page.sensorDown()
-    }
-    try {
-      sensor.subscribeAccelerometer({ interval: 'game', callback: onData, fail: onFail })
-    } catch (e) {
-      onFail()
-    }
+    accelHub.setConsumer(myConsumer)
+    if (!accelHub.ensureSubscribed()) this.sensorDown()
   },
   unsubscribe() {
-    try {
-      sensor.unsubscribeAccelerometer()
-    } catch (e) {}
+    if (accelHub.clearConsumer(myConsumer)) accelHub.unsubscribe()
+    myConsumer = null
   },
   sensorDown() {
     sensorOk = false

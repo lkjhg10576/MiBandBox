@@ -53,7 +53,15 @@ class RssDictCodecTest {
             rebuilt.append(decoded)
         }
         val watchExpected = FeedProtocol.truncateCodePoints(mixed, 2000)
-        assertEquals(watchExpected, rebuilt.toString())
+        assertTrue("截断结果应是前 2000 码点的前缀", watchExpected.startsWith(rebuilt.toString()))
+        assertEquals(FeedProtocol.codePointLength(rebuilt.toString()), paginated.watchChars)
+        if (FeedProtocol.codePointLength(mixed) > 2000) {
+            assertTrue("截断应在最后 200 码点内寻找自然断点: ${paginated.watchChars}", paginated.watchChars in 1800..2000)
+            val tail = rebuilt.toString().last()
+            assertTrue("截断应落在段末或句末: '$tail'", tail == '\n' || tail == '。' || tail == '！' || tail == '？' || tail == '.')
+        } else {
+            assertEquals(watchExpected, rebuilt.toString())
+        }
         assertEquals(FeedProtocol.codePointLength(mixed) > 2000, paginated.truncated)
     }
 
@@ -88,5 +96,129 @@ class RssDictCodecTest {
         val quotes = "\"\\".repeat(250)
         val qp = RssDictCodec.paginate(quotes, clientDictVersion = 1, pageBytes = 400)
         assertTrue(qp.pages.all { FeedProtocol.jsonContentBytes(it.text) <= 400 })
+    }
+
+    @Test
+    fun `smart pagination keeps complete paragraphs and allows extending up to 400 bytes`() {
+        // 优先级 2：两段合起来在 raw 下约 375 B（超过 360 B 目标但 ≤ 400 B 硬上限），应延伸至段末
+        val p1 = "a".repeat(185) + "\n\n"
+        val p2 = "b".repeat(186) + "\n\n"
+        val p3 = "c".repeat(120)
+        val body = p1 + p2 + p3
+        val paginated = RssDictCodec.paginate(body, clientDictVersion = 0, pageBytes = 400)
+        // raw 硬上限 240 码点；用小字数英文+中文混合测字节延伸（码点 < 240，字节 360..400）
+        val cn1 = "甲".repeat(62) + "\n\n" // 188 B raw
+        val cn2 = "乙".repeat(62) + "\n\n" // 188 B raw，合计 376 B（128 码点，>360 且 <=400）
+        val cn3 = "丙".repeat(40)
+        val cnRes = RssDictCodec.paginate(cn1 + cn2 + cn3, clientDictVersion = 0, pageBytes = 400)
+        assertEquals(2, cnRes.pages.size)
+        assertEquals(cn1 + cn2, cnRes.pages[0].text)
+        assertEquals(cn3, cnRes.pages[1].text)
+        assertTrue(FeedProtocol.jsonContentBytes(cnRes.pages[0].text) in 361..400)
+
+        // 优先级 3：第二段无法整体放入 400 B，应提前在第一段末尾结束，将第二段完整留到下一片
+        val e1 = "甲".repeat(70) + "\n\n" // 212 B raw
+        val e2 = "乙".repeat(100) + "\n\n" // 302 B raw，合计 514 B > 400 B
+        val e3 = "丙".repeat(30)
+        val early = RssDictCodec.paginate(e1 + e2 + e3, clientDictVersion = 0, pageBytes = 400)
+        assertEquals(e1, early.pages[0].text)
+        assertEquals(e2 + e3, early.pages[1].text)
+
+        // 验证上述纯 ASCII 仍严格遵守 240 码点硬上限且无损
+        assertTrue(paginated.pages.all { FeedProtocol.codePointLength(it.text) <= 240 })
+        assertEquals(body, paginated.pages.joinToString("") { it.text })
+    }
+
+    @Test
+    fun `overlong single paragraph prefers sentence end then clause or space and never splits emoji`() {
+        // 优先级 4a：中文句末优先于分句标点，不拆开右引号
+        val zhLong = "第一部分内容很长，包含很多细节，" + "测试数据".repeat(20) + "。”" + "第二部分内容非常长，" + "继续延伸".repeat(30)
+        val zhP = RssDictCodec.paginate(zhLong, clientDictVersion = 0, pageBytes = 400)
+        assertTrue(zhP.pages.size >= 2)
+        assertTrue("第一片应停在句末右引号后: ${zhP.pages[0].text.takeLast(12)}", zhP.pages[0].text.endsWith("。”"))
+        assertEquals(zhLong, zhP.pages.joinToString("") { it.text })
+
+        // 优先级 4a：英文句末避免拆小数点和域名
+        val enLong = "This overview mentions version 3.14 and visits example.com for details. " +
+            "Another sentence keeps going with plain words until the end of this long paragraph and mentions 1,000 items at 12:30 today. " +
+            "Trailing words keep the length over two hundred forty code points easily so splitting triggers cleanly."
+        val enP = RssDictCodec.paginate(enLong, clientDictVersion = 0, pageBytes = 400)
+        assertTrue(enP.pages.size >= 2)
+        assertFalse(enP.pages[0].text.endsWith("3."))
+        assertFalse(enP.pages[0].text.endsWith("example."))
+        assertTrue("英文句末应停在完整句子边界: '${enP.pages[0].text.takeLast(15)}'", enP.pages[0].text.endsWith("."))
+        assertEquals(enLong, enP.pages.joinToString("") { it.text })
+
+        // 优先级 4b：无句末标点时在分句标点/空格处切分，避免拆千分位 1,000 或时间 12:30
+        val noSent = "a".repeat(220) + " 1,000 12:30 " + "b".repeat(40)
+        val noSentP = RssDictCodec.paginate(noSent, clientDictVersion = 0, pageBytes = 400)
+        assertTrue(noSentP.pages.size >= 2)
+        assertFalse(noSentP.pages[0].text.endsWith("1,"))
+        assertFalse(noSentP.pages[0].text.endsWith("12:"))
+        assertEquals(noSent, noSentP.pages.joinToString("") { it.text })
+
+        // 优先级 5：无任何自然断点 + Emoji 连续长串，不得拆开代理对
+        val emojiStream = "😀🎉🚀".repeat(120)
+        val emP = RssDictCodec.paginate(emojiStream, clientDictVersion = 1, pageBytes = 400)
+        assertTrue(emP.pages.size >= 2)
+        val rebuilt = StringBuilder()
+        for (pg in emP.pages) {
+            val dec = RssDictCodec.decode(pg.enc, pg.text)!!
+            assertTrue(FeedProtocol.jsonContentBytes(pg.text) <= 400)
+            assertTrue(FeedProtocol.codePointLength(dec) <= 240)
+            // 确保无孤立代理项
+            for (idx in dec.indices) {
+                val c = dec[idx]
+                if (Character.isHighSurrogate(c)) {
+                    assertTrue(idx + 1 < dec.length && Character.isLowSurrogate(dec[idx + 1]))
+                } else if (Character.isLowSurrogate(c)) {
+                    assertTrue(idx > 0 && Character.isHighSurrogate(dec[idx - 1]))
+                }
+            }
+            rebuilt.append(dec)
+        }
+        assertEquals(emojiStream, rebuilt.toString())
+    }
+
+    @Test
+    fun `truncation at 2000 code points prefers paragraph end then sentence end in last 200 chars`() {
+        // 最后 200 码点内存在完整段末（含连续换行）→ 截在首个 \n 之后，不留多余空行
+        val withPara = "中".repeat(1880) + "\n\n" + "乙".repeat(200)
+        val p1 = RssDictCodec.paginate(withPara, clientDictVersion = 1, pageBytes = 400)
+        assertTrue(p1.truncated)
+        assertEquals(1881, p1.watchChars)
+        val d1 = p1.pages.joinToString("") { RssDictCodec.decode(it.enc, it.text)!! }
+        assertTrue(d1.endsWith("中\n"))
+        assertFalse(d1.contains("乙"))
+
+        // 无段末但有句末 → 截在句末
+        val withSent = "中".repeat(1850) + "。" + "乙".repeat(200)
+        val p2 = RssDictCodec.paginate(withSent, clientDictVersion = 1, pageBytes = 400)
+        assertTrue(p2.truncated)
+        assertEquals(1851, p2.watchChars)
+        val d2 = p2.pages.joinToString("") { RssDictCodec.decode(it.enc, it.text)!! }
+        assertTrue(d2.endsWith("。"))
+        assertFalse(d2.contains("乙"))
+
+        // 最后 200 码点内无段末也无句末 → 在 2000 处硬截断
+        val plain = "中".repeat(1700) + "。" + "甲".repeat(400)
+        val p3 = RssDictCodec.paginate(plain, clientDictVersion = 1, pageBytes = 400)
+        assertTrue(p3.truncated)
+        assertEquals(2000, p3.watchChars)
+
+        // 标题过短（<80B）紧跟超长段（>400B）时，不浪费一整片只放标题
+        val tinyTitle = "引言\n\n" + "很长一段正文".repeat(120)
+        val tp = RssDictCodec.paginate(tinyTitle, clientDictVersion = 0, pageBytes = 400)
+        assertTrue(FeedProtocol.jsonContentBytes(tp.pages[0].text) >= 120)
+        assertEquals(tinyTitle, tp.pages.joinToString("") { it.text })
+
+        // 小容量 pageBytes 请求仍兼容旧设备
+        val small = RssDictCodec.paginate("第一段短文。\n\n第二段短文。\n\n第三段短文。".repeat(8), clientDictVersion = 0, pageBytes = 200)
+        assertTrue(small.pages.all { FeedProtocol.jsonContentBytes(it.text) <= 200 })
+
+        // 连续换行无损拼接 + 跨片超长段落不额外插换行
+        val multiNl = "段甲\n\n\n段乙\n段丙"
+        val mnP = RssDictCodec.paginate(multiNl, clientDictVersion = 1, pageBytes = 400)
+        assertEquals(multiNl, mnP.pages.joinToString("") { RssDictCodec.decode(it.enc, it.text)!! })
     }
 }

@@ -294,4 +294,36 @@ class OtpProtocolTest {
         repeat(5000) { seen.add(OtpProtocol.makeId("ot")) }
         assertEquals(5000, seen.size)
     }
+
+    @Test
+    fun `acceptChunk rejects total above MAX_SESSION_PARTS`() {
+        val session = OtpProtocol.createSession()
+        val r = OtpProtocol.acceptChunk(
+            session,
+            chunkMsg("p1", 0, OtpProtocol.MAX_SESSION_PARTS + 1, "accounts", "accounts", "[]"),
+        )
+        assertFalse(r.ok)
+        assertEquals(OtpProtocol.ERR_BAD_SEQ, r.reason)
+        assertEquals(0, session.parts.size)
+    }
+
+    @Test
+    fun `acceptChunk rejects cumulative bytes above MAX_SESSION_BYTES without growing parts`() {
+        val session = OtpProtocol.createSession()
+        val big = "x".repeat(12 * 1024) // 170 * 12288 = 2,088,960B <= 2MB；第 171 片超 2MB
+        for (i in 0 until 170) {
+            val r = OtpProtocol.acceptChunk(session, chunkMsg("big", i, 200, "accounts", "accounts", big))
+            assertTrue("part $i should be ok", r.ok)
+        }
+        val bytesBefore = session.bytes
+        val over = OtpProtocol.acceptChunk(session, chunkMsg("big", 170, 200, "accounts", "accounts", big))
+        assertFalse(over.ok)
+        assertEquals(OtpProtocol.ERR_TOO_LARGE, over.reason)
+        assertEquals(170, session.parts.size)
+        assertEquals(bytesBefore, session.bytes)
+
+        val fresh = OtpProtocol.acceptChunk(session, chunkMsg("other", 0, 2, "accounts", "accounts", "[]"))
+        assertTrue(fresh.ok)
+        assertEquals(2, session.bytes)
+    }
 }

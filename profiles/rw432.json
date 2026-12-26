@@ -3409,40 +3409,48 @@
         ".pageInd { width: 320px;"
       ],
       [
-        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
-        ".bodyScroll { position: absolute; left: 8px; top: 100px; width: 416px; height: 310px; }"
+        ".bodyScroll { position: absolute; left: 6px; top: 102px; width: 200px; height: 364px; }",
+        ".bodyScroll { position: absolute; left: 8px; top: 102px; width: 416px; height: 380px; }"
       ],
       [
         ".bodyInner { width: 200px;",
         ".bodyInner { width: 416px;"
       ],
       [
-        ".bodyText { width: 190px;",
-        ".bodyText { width: 406px;"
+        ".topHint { width: 190px;",
+        ".topHint { width: 406px;"
+      ],
+      [
+        ".bodyContent { width: 190px;",
+        ".bodyContent { width: 406px;"
+      ],
+      [
+        ".paraText { width: 190px;",
+        ".paraText { width: 406px;"
+      ],
+      [
+        ".footBox { width: 190px;",
+        ".footBox { width: 406px;"
+      ],
+      [
+        ".footNotice { width: 190px;",
+        ".footNotice { width: 406px;"
+      ],
+      [
+        ".footBtn { width: 190px;",
+        ".footBtn { width: 406px;"
+      ],
+      [
+        ".footBtnT { width: 190px;",
+        ".footBtnT { width: 406px;"
       ],
       [
         "const BODY_W = 190",
         "const BODY_W = 406"
       ],
       [
-        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
-        ".noticeRow { position: absolute; left: 8px; top: 414px; width: 416px;"
-      ],
-      [
-        ".noticeT { width: 200px;",
-        ".noticeT { width: 416px;"
-      ],
-      [
-        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
-        ".navRow { position: absolute; left: 8px; top: 436px; width: 416px;"
-      ],
-      [
-        ".navBtn { width: 96px;",
-        ".navBtn { width: 202px;"
-      ],
-      [
-        ".navT { width: 96px;",
-        ".navT { width: 202px;"
+        "const VIEW_H = 364",
+        "const VIEW_H = 380"
       ]
     ]
   }

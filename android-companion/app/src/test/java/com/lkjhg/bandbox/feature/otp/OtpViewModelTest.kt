@@ -271,4 +271,40 @@ class OtpViewModelTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun `refresh clears partial chunk sessions so stale fragments cannot complete`() = runBlocking {
+        val client = FakeCompanionClient()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val vm = OtpViewModel(
+            client = client,
+            scopeOverride = scope,
+            ackTimeoutMs = 5_000L,
+            pullTimeoutMs = 5_000L,
+            chunkIntervalMs = 0L,
+        )
+        try {
+            vm.onOpen() // 启动 incoming collector（refresh 内部也会 startCollectorOnce）
+            client.emitIncoming(
+                """{"app":"${OtpProtocol.APP_ID}","v":1,"type":"chunk","id":"sess1","seq":0,"total":2,"kind":"accounts","field":"accounts","data":"[]"}""",
+                type = "chunk",
+            )
+            delay(20L)
+            assertEquals("1/2", vm.state.value.progress)
+
+            // refresh 清空旧分片会话；随后到达的 seq=1 缺前片，按 bad-seq 失败而不是拼出完整会话
+            vm.refresh()
+            client.emitIncoming(
+                """{"app":"${OtpProtocol.APP_ID}","v":1,"type":"chunk","id":"sess1","seq":1,"total":2,"kind":"accounts","field":"accounts","data":"[]"}""",
+                type = "chunk",
+            )
+            delay(20L)
+            assertEquals("", vm.state.value.progress)
+            assertTrue("缺 seq=0 的残片不得拼成完整 payload", vm.state.value.error != null)
+            assertTrue(vm.state.value.status.isEmpty() || !vm.state.value.status.contains("已拉取"))
+        } finally {
+            vm.onClose()
+            scope.cancel()
+        }
+    }
 }

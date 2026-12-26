@@ -809,40 +809,48 @@
         ".pageInd { width: 211px;"
       ],
       [
-        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
-        ".bodyScroll { position: absolute; left: 88px; top: 116px; width: 291px; height: 222px; }"
+        ".bodyScroll { position: absolute; left: 6px; top: 102px; width: 200px; height: 364px; }",
+        ".bodyScroll { position: absolute; left: 88px; top: 118px; width: 291px; height: 288px; }"
       ],
       [
         ".bodyInner { width: 200px;",
         ".bodyInner { width: 291px;"
       ],
       [
-        ".bodyText { width: 190px;",
-        ".bodyText { width: 281px;"
+        ".topHint { width: 190px;",
+        ".topHint { width: 281px;"
+      ],
+      [
+        ".bodyContent { width: 190px;",
+        ".bodyContent { width: 281px;"
+      ],
+      [
+        ".paraText { width: 190px;",
+        ".paraText { width: 281px;"
+      ],
+      [
+        ".footBox { width: 190px;",
+        ".footBox { width: 281px;"
+      ],
+      [
+        ".footNotice { width: 190px;",
+        ".footNotice { width: 281px;"
+      ],
+      [
+        ".footBtn { width: 190px;",
+        ".footBtn { width: 281px;"
+      ],
+      [
+        ".footBtnT { width: 190px;",
+        ".footBtnT { width: 281px;"
       ],
       [
         "const BODY_W = 190",
         "const BODY_W = 281"
       ],
       [
-        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
-        ".noticeRow { position: absolute; left: 88px; top: 340px; width: 291px;"
-      ],
-      [
-        ".noticeT { width: 200px;",
-        ".noticeT { width: 291px;"
-      ],
-      [
-        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
-        ".navRow { position: absolute; left: 88px; top: 360px; width: 291px;"
-      ],
-      [
-        ".navBtn { width: 96px;",
-        ".navBtn { width: 141px;"
-      ],
-      [
-        ".navT { width: 96px;",
-        ".navT { width: 141px;"
+        "const VIEW_H = 364",
+        "const VIEW_H = 288"
       ]
     ],
     "src/pages/unitconvert/convert/convert.ux": [

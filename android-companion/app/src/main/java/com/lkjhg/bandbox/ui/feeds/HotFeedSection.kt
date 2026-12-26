@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,378 +13,311 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.border
-import androidx.compose.ui.text.font.FontWeight
-import com.lkjhg.bandbox.ui.components.BandBoxDivider
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.feature.feeds.HotRssViewModel
 import com.lkjhg.bandbox.ui.components.BandBoxCard
-import com.lkjhg.bandbox.ui.components.IconTile
+import com.lkjhg.bandbox.ui.components.BandBoxDivider
+import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import com.lkjhg.bandbox.ui.components.SecondaryButton
-import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
-import com.lkjhg.bandbox.ui.components.BandBoxTextField
-import com.lkjhg.bandbox.ui.components.BandBoxIcons
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
 
-
+/**
+ * 热搜榜主页（V2 改版）。
+ *
+ * - 「管理平台」始终固定在标题栏右侧，无须横向滑动；
+ * - 平台切换改为「当前平台名称 + 下拉箭头」按钮，点击弹出平台选择面板；
+ * - 前三名暖色等宽排名数字，其余弱化次级色；标题最多两行，热度与标签无数据时不占位。
+ */
 @Composable
-internal fun HotFeedCard(
+internal fun HotFeedSection(
     state: HotRssViewModel.HotUiState,
     connected: Boolean,
     colors: FeatureColors,
-    onSelectPlatform: (String) -> Unit,
+    onOpenPicker: () -> Unit,
+    onOpenManager: () -> Unit,
     onRefresh: () -> Unit,
     onPush: () -> Unit,
-    onToggleManager: () -> Unit,
-    onSetEnabled: (String, Boolean) -> Unit,
-    onMove: (String, Int) -> Unit,
-    onReset: (String) -> Unit,
-    onDailyHotInput: (String) -> Unit,
-    onSaveDailyHot: () -> Unit,
-    onTestDailyHot: () -> Unit,
 ) {
     val palette = BandBoxTheme.palette
     val context = LocalContext.current
     val snapshot = state.snapshot
     val enabled = state.statuses.filter { it.enabled }
+    val currentName = enabled.firstOrNull { it.id == state.selectedPlatform }?.name
+        ?: snapshot?.name?.takeIf { it.isNotBlank() }
+        ?: "选择平台"
 
     BandBoxCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(
-                icon = BandBoxIcons.Hot,
-                contentDescription = null,
-                container = colors.container,
-                tint = colors.primary,
-                size = 40.dp,
-                iconSize = 24.dp,
-            )
-            Spacer(Modifier.width(12.dp))
+        // 标题行：「热搜榜」+ 右侧常驻「管理平台」
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = "热搜榜",
-                style = BandBoxTheme.typography.cardTitle,
+                style = BandBoxTheme.typography.cardTitle.copy(fontSize = 18.sp),
                 color = palette.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            StatusChip(
-                text = when {
-                    state.loading -> "刷新中"
-                    snapshot == null -> "待加载"
-                    snapshot.cached -> "缓存"
-                    else -> "最新"
-                },
-                color = when {
-                    state.loading || snapshot == null -> palette.textSecondary
-                    snapshot.cached -> palette.statusWarning
-                    else -> palette.statusConnected
-                },
-                container = when {
-                    state.loading || snapshot == null -> palette.surfaceSubtle
-                    snapshot.cached -> palette.statusWarningContainer
-                    else -> palette.statusConnectedContainer
-                },
+            FeedActionTextButton(
+                text = "管理平台",
+                onClick = onOpenManager,
             )
         }
 
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            for (p in enabled) {
-                SmallPill(
-                    label = p.name,
-                    selected = state.selectedPlatform == p.id,
-                    onClick = { onSelectPlatform(p.id) },
-                )
-            }
-            SmallPill(
-                label = if (state.showManager) "收起管理" else "平台管理",
-                selected = state.showManager,
-                onClick = onToggleManager,
-            )
-        }
-
-        if (state.showManager) {
-            Spacer(Modifier.height(10.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.surfaceSubtle)
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = "平台独立启停与排序（默认仅开 V2EX 与 HN 热门；微博、抖音暂不接入直连）",
-                    style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
-                    color = palette.textSecondary,
-                )
-                state.statuses.forEachIndexed { idx, st ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = st.name,
-                                style = BandBoxTheme.typography.body,
-                                color = palette.textPrimary,
-                            )
-                            Text(
-                                text = buildString {
-                                    append(st.note)
-                                    if (st.blocked) append(" · 已停用")
-                                    else if (st.lastError.isNotEmpty()) append(" · ${st.lastError}")
-                                },
-                                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 11.sp),
-                                color = if (st.blocked) palette.stockUp else palette.textSecondary,
-                            )
-                        }
-                        if (st.blocked || st.failCount >= 3) {
-                            TextButton(
-                                text = "重置",
-                                onClick = { onReset(st.id) },
-                                colors = compactTextButtonColors(),
-                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                minWidth = 40.dp,
-                                minHeight = 36.dp,
-                            )
-                        }
-                        if (idx > 0) {
-                            TextButton(
-                                text = "↑",
-                                onClick = { onMove(st.id, -1) },
-                                colors = compactTextButtonColors(),
-                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                minWidth = 40.dp,
-                                minHeight = 36.dp,
-                            )
-                        }
-                        if (idx < state.statuses.lastIndex) {
-                            TextButton(
-                                text = "↓",
-                                onClick = { onMove(st.id, 1) },
-                                colors = compactTextButtonColors(),
-                                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                minWidth = 40.dp,
-                                minHeight = 36.dp,
-                            )
-                        }
-                        Switch(
-                            checked = st.enabled,
-                            onCheckedChange = { onSetEnabled(st.id, it) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "备用 DailyHotApi（可选，仅限自建公网 HTTPS，不预置第三方实例）",
-                    style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
-                    color = palette.textSecondary,
-                )
-                BandBoxTextField(
-                    value = state.dailyHotInput,
-                    onValueChange = onDailyHotInput,
-                    placeholder = "https://hot.example.com",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(
-                        text = "保存地址",
-                        onClick = onSaveDailyHot,
-                        modifier = Modifier.weight(1f),
-                        fillMaxWidth = false,
-                        compact = true,
-                    )
-                    SecondaryButton(
-                        text = if (state.testingDailyHot) "测试中…" else "连接测试",
-                        onClick = onTestDailyHot,
-                        modifier = Modifier.weight(1f),
-                        enabled = !state.testingDailyHot,
-                        fillMaxWidth = false,
-                        compact = true,
-                    )
-                }
-                state.dailyHotMessage?.let {
-                    Text(
-                        text = it,
-                        style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
-                        color = if (it.startsWith("✗") || it.startsWith("仅支持") || it.startsWith("地址")) {
-                            palette.stockUp
-                        } else {
-                            palette.statusConnected
-                        },
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-        if (snapshot != null && snapshot.ok) {
-            snapshot.items.forEachIndexed { idx, item ->
-                if (idx > 0) BandBoxDivider(startIndent = 26.dp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(enabled = item.url.isNotEmpty()) {
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
-                            }
-                        }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Text(
-                        text = "%02d".format(item.rank),
-                        style = BandBoxTheme.typography.numeric.copy(fontSize = 13.sp),
-                        color = if (item.rank <= 3) colors.primary else palette.textSecondary,
-                        modifier = Modifier.width(26.dp),
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.title,
-                            style = BandBoxTheme.typography.body.copy(fontSize = 14.sp),
-                            color = palette.textPrimary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val meta = listOfNotNull(
-                            item.heat.takeIf { it.isNotEmpty() },
-                            item.tag.takeIf { it.isNotEmpty() },
-                        ).joinToString(" · ")
-                        if (meta.isNotEmpty()) {
-                            Text(
-                                text = meta,
-                                style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 12.sp),
-                                color = palette.textSecondary,
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "来源 ${snapshot.src} · 更新 ${snapshot.fetchedAt}" + if (snapshot.cached) "（缓存）" else "",
-                style = BandBoxTheme.typography.bodySecondary,
-                color = if (snapshot.cached) palette.statusWarning else palette.textSecondary,
-            )
-        } else if (state.loading) {
-            Text(
-                text = "加载热搜中…",
-                style = BandBoxTheme.typography.bodySecondary,
-                color = palette.textSecondary,
+        if (enabled.isEmpty()) {
+            FeedEmptyState(
+                icon = BandBoxIcons.Hot,
+                title = "还没有启用热搜平台",
+                subtitle = "开启至少一个平台即可浏览榜单",
+                actionLabel = "管理平台",
+                onAction = onOpenManager,
             )
         } else {
-            Text(
-                text = "暂无榜单数据，点击「刷新」获取。",
-                style = BandBoxTheme.typography.bodySecondary,
-                color = palette.textSecondary,
-            )
-        }
+            Spacer(Modifier.height(4.dp))
+            // 当前平台下拉切换器 + 右侧轻量更新时间。
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.surfaceSubtle)
+                        .clickable(role = Role.Button, onClick = onOpenPicker)
+                        .padding(start = 14.dp, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = currentName,
+                        style = BandBoxTheme.typography.bodySecondary.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = palette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    BandBoxIcon(
+                        icon = BandBoxIcons.ChevronRight,
+                        contentDescription = "切换平台",
+                        modifier = Modifier
+                            .size(14.dp)
+                            .rotate(90f),
+                        tint = palette.textSecondary,
+                    )
+                }
 
-        state.error?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(text = it, style = BandBoxTheme.typography.bodySecondary, color = palette.stockUp)
-        }
-        if (!connected) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "手环未连接：可在手机查看榜单，连接后可「同步到手环」。",
-                style = BandBoxTheme.typography.bodySecondary,
-                color = palette.textSecondary,
-            )
-        }
+                Spacer(Modifier.weight(1f))
 
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SecondaryButton(
-                text = if (state.loading) "刷新中…" else "刷新",
-                onClick = onRefresh,
-                modifier = Modifier.weight(1f),
-                enabled = !state.loading,
-                fillMaxWidth = false,
-                compact = true,
-            )
-            SecondaryButton(
-                text = if (state.pushing) "同步中…" else "同步到手环",
-                onClick = onPush,
-                modifier = Modifier.weight(1f),
-                enabled = !state.pushing,
-                fillMaxWidth = false,
-                tonal = true,
-                compact = true,
-            )
-        }
-        state.notice?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = it,
-                style = BandBoxTheme.typography.bodySecondary,
-                color = if (it.startsWith("同步失败")) palette.stockUp else palette.statusConnected,
-            )
+                if (state.loading) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        InfiniteProgressIndicator(modifier = Modifier.size(14.dp))
+                        Text(
+                            text = "刷新中",
+                            style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
+                            color = palette.textSecondary,
+                        )
+                    }
+                } else if (snapshot != null && snapshot.ok) {
+                    val time = FeedFormatters.clockOnly(snapshot.fetchedAt)
+                    val label = buildString {
+                        append("更新于 ")
+                        append(time)
+                        if (snapshot.cached) append(" · 缓存")
+                    }
+                    Text(
+                        text = label,
+                        style = BandBoxTheme.typography.caption.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        color = if (snapshot.cached) palette.statusWarning else palette.textSecondary,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            if (snapshot != null && snapshot.ok && snapshot.items.isNotEmpty()) {
+                snapshot.items.forEachIndexed { idx, item ->
+                    if (idx > 0) BandBoxDivider(startIndent = 32.dp)
+                    val hasUrl = item.url.isNotEmpty()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .then(
+                                if (hasUrl) {
+                                    Modifier.clickable {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(vertical = 9.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(
+                            text = "%02d".format(item.rank),
+                            style = BandBoxTheme.typography.numeric.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = if (item.rank <= 3) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                            color = if (item.rank <= 3) colors.primary else palette.textSecondary,
+                            modifier = Modifier.width(32.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.title,
+                                style = BandBoxTheme.typography.body.copy(
+                                    fontSize = 15.sp,
+                                    lineHeight = 21.sp,
+                                    fontWeight = FontWeight.Normal,
+                                ),
+                                color = palette.textPrimary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val meta = listOfNotNull(
+                                item.heat.takeIf { it.isNotEmpty() },
+                                item.tag.takeIf { it.isNotEmpty() },
+                            ).joinToString(" · ")
+                            if (meta.isNotEmpty()) {
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    text = meta,
+                                    style = BandBoxTheme.typography.caption.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Normal,
+                                    ),
+                                    color = palette.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 底部来源集中展示
+                val srcLabel = hotSourceDisplayLabel(snapshot.src)
+                if (srcLabel.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "来源 $srcLabel",
+                        style = BandBoxTheme.typography.caption.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        color = palette.textSecondary.copy(alpha = 0.85f),
+                    )
+                }
+            } else if (state.loading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 36.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "加载榜单中…",
+                        style = BandBoxTheme.typography.bodySecondary,
+                        color = palette.textSecondary,
+                    )
+                }
+            } else {
+                FeedEmptyState(
+                    icon = BandBoxIcons.Hot,
+                    title = "暂无榜单数据",
+                    subtitle = state.error ?: "请检查网络后刷新重试",
+                    actionLabel = "刷新榜单",
+                    onAction = onRefresh,
+                )
+            }
+
+            state.error?.takeIf { snapshot != null && snapshot.ok }?.let { err ->
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    BandBoxIcon(
+                        icon = BandBoxIcons.Error,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = palette.statusWarning,
+                    )
+                    Text(
+                        text = err,
+                        style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
+                        color = palette.statusWarning,
+                    )
+                }
+            }
+
+            if (snapshot != null && snapshot.ok) {
+                Spacer(Modifier.height(14.dp))
+                SecondaryButton(
+                    text = if (state.pushing) "同步中…" else "同步到手环",
+                    onClick = onPush,
+                    enabled = !state.pushing,
+                    tonal = true,
+                    fillMaxWidth = true,
+                )
+                if (!connected) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "手环未连接，连接后可同步到手环",
+                        style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
+                        color = palette.textSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }
 
-@Composable
-internal fun SmallPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val palette = BandBoxTheme.palette
-    val container = if (selected) palette.brandPrimary else palette.surfaceSubtle
-    val content = if (selected) Color.White else palette.textSecondary
-    val shape = RoundedCornerShape(999.dp)
-    Box(
-        modifier = Modifier
-            .height(34.dp)
-            .clip(shape)
-            .background(container)
-            .then(
-                if (!selected) {
-                    Modifier.border(0.5.dp, palette.cardBorder, shape)
-                } else {
-                    Modifier
-                },
-            )
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = BandBoxTheme.typography.caption.copy(
-                fontSize = 12.5.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            ),
-            color = content,
-        )
-    }
+private fun hotSourceDisplayLabel(src: String): String = when (src) {
+    "v2ex" -> "V2EX 官方接口"
+    "hn" -> "Algolia HN Search"
+    "baidu" -> "百度热搜"
+    "zhihu" -> "知乎热榜"
+    "toutiao" -> "今日头条"
+    "juejin" -> "掘金热榜"
+    "bili_hot" -> "哔哩哔哩热词"
+    "bili_video" -> "哔哩哔哩热门"
+    "netease" -> "网易新闻"
+    "dailyhotapi" -> "自建 DailyHotApi"
+    else -> src
 }
-
-@Composable
-private fun compactTextButtonColors() = ButtonDefaults.textButtonColors(
-    color = Color.Transparent,
-    disabledColor = Color.Transparent,
-    textColor = BandBoxTheme.palette.brandPrimary,
-    disabledTextColor = BandBoxTheme.palette.textSecondary,
-)

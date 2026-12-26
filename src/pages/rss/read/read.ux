@@ -6,25 +6,23 @@
     <pagehead title="{{ headerTitle }}" clock="{{ clock }}"></pagehead>
 
     <div class="metaRow">
-      <text class="f pageInd">{{ pageInd }}</text>
+      <text class="f pageInd">{{ progressText }}</text>
       <div class="fontBtn glassPill" @click="toggleFont"><text class="f fontBtnT">{{ fontSize }}px</text></div>
     </div>
 
-    <scroll class="bodyScroll" scroll-y="true" bounces="true">
+    <scroll id="bodyScroll" class="bodyScroll" scroll-y="true" bounces="false" @scroll="onScroll">
       <div class="bodyInner" style="height: {{ bodyH }}px;">
-        <text class="f bodyText" style="font-size: {{ fontSize }}px; line-height: {{ lineH }}px;">{{ bodyText }}</text>
+        <text class="f topHint" if="{{ hasMissingPrefix }}">离线片段，联网后自动补齐前文</text>
+        <div id="bodyContent" class="bodyContent">
+          <text class="f paraText" for="{{ p in paras }}" tid="k" style="font-size: {{ fontSize }}px; line-height: {{ lineH }}px; margin-bottom: {{ p.gap }}px;">{{ p.text }}</text>
+        </div>
+        <div id="footBox" class="footBox">
+          <text class="f footNotice" if="{{ footerNote }}">{{ footerNote }}</text>
+          <div class="footBtn glassPill" if="{{ showRetry }}" @click="retryFetch"><text class="f footBtnT">重试加载</text></div>
+          <div class="footBtn footPrimary" if="{{ showFinish }}" @click="finishRead"><text class="f footBtnT">{{ finishLabel }}</text></div>
+        </div>
       </div>
     </scroll>
-
-    <div class="noticeRow">
-      <text class="f noticeT" if="{{ noticeText }}">{{ noticeText }}</text>
-    </div>
-
-    <div class="navRow">
-      <div class="navBtn glassPill" @click="prevPage"><text class="f navT" style="color: {{ page > 1 ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }};">上一页</text></div>
-      <div class="navBtn navPrimary" if="{{ !missingRetry }}" @click="nextOrFinish"><text class="f navT">{{ nextLabel }}</text></div>
-      <div class="navBtn navPrimary" if="{{ missingRetry }}" @click="retryFetch"><text class="f navT">重试</text></div>
-    </div>
 
     <backbtn></backbtn>
   </div></div>
@@ -33,22 +31,22 @@
 <style>
 @import '../../../common/styles/theme.css';
 
-.metaRow { position: absolute; left: 6px; top: 76px; width: 200px; height: 22px; flex-direction: row; align-items: center; justify-content: space-between; }
-.pageInd { width: 120px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
-.fontBtn { width: 58px; height: 22px; border-radius: 11px; align-items: center; justify-content: center; }
-.fontBtnT { width: 58px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: #9FC4FF; }
+.metaRow { position: absolute; left: 6px; top: 76px; width: 200px; height: 24px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pageInd { width: 120px; height: 24px; line-height: 24px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.fontBtn { width: 62px; height: 24px; border-radius: 12px; align-items: center; justify-content: center; }
+.fontBtnT { width: 62px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; color: #9FC4FF; }
 
-.bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }
-.bodyInner { width: 200px; padding: 4px 5px 16px 5px; flex-direction: column; }
-.bodyText { width: 190px; color: #FFFFFF; font-size: 16px; line-height: 24px; }
+.bodyScroll { position: absolute; left: 6px; top: 102px; width: 200px; height: 364px; }
+.bodyInner { width: 200px; padding: 4px 5px 18px 5px; flex-direction: column; }
+.topHint { width: 190px; height: 22px; line-height: 22px; font-size: 14px; color: #9FC4FF; margin-bottom: 4px; text-overflow: ellipsis; lines: 1; flex-shrink: 0; }
+.bodyContent { width: 190px; flex-direction: column; flex-shrink: 0; }
+.paraText { width: 190px; color: #FFFFFF; font-size: 16px; line-height: 24px; flex-shrink: 0; }
 
-.noticeRow { position: absolute; left: 6px; top: 396px; width: 200px; height: 18px; }
-.noticeT { width: 200px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
-
-.navRow { position: absolute; left: 6px; top: 418px; width: 200px; height: 46px; flex-direction: row; align-items: center; justify-content: space-between; }
-.navBtn { width: 96px; height: 44px; border-radius: 22px; align-items: center; justify-content: center; }
-.navPrimary { background-color: #0D6EFF; }
-.navT { width: 96px; height: 44px; line-height: 44px; text-align: center; font-size: 15px; color: #FFFFFF; }
+.footBox { width: 190px; padding-top: 8px; padding-bottom: 12px; flex-direction: column; align-items: center; flex-shrink: 0; }
+.footNotice { width: 190px; line-height: 20px; text-align: center; font-size: 14px; color: #9FC4FF; margin-bottom: 8px; flex-shrink: 0; }
+.footBtn { width: 190px; height: 42px; border-radius: 21px; align-items: center; justify-content: center; flex-shrink: 0; }
+.footPrimary { background-color: #0D6EFF; }
+.footBtnT { width: 190px; height: 42px; line-height: 42px; text-align: center; font-size: 15px; color: #FFFFFF; }
 </style>
 
 <script>
@@ -61,7 +59,120 @@ import rssDict from '../../../utils/rssDict'
 import textMetrics from '../../../utils/textMetrics'
 
 const BODY_W = 190
-const MAX_BATCHES = 2
+const VIEW_H = 364
+const PAD_TOP = 4
+const PAD_BOTTOM = 18
+const TOP_HINT_H = 26
+const FOOT_PAD_H = 20
+
+function clamp(v, lo, hi) {
+  if (v < lo) return lo
+  if (v > hi) return hi
+  return v
+}
+
+function cpLenOf(str) {
+  return feed.codePointLength(str)
+}
+
+function buildParagraphs(text, baseOffset, fontSize, lineH, paraGap, boxW) {
+  const out = []
+  if (!text) return { paras: out, rawH: 0, endOffset: baseOffset }
+  const n = text.length
+  let i = 0
+  let cp = baseOffset
+  let y = 0
+  while (i < n) {
+    // 跳过开头的空行，仍保持码点偏移精确
+    while (i < n && text.charCodeAt(i) === 10) {
+      i++
+      cp++
+    }
+    if (i >= n) break
+    const lineStart = i
+    const startCp = cp
+    while (i < n && text.charCodeAt(i) !== 10) {
+      const c = text.charCodeAt(i)
+      if (c >= 0xd800 && c <= 0xdbff && i + 1 < n) {
+        const c2 = text.charCodeAt(i + 1)
+        if (c2 >= 0xdc00 && c2 <= 0xdfff) {
+          i += 2
+          cp++
+          continue
+        }
+      }
+      i++
+      cp++
+    }
+    const lineText = text.substring(lineStart, i)
+    const lineCpLen = cp - startCp
+    let nlCount = 0
+    while (i < n && text.charCodeAt(i) === 10) {
+      i++
+      cp++
+      nlCount++
+    }
+    let gap = 0
+    if (i < n && nlCount >= 2) {
+      gap = Math.min(lineH * 2, paraGap + (nlCount - 2) * Math.round(lineH * 0.5))
+    }
+    const lines = Math.max(1, textMetrics.estimateLines(lineText, boxW, fontSize, 0))
+    const h = lines * lineH
+    out.push({
+      k: fontSize + '_' + startCp,
+      text: lineText,
+      start: startCp,
+      end: startCp + lineCpLen,
+      cpLen: lineCpLen,
+      gap: gap,
+      estY: y,
+      estH: h
+    })
+    y += h + gap
+  }
+  return { paras: out, rawH: y, endOffset: cp }
+}
+
+function estimateFootHeight(note, hasBtn, boxW) {
+  let h = FOOT_PAD_H
+  if (note) {
+    const lines = Math.max(1, textMetrics.estimateLines(note, boxW, 14, 0))
+    h += lines * 20 + 8
+  }
+  if (hasBtn) h += 42
+  return h
+}
+
+function totalDecodedChars(segs) {
+  let sum = 0
+  for (let i = 0; i < segs.length; i++) sum += cpLenOf(segs[i].text)
+  return sum
+}
+
+function mergeRangeConsistent(existing, incoming) {
+  for (let i = 0; i < incoming.length; i++) {
+    const inc = incoming[i]
+    for (let j = 0; j < existing.length; j++) {
+      const old = existing[j]
+      if (old.page === inc.page) {
+        if (old.start !== inc.start || old.end !== inc.end) return false
+      } else {
+        if (old.start < inc.end && inc.start < old.end) return false
+        if (old.page + 1 === inc.page && old.end !== inc.start) return false
+        if (inc.page + 1 === old.page && inc.end !== old.start) return false
+      }
+    }
+  }
+  return true
+}
+
+function totalEncodedBytes(pages) {
+  let sum = 0
+  for (let i = 0; i < pages.length; i++) {
+    sum += feed.jsonContentBytes(pages[i] && pages[i].text ? pages[i].text : '')
+  }
+  return sum
+}
 
 export default life({
   protected: {
@@ -73,36 +184,85 @@ export default life({
   private: {
     _ck: null,
     _sub: null,
-    _batches: null,
-    _prefetching: false,
+    _segments: null,
+    _offlinePages: null,
+    _paras: null,
+    _active: false,
+    _inFlight: false,
+    _reqSeq: 0,
+    _loadError: false,
     _dirtyOffline: false,
+    _dirtyOffset: false,
+    _finished: false,
+    _finishNote: '',
     _activeRev: 1,
-    _curStart: 0,
-    _curEnd: 0,
-    _pendingOffset: 0,
+    _baseOffset: 0,
+    _endOffset: 0,
+    _runStartPage: 0,
+    _runEndPage: 0,
+    _viewH: VIEW_H,
+    _scrollY: 0,
+    _anchorOffset: 0,
+    _pendingRestoreOffset: null,
+    _appliedPhoneResume: false,
+    _ignoreScrollUntil: 0,
+    _estRawH: 0,
+    _measuredContentH: 0,
+    _measuredFootH: 0,
+    _scale16: 1,
+    _scale20: 1,
+    _measureTimer: null,
+    _scrollTimer: null,
+    _saveTimer: null,
+    _lastSavedOffset: 0,
+    _hadOffline: false,
+    _scrollSign: 0,
+    _userScrolled: false,
     clock: '--:--',
     headerTitle: '阅读正文',
     fontSize: 16,
     lineH: 24,
-    page: 1,
-    pageCount: 1,
+    paraGap: 10,
+    pageCount: 0,
     totalChars: 0,
     truncated: false,
     dictVersion: 1,
     src: '',
     pubAt: '',
     readState: 'unread',
-    bodyText: '加载中…',
-    bodyH: 260,
-    pageInd: '1/1',
-    noticeText: '',
-    nextLabel: '下一页',
-    missingRetry: false
+    paras: [],
+    bodyH: VIEW_H,
+    progressText: '0%',
+    hasMissingPrefix: false,
+    footerNote: '加载中…',
+    showRetry: false,
+    showFinish: false,
+    finishLabel: '完成阅读'
   },
 
   onShow() {
     this.clock = g.time.formatClock(new Date())
     const page = this
+    this._active = true
+    this._inFlight = false
+    this._loadError = false
+    this._finished = false
+    this._finishNote = ''
+    this._appliedPhoneResume = false
+    this._userScrolled = false
+    if (!this._viewH) this._viewH = VIEW_H
+    if (!this._scale16) this._scale16 = 1
+    if (!this._scale20) this._scale20 = 1
+    if (!this._reqSeq) this._reqSeq = 0
+    if (!this._scrollY) this._scrollY = 0
+    if (!this._anchorOffset) this._anchorOffset = 0
+    if (!this._scrollSign) this._scrollSign = 0
+    if (!this._ignoreScrollUntil) this._ignoreScrollUntil = 0
+    if (!this._lastSavedOffset) this._lastSavedOffset = 0
+    if (!this._segments) this._segments = []
+    if (!this._offlinePages) this._offlinePages = []
+    if (!this._paras) this._paras = []
+
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this._ck = (s) => { if (page.$valid) page.clock = s }
     g.clock.sub(this._ck)
@@ -112,6 +272,7 @@ export default life({
         if (page.$valid && ev && ev.kind === 'rssRead' && ev.ack) {
           if (ev.res && ev.res.ok && ev.res.aid === page.aid && ev.res.status === 'read') {
             page.readState = 'read'
+            page.refreshFooter()
           }
         }
       })
@@ -119,39 +280,116 @@ export default life({
     feedBridge.init()
 
     this.headerTitle = this.title ? feed.truncateCodePoints(this.title, 10) : '阅读正文'
-    this._batches = []
     this._activeRev = parseInt(this.rev, 10) || 1
     this.dictVersion = rssDict.isValid() ? rssDict.version() : 0
 
+    // 从 onHide/小睡恢复：若内存里已有正文，恢复滚动位置并续传缺口
+    if (this._segments.length > 0) {
+      this.refreshFooter()
+      this.updateProgress()
+      this.scheduleMeasure(this._anchorOffset > 0 ? this._anchorOffset : null, this._anchorOffset > 0)
+      this.maybePrefetch()
+      return
+    }
+
+    this._segments = []
+    this._offlinePages = []
+    this._paras = []
+    this.paras = []
+    this._hadOffline = false
+    this.pageCount = 0
+    this.totalChars = 0
+    this.truncated = false
+    this.footerNote = '加载中…'
+    this.showRetry = false
+    this.showFinish = false
+    this.progressText = '0%'
+
     feedCache.readRssPrefs((prefs) => {
-      if (!page.$valid) return
+      if (!page.$valid || !page._active) return
       page.fontSize = prefs.fontSize === 20 ? 20 : 16
       page.lineH = page.fontSize === 20 ? 30 : 24
+      page.paraGap = page.fontSize === 20 ? 12 : 10
+      const prefOffset = prefs.lastAid === page.aid && prefs.lastOffset > 0 ? prefs.lastOffset : 0
       page.flushPendingReads(prefs.pendingReads || [])
       feedCache.readRssOfflineBody(page.aid, (offline) => {
-        if (!page.$valid) return
+        if (!page.$valid || !page._active) return
         if (offline && offline.pages && offline.pages.length) {
-          page.applyMeta(offline)
-          page.storeBatch(offline.pages)
-          const targetPage = offline.activePage || offline.pages[0].page
-          page.showPage(targetPage, false)
+          const expectedRev = parseInt(page.rev, 10) || 0
+          const revStale = expectedRev > 0 && offline.rev >= 1 && offline.rev !== expectedRev
+          const resume = typeof offline.resumeOffset === 'number' && offline.resumeOffset > 0
+            ? offline.resumeOffset
+            : prefOffset
+          if (resume > 0) {
+            page._anchorOffset = resume
+            page._pendingRestoreOffset = resume
+            page._lastSavedOffset = resume
+          }
+          if (!revStale) {
+            page._hadOffline = true
+            page.applyMeta(offline)
+            if (offline.rev >= 1) page._activeRev = offline.rev
+            const offDict = typeof offline.dictVersion === 'number' ? offline.dictVersion : page.dictVersion
+            const decoded = page.decodeSliceList(offline.pages, offDict)
+            if (decoded.ok && decoded.items.length) {
+              page._segments = decoded.items
+              page.trimOfflinePages(offline.pages, offline.activePage || offline.pages[0].page)
+              page.rebuildView(page._pendingRestoreOffset != null ? page._pendingRestoreOffset : page._anchorOffset, page._pendingRestoreOffset != null)
+            } else if (offDict !== 0) {
+              page.dictVersion = 0
+              page._segments = []
+              page._offlinePages = []
+            }
+          }
+        } else if (prefOffset > 0) {
+          page._anchorOffset = prefOffset
+          page._pendingRestoreOffset = prefOffset
+          page._lastSavedOffset = prefOffset
         }
-        page.fetchBatch(page.page || 1, false)
+        page.maybePrefetch()
       })
     })
   },
 
   onHide() {
+    this._active = false
+    this._reqSeq++
+    this._inFlight = false
+    this.clearTimers()
+    feedBridge.cancel('rssBody')
+    this.persistProgress(true)
     this.flushOffline()
     this.unsubscribe()
   },
 
   onDestroy() {
+    this._active = false
+    this._reqSeq++
+    this._inFlight = false
+    this.clearTimers()
+    feedBridge.cancel('rssBody')
+    this.persistProgress(false)
     this.flushOffline()
     this.unsubscribe()
-    feedBridge.cancel('rssBody')
-    this._batches = null
-    this.bodyText = ''
+    this._segments = null
+    this._offlinePages = null
+    this._paras = null
+    this.paras = []
+  },
+
+  clearTimers() {
+    if (this._measureTimer) {
+      clearTimeout(this._measureTimer)
+      this._measureTimer = null
+    }
+    if (this._scrollTimer) {
+      clearTimeout(this._scrollTimer)
+      this._scrollTimer = null
+    }
+    if (this._saveTimer) {
+      clearTimeout(this._saveTimer)
+      this._saveTimer = null
+    }
   },
 
   unsubscribe() {
@@ -178,6 +416,37 @@ export default life({
     }, () => {})
   },
 
+  persistProgress(syncPhone) {
+    if (!this.aid) return
+    if (!this._dirtyOffset && !this._dirtyOffline) return
+    const offset = Math.max(0, Math.floor(this._anchorOffset || 0))
+    if (this._dirtyOffset) {
+      this._dirtyOffset = false
+      this._lastSavedOffset = offset
+      feedCache.saveRssPrefs({ lastAid: this.aid, lastOffset: offset })
+      if (this._offlinePages && this._offlinePages.length) this._dirtyOffline = true
+      if (syncPhone && offset > 0 && !this._finished && this.readState !== 'read') {
+        const id = feed.makeId('fd')
+        const rev = this._activeRev || 1
+        feedCache.enqueuePendingRead({ id: id, aid: this.aid, rev: rev, offset: offset, status: 'progress' })
+        feedBridge.request('rssRead', { id: id, aid: this.aid, rev: rev, offset: offset, status: 'progress' }, () => {})
+      }
+    }
+  },
+
+  scheduleSaveProgress() {
+    if (this._saveTimer) return
+    const page = this
+    this._saveTimer = setTimeout(() => {
+      page._saveTimer = null
+      if (!page.$valid || !page._active) return
+      if (Math.abs((page._anchorOffset || 0) - (page._lastSavedOffset || 0)) >= 20) {
+        page.persistProgress(false)
+        page.flushOffline()
+      }
+    }, 600)
+  },
+
   applyMeta(meta) {
     if (meta.title) {
       this.title = meta.title
@@ -191,52 +460,100 @@ export default life({
     if (meta.read) this.readState = meta.read
   },
 
-  storeBatch(pages) {
-    if (!Array.isArray(pages) || !pages.length) return
-    if (!this._batches) this._batches = []
-    const start = pages[0].page
-    const end = pages[pages.length - 1].page
-    // 同起点批次替换
-    const next = []
-    for (let i = 0; i < this._batches.length; i++) {
-      const b = this._batches[i]
-      if (b.start === start && b.end === end) continue
-      next.push(b)
+  decodeSliceList(pages, dictVersion) {
+    const items = []
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i]
+      if (!pg || typeof pg.text !== 'string') return { ok: false, reason: 'bad-slice', items: [] }
+      const decoded = rssDict.decodePage(pg.enc, pg.text, dictVersion)
+      if (!decoded.ok) return { ok: false, reason: decoded.reason, items: [] }
+      items.push({
+        page: pg.page,
+        start: pg.start,
+        end: pg.end,
+        text: decoded.text
+      })
     }
-    next.push({ start: start, end: end, pages: pages })
-    while (next.length > MAX_BATCHES) next.shift()
-    this._batches = next
-    this._dirtyOffline = true
+    return { ok: true, items: items }
   },
 
-  findPage(targetPage) {
-    const batches = this._batches || []
-    for (let i = batches.length - 1; i >= 0; i--) {
-      const pages = batches[i].pages
-      for (let j = 0; j < pages.length; j++) {
-        if (pages[j].page === targetPage) {
-          return { page: pages[j], batchEnd: batches[i].end }
+  activePageForOffset(offset) {
+    const segs = this._segments || []
+    if (!segs.length) return 1
+    for (let i = 0; i < segs.length; i++) {
+      if (offset >= segs[i].start && offset < segs[i].end) return segs[i].page
+    }
+    if (offset >= segs[segs.length - 1].end) return segs[segs.length - 1].page
+    return segs[0].page
+  },
+
+  trimOfflinePages(pages, activePage) {
+    if (!Array.isArray(pages) || !pages.length) return
+    const sorted = pages.slice().sort((a, b) => a.page - b.page)
+    // 仅从包含 activePage（或离其最近）的连续片段组中选最多 3 片，避免离线缓存出现断号
+    const runs = []
+    let cur = [sorted[0]]
+    for (let i = 1; i < sorted.length; i++) {
+      const prev = cur[cur.length - 1]
+      const item = sorted[i]
+      if (item.page === prev.page) {
+        cur[cur.length - 1] = item
+      } else if (prev.page + 1 === item.page && prev.end === item.start) {
+        cur.push(item)
+      } else {
+        runs.push(cur)
+        cur = [item]
+      }
+    }
+    runs.push(cur)
+    const target = activePage || 1
+    let chosen = runs[0]
+    let bestDist = Infinity
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i]
+      for (let j = 0; j < r.length; j++) {
+        const d = Math.abs(r[j].page - target)
+        if (d < bestDist) {
+          bestDist = d
+          chosen = r
         }
       }
     }
-    return null
+    let sliced = feedCache.selectThreeConsecutivePages(chosen, target)
+    while (sliced.length > 1 && totalEncodedBytes(sliced) > feed.RSS_OFFLINE_MAX_BYTES) {
+      sliced.pop()
+    }
+    if (sliced.length && totalEncodedBytes(sliced) <= feed.RSS_OFFLINE_MAX_BYTES) {
+      this._offlinePages = sliced
+      this._dirtyOffline = true
+    }
   },
 
-  allCachedPages() {
-    const out = []
-    const batches = this._batches || []
-    for (let i = 0; i < batches.length; i++) {
-      const pages = batches[i].pages
-      for (let j = 0; j < pages.length; j++) out.push(pages[j])
+  mergeOfflinePages(incomingPages, activePage, reset) {
+    if (!Array.isArray(incomingPages) || !incomingPages.length) return
+    const base = reset || !this._offlinePages ? [] : this._offlinePages
+    const merged = base.slice()
+    for (let i = 0; i < incomingPages.length; i++) {
+      const pg = incomingPages[i]
+      let replaced = false
+      for (let j = 0; j < merged.length; j++) {
+        if (merged[j].page === pg.page) {
+          merged[j] = pg
+          replaced = true
+          break
+        }
+      }
+      if (!replaced) merged.push(pg)
     }
-    return out
+    this.trimOfflinePages(merged, activePage)
   },
 
   flushOffline() {
     if (!this._dirtyOffline || !this.aid) return
-    const pages = this.allCachedPages()
+    const pages = this._offlinePages || []
     if (!pages.length) return
     this._dirtyOffline = false
+    const activePage = this.activePageForOffset(this._anchorOffset || 0)
     feedCache.saveRssOfflineBody({
       aid: this.aid,
       title: this.title,
@@ -247,19 +564,417 @@ export default life({
       totalChars: this.totalChars,
       truncated: this.truncated,
       dictVersion: this.dictVersion,
-      read: this.readState
-    }, pages, this.page)
+      read: this.readState,
+      resumeOffset: Math.max(0, Math.floor(this._anchorOffset || 0))
+    }, pages, activePage)
   },
 
-  fetchBatch(startPage, isPrefetch) {
-    if (!this.aid) return
-    if (isPrefetch && this._prefetching) return
-    const page = this
-    if (isPrefetch) this._prefetching = true
-    else {
-      feedBridge.cancel('rssBody')
-      this._prefetching = false
+  contiguousRun() {
+    const segs = this._segments || []
+    if (!segs.length) return { segs: [], startPage: 0, endPage: 0, baseOffset: 0, endOffset: 0 }
+    const runs = []
+    let cur = [segs[0]]
+    for (let i = 1; i < segs.length; i++) {
+      const prev = cur[cur.length - 1]
+      const item = segs[i]
+      if (prev.page + 1 === item.page && prev.end === item.start) {
+        cur.push(item)
+      } else {
+        runs.push(cur)
+        cur = [item]
+      }
     }
+    runs.push(cur)
+    // 优先选择覆盖当前阅读锚点或从第 1 页开始的连续区间
+    const anchor = this._anchorOffset || 0
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i]
+      if (anchor >= r[0].start && anchor < r[r.length - 1].end) {
+        return {
+          segs: r,
+          startPage: r[0].page,
+          endPage: r[r.length - 1].page,
+          baseOffset: r[0].start,
+          endOffset: r[r.length - 1].end
+        }
+      }
+    }
+    const chosen = runs[0]
+    return {
+      segs: chosen,
+      startPage: chosen[0].page,
+      endPage: chosen[chosen.length - 1].page,
+      baseOffset: chosen[0].start,
+      endOffset: chosen[chosen.length - 1].end
+    }
+  },
+
+  allLoaded() {
+    return this.pageCount > 0 && this._runStartPage === 1 && this._runEndPage >= this.pageCount
+  },
+
+  nextMissingPage() {
+    const segs = this._segments || []
+    if (!segs.length) return 1
+    if (this.pageCount > 0 && this._runEndPage < this.pageCount) {
+      return this._runEndPage + 1
+    }
+    if (this._runStartPage > 1) return 1
+    return 0
+  },
+
+  scaleForFont(fs) {
+    const raw = fs === 20 ? this._scale20 : this._scale16
+    return raw > 0 ? raw : 1
+  },
+
+  setScaleForFont(fs, val) {
+    const safe = clamp(val, 0.72, 1.30)
+    if (fs === 20) this._scale20 = safe
+    else this._scale16 = safe
+  },
+
+  contentTopOffset() {
+    return PAD_TOP + (this.hasMissingPrefix ? TOP_HINT_H : 0)
+  },
+
+  contentBottomY() {
+    const contentH = this._measuredContentH > 0
+      ? this._measuredContentH
+      : Math.ceil((this._estRawH || 0) * this.scaleForFont(this.fontSize))
+    return this.contentTopOffset() + contentH
+  },
+
+  maxScroll() {
+    return Math.max(0, (this.bodyH || this._viewH) - (this._viewH || VIEW_H))
+  },
+
+  updateBodyHeight(useMeasured) {
+    const footH = (useMeasured && this._measuredFootH > 0)
+      ? this._measuredFootH
+      : estimateFootHeight(this.footerNote, this.showRetry || this.showFinish, BODY_W)
+    const contentH = (useMeasured && this._measuredContentH > 0)
+      ? this._measuredContentH
+      : Math.ceil((this._estRawH || 0) * this.scaleForFont(this.fontSize))
+    const bottomPad = (useMeasured && this._measuredContentH > 0) ? PAD_BOTTOM : (this.lineH + PAD_BOTTOM)
+    const nextH = Math.max(this._viewH || VIEW_H, Math.ceil(this.contentTopOffset() + contentH + footH + bottomPad))
+    if (Math.abs(nextH - this.bodyH) >= 4 || this.bodyH < (this._viewH || VIEW_H)) {
+      this.bodyH = nextH
+    }
+  },
+
+  rebuildView(restoreOffset, forceScroll) {
+    const run = this.contiguousRun()
+    const oldBase = this._baseOffset || 0
+    this._runStartPage = run.startPage
+    this._runEndPage = run.endPage
+    this._baseOffset = run.baseOffset
+    this._endOffset = run.endOffset
+    this.hasMissingPrefix = run.startPage > 1
+
+    let joined = ''
+    for (let i = 0; i < run.segs.length; i++) joined += run.segs[i].text
+    const built = buildParagraphs(joined, run.baseOffset, this.fontSize, this.lineH, this.paraGap, BODY_W)
+    this._paras = built.paras
+    this._estRawH = built.rawH
+    this._measuredContentH = 0
+    this._measuredFootH = 0
+    this.paras = built.paras
+    this.refreshFooter()
+    this.updateBodyHeight(false)
+
+    // 前文补齐（baseOffset 变小）或显式续读/字号调整时，保持当前阅读锚点并即时夹紧到有效滚动范围
+    const prepended = oldBase > 0 && run.baseOffset < oldBase
+    const shouldRestore = forceScroll || prepended
+    if (shouldRestore && restoreOffset != null) {
+      const target = clamp(restoreOffset, run.baseOffset, run.endOffset)
+      this._anchorOffset = target
+      if (this._pendingRestoreOffset != null && (run.endOffset >= this._pendingRestoreOffset || this.allLoaded())) {
+        this._pendingRestoreOffset = null
+      }
+      if (this._scrollY > this.maxScroll()) this.scrollToY(this.scrollYForOffset(target))
+      this.scheduleMeasure(target, true)
+    } else {
+      this.scheduleMeasure(null, false)
+    }
+    this.updateProgress()
+  },
+
+  refreshFooter() {
+    const hasText = this._paras && this._paras.length > 0
+    const complete = this.allLoaded()
+    if (complete) {
+      this.showRetry = false
+      this.showFinish = true
+      this.finishLabel = this.readState === 'read' ? '已读' : (this.truncated ? '读完节选' : '完成阅读')
+      if (this._finishNote) {
+        this.footerNote = this._finishNote
+      } else if (this.truncated) {
+        this.footerNote = '已显示节选（2000字上限），完整内容请在手机阅读'
+      } else {
+        this.footerNote = ''
+      }
+    } else if (this._loadError) {
+      this.showRetry = true
+      this.showFinish = false
+    } else if (this._inFlight) {
+      this.showRetry = false
+      this.showFinish = false
+      this.footerNote = hasText ? '加载后续内容…' : '加载中…'
+    } else {
+      this.showRetry = false
+      this.showFinish = false
+      this.footerNote = hasText ? '' : '加载中…'
+    }
+  },
+
+  updateProgress() {
+    if (!this._paras || !this._paras.length) {
+      this.progressText = '0%'
+      return
+    }
+    const maxS = this.maxScroll()
+    const total = Math.max(this.totalChars || 0, this._endOffset || 0, 1)
+    if (this.allLoaded() && (maxS <= 4 || this._scrollY >= maxS - 4)) {
+      this.progressText = '100%'
+      return
+    }
+    const textBottom = this.contentBottomY()
+    const viewBottom = (this._scrollY || 0) + (this._viewH || VIEW_H)
+    const span = Math.max(1, this._endOffset - this._baseOffset)
+    const contentH = Math.max(1, textBottom - this.contentTopOffset())
+    let ratioOffset
+    if (viewBottom >= textBottom - 4) {
+      ratioOffset = this._endOffset
+    } else {
+      const seenRatio = clamp((this._scrollY || 0) / contentH, 0, 1)
+      ratioOffset = this._baseOffset + seenRatio * span
+    }
+    let pct = Math.round((ratioOffset / total) * 100)
+    if (!this.allLoaded() && pct >= 100) pct = 99
+    this.progressText = clamp(pct, 0, 100) + '%'
+  },
+
+  offsetForScrollY(y) {
+    const paras = this._paras || []
+    if (!paras.length || y <= 0) return this._baseOffset || 0
+    const scale = this._measuredContentH > 0 && this._estRawH > 0
+      ? this._measuredContentH / this._estRawH
+      : this.scaleForFont(this.fontSize)
+    const localY = Math.max(0, y - this.contentTopOffset()) / Math.max(0.1, scale)
+    for (let i = 0; i < paras.length; i++) {
+      const p = paras[i]
+      if (localY < p.estY + p.estH + p.gap) {
+        const frac = clamp((localY - p.estY) / Math.max(1, p.estH), 0, 1)
+        return p.start + Math.round(frac * p.cpLen)
+      }
+    }
+    return this._endOffset || this._baseOffset || 0
+  },
+
+  scrollYForOffset(offset) {
+    const paras = this._paras || []
+    if (!paras.length || offset <= (this._baseOffset || 0)) return 0
+    const scale = this._measuredContentH > 0 && this._estRawH > 0
+      ? this._measuredContentH / this._estRawH
+      : this.scaleForFont(this.fontSize)
+    let rawY = this._estRawH || 0
+    for (let i = 0; i < paras.length; i++) {
+      const p = paras[i]
+      if (offset <= p.end) {
+        if (offset <= p.start) {
+          rawY = p.estY
+        } else {
+          const frac = clamp((offset - p.start) / Math.max(1, p.cpLen), 0, 1)
+          rawY = p.estY + frac * p.estH
+        }
+        break
+      }
+    }
+    return clamp(Math.round(this.contentTopOffset() + rawY * scale), 0, this.maxScroll())
+  },
+
+  scrollToY(top) {
+    const target = clamp(Math.round(top || 0), 0, this.maxScroll())
+    this._scrollY = target
+    this._ignoreScrollUntil = Date.now() + 180
+    const el = this.$element ? this.$element('bodyScroll') : null
+    if (el && typeof el.scrollTo === 'function') {
+      try {
+        el.scrollTo({ top: target, left: 0, behavior: 'instant' })
+      } catch (e) {}
+    }
+    this.updateProgress()
+  },
+
+  scheduleMeasure(restoreOffset, needImmediateScroll) {
+    if (this._measureTimer) {
+      clearTimeout(this._measureTimer)
+      this._measureTimer = null
+    }
+    if (this._scrollTimer) {
+      clearTimeout(this._scrollTimer)
+      this._scrollTimer = null
+    }
+    const page = this
+    if (needImmediateScroll && restoreOffset != null) {
+      this._scrollTimer = setTimeout(() => {
+        page._scrollTimer = null
+        if (!page.$valid || !page._active || page._userScrolled) return
+        page.scrollToY(page.scrollYForOffset(restoreOffset))
+      }, 60)
+    }
+    this._measureTimer = setTimeout(() => {
+      page._measureTimer = null
+      if (!page.$valid || !page._active) return
+      page.measureLayout(restoreOffset)
+    }, needImmediateScroll ? 160 : 90)
+  },
+
+  measureLayout(restoreOffset) {
+    if (!this.$element) {
+      this.maybePrefetch()
+      return
+    }
+    const page = this
+    let pending = 0
+    const doneOne = () => {
+      pending--
+      if (pending > 0 || !page.$valid || !page._active) return
+      page.updateBodyHeight(true)
+      if (restoreOffset != null && !page._userScrolled) {
+        const refined = page.scrollYForOffset(restoreOffset)
+        if (Math.abs(refined - page._scrollY) >= 8) {
+          page.scrollToY(refined)
+        }
+      }
+      page.updateProgress()
+      page.maybePrefetch()
+    }
+
+    const scrollEl = this.$element('bodyScroll')
+    const contentEl = this.$element('bodyContent')
+    const footEl = this.$element('footBox')
+
+    if (scrollEl && typeof scrollEl.getBoundingClientRect === 'function') {
+      pending++
+      try {
+        scrollEl.getBoundingClientRect({
+          success(rect) {
+            if (page.$valid && rect && typeof rect.height === 'number' && rect.height >= 100) {
+              page._viewH = Math.round(rect.height)
+            }
+          },
+          complete: doneOne
+        })
+      } catch (e) {
+        doneOne()
+      }
+    }
+
+    if (contentEl && typeof contentEl.getBoundingClientRect === 'function' && this._paras && this._paras.length) {
+      pending++
+      try {
+        contentEl.getBoundingClientRect({
+          success(rect) {
+            if (!page.$valid || !rect || typeof rect.height !== 'number' || rect.height <= 0) return
+            const h = Math.ceil(rect.height)
+            const est = page._estRawH || 0
+            // 防护：若个别引擎把子容器高裁成视口高或字号切换尚未排版完，丢弃异常值并沿用 textMetrics 估算
+            if (est > 0 && (h < est * 0.65 || h > est * 1.45)) return
+            page._measuredContentH = h
+            if (est > 0) page.setScaleForFont(page.fontSize, h / est)
+          },
+          complete: doneOne
+        })
+      } catch (e) {
+        doneOne()
+      }
+    }
+
+    if (footEl && typeof footEl.getBoundingClientRect === 'function') {
+      pending++
+      try {
+        footEl.getBoundingClientRect({
+          success(rect) {
+            if (page.$valid && rect && typeof rect.height === 'number' && rect.height > 0) {
+              page._measuredFootH = Math.ceil(rect.height)
+            }
+          },
+          complete: doneOne
+        })
+      } catch (e) {
+        doneOne()
+      }
+    }
+
+    if (pending === 0) {
+      this.updateProgress()
+      this.maybePrefetch()
+    }
+  },
+
+  onScroll(e) {
+    if (!e || typeof e.scrollY !== 'number') return
+    // 兼容 Vela 个别版本向下滚动报告负 scrollY
+    const raw = e.scrollY
+    let y = raw
+    if (raw < 0) {
+      if (this._scrollSign === 0 && raw < -2) this._scrollSign = -1
+      y = this._scrollSign < 0 ? -raw : 0
+    } else if (raw > 2 && this._scrollSign === 0) {
+      this._scrollSign = 1
+    }
+    if (y < 0) y = 0
+    const maxS = this.maxScroll()
+    if (maxS > 0 && y > maxS) y = maxS
+    this._scrollY = y
+    if (Date.now() >= (this._ignoreScrollUntil || 0)) {
+      this._userScrolled = true
+      this._anchorOffset = this.offsetForScrollY(y)
+      this._dirtyOffset = true
+      this.scheduleSaveProgress()
+    }
+    this.updateProgress()
+    this.maybePrefetch()
+  },
+
+  maybePrefetch() {
+    if (!this.$valid || !this._active || this._inFlight || this._loadError) return
+    if (!this.aid) return
+    const nextPage = this.nextMissingPage()
+    if (nextPage <= 0) return
+    if (!this._segments || !this._segments.length) {
+      this.fetchBatch(1)
+      return
+    }
+    // 存在续读目标且当前已加载区间尚未覆盖时，立即向目标推进
+    if (this._pendingRestoreOffset != null && this._endOffset < this._pendingRestoreOffset && nextPage > this._runEndPage) {
+      this.fetchBatch(nextPage)
+      return
+    }
+    // 前文缺失（离线打开了中间片段）时联网即自动补齐
+    if (this.hasMissingPrefix && nextPage === 1) {
+      this.fetchBatch(1)
+      return
+    }
+    const bottomY = this.contentBottomY()
+    const viewH = this._viewH || VIEW_H
+    // 首批不足一屏自动补齐；距已加载底部约两屏以内提前预取下一批
+    if (bottomY < viewH || (bottomY - (this._scrollY + viewH)) <= viewH * 2) {
+      this.fetchBatch(nextPage)
+    }
+  },
+
+  fetchBatch(startPage) {
+    if (!this.aid || !this._active || this._inFlight) return
+    const page = this
+    const seq = ++this._reqSeq
+    this._inFlight = true
+    this._loadError = false
+    this.refreshFooter()
+    this.updateBodyHeight(false)
+
     const sent = feedBridge.request('rssBody', {
       aid: this.aid,
       rev: this._activeRev || 1,
@@ -268,145 +983,165 @@ export default life({
       dictVersion: this.dictVersion,
       pageBytes: feed.RSS_PAGE_MAX_BYTES
     }, (r) => {
-      if (!page.$valid) return
-      if (isPrefetch) page._prefetching = false
-      page.onBodyRes(r, startPage, isPrefetch)
+      if (!page.$valid || !page._active || seq !== page._reqSeq) return
+      page._inFlight = false
+      page.onBodyRes(r, startPage)
     })
     if (!sent) {
-      if (isPrefetch) this._prefetching = false
-      else if (!this.findPage(this.page)) {
-        this.missingRetry = true
-        this.noticeText = '手机未连接'
-      }
+      this._inFlight = false
+      this._loadError = true
+      this.footerNote = '手机未连接'
+      this.showRetry = true
+      this.showFinish = false
+      this.updateBodyHeight(false)
     }
   },
 
-  onBodyRes(r, startPage, isPrefetch) {
+  onBodyRes(r) {
     if (!r || r.canceled) return
     if (!r.ok || !r.res || !r.res.ok) {
-      // 预取失败不影响当前页阅读
-      if (isPrefetch) return
-      if (!this.findPage(this.page)) {
-        this.missingRetry = true
-        this.noticeText = r.timeout ? '手机未响应，请重试' : (r.res && r.res.msg ? r.res.msg : '加载失败，请重试')
-      }
+      this._loadError = true
+      this.footerNote = r.timeout
+        ? '手机未响应，请重试'
+        : (r.res && r.res.msg ? r.res.msg : '加载失败，请重试')
+      this.showRetry = true
+      this.showFinish = false
+      this.updateBodyHeight(false)
       return
     }
+
     const res = r.res
-    // 正文修订号变化：清旧缓存，按当前原文偏移重新定位
-    if (this._activeRev && res.rev !== this._activeRev) {
-      this._batches = []
-      this._activeRev = res.rev
-      this.applyMeta(res)
-      this.storeBatch(res.pages)
-      const target = this.pageForOffset(res.pages, this._curStart || 0)
-      this.showPage(target, false)
-      return
-    }
-    this._activeRev = res.rev
-    this.dictVersion = res.dictVersion
-    this.applyMeta(res)
-    this.storeBatch(res.pages)
-    if (!isPrefetch || !this.findPage(this.page)) {
-      const showTarget = this.findPage(this.page) ? this.page : res.pages[0].page
-      this.showPage(showTarget, false)
-    } else {
-      // 批量切换时合并落盘
-      this.flushOffline()
-    }
-  },
-
-  pageForOffset(pages, offset) {
-    for (let i = 0; i < pages.length; i++) {
-      if (offset >= pages[i].start && offset < pages[i].end) return pages[i].page
-    }
-    return pages[0].page
-  },
-
-  showPage(targetPage, triggerPrefetch) {
-    const hit = this.findPage(targetPage)
-    if (!hit) {
-      this.missingRetry = true
-      this.noticeText = '正在获取第 ' + targetPage + ' 页…'
-      this.fetchBatch(targetPage, false)
-      return
-    }
-    const decoded = rssDict.decodePage(hit.page.enc, hit.page.text, this.dictVersion)
+    const revChanged = this._activeRev > 0 && res.rev !== this._activeRev
+    const targetDict = res.dictVersion
+    const decoded = this.decodeSliceList(res.pages, targetDict)
     if (!decoded.ok) {
-      // 若编码/字表不匹配，自动退回 raw（dictVersion=0）重取
       if (this.dictVersion !== 0) {
         this.dictVersion = 0
-        this._batches = []
-        this.noticeText = '编码不兼容，切换原文'
-        this.fetchBatch(targetPage, false)
+        this._segments = []
+        this._offlinePages = []
+        this._pendingRestoreOffset = this._anchorOffset || 0
+        this._loadError = false
+        this.footerNote = '编码不兼容，切换原文'
+        this.fetchBatch(1)
       } else {
-        this.missingRetry = true
-        this.noticeText = '正文解码异常'
+        this._loadError = true
+        this.footerNote = '正文解码异常'
+        this.showRetry = true
+        this.showFinish = false
+        this.updateBodyHeight(false)
       }
       return
     }
-    this.page = targetPage
-    this._curStart = hit.page.start
-    this._curEnd = hit.page.end
-    this.missingRetry = false
-    this.bodyText = decoded.text
-    this.recomputeHeight()
-    this.pageInd = this.page + '/' + this.pageCount
-    this.nextLabel = this.page >= this.pageCount ? (this.truncated ? '读完节选' : '完成阅读') : '下一页'
-    if (this.page >= this.pageCount && this.truncated) {
-      this.noticeText = '已读完节选，手机可继续阅读'
-    } else {
-      this.noticeText = ''
-    }
-    // 剩余 ≤ 2 页时发起下一次批量预取
-    if (triggerPrefetch && this.page < this.pageCount && (hit.batchEnd - this.page) <= 1) {
-      const nextStart = hit.batchEnd + 1
-      if (nextStart <= this.pageCount && !this.findPage(nextStart)) {
-        this.flushOffline()
-        this.fetchBatch(nextStart, true)
+
+    const savedAnchor = this._pendingRestoreOffset != null ? this._pendingRestoreOffset : (this._anchorOffset || 0)
+    const consistent = !revChanged && mergeRangeConsistent(this._segments || [], decoded.items)
+    const resetCache = revChanged || !consistent
+
+    this._activeRev = res.rev
+    this.dictVersion = targetDict
+    this.applyMeta(res)
+    this._loadError = false
+
+    // 首次联网若本地无续读位置，采纳手机端下发的 resumeOffset
+    let restoreOffset = null
+    let forceScroll = false
+    if (!this._appliedPhoneResume) {
+      this._appliedPhoneResume = true
+      if (savedAnchor <= 0 && res.resumeOffset > 0 && !revChanged) {
+        this._pendingRestoreOffset = res.resumeOffset
+        this._anchorOffset = res.resumeOffset
       }
     }
-  },
 
-  recomputeHeight() {
-    const h = textMetrics.textHeight(this.bodyText, BODY_W, this.fontSize, this.lineH)
-    this.bodyH = Math.max(260, h + 24)
+    if (resetCache) {
+      this._segments = decoded.items.slice().sort((a, b) => a.page - b.page)
+      this._pendingRestoreOffset = clamp(savedAnchor, 0, res.totalChars || savedAnchor)
+      restoreOffset = this._pendingRestoreOffset
+      forceScroll = true
+    } else {
+      const merged = (this._segments || []).slice()
+      let added = 0
+      for (let i = 0; i < decoded.items.length; i++) {
+        const inc = decoded.items[i]
+        let found = false
+        for (let j = 0; j < merged.length; j++) {
+          if (merged[j].page === inc.page) {
+            merged[j] = inc
+            found = true
+            break
+          }
+        }
+        if (!found) {
+          merged.push(inc)
+          added++
+        }
+      }
+      merged.sort((a, b) => a.page - b.page)
+      // 单篇解码正文上限 2000 码点
+      while (merged.length > 1 && totalDecodedChars(merged) > feed.RSS_WATCH_MAX_CHARS) {
+        merged.pop()
+      }
+      this._segments = merged
+      const checkRun = this.contiguousRun()
+      const nowAllLoaded = this.pageCount > 0 && checkRun.startPage === 1 && checkRun.endPage >= this.pageCount
+      if (added === 0 && !nowAllLoaded) {
+        // 防止服务端返回重复批次导致无限预取
+        this._loadError = true
+        this.footerNote = '后续内容异常，请重试'
+        this.showRetry = true
+        this.showFinish = false
+        this.updateBodyHeight(false)
+        return
+      }
+    }
+
+    const activePage = this.activePageForOffset(this._pendingRestoreOffset != null ? this._pendingRestoreOffset : (this._anchorOffset || 0))
+    this.mergeOfflinePages(res.pages, activePage, resetCache)
+
+    if (this._pendingRestoreOffset != null) {
+      restoreOffset = this._pendingRestoreOffset
+      forceScroll = true
+    }
+    this.rebuildView(restoreOffset, forceScroll)
+    this.flushOffline()
   },
 
   toggleFont() {
     g.haptic.short()
+    const anchor = this._anchorOffset || this.offsetForScrollY(this._scrollY || 0)
+    this._userScrolled = false
     this.fontSize = this.fontSize === 16 ? 20 : 16
     this.lineH = this.fontSize === 20 ? 30 : 24
-    this.recomputeHeight()
+    this.paraGap = this.fontSize === 20 ? 12 : 10
     feedCache.saveRssPrefs({ fontSize: this.fontSize })
+    // 先把滚动位置复位到当前段落对应的估算值，并给 Vela 留出重排窗口，避免旧字号节点与新高度竞争
+    this.rebuildView(anchor, true)
   },
 
-  prevPage() {
-    if (this.page <= 1) return
+  finishRead() {
+    if (!this.allLoaded()) return
     g.haptic.short()
-    this.showPage(this.page - 1, false)
-  },
-
-  nextOrFinish() {
-    g.haptic.short()
-    if (this.page < this.pageCount) {
-      this.showPage(this.page + 1, true)
-      return
-    }
     const status = this.truncated ? 'excerpt' : 'read'
-    const offset = this._curEnd || this._curStart || 0
+    const offset = this.totalChars || this._endOffset || this._anchorOffset || 0
     const id = feed.makeId('fd')
+    this._finished = true
+    this._dirtyOffset = false
+    this._finishNote = this.truncated ? '已读完节选，手机可继续阅读' : '已标记为已读'
+    if (!this.truncated) this.readState = 'read'
     feedCache.enqueuePendingRead({ id: id, aid: this.aid, rev: this._activeRev || 1, offset: offset, status: status })
     feedBridge.request('rssRead', { id: id, aid: this.aid, rev: this._activeRev || 1, offset: offset, status: status }, () => {})
-    this.noticeText = this.truncated ? '已读完节选，手机可继续阅读' : '已标记为已读'
-    if (!this.truncated) this.readState = 'read'
+    this.refreshFooter()
+    this.updateBodyHeight(false)
+    this.scheduleMeasure(null, false)
   },
 
   retryFetch() {
     g.haptic.short()
-    this.missingRetry = false
-    this.noticeText = '重试中…'
-    this.fetchBatch(this.page, false)
+    this._loadError = false
+    this.showRetry = false
+    this.footerNote = '重试中…'
+    const next = this.nextMissingPage()
+    this.fetchBatch(next > 0 ? next : 1)
   }
 })
 </script>
