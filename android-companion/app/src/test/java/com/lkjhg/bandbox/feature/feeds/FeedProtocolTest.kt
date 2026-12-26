@@ -324,8 +324,10 @@ class FeedProtocolTest {
         assertEquals("sh600519", res.items[0].code)
         assertEquals("1450.00", res.items[0].buy)
         assertEquals("100", res.items[0].shares)
+        assertEquals("18.52", res.items[0].change)
         assertEquals("缺省 buy 不丢弃条目", "", res.items[1].buy)
         assertEquals("缺省 shares 不丢弃条目", "", res.items[1].shares)
+        assertEquals("缺省 change 不丢弃条目", "", res.items[1].change)
 
         assertEquals("1450.00", FeedProtocol.normalizeBuy(" 1450.00 "))
         assertEquals("", FeedProtocol.normalizeBuy("abc"))
@@ -340,6 +342,12 @@ class FeedProtocolTest {
         assertEquals("", FeedProtocol.normalizeShares("-10"))
         assertEquals("", FeedProtocol.normalizeShares(null))
 
+        assertEquals("18.52", FeedProtocol.normalizeChange(" 18.52 "))
+        assertEquals("-2.000", FeedProtocol.normalizeChange(" -2.000 "))
+        assertEquals("0.00", FeedProtocol.normalizeChange("0.00"))
+        assertEquals("", FeedProtocol.normalizeChange("abc"))
+        assertEquals("", FeedProtocol.normalizeChange(null))
+
         val wire = FeedProtocol.stockPushMessage(
             group = "custom",
             src = "tencent",
@@ -347,7 +355,7 @@ class FeedProtocolTest {
             quoteAt = "12-11 16:14",
             fetchedAt = "12-13 20:05",
             items = listOf(
-                FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00", "100"),
+                FeedProtocol.StockItem("sh600519", "贵州茅台", "1500.00", "+1.25", "1450.00", "100", "18.52"),
                 FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50"),
             ),
         )
@@ -356,13 +364,17 @@ class FeedProtocolTest {
         val items = obj.getAsJsonArray("items")
         assertEquals("1450.00", items[0].asJsonObject.get("buy").asString)
         assertEquals("100", items[0].asJsonObject.get("shares").asString)
+        assertEquals("18.52", items[0].asJsonObject.get("change").asString)
         assertFalse("未设置买入价不输出 buy 字段", items[1].asJsonObject.has("buy"))
         assertFalse("未设置股数不输出 shares 字段", items[1].asJsonObject.has("shares"))
+        assertFalse("缺失涨跌额不输出 change 字段", items[1].asJsonObject.has("change"))
         val wireRes = FeedProtocol.validateStockRes(wire).res!!
         assertEquals("1450.00", wireRes.items[0].buy)
         assertEquals("100", wireRes.items[0].shares)
+        assertEquals("18.52", wireRes.items[0].change)
         assertEquals("", wireRes.items[1].buy)
         assertEquals("", wireRes.items[1].shares)
+        assertEquals("", wireRes.items[1].change)
 
         val win = FeedProtocol.computeStockHolding(wireRes.items[0])
         assertEquals("1450.00", win.buy)
@@ -371,17 +383,21 @@ class FeedProtocolTest {
         assertEquals("150000.00", win.curTotal)
         assertEquals("赚 +5000.00", win.pnlText)
         assertEquals(1, win.pnlSign)
+        assertEquals("赚 +1852.00", win.todayPnlText)
+        assertEquals(1, win.todayPnlSign)
 
         val lose = FeedProtocol.computeStockHolding(
-            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50", "420.000", "200"),
+            FeedProtocol.StockItem("hk00700", "腾讯控股", "400.000", "-0.50", "420.000", "200", "-2.000"),
         )
         assertEquals("84000.00", lose.buyTotal)
         assertEquals("80000.00", lose.curTotal)
         assertEquals("亏 -4000.00", lose.pnlText)
         assertEquals(-1, lose.pnlSign)
+        assertEquals("亏 -400.00", lose.todayPnlText)
+        assertEquals(-1, lose.todayPnlSign)
 
         val partial = FeedProtocol.computeStockHolding(
-            FeedProtocol.StockItem("usAAPL", "苹果", "200.00", "+0.50", "", "10"),
+            FeedProtocol.StockItem("usAAPL", "苹果", "200.00", "+0.50", "", "10", "0.00"),
         )
         assertEquals("--", partial.buy)
         assertEquals("10", partial.shares)
@@ -389,6 +405,14 @@ class FeedProtocolTest {
         assertEquals("2000.00", partial.curTotal)
         assertEquals("--", partial.pnlText)
         assertEquals(0, partial.pnlSign)
+        assertEquals("持平 0.00", partial.todayPnlText)
+        assertEquals(0, partial.todayPnlSign)
+
+        val missingChange = FeedProtocol.computeStockHolding(
+            FeedProtocol.StockItem("usAAPL", "苹果", "200.00", "+0.50", "190.00", "10"),
+        )
+        assertEquals("--", missingChange.todayPnlText)
+        assertEquals(0, missingChange.todayPnlSign)
     }
 
     @Test

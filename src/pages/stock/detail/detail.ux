@@ -47,6 +47,11 @@
           <text class="f fVal" style="color: {{ pnlColor }};">{{ pnlText }}</text>
         </div>
 
+        <div class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" style="background-color: {{ todayPnlBg }};">
+          <text class="f fLbl">今日盈亏</text>
+          <text class="f fVal" style="color: {{ todayPnlColor }};">{{ todayPnlText }}</text>
+        </div>
+
         <div class="pad"></div>
       </div>
     </scroll>
@@ -58,7 +63,7 @@
 <style>
 @import '../../../common/styles/theme.css';
 
-/* 详情页几何常量（R17）：inner 内容高 = 主卡 + 5 张字段卡 + 末尾留白 */
+/* 详情页几何常量（R17）：inner 内容高 = 主卡 + 6 张字段卡 + 末尾留白 */
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .inner { width: 206px; margin: 0px 3px 0px 3px; flex-direction: column; }
 .heroCard { width: 206px; height: 164px; margin: 0px 0px 8px 0px; border-radius: 26px; padding: 12px 14px; flex-direction: column; flex-shrink: 0; }
@@ -89,7 +94,7 @@ const HERO_H = 164
 const HERO_GAP = 8
 const CARD_H = 64
 const CARD_GAP = 6
-const CARD_COUNT = 5
+const CARD_COUNT = 6
 const PAD_H = 48
 const INNER_H = HERO_H + HERO_GAP + CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H
 
@@ -124,7 +129,10 @@ export default life({
     curTotal: '--',
     pnlText: '--',
     pnlColor: 'rgba(255,255,255,0.72)',
-    pnlBg: 'rgba(20, 32, 58, 0.56)'
+    pnlBg: 'rgba(20, 32, 58, 0.56)',
+    todayPnlText: '--',
+    todayPnlColor: 'rgba(255,255,255,0.72)',
+    todayPnlBg: 'rgba(20, 32, 58, 0.56)'
   },
 
   onShow() {
@@ -231,6 +239,9 @@ export default life({
     this.pnlText = view.pnlText
     this.pnlColor = view.pnlColor
     this.pnlBg = pnlCardBg(view.pnlSign, this.lowPerf)
+    this.todayPnlText = view.todayPnlText
+    this.todayPnlColor = view.todayPnlColor
+    this.todayPnlBg = pnlCardBg(view.todayPnlSign, this.lowPerf)
   }
 })
 </script>

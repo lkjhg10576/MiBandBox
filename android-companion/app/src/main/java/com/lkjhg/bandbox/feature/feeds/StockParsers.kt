@@ -18,6 +18,8 @@ data class StockQuote(
     val pct: String,
     val quoteEpochMillis: Long,
     val tz: String,
+    /** 今日涨跌额（保留源精度，含符号），用于手环详情页精确计算今日盈亏。 */
+    val change: String = "",
 )
 
 /** 解析结果：有效行 + 被丢弃行数（供诊断日志，不下发）。 */
@@ -100,6 +102,7 @@ object TencentQuoteParser {
             pct = normalizedPct,
             quoteEpochMillis = quoteAt,
             tz = tz,
+            change = changeRaw,
         )
     }
 
@@ -207,6 +210,7 @@ object EastMoneyQuoteParser {
             pct = normalizedPct,
             quoteEpochMillis = epoch,
             tz = def.tz,
+            change = changeRaw,
         )
     }
 }
