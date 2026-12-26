@@ -21,6 +21,7 @@ const devices = [
   { name: '小米手环 9 Pro', score: 122 },
   { name: '小米手环 10', score: 132 },
   { name: '小米手环 10 Pro', score: 138 },
+  { name: '小米手环 11', score: 140 },
   { name: 'REDMI Watch 4', score: 108 },
   { name: 'REDMI Watch 5', score: 126 },
   { name: 'REDMI Watch 6', score: 140 },
