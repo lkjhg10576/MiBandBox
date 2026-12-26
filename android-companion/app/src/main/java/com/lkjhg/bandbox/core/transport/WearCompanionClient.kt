@@ -8,6 +8,7 @@ import com.lkjhg.bandbox.core.log.LogDirection
 import com.lkjhg.bandbox.core.settings.SettingsStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -528,18 +529,18 @@ class WearCompanionClient(
         cancelAttemptJobs()
         val outbox = Channel<Pair<String, String>>(MAX_PENDING_PONGS)
         pongOutbox = outbox
-        attemptJobs += scope.launch {
+        attemptJobs += scope.launch(start = CoroutineStart.UNDISPATCHED) {
             for ((app, json) in outbox) {
                 sendQuiet(target, app, json)
             }
         }
-        attemptJobs += scope.launch {
+        attemptJobs += scope.launch(start = CoroutineStart.UNDISPATCHED) {
             target.incoming.collect { msg -> handleIncoming(msg) }
         }
-        attemptJobs += scope.launch {
+        attemptJobs += scope.launch(start = CoroutineStart.UNDISPATCHED) {
             target.device.collect { value -> _device.value = value }
         }
-        attemptJobs += scope.launch {
+        attemptJobs += scope.launch(start = CoroutineStart.UNDISPATCHED) {
             target.rttMs.collect { value -> _stats.value = _stats.value.copy(rttMs = value) }
         }
     }
