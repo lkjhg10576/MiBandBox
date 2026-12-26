@@ -25,13 +25,19 @@ class RoutesTest {
     }
 
     @Test
-    fun `bottom tabs are four`() {
-        assertEquals(4, Routes.bottomTabs.size)
+    fun `bottom tabs are four with settings last`() {
+        assertEquals(
+            listOf(Routes.HOME, Routes.TRANSFER, Routes.FEEDS, Routes.SETTINGS),
+            Routes.bottomTabs,
+        )
+        assertEquals(4, Routes.bottomTabItems.size)
+        assertEquals(Routes.SETTINGS, Routes.bottomTabItems.last().route)
+        assertEquals("设置", Routes.bottomTabItems.last().label)
         assertTrue(Routes.isBottomTab(Routes.HOME))
         assertTrue(Routes.isBottomTab(Routes.TRANSFER))
         assertTrue(Routes.isBottomTab(Routes.FEEDS))
-        assertTrue(Routes.isBottomTab(Routes.DIAGNOSTICS))
-        assertTrue(!Routes.isBottomTab(Routes.SETTINGS))
+        assertTrue(Routes.isBottomTab(Routes.SETTINGS))
+        assertTrue(!Routes.isBottomTab(Routes.DIAGNOSTICS))
     }
 
     @Test

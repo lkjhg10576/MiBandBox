@@ -75,13 +75,13 @@ object BandBoxIcons {
     val Shield: VariableSymbol = MiuixIcons.Symbol.SecurityStatus
     val Signal: VariableSymbol = MiuixIcons.Symbol.SignalStrength
 
-    // 底部导航（使用通用四宫格仪表盘图标，避免米家 MiHome Logo 混淆；诊断用仪表盘图标）
+    // 底部导航（使用通用四宫格仪表盘图标，避免米家 MiHome Logo 混淆）
     val Home: VariableSymbol = MiuixIcons.Symbol.GridView
     val Transfer: VariableSymbol = MiuixIcons.Symbol.SwapSmallWindows
     val Feeds: VariableSymbol = MiuixIcons.Symbol.ListView
-    val Diagnostics: VariableSymbol = MiuixIcons.Symbol.ConnectionSpeed
 
     // 功能图标
+    val Diagnostics: VariableSymbol = MiuixIcons.Symbol.ConnectionSpeed
     val Lyrics: VariableSymbol = MiuixIcons.Symbol.Music1
     val Totp: VariableSymbol = MiuixIcons.Symbol.Key
     val QrCode: VariableSymbol = MiuixIcons.Symbol.Scan

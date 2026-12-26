@@ -71,7 +71,6 @@ import com.lkjhg.bandbox.ui.components.BandBoxDivider
 import com.lkjhg.bandbox.ui.components.BandBoxIcon
 import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import com.lkjhg.bandbox.ui.components.BandBoxTopBar
-import com.lkjhg.bandbox.ui.components.BandBoxTopBarAction
 import com.lkjhg.bandbox.ui.components.ConnectionStatusUi
 import com.lkjhg.bandbox.ui.components.IconTile
 import com.lkjhg.bandbox.ui.components.LocalBottomInset
@@ -109,7 +108,10 @@ private val QuickLabelStyle = TextStyle(
  * 首页总览：HyperOS 渐进模糊大标题 + 氛围光晕 Hero 设备卡 + 严格等高对齐 2×2 功能宫格 + 快捷推送卡。
  */
 @Composable
-fun HomeScreen(onNavigate: (String) -> Unit) {
+fun HomeScreen(
+    onNavigate: (String) -> Unit,
+    onSelectTab: (String) -> Unit = onNavigate,
+) {
     val palette = BandBoxTheme.palette
     val features = BandBoxTheme.features
     val motion = BandBoxTheme.motion
@@ -199,7 +201,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         failureReason = failureReason,
                         reconnectAttempt = reconnectAttempt,
                         exhausted = reconnectExhausted,
-                        onOpenSettings = { onNavigate(Routes.SETTINGS) },
+                        onOpenSettings = { onSelectTab(Routes.SETTINGS) },
                         onRetry = { AppContainer.client.restart() },
                     )
                 }
@@ -284,13 +286,6 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     val h = with(density) { size.height.toDp() }
                     if (h > measuredHeaderHeight) measuredHeaderHeight = h
                 },
-            actions = {
-                BandBoxTopBarAction(
-                    icon = BandBoxIcons.Settings,
-                    contentDescription = "设置",
-                    onClick = { onNavigate(Routes.SETTINGS) },
-                )
-            },
         )
     }
 }

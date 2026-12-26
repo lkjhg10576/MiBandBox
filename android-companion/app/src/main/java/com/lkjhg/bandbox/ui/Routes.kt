@@ -20,13 +20,13 @@ object Routes {
     const val BACKUP = "backup"
     const val REMOTE = "remote"
 
-    val bottomTabs = listOf(HOME, TRANSFER, FEEDS, DIAGNOSTICS)
+    val bottomTabs = listOf(HOME, TRANSFER, FEEDS, SETTINGS)
 
     val bottomTabItems: List<BottomTab> = listOf(
         BottomTab(HOME, "首页", BandBoxIcons.Home),
         BottomTab(TRANSFER, "传输", BandBoxIcons.Transfer),
         BottomTab(FEEDS, "信息流", BandBoxIcons.Feeds),
-        BottomTab(DIAGNOSTICS, "诊断", BandBoxIcons.Diagnostics),
+        BottomTab(SETTINGS, "设置", BandBoxIcons.Settings),
     )
 
     fun isBottomTab(route: String): Boolean = route in bottomTabs
