@@ -203,11 +203,14 @@ export default life({
       this.delStep = 1
       return
     }
-    docs.remove('lyrics', this.name, (ok) => {
+    const page = this
+    docs.remove('lyrics', page.name, (ok) => {
+      if (!page.$valid) return
       g.haptic.long()
       if (ok) {
-        docs.remove(BACKGROUND_DIR, this.name, () => {})
-        docs.remove('lyricst', this.name, () => {
+        docs.remove(BACKGROUND_DIR, page.name, () => {})
+        docs.remove('lyricst', page.name, () => {
+          if (!page.$valid) return
           prompt.showToast({ message: '删除成功', duration: 1200 })
           g.router.replace('/pages/lylist')
         })

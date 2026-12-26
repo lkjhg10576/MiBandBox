@@ -12,9 +12,13 @@ import java.io.IOException
 internal data class AlbumArt(val image: Bitmap, val width: Int, val height: Int) {
     suspend fun background(): List<String> = withContext(Dispatchers.Default) {
         val sample = Bitmap.createScaledBitmap(image, 64, 64, true)
-        val pixels = IntArray(64 * 64)
-        sample.getPixels(pixels, 0, 64, 0, 0, 64, 64)
-        albumPalette(pixels)
+        try {
+            val pixels = IntArray(64 * 64)
+            sample.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+            albumPalette(pixels)
+        } finally {
+            if (sample !== image) sample.recycle()
+        }
     }
 }
 

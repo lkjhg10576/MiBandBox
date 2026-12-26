@@ -195,6 +195,7 @@ export default life({
 
   onHide() {
     this.unsubscribe()
+    feedBridge.cancel('hot')
   },
 
   onDestroy() {

@@ -127,7 +127,9 @@ export default life({
     if (!name) name = docs.safeName((this.body || '').split('\n')[0] || '未命名歌词')
     if (!name) name = '未命名歌词'
     const text = name + '\n' + this.body
+    const page = this
     docs.save('lyrics', name, text, (ok) => {
+      if (!page.$valid) return
       if (!ok) {
         prompt.showToast({ message: '保存失败，请重试', duration: 1500 })
         return
@@ -135,6 +137,7 @@ export default life({
       // 编辑后正文可能增删行，清理对应时间轴侧车防止错配
       docs.remove('lyricst', name, () => {
         const finish = () => {
+          if (!page.$valid) return
           g.haptic.short()
           prompt.showToast({ message: '保存成功', duration: 1200 })
           g.router.replace('/pages/lylist')

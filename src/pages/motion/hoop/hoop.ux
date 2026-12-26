@@ -50,7 +50,7 @@
 
 <script>
 import g from '../../../utils/g'
-import sensor from '@system.sensor'
+import accelHub from '../../../utils/accelHub'
 import brightness from '@system.brightness'
 import motionCore from '../../../utils/motionCore'
 import motionHoop from '../../../utils/motionHoop'
@@ -80,6 +80,7 @@ let lastScore = -1
 let animTimers = []
 let armedTimer = null
 let sensorOk = true
+let myConsumer = null
 
 function now() {
   return Date.now()
@@ -161,8 +162,8 @@ export default life({
   },
   subscribe() {
     const page = this
-    const onData = (ret) => {
-      if (!core || !hoop) return
+    myConsumer = (ret) => {
+      if (!page.$valid || !core || !hoop || !ret) return
       const snap = core.feed(ret.x || 0, ret.y || 0, ret.z || 0, now())
       const events = hoop.feed(snap, now())
       for (let i = 0; i < events.length; i++) {
@@ -170,26 +171,14 @@ export default life({
       }
       page.apply()
     }
-    const onFail = () => {
-      if (!page.triedUi) {
-        page.triedUi = true
-        try {
-          sensor.subscribeAccelerometer({ interval: 'ui', callback: onData, fail: () => page.sensorDown() })
-          return
-        } catch (e) {}
-      }
-      page.sensorDown()
-    }
-    try {
-      sensor.subscribeAccelerometer({ interval: 'game', callback: onData, fail: onFail })
-    } catch (e) {
-      onFail()
-    }
+    accelHub.setConsumer(myConsumer)
+    if (!accelHub.ensureSubscribed()) this.sensorDown()
   },
   unsubscribe() {
-    try {
-      sensor.unsubscribeAccelerometer()
-    } catch (e) {}
+    if (accelHub.clearConsumer(myConsumer)) accelHub.unsubscribe()
+    myConsumer = null
+    core = null
+    hoop = null
   },
   sensorDown() {
     sensorOk = false

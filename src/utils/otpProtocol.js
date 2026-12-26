@@ -38,6 +38,10 @@ export const CHUNK_LIMIT = 12 * 1024
 /** 分片消息外层（app/v/type/id/seq/total/kind/field）的字节预留。 */
 export const ENVELOPE_RESERVE = 256
 
+/** 分片会话最大累积字节与片数：防对端声明超大 total 无限流片撑爆内存。 */
+export const MAX_SESSION_BYTES = 2 * 1024 * 1024
+export const MAX_SESSION_PARTS = 512
+
 export const ERRORS = {
   BAD_JSON: 'bad-json',
   BAD_APP: 'bad-app',
@@ -299,7 +303,7 @@ export function planSync(kind, payload, id) {
  * 分片会话状态机：按 seq 顺序累积分片，收齐后按 field 拼装还原 payload。
  */
 export function createSession() {
-  return { id: '', total: 0, seq: -1, kind: '', parts: [] }
+  return { id: '', total: 0, seq: -1, kind: '', parts: [], bytes: 0 }
 }
 
 /**
@@ -312,7 +316,7 @@ export function acceptChunk(session, msg) {
   if (typeof msg.seq !== 'number' || typeof msg.total !== 'number') {
     return { ok: false, reason: ERRORS.BAD_SEQ }
   }
-  if (msg.total <= 0 || msg.seq < 0 || msg.seq >= msg.total) {
+  if (msg.total <= 0 || msg.total > MAX_SESSION_PARTS || msg.seq < 0 || msg.seq >= msg.total) {
     return { ok: false, reason: ERRORS.BAD_SEQ }
   }
   const kind = typeof msg.kind === 'string' ? msg.kind : ''
@@ -325,6 +329,7 @@ export function acceptChunk(session, msg) {
     session.seq = -1
     session.kind = kind
     session.parts = []
+    session.bytes = 0
   }
   if (session.total !== msg.total) {
     // 同一 id 的总片数变了
@@ -334,8 +339,14 @@ export function acceptChunk(session, msg) {
     // 乱序或缺片
     return { ok: false, reason: ERRORS.BAD_SEQ }
   }
+  const partData = String(msg.data == null ? '' : msg.data)
+  const partBytes = byteLength(partData)
+  if ((session.bytes || 0) + partBytes > MAX_SESSION_BYTES) {
+    return { ok: false, reason: ERRORS.TOO_LARGE }
+  }
   session.seq = msg.seq
-  session.parts.push({ field, data: String(msg.data == null ? '' : msg.data) })
+  session.bytes = (session.bytes || 0) + partBytes
+  session.parts.push({ field, data: partData })
   const received = session.parts.length
   if (received < session.total) {
     return { ok: true, done: false, received, total: session.total }
@@ -561,6 +572,8 @@ export default {
   TARGET_PKG,
   CHUNK_LIMIT,
   ENVELOPE_RESERVE,
+  MAX_SESSION_BYTES,
+  MAX_SESSION_PARTS,
   ERRORS,
   ERROR_TEXT,
   message,

@@ -37,7 +37,7 @@
 <script>
 import g from '../../utils/g'
 import levelUtil from '../../utils/level'
-import sensor from '@system.sensor'
+import accelHub from '../../utils/accelHub'
 import brightness from '@system.brightness'
 import life from '../../utils/pageLife'
 
@@ -58,6 +58,7 @@ let lastDotY = null
 // 颜色与文案一起随 index 写入，不会再出现「橙红两档共用一个 state 字符串，
 // 于是红色永远刷不出来」。
 let lastLevelIndex = -1
+let myConsumer = null
 
 function clamp(v, min, max) {
   if (v < min) return min
@@ -112,36 +113,30 @@ export default life({
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   subscribe() {
-    try {
-      sensor.subscribeAccelerometer({
-        // 合法值只有 game(20ms) / ui(60ms) / normal(200ms)，数字 200 属非法值
-        interval: 'normal',
-        callback: (ret) => {
-          const x = ret.x || 0
-          const y = ret.y || 0
-          const z = ret.z || 0
-          // 左右倾斜（roll）与前后倾斜（pitch），z 接近 0 时结果仍在 ±90 内
-          const rollRaw = Math.atan2(x, z) * RAD2DEG - this.offsetRoll
-          const pitchRaw = Math.atan2(y, z) * RAD2DEG - this.offsetPitch
-          // 双轴各自平滑：0.8 旧值 + 0.2 新值
-          this.roll = this.roll === null ? rollRaw : this.roll * 0.8 + rollRaw * 0.2
-          this.pitch = this.pitch === null ? pitchRaw : this.pitch * 0.8 + pitchRaw * 0.2
-          this.apply()
-        },
-        fail: () => {
-          this.state = '传感器不可用'
-          this.stateColor = '#FF9500'
-        }
-      })
-    } catch (e) {
-      this.state = '传感器不可用'
-      this.stateColor = '#FF9500'
+    const page = this
+    myConsumer = (ret) => {
+      if (!page.$valid || !ret) return
+      const x = ret.x || 0
+      const y = ret.y || 0
+      const z = ret.z || 0
+      // 左右倾斜（roll）与前后倾斜（pitch），z 接近 0 时结果仍在 ±90 内
+      const rollRaw = Math.atan2(x, z) * RAD2DEG - page.offsetRoll
+      const pitchRaw = Math.atan2(y, z) * RAD2DEG - page.offsetPitch
+      // 双轴各自平滑：0.8 旧值 + 0.2 新值
+      page.roll = page.roll === null ? rollRaw : page.roll * 0.8 + rollRaw * 0.2
+      page.pitch = page.pitch === null ? pitchRaw : page.pitch * 0.8 + pitchRaw * 0.2
+      page.apply()
     }
+    accelHub.setConsumer(myConsumer)
+    if (!accelHub.ensureSubscribed()) this.sensorDown()
+  },
+  sensorDown() {
+    this.state = '传感器不可用'
+    this.stateColor = '#FF9500'
   },
   unsubscribe() {
-    try {
-      sensor.unsubscribeAccelerometer()
-    } catch (e) {}
+    if (accelHub.clearConsumer(myConsumer)) accelHub.unsubscribe()
+    myConsumer = null
   },
   apply() {
     const roll = this.roll === null ? 0 : this.roll

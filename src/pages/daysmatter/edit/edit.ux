@@ -282,7 +282,9 @@ export default life({
       return
     }
     const next = this.list.filter((it) => String(it.id) !== String(this.id))
+    const page = this
     g.fs.writeText(PATH, JSON.stringify(next), (ok) => {
+      if (!page.$valid) return
       g.haptic.long()
       if (!ok) {
         prompt.showToast({ message: '删除失败', duration: 1400 })

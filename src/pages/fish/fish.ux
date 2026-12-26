@@ -180,7 +180,13 @@ export default life({
     this.pushAnim(() => { this.plusStep = 0 }, 360)
   },
   pushAnim(fn, ms) {
-    this.animTimers.push(setTimeout(fn, ms))
+    const list = this.animTimers
+    const t = setTimeout(() => {
+      const i = list.indexOf(t)
+      if (i >= 0) list.splice(i, 1)
+      fn()
+    }, ms)
+    list.push(t)
   },
   clearAnim() {
     this.animTimers.forEach((t) => clearTimeout(t))

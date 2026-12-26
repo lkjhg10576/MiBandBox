@@ -14,6 +14,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 信息流消息中枢（`bandbox-feed`）。
@@ -38,6 +40,9 @@ class FeedHub(
 ) {
 
     private var job: Job? = null
+    // 限制并发处理的上行请求数，防对手帧到达快于上游响应时在 app 级 scope 无限堆协程与 HTTP
+    private val framePermits = Semaphore(MAX_CONCURRENT_FRAMES)
+    private val rssRefreshing = AtomicBoolean(false)
 
     /** 幂等启动；重复调用不会重复订阅。 */
     fun start() {
@@ -49,9 +54,19 @@ class FeedHub(
                     coroutineScope {
                         client.incoming.collect { msg ->
                             if (msg.app == FeedProtocol.APP_ID) {
-                                // 每帧独立子协程：股指上游「腾讯→东财」顺序降级可能耗时
-                                // 十几秒，不能阻塞随后到达的汇率请求（手环 8 秒应答窗口）。
-                                launch { runFrame(msg) }
+                                // 每帧独立子协程，但并发执行数由 Semaphore 封顶（默认 4）：
+                                // tryAcquire 失败直接丢弃，绝不排队挂起协程堆积；慢股指仍不阻塞汇率。
+                                if (framePermits.tryAcquire()) {
+                                    launch {
+                                        try {
+                                            runFrame(msg)
+                                        } finally {
+                                            framePermits.release()
+                                        }
+                                    }
+                                } else {
+                                    log("并发请求已满，丢弃一帧上行请求")
+                                }
                             }
                         }
                     }
@@ -418,7 +433,7 @@ class FeedHub(
 
         // 后台并发刷新到期源；若有新增或更新则补推一帧 rss_feeds_push
         val force = check.force == 1
-        if (repo.hasStaleFeeds(force = force)) {
+        if (repo.hasStaleFeeds(force = force) && rssRefreshing.compareAndSet(false, true)) {
             scope.launch {
                 try {
                     val results = repo.refreshAll(force = force)
@@ -429,6 +444,8 @@ class FeedHub(
                     throw e
                 } catch (e: Exception) {
                     log("RSS 后台刷新异常：${e.javaClass.simpleName}")
+                } finally {
+                    rssRefreshing.set(false)
                 }
             }
         }
@@ -587,5 +604,7 @@ class FeedHub(
     private companion object {
         /** 订阅异常后的重试间隔（避免异常时忙转）。 */
         const val SUBSCRIPTION_RETRY_MS = 1_000L
+        /** 同时处理的上行请求帧上限：超出直接丢弃，不排队挂起协程。 */
+        const val MAX_CONCURRENT_FRAMES = 4
     }
 }

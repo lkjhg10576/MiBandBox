@@ -126,6 +126,7 @@ class WearCompanionClient(
     private var started = false
     private var supervisorJob: Job? = null
     private val attemptJobs = mutableListOf<Job>()
+    private var pongOutbox: Channel<Pair<String, String>>? = null
     private var lastLoggedFailure: String? = null
 
     override fun start() {
@@ -525,6 +526,13 @@ class WearCompanionClient(
 
     private fun startAttemptCollectors(target: WearTransport) {
         cancelAttemptJobs()
+        val outbox = Channel<Pair<String, String>>(MAX_PENDING_PONGS)
+        pongOutbox = outbox
+        attemptJobs += scope.launch {
+            for ((app, json) in outbox) {
+                sendQuiet(target, app, json)
+            }
+        }
         attemptJobs += scope.launch {
             target.incoming.collect { msg -> handleIncoming(msg) }
         }
@@ -560,15 +568,12 @@ class WearCompanionClient(
         _incoming.emit(msg)
     }
 
-    /** 手环发来 ping 时原样回 pong（歌词 / OTP / 心跳协议同规则）。 */
+    /** 手环发来 ping 时原样回 pong（歌词 / OTP / 心跳协议同规则）；单 worker 消费有界队列，超额丢弃。 */
     private fun replyPing(msg: IncomingMessage) {
         if (msg.app !in KNOWN_APPS && msg.app != APP_HEARTBEAT) return
         val id = idOf(msg.json) ?: return
         val json = envelope(msg.app, "pong", id)
-        scope.launch {
-            val current = transport ?: return@launch
-            sendQuiet(current, msg.app, json)
-        }
+        pongOutbox?.trySend(msg.app to json)
     }
 
     /** 读取顶层字符串 id；非法 JSON / 缺失时返回 null。 */
@@ -608,6 +613,8 @@ class WearCompanionClient(
     private fun nowMillis(): Long = System.nanoTime() / 1_000_000L
 
     private fun cancelAttemptJobs() {
+        pongOutbox?.close()
+        pongOutbox = null
         attemptJobs.forEach { it.cancel() }
         attemptJobs.clear()
     }
@@ -632,6 +639,7 @@ class WearCompanionClient(
         prefix + "-" + System.currentTimeMillis().toString(36) + "-" + (1000..9999).random()
 
     companion object {
+        private const val MAX_PENDING_PONGS = 8
         const val MODE_MOCK = "mock"
         const val MODE_XIAOMI = "xiaomi"
         const val MODE_AUTO = "auto"
