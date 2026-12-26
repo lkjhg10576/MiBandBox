@@ -14,8 +14,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
 import com.lkjhg.bandbox.ui.components.BandBoxIcon
-import top.yukonga.miuix.kmp.basic.IconButton
+import com.lkjhg.bandbox.ui.components.BandBoxTopBarAction
+import com.lkjhg.bandbox.ui.components.SectionTitle
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -182,7 +190,7 @@ private val InfoValueStyle = TextStyle(fontSize = 15.sp, lineHeight = 22.sp)
  * 只读 [AppContainer]，不申请权限、不改 manifest。
  */
 @Composable
-fun DiagnosticsScreen(onBack: () -> Unit) {
+fun DiagnosticsScreen(onBack: (() -> Unit)? = null) {
     val palette = BandBoxTheme.palette
     val context = LocalContext.current
     val signature = remember { SignatureInfo.from(context) }
@@ -251,51 +259,53 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
     PageScaffold(
         title = "连接诊断",
         onBack = onBack,
+        largeTitle = onBack == null,
         actions = {
-            IconButton(
+            BandBoxTopBarAction(
+                icon = BandBoxIcons.Delete,
+                contentDescription = "清空日志",
                 onClick = { clearedAt = System.currentTimeMillis() },
-                modifier = Modifier.size(48.dp),
-                minWidth = 48.dp,
-                minHeight = 48.dp,
-            ) {
-                BandBoxIcon(
-                    icon = BandBoxIcons.Delete,
-                    contentDescription = "清空日志",
-                    modifier = Modifier.size(24.dp),
-                    tint = palette.textPrimary,
-                )
-            }
+            )
         },
     ) {
-        // ---- 信息卡：包名 / 签名指纹 ----
-        BandBoxCard {
+        // ---- 信息卡：包名 / 签名指纹 / 连接 / 心跳 ----
+        BandBoxCard(contentPadding = PaddingValues(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("应用包名", style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = BuildConfig.APPLICATION_ID,
-                    style = InfoValueStyle,
-                    color = palette.textPrimary,
+                    style = InfoValueStyle.copy(fontFamily = FontFamily.Monospace, fontSize = 13.5.sp),
+                    color = palette.textSecondary,
                 )
             }
             Spacer(Modifier.height(10.dp))
             BandBoxDivider()
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("签名指纹", style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
                 Spacer(Modifier.weight(1f))
                 StatusChip(
                     text = if (signature.debugBuild) "调试签名" else "SHA-256 已校验",
                     color = if (signature.debugBuild) palette.statusWarning else palette.statusConnected,
                     container = if (signature.debugBuild) palette.statusWarningContainer else palette.statusConnectedContainer,
+                    showDot = true,
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = if (signature.hasFingerprint) signature.sha256Hex else "无法读取签名信息",
-                style = LogLineStyle,
-                color = palette.textSecondary,
-            )
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.surfaceSubtle)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = if (signature.hasFingerprint) signature.sha256Hex else "无法读取签名信息",
+                    style = LogLineStyle.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                    color = palette.textSecondary,
+                )
+            }
             Spacer(Modifier.height(10.dp))
             BandBoxDivider()
             Spacer(Modifier.height(10.dp))
@@ -319,9 +329,10 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                     } else {
                         palette.statusWarningContainer
                     },
+                    showDot = true,
                 )
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = ConnectionStatusUi.subtitle(
                     device,
@@ -330,7 +341,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                     failureReason,
                     reconnectExhausted,
                 ),
-                style = InfoValueStyle,
+                style = BandBoxTheme.typography.bodySecondary,
                 color = if (connection == ConnectionState.CONNECTED) {
                     palette.textSecondary
                 } else {
@@ -340,12 +351,12 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             BandBoxDivider()
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("双向心跳", style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = ConnectionStatusUi.heartbeatSubtitle(heartbeat, connection),
-                    style = InfoValueStyle,
+                    style = BandBoxTheme.typography.bodySecondary.copy(fontWeight = FontWeight.Medium),
                     color = when {
                         connection == ConnectionState.CONNECTED &&
                             heartbeat.state == HeartbeatState.RESPONSIVE -> palette.statusConnected
@@ -356,91 +367,168 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             }
         }
 
-        // ---- TX / RX 统计 ----
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BandBoxCard(modifier = Modifier.weight(1f)) {
-                Text("已发包", style = StatLabelStyle, color = palette.textSecondary)
-                Spacer(Modifier.height(6.dp))
-                Text("${stats.txCount}", style = StatNumberStyle, color = palette.brandPrimary)
+        // ---- TX / RX 统计（严格等高 + 方向徽标）----
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BandBoxCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "已发包",
+                        style = StatLabelStyle,
+                        color = palette.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusChip(
+                        text = "TX ↑",
+                        color = palette.brandPrimary,
+                        container = palette.brandContainer,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${stats.txCount}",
+                    style = BandBoxTheme.typography.displayNumber,
+                    color = palette.textPrimary,
+                )
             }
-            BandBoxCard(modifier = Modifier.weight(1f)) {
-                Text("已收包", style = StatLabelStyle, color = palette.textSecondary)
-                Spacer(Modifier.height(6.dp))
-                Text("${stats.rxCount}", style = StatNumberStyle, color = palette.brandPrimary)
+            BandBoxCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "已收包",
+                        style = StatLabelStyle,
+                        color = palette.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusChip(
+                        text = "RX ↓",
+                        color = palette.statusConnected,
+                        container = palette.statusConnectedContainer,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${stats.rxCount}",
+                    style = BandBoxTheme.typography.displayNumber,
+                    color = palette.textPrimary,
+                )
             }
         }
 
-        // ---- 实时通信日志 ----
-        BandBoxCard {
-            Text("实时通信日志", style = BandBoxTheme.typography.cardTitle, color = palette.textPrimary)
-            Spacer(Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(palette.surfaceSubtle),
-            ) {
-                if (lines.isEmpty()) {
-                    Text(
-                        text = "暂无通信",
-                        style = BandBoxTheme.typography.bodySecondary,
-                        color = palette.textSecondary,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                } else {
-                    LazyColumn(
-                        state = logListState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp),
-                    ) {
-                        items(count = lines.size) { index ->
-                            Text(text = lines[index], style = LogLineStyle, color = palette.textSecondary)
+        // ---- 实时通信日志（暗色终端面板 + 方向语法着色）----
+        SectionTitle(
+            text = "实时通信日志",
+            action = {
+                Text(
+                    text = "${lines.size} 条",
+                    style = BandBoxTheme.typography.caption,
+                    color = palette.textSecondary,
+                )
+            },
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.terminalBackground)
+                .border(0.75.dp, palette.terminalBorder, RoundedCornerShape(18.dp)),
+        ) {
+            if (lines.isEmpty()) {
+                Text(
+                    text = "等待通信数据包…",
+                    style = LogLineStyle,
+                    color = Color(0xFF7C8596),
+                    modifier = Modifier.padding(14.dp),
+                )
+            } else {
+                LazyColumn(
+                    state = logListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(count = lines.size) { index ->
+                        val line = lines[index]
+                        val lineColor = when {
+                            line.startsWith("[RX]") -> Color(0xFF4ADE80)
+                            line.startsWith("[TX]") -> Color(0xFF60A5FA)
+                            line.startsWith("[SYS]") -> Color(0xFFFBBF24)
+                            else -> Color(0xFFD1D5DB)
                         }
+                        Text(
+                            text = line,
+                            style = LogLineStyle,
+                            color = lineColor,
+                        )
                     }
                 }
             }
         }
 
-        // ---- 测试 Ping ----
+        // ---- 测试 Ping 与唤醒操作 ----
         val statusText = pingStatusText(pingState)
         if (statusText != null) {
-            Text(
+            StatusChip(
                 text = statusText,
-                style = BandBoxTheme.typography.body,
                 color = when (pingState) {
                     is PingState.Success -> palette.statusConnected
                     is PingState.Failed -> palette.statusWarning
                     else -> palette.textSecondary
                 },
+                container = when (pingState) {
+                    is PingState.Success -> palette.statusConnectedContainer
+                    is PingState.Failed -> palette.statusWarningContainer
+                    else -> palette.surfaceSubtle
+                },
+                showDot = true,
             )
         }
-        PrimaryButton(
-            text = if (pingState is PingState.Running) "正在测试…" else "发送测试 Ping",
-            onClick = { startPing() },
-            enabled = pingState !is PingState.Running,
-            icon = BandBoxIcons.Send,
-        )
-
         val launchText = launchStatusText(launchState)
         if (launchText != null) {
-            Text(
+            StatusChip(
                 text = launchText,
-                style = BandBoxTheme.typography.body,
                 color = when (launchState) {
                     LaunchState.Success -> palette.statusConnected
                     is LaunchState.Failed -> palette.statusWarning
                     else -> palette.textSecondary
                 },
+                container = when (launchState) {
+                    LaunchState.Success -> palette.statusConnectedContainer
+                    is LaunchState.Failed -> palette.statusWarningContainer
+                    else -> palette.surfaceSubtle
+                },
+                showDot = true,
             )
         }
-        SecondaryButton(
-            text = if (launchState is LaunchState.Running) "正在唤醒…" else "唤醒并打开手环端",
-            onClick = { startLaunch() },
-            enabled = launchState !is LaunchState.Running,
-            icon = BandBoxIcons.Remote,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PrimaryButton(
+                text = if (pingState is PingState.Running) "测试中…" else "测试 Ping",
+                onClick = { startPing() },
+                modifier = Modifier.weight(1f),
+                enabled = pingState !is PingState.Running,
+                fillMaxWidth = false,
+                compact = true,
+                icon = BandBoxIcons.Send,
+            )
+            SecondaryButton(
+                text = if (launchState is LaunchState.Running) "唤醒中…" else "唤醒手环端",
+                onClick = { startLaunch() },
+                modifier = Modifier.weight(1f),
+                enabled = launchState !is LaunchState.Running,
+                fillMaxWidth = false,
+                tonal = true,
+                compact = true,
+                icon = BandBoxIcons.Remote,
+            )
+        }
         if (connection != ConnectionState.CONNECTED) {
             SecondaryButton(
                 text = "重新连接手环",

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.sp
 import com.lkjhg.bandbox.ui.components.BandBoxTextField
 import com.lkjhg.bandbox.ui.components.BandBoxIcons
 import top.yukonga.miuix.kmp.basic.Text
@@ -78,7 +80,7 @@ fun ClipboardScreen(onBack: () -> Unit) {
                 Text(
                     text = "${vm.charCount} / ${ClipProtocol.MAX_CHARS} 字 · " +
                         "${vm.byteCount} / ${ClipProtocol.MAX_BYTES} B",
-                    style = BandBoxTheme.typography.numeric,
+                    style = BandBoxTheme.typography.numeric.copy(fontSize = 13.sp),
                     color = if (vm.overCharLimit || vm.overByteLimit) {
                         palette.stockUp
                     } else {
@@ -86,11 +88,12 @@ fun ClipboardScreen(onBack: () -> Unit) {
                     },
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             SecondaryButton(
                 text = "重新读取剪贴板",
                 onClick = vm::loadClipboard,
                 icon = BandBoxIcons.Refresh,
+                tonal = true,
                 enabled = vm.status != ClipUiStatus.SENDING,
             )
         }
@@ -99,23 +102,25 @@ fun ClipboardScreen(onBack: () -> Unit) {
             StatusChip(
                 text = message,
                 color = when {
-                    vm.error != null -> palette.stockUp
+                    vm.error != null -> palette.statusDanger
                     vm.overCharLimit || vm.overByteLimit -> palette.statusWarning
                     vm.status == ClipUiStatus.SENT && vm.ackConfirmed -> palette.statusConnected
                     vm.status == ClipUiStatus.SENT -> palette.statusWarning
                     else -> palette.brandPrimary
                 },
                 container = when {
-                    vm.error != null -> palette.surfaceSubtle
+                    vm.error != null -> palette.statusDangerContainer
+                    vm.overCharLimit || vm.overByteLimit -> palette.statusWarningContainer
                     vm.status == ClipUiStatus.SENT && vm.ackConfirmed -> palette.statusConnectedContainer
                     vm.status == ClipUiStatus.SENT -> palette.statusWarningContainer
-                    else -> palette.surfaceSubtle
+                    else -> palette.brandContainer
                 },
+                showDot = true,
             )
         }
 
         SectionTitle("快捷触发方式")
-        BandBoxCard {
+        BandBoxCard(contentPadding = PaddingValues(0.dp)) {
             SettingRow(
                 title = "控制中心磁贴",
                 subtitle = "下拉通知栏点「传剪贴板」磁贴，自动读取并发送",
@@ -124,10 +129,11 @@ fun ClipboardScreen(onBack: () -> Unit) {
                         text = "已支持",
                         color = palette.statusConnected,
                         container = palette.statusConnectedContainer,
+                        showDot = true,
                     )
                 },
             )
-            BandBoxDivider()
+            BandBoxDivider(startIndent = 16.dp, endIndent = 16.dp)
             SettingRow(
                 title = "系统分享菜单",
                 subtitle = "选中文字 → 分享 → BandBox 剪贴板",
@@ -136,6 +142,7 @@ fun ClipboardScreen(onBack: () -> Unit) {
                         text = "已支持",
                         color = palette.statusConnected,
                         container = palette.statusConnectedContainer,
+                        showDot = true,
                     )
                 },
             )

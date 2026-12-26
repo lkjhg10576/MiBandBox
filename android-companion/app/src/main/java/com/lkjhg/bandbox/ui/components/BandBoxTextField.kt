@@ -14,11 +14,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 
 /**
- * 统一输入框：Miuix TextField（HyperOS 圆角输入底 + 浮动标签）。
- *
- * - [label] 非空时作为标题并在有内容后上浮；[placeholder] 非空且无 label 时作占位文案。
- * - Miuix 旧版 value/onValueChange 重载仍受支持，用于保持与现有 ViewModel 状态同步；
- *   新代码可直接用 Miuix 的 rememberTextFieldState。
+ * 统一输入框：Miuix TextField（HyperOS 超椭圆输入底 + 柔和微边框 + 浮动标签）。
  */
 @Composable
 fun BandBoxTextField(
@@ -36,7 +32,7 @@ fun BandBoxTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     textStyle: TextStyle = BandBoxTheme.typography.body,
     cornerRadius: Dp = 16.dp,
-    insideMargin: DpSize = DpSize(16.dp, 12.dp),
+    insideMargin: DpSize = DpSize(16.dp, 13.dp),
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
@@ -50,6 +46,7 @@ fun BandBoxTextField(
         modifier = modifier,
         insideMargin = insideMargin,
         colors = TextFieldDefaults.textFieldColors(
+            backgroundColor = palette.surfaceSubtle,
             labelColor = palette.textSecondary,
             borderColor = palette.brandPrimary,
         ),

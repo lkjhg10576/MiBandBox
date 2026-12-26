@@ -11,6 +11,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lkjhg.bandbox.R
 import com.lkjhg.bandbox.ui.components.BandBoxCard
@@ -32,7 +33,18 @@ fun QrScreen(onBack: () -> Unit) {
     val vm: QrViewModel = viewModel()
     val overLimit = vm.byteCount > QrProtocol.MAX_TEXT_BYTES
 
-    PageScaffold(title = "二维码导入", onBack = onBack) {
+    PageScaffold(
+        title = "二维码导入",
+        onBack = onBack,
+        bottomBar = {
+            PrimaryButton(
+                text = if (vm.status == QrUiStatus.SENDING) "发送中…" else "发送至手环",
+                onClick = vm::send,
+                icon = BandBoxIcons.Send,
+                enabled = vm.canSend && vm.status != QrUiStatus.SENDING,
+            )
+        },
+    ) {
         BandBoxCard {
             BandBoxTextField(
                 value = vm.text,
@@ -40,31 +52,35 @@ fun QrScreen(onBack: () -> Unit) {
                 placeholder = "粘贴二维码文本（可多行）",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 180.dp),
-                minLines = 5,
-                maxLines = 10,
+                    .heightIn(min = 200.dp),
+                minLines = 6,
+                maxLines = 12,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
                 Text(
                     text = "${vm.byteCount} / ${QrProtocol.MAX_TEXT_BYTES} B",
-                    style = BandBoxTheme.typography.numeric,
+                    style = BandBoxTheme.typography.numeric.copy(fontSize = 13.sp),
                     color = if (overLimit) palette.stockUp else palette.textSecondary,
                 )
             }
         }
 
         vm.error?.let { message ->
-            StatusChip(text = message, color = palette.stockUp, container = palette.surfaceSubtle)
+            StatusChip(
+                text = message,
+                color = palette.statusDanger,
+                container = palette.statusDangerContainer,
+                showDot = true,
+            )
         }
         if (vm.error == null && vm.statusText.isNotEmpty()) {
             val chipColors = when {
-                vm.status == QrUiStatus.SENDING -> palette.brandPrimary to palette.surfaceSubtle
+                vm.status == QrUiStatus.SENDING -> palette.brandPrimary to palette.brandContainer
                 vm.status == QrUiStatus.DUPLICATE -> palette.statusWarning to palette.statusWarningContainer
-                // 在线未回执 = 未确认，不能用「已保存」的绿色。
                 vm.status == QrUiStatus.SENT && !vm.ackConfirmed ->
                     palette.statusWarning to palette.statusWarningContainer
                 else -> palette.statusConnected to palette.statusConnectedContainer
@@ -73,14 +89,8 @@ fun QrScreen(onBack: () -> Unit) {
                 text = vm.statusText,
                 color = chipColors.first,
                 container = chipColors.second,
+                showDot = true,
             )
         }
-
-        PrimaryButton(
-            text = if (vm.status == QrUiStatus.SENDING) "发送中…" else "发送至手环",
-            onClick = vm::send,
-            icon = BandBoxIcons.Send,
-            enabled = vm.canSend && vm.status != QrUiStatus.SENDING,
-        )
     }
 }

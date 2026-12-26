@@ -25,11 +25,19 @@ import com.lkjhg.bandbox.ui.components.BandBoxDialog
 import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
 import com.lkjhg.bandbox.ui.components.BandBoxIcon
 import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import com.lkjhg.bandbox.ui.components.BandBoxTopBarAction
+import com.lkjhg.bandbox.ui.components.GlassBottomOverlay
+import com.lkjhg.bandbox.ui.components.LocalBottomInset
+import com.lkjhg.bandbox.ui.components.LocalTopInset
+import com.lkjhg.bandbox.ui.components.optionalLayerBackdrop
+import com.lkjhg.bandbox.ui.components.rememberSafeLayerBackdrop
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -83,52 +91,30 @@ fun OtpScreen(onBack: () -> Unit) {
     var showClear by remember { mutableStateOf(false) }
     var showScan by remember { mutableStateOf(false) }
 
-    Column(
+    val density = LocalDensity.current
+    val topInset = LocalTopInset.current
+    val bottomInset = LocalBottomInset.current
+    val scrollState = rememberScrollState()
+    val pageBackdrop = rememberSafeLayerBackdrop(backgroundColor = palette.background)
+    val isScrolled by remember(scrollState) { derivedStateOf { scrollState.value > 2 } }
+    val minHeaderHeight = topInset + 54.dp
+    var measuredHeaderHeight by remember(topInset) { mutableStateOf(minHeaderHeight) }
+    var measuredBottomHeight by remember(bottomInset) { mutableStateOf(bottomInset + 84.dp) }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background),
     ) {
-        BandBoxTopBar(
-            title = "动态口令同步",
-            onBack = onBack,
-            actions = {
-                IconButton(
-                    onClick = { vm.refresh() },
-                    modifier = Modifier.size(48.dp),
-                    minWidth = 48.dp,
-                    minHeight = 48.dp,
-                ) {
-                    BandBoxIcon(
-                        icon = BandBoxIcons.Refresh,
-                        contentDescription = "刷新",
-                        modifier = Modifier.size(24.dp),
-                        tint = palette.textPrimary,
-                    )
-                }
-                IconButton(
-                    onClick = { menuOpen = true },
-                    modifier = Modifier.size(48.dp),
-                    minWidth = 48.dp,
-                    minHeight = 48.dp,
-                ) {
-                    BandBoxIcon(
-                        icon = BandBoxIcons.More,
-                        contentDescription = "更多",
-                        modifier = Modifier.size(24.dp),
-                        tint = palette.textPrimary,
-                    )
-                }
-            },
-        )
-
         Column(
             modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 12.dp),
+                .fillMaxSize()
+                .optionalLayerBackdrop(pageBackdrop)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Spacer(Modifier.height(measuredHeaderHeight + 4.dp))
             ClockBanner(
                 driftSec = state.driftSec,
                 onApplyOffset = { vm.applyDriftOffset() },
@@ -137,18 +123,21 @@ fun OtpScreen(onBack: () -> Unit) {
             when {
                 state.error != null -> Text(
                     text = state.error!!,
-                    style = BandBoxTheme.typography.body,
+                    style = BandBoxTheme.typography.bodySecondary,
                     color = palette.statusWarning,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 state.progress.isNotEmpty() -> Text(
                     text = state.progress,
-                    style = BandBoxTheme.typography.body,
+                    style = BandBoxTheme.typography.bodySecondary,
                     color = palette.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 state.status.isNotEmpty() -> Text(
                     text = state.status,
-                    style = BandBoxTheme.typography.body,
+                    style = BandBoxTheme.typography.bodySecondary,
                     color = palette.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
 
@@ -179,11 +168,13 @@ fun OtpScreen(onBack: () -> Unit) {
                     }
                 }
             } else if (state.accounts.isNotEmpty()) {
-                // 参考图：所有账户共用一张卡，行间细分割线，而不是每行一张独立卡。
-                BandBoxCard(modifier = Modifier.fillMaxWidth()) {
+                BandBoxCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                ) {
                     state.accounts.forEachIndexed { index, item ->
                         if (index > 0) {
-                            BandBoxDivider()
+                            BandBoxDivider(startIndent = 56.dp)
                         }
                         AccountRow(
                             item = item,
@@ -193,32 +184,66 @@ fun OtpScreen(onBack: () -> Unit) {
                     }
                 }
             }
+            Spacer(Modifier.height(measuredBottomHeight + 16.dp))
         }
 
-        Row(
+        BandBoxTopBar(
+            title = "动态口令同步",
+            onBack = onBack,
+            backdrop = pageBackdrop,
+            isContentScrolled = isScrolled,
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .onSizeChanged { size ->
+                    val h = with(density) { size.height.toDp() }
+                    if (h > measuredHeaderHeight) measuredHeaderHeight = h
+                },
+            actions = {
+                BandBoxTopBarAction(
+                    icon = BandBoxIcons.Refresh,
+                    contentDescription = "刷新",
+                    onClick = { vm.refresh() },
+                )
+                BandBoxTopBarAction(
+                    icon = BandBoxIcons.More,
+                    contentDescription = "更多",
+                    onClick = { menuOpen = true },
+                )
+            },
+        )
+
+        GlassBottomOverlay(
+            backdrop = pageBackdrop,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            bottomPadding = bottomInset,
+            onMeasuredHeight = { h ->
+                if (h > 0.dp) measuredBottomHeight = h
+            },
         ) {
-            SecondaryButton(
-                text = "扫码导入",
-                onClick = { showScan = true },
-                modifier = Modifier.weight(1f),
-                icon = BandBoxIcons.Scan,
-                fillMaxWidth = false,
-                neutral = true,
-                compact = true,
-            )
-            PrimaryButton(
-                text = if (state.sending) "同步中…" else "增量同步至手环",
-                onClick = { vm.syncDelta() },
-                modifier = Modifier.weight(1f),
-                icon = BandBoxIcons.Refresh,
-                fillMaxWidth = false,
-                compact = true,
-                enabled = !state.sending,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SecondaryButton(
+                    text = "扫码导入",
+                    onClick = { showScan = true },
+                    modifier = Modifier.weight(1f),
+                    icon = BandBoxIcons.Scan,
+                    fillMaxWidth = false,
+                    neutral = true,
+                    compact = true,
+                )
+                PrimaryButton(
+                    text = if (state.sending) "同步中…" else "增量同步至手环",
+                    onClick = { vm.syncDelta() },
+                    modifier = Modifier.weight(1f),
+                    icon = BandBoxIcons.Refresh,
+                    fillMaxWidth = false,
+                    compact = true,
+                    enabled = !state.sending,
+                )
+            }
         }
     }
 
@@ -319,11 +344,14 @@ private fun ClockBanner(driftSec: Int?, onApplyOffset: () -> Unit) {
     val calibrated = driftSec != null && kotlin.math.abs(driftSec) < 5
     val color = if (calibrated) palette.statusInfo else palette.statusWarning
     val container = if (calibrated) palette.statusInfoContainer else palette.statusWarningContainer
+    val borderColor = if (calibrated) palette.statusInfoBorder else palette.statusWarning.copy(alpha = 0.25f)
     val accent = if (calibrated) palette.statusInfoAccent else color
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(0.75.dp, borderColor, RoundedCornerShape(16.dp)),
         cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
         colors = CardDefaults.defaultColors(color = container, contentColor = color),
     ) {
         Row(
@@ -404,20 +432,27 @@ private fun AccountRow(
                 )
             }
         }
+        val urgent = item.period > 0 && item.remaining <= 5
+        val codeColor = when {
+            item.code.isEmpty() -> palette.textSecondary
+            urgent -> palette.statusDanger
+            else -> palette.brandPrimary
+        }
         Text(
             text = if (item.code.isEmpty()) "暂不支持" else item.code,
             style = BandBoxTheme.typography.numeric.copy(
-                fontSize = 22.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
-            color = if (item.code.isEmpty()) palette.textSecondary else palette.brandPrimary,
+            color = codeColor,
         )
         Spacer(Modifier.width(12.dp))
         CountdownRing(
             remaining = item.remaining,
             period = item.period,
-            color = ringColor,
+            color = if (urgent) palette.statusDanger else ringColor,
             track = trackColor,
+            size = 40.dp,
         )
     }
 }

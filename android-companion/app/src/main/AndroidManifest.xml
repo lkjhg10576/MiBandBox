@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      miuix-blur 声明 minSdk=33（其 RenderEffectCompat 直接调用 API 31/33 接口），
+      但伴侣端承诺兼容 Android 8.0+（minSdk=26）。所有 blur / layerBackdrop / glass 采样路径
+      均由 Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported() 门控（见 BandBoxBackdrop.kt）；
+      API 26–32 上 backdrop 恒为 null，绝不触达 miuix-blur 运行时代码，优雅降级为半透明/实色样式。
+    -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 判定手机当前是否联网：无网时信息流直接回 phone-offline，不去打上游。 -->

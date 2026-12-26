@@ -40,7 +40,7 @@ val watchVersionName =
 // Last versionCode used by a packaged build. scripts/package.sh keeps this in
 // sync (auto "max used + 1" when --version-code is omitted), so plain Gradle
 // builds without -P do not fall back to a stale code.
-val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 21
+val androidVersionCode = (findProperty("bandboxVersionCode") as String?)?.toIntOrNull() ?: 24
 
 // Debug defaults to the mock channel; release defaults to the real Xiaomi Wear
 // channel. -PbandboxTransport=mock|xiaomi overrides for special builds.
@@ -190,6 +190,9 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc06")
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc06")
     implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-squircle-android:0.9.5-rc06")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.google.code.gson:gson:2.11.0")

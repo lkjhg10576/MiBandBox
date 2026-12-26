@@ -30,11 +30,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.lkjhg.bandbox.ui.components.BandBoxDialog
 import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
 import com.lkjhg.bandbox.ui.components.BandBoxIcon
+import com.lkjhg.bandbox.ui.components.BandBoxSegmentedControl
 import com.lkjhg.bandbox.ui.components.BandBoxTextField
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -112,7 +111,7 @@ fun LyricsScreen(onBack: () -> Unit) {
             onBack = { if (preview && !sending) vm.closePreview() else onBack() },
             actions = {
                 TextButton(
-                    text = "使用说明",
+                    text = "说明",
                     onClick = { infoOpen = true },
                     colors = ButtonDefaults.textButtonColors(
                         color = Color.Transparent,
@@ -233,22 +232,12 @@ internal fun SearchCard(search: SongSearchState, vm: LyricsViewModel, albums: Bo
 
 @Composable
 private fun ChoiceRow(labels: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
-    val palette = BandBoxTheme.palette
-    TabRow(
-        tabs = labels,
-        selectedTabIndex = selected.coerceIn(0, (labels.size - 1).coerceAtLeast(0)),
-        onTabSelected = { index -> if (enabled) onSelect(index) },
-        modifier = Modifier.fillMaxWidth(),
-        colors = TabRowDefaults.tabRowColors(
-            backgroundColor = palette.surfaceSubtle,
-            contentColor = palette.textSecondary,
-            selectedBackgroundColor = palette.brandPrimary,
-            selectedContentColor = Color.White,
-        ),
-        minWidth = 64.dp,
-        maxWidth = 160.dp,
-        height = 44.dp,
-        cornerRadius = 12.dp,
+    BandBoxSegmentedControl(
+        labels = labels,
+        selectedIndex = selected,
+        onSelect = onSelect,
+        enabled = enabled,
+        height = 40.dp,
     )
 }
 
@@ -389,16 +378,20 @@ private fun PreviewCard(
                 val isSub = index in subIndices
                 Row(
                     Modifier.fillMaxWidth().padding(
-                        top = if (isSub) 0.dp else 5.dp,
-                        bottom = 5.dp,
+                        top = if (isSub) 1.dp else 8.dp,
+                        bottom = if (isSub) 6.dp else 2.dp,
                     ),
+                    verticalAlignment = Alignment.Top,
                 ) {
                     if (state.hasTimestamp) {
                         val t = state.lineTimes[index]
                         Text(
                             if (isSub) "" else if (t >= 0) clock((t / 1000).toInt()) else "—",
-                            modifier = Modifier.width(55.dp), color = palette.textSecondary,
-                            style = BandBoxTheme.typography.numeric,
+                            modifier = Modifier.width(52.dp).padding(top = 1.dp),
+                            color = palette.textSecondary.copy(alpha = 0.85f),
+                            style = BandBoxTheme.typography.numeric.copy(
+                                fontSize = androidx.compose.ui.unit.TextUnit(12.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            ),
                         )
                     }
                     Text(

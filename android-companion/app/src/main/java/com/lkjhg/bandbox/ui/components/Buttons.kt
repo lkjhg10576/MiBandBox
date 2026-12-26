@@ -14,15 +14,16 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private fun buttonContentPadding(compact: Boolean) = PaddingValues(
-    horizontal = if (compact) 12.dp else 20.dp,
-    vertical = 13.dp,
+    horizontal = if (compact) 14.dp else 20.dp,
+    vertical = if (compact) 11.dp else 13.dp,
 )
 
 /**
- * 主按钮：Miuix HyperOS 圆角实心按钮，主色底白字。
+ * 主按钮：Miuix 超椭圆实心按钮。
+ *
+ * 优化禁用态对比度（修复旧版淡粉蓝底配纯白字几乎看不清的问题）。
  */
 @Composable
 fun PrimaryButton(
@@ -34,18 +35,32 @@ fun PrimaryButton(
     fillMaxWidth: Boolean = true,
     compact: Boolean = false,
 ) {
+    val palette = BandBoxTheme.palette
     val widthModifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = widthModifier,
         cornerRadius = 16.dp,
-        colors = ButtonDefaults.buttonColorsPrimary(),
+        colors = ButtonDefaults.buttonColors(
+            color = palette.brandPrimary,
+            disabledColor = if (palette.isDark) {
+                palette.brandPrimary.copy(alpha = 0.22f)
+            } else {
+                palette.brandPrimary.copy(alpha = 0.16f)
+            },
+            contentColor = androidx.compose.ui.graphics.Color.White,
+            disabledContentColor = if (palette.isDark) {
+                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)
+            } else {
+                palette.brandPrimary.copy(alpha = 0.55f)
+            },
+        ),
         insideMargin = buttonContentPadding(compact),
     ) {
         if (icon != null) {
-            BandBoxIcon(icon = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+            BandBoxIcon(icon = icon, contentDescription = null, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(7.dp))
         }
         Text(
             text = text,
@@ -56,9 +71,10 @@ fun PrimaryButton(
 }
 
 /**
- * 次级按钮：Miuix 浅底按钮（HyperOS 的灰色次级按钮）。
+ * 次级按钮：Miuix 浅底圆角按钮。
  *
- * [neutral] 为中性灰文字样式；其余用主色文字，用于工具类次要操作。
+ * - [tonal]：淡主色底 + 主色字，用于「同步到手环」等次主强调操作，与纯灰「刷新」拉开层级；
+ * - [neutral]：中性灰文字样式。
  */
 @Composable
 fun SecondaryButton(
@@ -69,27 +85,36 @@ fun SecondaryButton(
     icon: VariableSymbol? = null,
     fillMaxWidth: Boolean = true,
     neutral: Boolean = false,
+    tonal: Boolean = false,
     compact: Boolean = false,
 ) {
     val palette = BandBoxTheme.palette
     val widthModifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier
-    val contentColor = if (neutral) palette.textSecondary else palette.brandPrimary
+    val containerColor = when {
+        tonal -> palette.brandContainer
+        palette.isDark -> androidx.compose.ui.graphics.Color(0xFF282C34)
+        else -> palette.surfaceSubtle
+    }
+    val contentColor = when {
+        neutral -> if (palette.isDark) androidx.compose.ui.graphics.Color(0xFFD1D5DB) else palette.textSecondary
+        else -> palette.brandPrimary
+    }
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = widthModifier,
         cornerRadius = 16.dp,
         colors = ButtonDefaults.buttonColors(
-            color = MiuixTheme.colorScheme.secondaryContainerVariant,
-            disabledColor = MiuixTheme.colorScheme.disabledSecondaryVariant,
+            color = containerColor,
+            disabledColor = containerColor.copy(alpha = 0.55f),
             contentColor = contentColor,
-            disabledContentColor = contentColor.copy(alpha = 0.4f),
+            disabledContentColor = contentColor.copy(alpha = 0.42f),
         ),
         insideMargin = buttonContentPadding(compact),
     ) {
         if (icon != null) {
-            BandBoxIcon(icon = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
+            BandBoxIcon(icon = icon, contentDescription = null, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(7.dp))
         }
         Text(
             text = text,

@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.PaddingValues
-import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.font.FontWeight
+import com.lkjhg.bandbox.ui.components.BandBoxDivider
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
@@ -40,6 +42,7 @@ import com.lkjhg.bandbox.ui.components.SecondaryButton
 import com.lkjhg.bandbox.ui.components.StatusChip
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
 import com.lkjhg.bandbox.ui.theme.FeatureColors
+import com.lkjhg.bandbox.ui.components.BandBoxTextField
 import com.lkjhg.bandbox.ui.components.BandBoxIcons
 
 
@@ -238,7 +241,8 @@ internal fun HotFeedCard(
 
         Spacer(Modifier.height(10.dp))
         if (snapshot != null && snapshot.ok) {
-            snapshot.items.forEach { item ->
+            snapshot.items.forEachIndexed { idx, item ->
+                if (idx > 0) BandBoxDivider(startIndent = 26.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -247,7 +251,7 @@ internal fun HotFeedCard(
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
                             }
                         }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Text(
@@ -314,7 +318,7 @@ internal fun HotFeedCard(
         Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SecondaryButton(
                 text = if (state.loading) "刷新中…" else "刷新",
@@ -322,6 +326,7 @@ internal fun HotFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.loading,
                 fillMaxWidth = false,
+                compact = true,
             )
             SecondaryButton(
                 text = if (state.pushing) "同步中…" else "同步到手环",
@@ -329,6 +334,8 @@ internal fun HotFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.pushing,
                 fillMaxWidth = false,
+                tonal = true,
+                compact = true,
             )
         }
         state.notice?.let {
@@ -347,18 +354,29 @@ internal fun SmallPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val palette = BandBoxTheme.palette
     val container = if (selected) palette.brandPrimary else palette.surfaceSubtle
     val content = if (selected) Color.White else palette.textSecondary
+    val shape = RoundedCornerShape(999.dp)
     Box(
         modifier = Modifier
-            .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .height(34.dp)
+            .clip(shape)
             .background(container)
+            .then(
+                if (!selected) {
+                    Modifier.border(0.5.dp, palette.cardBorder, shape)
+                } else {
+                    Modifier
+                },
+            )
             .clickable { onClick() }
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = BandBoxTheme.typography.bodySecondary.copy(fontSize = 13.sp),
+            style = BandBoxTheme.typography.caption.copy(
+                fontSize = 12.5.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
             color = content,
         )
     }

@@ -27,7 +27,9 @@
 
     <div class="listBox" if="{{ !detailView }}">
       <div class="hotRow {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="openItem($item)">
-        <text class="f hRank" style="color: {{ $item.rankColor }};">{{ $item.rankText }}</text>
+        <div class="hRankBox" style="background-color: {{ $item.rankBg }};">
+          <text class="f hRank" style="color: {{ $item.rankColor }};">{{ $item.rankText }}</text>
+        </div>
         <div class="hMain">
           <text class="f hTitle">{{ $item.title }}</text>
           <text class="f hMeta" if="{{ $item.meta }}">{{ $item.meta }}</text>
@@ -37,12 +39,6 @@
         <text class="f emptyT">{{ emptyTitle }}</text>
         <text class="f emptyS">{{ emptyHint }}</text>
       </div>
-    </div>
-
-    <div class="pager pagerBot" if="{{ !detailView }}">
-      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
-      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
-      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
     </div>
 
     <div class="actRow" if="{{ !detailView }}" @click="doRefresh"><text class="f actRowT">{{ waiting ? '刷新中…' : '刷新' }}</text></div>
@@ -64,32 +60,36 @@
 @import '../../common/styles/theme.css';
 @import '../../common/styles/actrow.css';
 
-.statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 16px; }
-.statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
-.statusMain { position: absolute; left: 0px; top: 0px; width: 118px; height: 16px; line-height: 16px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
-.statusErr { position: absolute; left: 120px; top: 0px; width: 86px; height: 16px; line-height: 16px; text-align: right; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
+/* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
+   y76..96 状态 / 96..128 平台切换 / 130..170 唯一的上方翻页条 /
+   174..414 五张 46px 整卡 / 418..466 刷新键。 */
+.statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }
+.statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
+.statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
 
-.segRow { position: absolute; left: 3px; top: 92px; width: 206px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; }
-.segBtn { width: 40px; height: 26px; border-radius: 13px; align-items: center; justify-content: center; }
-.segArr { width: 40px; height: 26px; line-height: 26px; text-align: center; font-size: 20px; color: #FFFFFF; }
-.segName { width: 126px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
+.segBtn { width: 44px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
+.segArr { width: 44px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: #FFFFFF; }
+.segName { width: 118px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
 
-.pager { position: absolute; left: 3px; width: 206px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; }
-.pagerTop { top: 120px; }
-.pagerBot { top: 389px; }
-.pgBtn { width: 44px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; }
-.pgArr { width: 44px; height: 28px; line-height: 28px; text-align: center; font-size: 22px; }
-.pgNum { width: 90px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+/* 翻页条只保留列表上方一条；64×40 大键沿用首页验证过的手环触摸口径。 */
+.pager { position: absolute; left: 3px; width: 206px; height: 40px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pagerTop { top: 130px; }
+.pgBtn { width: 64px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
+.pgArr { width: 64px; height: 40px; line-height: 40px; text-align: center; font-size: 26px; }
+.pgNum { position: relative; top: 3px; width: 56px; height: 28px; line-height: 28px; text-align: center; font-size: 21px; color: rgba(255,255,255,0.72); }
 
-.listBox { position: absolute; left: 3px; top: 150px; width: 206px; height: 238px; flex-direction: column; }
-.hotRow { width: 206px; height: 46px; margin-bottom: 2px; border-radius: 16px; flex-direction: row; align-items: center; padding: 0px 8px; flex-shrink: 0; }
-.hRank { width: 24px; height: 22px; line-height: 22px; font-size: 14px; text-align: center; flex-shrink: 0; }
-.hMain { width: 162px; height: 44px; margin-left: 4px; flex-direction: column; justify-content: center; }
-.hTitle { width: 162px; height: 28px; line-height: 14px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 2; }
-.hMeta { width: 162px; height: 15px; line-height: 15px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px; flex-direction: column; }
+.hotRow { width: 206px; height: 46px; margin-bottom: 2px; border-radius: 18px; flex-direction: row; align-items: center; padding: 0px 8px; flex-shrink: 0; }
+.hRankBox { width: 32px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; flex-shrink: 0; }
+.hRank { width: 32px; height: 28px; line-height: 28px; text-align: center; font-size: 16px; }
+.hMain { width: 152px; height: 44px; margin-left: 6px; flex-direction: column; justify-content: center; }
+.hTitle { width: 152px; height: 28px; line-height: 14px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 2; }
+.hMeta { width: 152px; height: 15px; line-height: 15px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
 
-.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 236px; align-items: center; justify-content: center; flex-direction: column; }
-.emptyT { font-size: 17px; color: rgba(255,255,255,0.72); }
+.empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 240px; align-items: center; justify-content: center; flex-direction: column; }
+.emptyT { font-size: 18px; color: rgba(255,255,255,0.72); }
 .emptyS { width: 190px; margin-top: 8px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 2; }
 
 .actRow { top: 418px; }
@@ -328,10 +328,12 @@ export default life({
       const it = this.all[start + i]
       if (!it) break
       const meta = it.heat ? (it.tag ? (it.heat + ' · ' + it.tag) : it.heat) : (it.tag || '')
+      const top = it.rank <= 3
       rows.push({
         idx: start + i,
         rankText: padRank(it.rank),
-        rankColor: it.rank <= 3 ? '#FB923C' : 'rgba(255,255,255,0.55)',
+        rankBg: top ? 'rgba(251,146,60,0.20)' : 'rgba(255,255,255,0.07)',
+        rankColor: top ? '#FDBA74' : 'rgba(255,255,255,0.72)',
         title: it.title,
         meta: meta
       })

@@ -81,12 +81,12 @@ class NavigatorTest {
 
     @Test
     fun `Tab 切换的平移方向只看底栏次序`() {
-        // 跨多个 Tab 与相邻 Tab 同向：首页 → 诊断往左，诊断 → 首页往右。
-        assertEquals(-1f, frozenNavigator(Routes.HOME).apply { selectTab(Routes.DIAGNOSTICS) }.direction, eps)
-        assertEquals(1f, frozenNavigator(Routes.DIAGNOSTICS).apply { selectTab(Routes.HOME) }.direction, eps)
+        // 跨多个 Tab 与相邻 Tab 同向：首页 → 设置往左，设置 → 首页往右。
+        assertEquals(-1f, frozenNavigator(Routes.HOME).apply { selectTab(Routes.SETTINGS) }.direction, eps)
+        assertEquals(1f, frozenNavigator(Routes.SETTINGS).apply { selectTab(Routes.HOME) }.direction, eps)
         // 详情页推入途中点底栏：起点没有左右次序，按往左处理。
         val fromDetail = frozenNavigator().apply {
-            navigate(Routes.SETTINGS)
+            navigate(Routes.DIAGNOSTICS)
             selectTab(Routes.TRANSFER)
         }
         assertEquals(-1f, fromDetail.direction, eps)
@@ -108,14 +108,14 @@ class NavigatorTest {
     @Test
     fun `从详情页切 Tab 时底栏也固定在最上面`() {
         val nav = frozenNavigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
 
         nav.selectTab(Routes.FEEDS)
 
         assertEquals(NavTransitionKind.TAB, nav.kind)
         assertEquals(
             listOf(
-                NavLayer(Routes.SETTINGS, NavLayerRole.LOWER),
+                NavLayer(Routes.DIAGNOSTICS, NavLayerRole.LOWER),
                 NavLayer(Routes.FEEDS, NavLayerRole.UPPER),
             ),
             nav.layers,
@@ -128,18 +128,18 @@ class NavigatorTest {
     @Test
     fun `系统手势建立 POP 过渡并跟手`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
 
         nav.onBackEvent(progress = 0.4f, swipeEdge = Navigator.EDGE_LEFT)
 
         assertEquals(NavTransitionKind.POP, nav.kind)
-        assertEquals(Routes.SETTINGS, nav.fromRoute)
+        assertEquals(Routes.DIAGNOSTICS, nav.fromRoute)
         assertEquals(Routes.HOME, nav.toRoute)
         assertEquals(0.4f, nav.progress.floatValue, eps)
         assertEquals(
             listOf(
                 NavLayer(Routes.HOME, NavLayerRole.LOWER),
-                NavLayer(Routes.SETTINGS, NavLayerRole.UPPER),
+                NavLayer(Routes.DIAGNOSTICS, NavLayerRole.UPPER),
             ),
             nav.layers,
         )
@@ -148,11 +148,11 @@ class NavigatorTest {
     @Test
     fun `应用手势与系统手势画同一套几何`() {
         val system = navigator().apply {
-            navigate(Routes.SETTINGS)
+            navigate(Routes.DIAGNOSTICS)
             onBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT)
         }
         val app = navigator().apply {
-            navigate(Routes.SETTINGS)
+            navigate(Routes.DIAGNOSTICS)
             assertTrue(onAppBackEvent(progress = 0f, swipeEdge = Navigator.EDGE_LEFT))
             assertTrue(onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
         }
@@ -166,7 +166,7 @@ class NavigatorTest {
     @Test
     fun `系统手势驱动时应用手势让位`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
         nav.onBackEvent(progress = 0.2f, swipeEdge = Navigator.EDGE_LEFT)
 
         assertFalse(nav.onAppBackEvent(progress = 0.9f, swipeEdge = Navigator.EDGE_LEFT))
@@ -176,7 +176,7 @@ class NavigatorTest {
     @Test
     fun `应用手势驱动时系统事件不抢`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
         nav.onAppBackEvent(progress = 0.3f, swipeEdge = Navigator.EDGE_LEFT)
 
         nav.onBackEvent(progress = 0.9f, swipeEdge = Navigator.EDGE_LEFT)
@@ -187,7 +187,7 @@ class NavigatorTest {
     @Test
     fun `应用手势提交后系统补发的返回不出第二次栈`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
         nav.onAppBackEvent(progress = 0.6f, swipeEdge = Navigator.EDGE_LEFT)
 
         nav.onAppBackEnd(commit = true)
@@ -204,19 +204,19 @@ class NavigatorTest {
     @Test
     fun `应用手势取消时栈不动`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
         nav.onAppBackEvent(progress = 0.4f, swipeEdge = Navigator.EDGE_LEFT)
 
         nav.onAppBackEnd(commit = false)
 
-        assertEquals(Routes.SETTINGS, nav.current)
+        assertEquals(Routes.DIAGNOSTICS, nav.current)
         assertTrue(nav.canGoBack)
     }
 
     @Test
     fun `系统提交落在应用手势上时只出一次栈`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
         nav.onAppBackEvent(progress = 0.4f, swipeEdge = Navigator.EDGE_LEFT)
 
         nav.onBackCommitted()
@@ -229,7 +229,7 @@ class NavigatorTest {
     @Test
     fun `起点事件没有边缘信息时由进度事件校正方向`() {
         val nav = navigator()
-        nav.navigate(Routes.SETTINGS)
+        nav.navigate(Routes.DIAGNOSTICS)
 
         nav.onBackEvent(progress = 0f, swipeEdge = Navigator.EDGE_UNKNOWN)
         assertEquals(1f, nav.direction, eps)
@@ -243,9 +243,81 @@ class NavigatorTest {
         val root = navigator()
         assertFalse(root.onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
 
-        val reduced = navigator(BandBoxMotion(enabled = false)).apply { navigate(Routes.SETTINGS) }
+        val reduced = navigator(BandBoxMotion(enabled = false)).apply { navigate(Routes.DIAGNOSTICS) }
         assertFalse(reduced.onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
         assertNull(reduced.kind)
+    }
+
+    @Test
+    fun `从非首页 Tab 推入详情页时底栏归属下层且保持原 Tab 高亮`() {
+        val nav = frozenNavigator(Routes.TRANSFER)
+
+        nav.navigate(Routes.LYRICS)
+
+        assertEquals(NavTransitionKind.PUSH, nav.kind)
+        assertEquals(NavLayerRole.LOWER, nav.barRole)
+        assertTrue(nav.barVisible)
+        assertEquals(Routes.TRANSFER, nav.barRoute)
+        assertEquals(
+            listOf(
+                NavLayer(Routes.TRANSFER, NavLayerRole.LOWER),
+                NavLayer(Routes.LYRICS, NavLayerRole.UPPER),
+            ),
+            nav.layers,
+        )
+    }
+
+    @Test
+    fun `退出详情页途中快速进入另一详情页不会乱栈且无重复层`() {
+        val nav = frozenNavigator(Routes.TRANSFER)
+        nav.navigate(Routes.LYRICS)
+
+        nav.goBack()
+        assertEquals(Routes.TRANSFER, nav.current)
+        assertEquals(NavTransitionKind.POP, nav.kind)
+        assertEquals(NavLayerRole.LOWER, nav.barRole)
+
+        nav.navigate(Routes.OTP)
+        assertEquals(Routes.OTP, nav.current)
+        assertTrue(nav.canGoBack)
+        assertEquals(NavTransitionKind.PUSH, nav.kind)
+        assertEquals(NavLayerRole.LOWER, nav.barRole)
+        assertEquals(Routes.TRANSFER, nav.barRoute)
+        assertEquals(
+            listOf(
+                NavLayer(Routes.TRANSFER, NavLayerRole.LOWER),
+                NavLayer(Routes.OTP, NavLayerRole.UPPER),
+            ),
+            nav.layers,
+        )
+    }
+
+    @Test
+    fun `应用手势退出后立即进入新详情页不吞掉新页的返回`() {
+        val nav = navigator()
+        nav.navigate(Routes.CLIPBOARD)
+        nav.onAppBackEvent(progress = 0.6f, swipeEdge = Navigator.EDGE_LEFT)
+        nav.onAppBackEnd(commit = true)
+        assertEquals(Routes.HOME, nav.current)
+
+        nav.navigate(Routes.REMOTE)
+        assertEquals(Routes.REMOTE, nav.current)
+
+        nav.onBackCommitted()
+        assertEquals(Routes.HOME, nav.current)
+        assertFalse(nav.canGoBack)
+    }
+
+    @Test
+    fun `非有限手势进度被安全归一化`() {
+        val nav = navigator()
+        nav.navigate(Routes.CLIPBOARD)
+
+        nav.onAppBackEvent(progress = Float.NaN, swipeEdge = Navigator.EDGE_LEFT)
+        assertEquals(0f, nav.progress.floatValue, eps)
+
+        nav.onBackEvent(progress = Float.POSITIVE_INFINITY, swipeEdge = Navigator.EDGE_LEFT)
+        assertEquals(0f, nav.progress.floatValue, eps)
     }
 
     /** 让 `animate` 有帧时钟可用：每次取帧把时间往前推一帧，动画同步跑完。 */

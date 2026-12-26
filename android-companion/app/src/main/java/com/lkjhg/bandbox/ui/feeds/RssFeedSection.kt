@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import com.lkjhg.bandbox.ui.components.BandBoxDialog
 import com.lkjhg.bandbox.ui.components.BandBoxDialogButton
+import com.lkjhg.bandbox.ui.components.BandBoxDivider
 import com.lkjhg.bandbox.ui.components.BandBoxTextField
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Switch
@@ -262,12 +263,13 @@ internal fun RssFeedCard(
                     color = palette.textSecondary,
                 )
             } else {
-                state.articles.forEach { art ->
+                state.articles.forEachIndexed { idx, art ->
+                    if (idx > 0) BandBoxDivider()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenArticle(art, false) }
-                            .padding(vertical = 7.dp),
+                            .padding(vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -326,7 +328,7 @@ internal fun RssFeedCard(
         Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SecondaryButton(
                 text = if (state.refreshing) "刷新中…" else "刷新全部",
@@ -334,6 +336,7 @@ internal fun RssFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.refreshing,
                 fillMaxWidth = false,
+                compact = true,
             )
             SecondaryButton(
                 text = if (state.pushing) "同步中…" else "同步到手环",
@@ -341,6 +344,8 @@ internal fun RssFeedCard(
                 modifier = Modifier.weight(1f),
                 enabled = !state.pushing,
                 fillMaxWidth = false,
+                tonal = true,
+                compact = true,
             )
         }
         state.notice?.let {

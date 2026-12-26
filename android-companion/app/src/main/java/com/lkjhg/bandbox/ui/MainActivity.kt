@@ -3,6 +3,7 @@ package com.lkjhg.bandbox.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.di.AppContainer
 
@@ -16,6 +17,7 @@ import com.lkjhg.bandbox.core.di.AppContainer
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         AppContainer.init(applicationContext)
         val startRoute = if (BuildConfig.DEBUG) {

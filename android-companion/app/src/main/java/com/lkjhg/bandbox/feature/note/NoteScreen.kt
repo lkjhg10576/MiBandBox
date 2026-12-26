@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.lkjhg.bandbox.ui.components.BandBoxSegmentedControl
 import com.lkjhg.bandbox.ui.components.BandBoxTextField
+import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -83,7 +85,7 @@ fun NoteScreen(onBack: () -> Unit) {
                 Text(
                     text = "${vm.charCount} / ${NoteProtocol.MAX_BODY_CHARS} 字 · " +
                         "${vm.byteCount} / ${NoteProtocol.MAX_BODY_BYTES} B",
-                    style = BandBoxTheme.typography.numeric,
+                    style = BandBoxTheme.typography.numeric.copy(fontSize = 13.sp),
                     color = if (overLimit) palette.stockUp else palette.textSecondary,
                 )
             }
@@ -95,18 +97,19 @@ fun NoteScreen(onBack: () -> Unit) {
                     text = "重名处理",
                     style = BandBoxTheme.typography.cardTitle,
                     color = palette.textPrimary,
+                )
+                Spacer(Modifier.width(16.dp))
+                BandBoxSegmentedControl(
+                    labels = listOf("自动重命名", "覆盖原文件"),
+                    selectedIndex = if (vm.conflict == NoteProtocol.CONFLICT_MODES.RENAME) 0 else 1,
+                    onSelect = { idx ->
+                        vm.selectConflict(
+                            if (idx == 0) NoteProtocol.CONFLICT_MODES.RENAME
+                            else NoteProtocol.CONFLICT_MODES.OVERWRITE,
+                        )
+                    },
                     modifier = Modifier.weight(1f),
-                )
-                ConflictPill(
-                    text = "自动重命名",
-                    selected = vm.conflict == NoteProtocol.CONFLICT_MODES.RENAME,
-                    onClick = { vm.selectConflict(NoteProtocol.CONFLICT_MODES.RENAME) },
-                )
-                Spacer(Modifier.width(8.dp))
-                ConflictPill(
-                    text = "覆盖原文件",
-                    selected = vm.conflict == NoteProtocol.CONFLICT_MODES.OVERWRITE,
-                    onClick = { vm.selectConflict(NoteProtocol.CONFLICT_MODES.OVERWRITE) },
+                    height = 38.dp,
                 )
             }
         }
@@ -131,34 +134,8 @@ fun NoteScreen(onBack: () -> Unit) {
                 } else {
                     palette.statusWarningContainer
                 },
+                showDot = true,
             )
         }
-    }
-}
-
-/**
- * 重名策略分段胶囊：选中蓝底白字，未选中浅底灰字；触控高度 ≥48dp。
- */
-@Composable
-private fun ConflictPill(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = BandBoxTheme.palette
-    Box(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) palette.brandPrimary else palette.surfaceSubtle)
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = BandBoxTheme.typography.bodySecondary,
-            color = if (selected) Color.White else palette.textSecondary,
-        )
     }
 }

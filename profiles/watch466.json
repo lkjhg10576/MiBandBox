@@ -411,52 +411,60 @@
     ],
     "src/pages/stock/stock.ux": [
       [
+        ".actRow { top: 418px; }",
+        ".actRow { top: 358px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 98px; width: 271px; }"
+      ],
+      [
         ".statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }",
-        ".statusRow { position: absolute; left: 88px; top: 74px; width: 291px; height: 18px; }"
+        ".statusRow { position: absolute; left: 130px; top: 76px; width: 206px; height: 16px; }"
       ],
       [
-        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }",
-        ".statusWait { position: absolute; left: 0px; top: 0px; width: 291px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }"
+        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px;",
+        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;"
       ],
       [
-        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }",
-        ".statusMain { position: absolute; left: 0px; top: 0px; width: 195px; height: 18px; line-height: 18px; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }"
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 16px; line-height: 16px;"
       ],
       [
-        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".statusErr { position: absolute; left: 199px; top: 0px; width: 92px; height: 18px; line-height: 18px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;",
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 16px; line-height: 16px;"
       ],
       [
-        ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".segRow { position: absolute; left: 88px; top: 92px; width: 291px; height: 24px; flex-direction: row; align-items: center; justify-content: space-between; }"
+        ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;",
+        ".segRow { position: absolute; left: 130px; top: 92px; width: 206px; height: 24px;"
       ],
       [
-        ".segBtn { width: 40px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }",
-        ".segBtn { width: 44px; height: 24px; border-radius: 12px; align-items: center; justify-content: center; }"
+        ".segBtn { width: 40px; height: 32px; border-radius: 16px;",
+        ".segBtn { width: 40px; height: 24px; border-radius: 12px;"
       ],
       [
-        ".segArr { width: 40px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: #FFFFFF; }",
-        ".segArr { width: 44px; height: 24px; line-height: 24px; text-align: center; font-size: 22px; color: #FFFFFF; }"
+        ".segArr { width: 40px; height: 32px; line-height: 32px;",
+        ".segArr { width: 40px; height: 24px; line-height: 24px;"
       ],
       [
-        ".segName { width: 126px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".segName { width: 191px; height: 24px; line-height: 24px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+        ".segName { width: 126px; height: 32px; line-height: 32px;",
+        ".segName { width: 126px; height: 24px; line-height: 24px;"
       ],
       [
         ".listBox { position: absolute; left: 3px; top: 128px; width: 206px; height: 205px;",
-        ".listBox { position: absolute; left: 88px; top: 117px; width: 291px; height: 167px;"
+        ".listBox { position: absolute; left: 130px; top: 117px; width: 206px; height: 167px;"
       ],
       [
         ".stockRow { width: 206px; height: 79px; margin-bottom: 3px; border-radius: 24px;",
-        ".stockRow { width: 291px; height: 64px; margin-bottom: 2px; border-radius: 20px;"
+        ".stockRow { width: 206px; height: 64px; margin-bottom: 2px; border-radius: 20px;"
       ],
       [
         ".stLeft { width: 104px; height: 56px;",
-        ".stLeft { width: 143px; height: 44px;"
+        ".stLeft { width: 104px; height: 44px;"
       ],
       [
         ".stName { width: 104px; height: 22px; line-height: 22px; font-size: 17px;",
-        ".stName { width: 143px; height: 18px; line-height: 18px; font-size: 15px;"
+        ".stName { width: 104px; height: 18px; line-height: 18px; font-size: 15px;"
       ],
       [
         ".pctPill { width: 68px; height: 28px; margin-top: 6px; border-radius: 14px;",
@@ -468,27 +476,23 @@
       ],
       [
         ".stRight { width: 74px; height: 56px;",
-        ".stRight { width: 128px; height: 44px;"
+        ".stRight { width: 74px; height: 44px;"
       ],
       [
         ".stBuy { width: 74px; height: 22px; line-height: 22px; text-align: right; font-size: 15px;",
-        ".stBuy { width: 128px; height: 18px; line-height: 18px; text-align: right; font-size: 14px;"
+        ".stBuy { width: 74px; height: 18px; line-height: 18px; text-align: right; font-size: 14px;"
       ],
       [
         ".stPrice { width: 74px; height: 22px; line-height: 22px; margin-top: 6px; text-align: right; font-size: 17px;",
-        ".stPrice { width: 128px; height: 20px; line-height: 20px; margin-top: 4px; text-align: right; font-size: 15px;"
+        ".stPrice { width: 74px; height: 20px; line-height: 20px; margin-top: 4px; text-align: right; font-size: 15px;"
       ],
       [
         ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 201px;",
-        ".empty { position: absolute; left: 0px; top: 0px; width: 291px; height: 163px;"
-      ],
-      [
-        ".emptyS { width: 190px;",
-        ".emptyS { width: 255px;"
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 163px;"
       ],
       [
         ".pager { position: absolute; left: 3px; top: 335px; width: 206px; height: 32px;",
-        ".pager { position: absolute; left: 88px; top: 285px; width: 291px; height: 28px;"
+        ".pager { position: absolute; left: 130px; top: 285px; width: 206px; height: 28px;"
       ],
       [
         ".pgBtn { width: 44px; height: 32px; border-radius: 16px;",
@@ -499,20 +503,12 @@
         ".pgArr { width: 44px; height: 28px; line-height: 28px;"
       ],
       [
-        ".foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px;",
-        ".foot1 { position: absolute; left: 88px; top: 314px; width: 291px; height: 14px; line-height: 14px;"
+        ".foot1 { position: absolute; left: 3px; top: 368px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;",
+        ".foot1 { position: absolute; left: 130px; top: 314px; width: 206px; height: 14px; line-height: 14px; text-align: center; font-size: 14px;"
       ],
       [
-        ".foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px;",
-        ".foot2 { position: absolute; left: 88px; top: 328px; width: 291px; height: 14px; line-height: 14px;"
-      ],
-      [
-        ".actRow { top: 418px; }",
-        ".actRow { top: 358px; }"
-      ],
-      [
-        ".actRow { left: 13px; width: 186px; }",
-        ".actRow { left: 98px; width: 271px; }"
+        ".foot2 { position: absolute; left: 3px; top: 384px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;",
+        ".foot2 { position: absolute; left: 130px; top: 328px; width: 206px; height: 14px; line-height: 14px; text-align: center; font-size: 14px;"
       ]
     ],
     "src/pages/stock/detail/detail.ux": [
@@ -543,8 +539,16 @@
     ],
     "src/pages/exchange/exchange.ux": [
       [
+        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
+        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+      ],
+      [
+        ".actRow { top: 400px; }",
+        ".actRow { top: 344px; }"
+      ],
+      [
         ".card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; }",
-        ".card { position: absolute; left: 88px; width: 291px; height: 103px; border-radius: 26px; }"
+        ".card { position: absolute; left: 130px; width: 206px; height: 78px; border-radius: 26px; }"
       ],
       [
         ".from { top: 90px; }",
@@ -552,99 +556,293 @@
       ],
       [
         ".to { top: 218px; }",
-        ".to { top: 203px; }"
+        ".to { top: 192px; }"
       ],
       [
         ".unitName { position: absolute; left: 18px; top: 100px; width: 140px; height: 28px; line-height: 28px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".unitName { position: absolute; left: 100px; top: 100px; width: 180px; height: 24px; line-height: 24px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+        ".unitName { position: absolute; left: 145px; top: 98px; width: 140px; height: 24px; line-height: 24px; font-size: 19px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
         ".unitNameTo { top: 228px; }",
-        ".unitNameTo { top: 211px; }"
+        ".unitNameTo { top: 198px; }"
       ],
       [
         ".chev { position: absolute; left: 165px; top: 98px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }",
-        ".chev { position: absolute; left: 341px; top: 98px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }"
+        ".chev { position: absolute; left: 292px; top: 96px; width: 28px; height: 28px; border-radius: 14px; background-color: rgba(255,255,255,0.1); align-items: center; justify-content: center; }"
       ],
       [
         ".chevTo { top: 226px; }",
-        ".chevTo { top: 209px; }"
+        ".chevTo { top: 196px; }"
       ],
       [
         ".valueBox { position: absolute; left: 18px; top: 136px; width: 174px; height: 46px; }",
-        ".valueBox { position: absolute; left: 100px; top: 145px; width: 267px; height: 42px; }"
+        ".valueBox { position: absolute; left: 145px; top: 124px; width: 174px; height: 42px; }"
       ],
       [
         ".valueTo { top: 264px; }",
-        ".valueTo { top: 256px; }"
+        ".valueTo { top: 224px; }"
       ],
       [
         ".input { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".input { width: 267px; height: 42px; line-height: 42px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+        ".input { width: 174px; height: 42px; line-height: 42px; text-align: right; font-size: 32px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
         ".placeholder { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }",
-        ".placeholder { width: 267px; height: 42px; line-height: 42px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }"
+        ".placeholder { width: 174px; height: 42px; line-height: 42px; text-align: right; font-size: 18px; color: rgba(255,255,255,0.45); }"
       ],
       [
         ".result { width: 174px; height: 46px; line-height: 46px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }",
-        ".result { width: 267px; height: 42px; line-height: 42px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }"
+        ".result { width: 174px; height: 42px; line-height: 42px; text-align: right; font-size: 32px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }"
       ],
       [
         ".sep { position: absolute; left: 16px; top: 206px; width: 180px; height: 1px; background-color: rgba(255,255,255,0.12); }",
-        ".sep { position: absolute; left: 100px; top: 199px; width: 267px; height: 1px; background-color: rgba(255,255,255,0.12); }"
+        ".sep { position: absolute; left: 143px; top: 181px; width: 180px; height: 1px; background-color: rgba(255,255,255,0.12); }"
       ],
       [
         ".hint { position: absolute; left: 3px; top: 330px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".hint { position: absolute; left: 88px; top: 310px; width: 291px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+        ".hint { position: absolute; left: 130px; top: 274px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
       ],
       [
         ".meta { position: absolute; left: 3px; top: 352px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".meta { position: absolute; left: 88px; top: 328px; width: 291px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+        ".meta { position: absolute; left: 130px; top: 296px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
       ],
       [
         ".updText { position: absolute; left: 3px; top: 374px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }",
-        ".updText { position: absolute; left: 88px; top: 346px; width: 291px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }"
-      ],
-      [
-        ".actRow { top: 400px; }",
-        ".actRow { top: 370px; height: 36px; border-radius: 18px; }"
+        ".updText { position: absolute; left: 130px; top: 318px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }"
       ],
       [
         ".list { position: absolute; left: 3px; top: 90px; width: 206px; height: 342px; }",
-        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 290px; }"
-      ],
-      [
-        ".rows { width: 206px; flex-direction: column; }",
-        ".rows { width: 291px; flex-direction: column; margin-left: 88px; }"
-      ],
-      [
-        ".row {\n  width: 206px;\n  height: 44px;\n  margin-bottom: 6px;\n  border-radius: 22px;\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0px 14px;\n}",
-        ".row {\n  width: 291px;\n  height: 44px;\n  margin-bottom: 6px;\n  border-radius: 22px;\n  flex-direction: row;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0px 14px;\n}"
-      ],
-      [
-        ".rMain { width: 150px; height: 38px; flex-direction: column; justify-content: center; }",
-        ".rMain { width: 235px; height: 38px; flex-direction: column; justify-content: center; }"
-      ],
-      [
-        ".rTop { width: 150px; height: 20px; flex-direction: row; align-items: center; }",
-        ".rTop { width: 235px; height: 20px; flex-direction: row; align-items: center; }"
-      ],
-      [
-        ".rName { width: 100px; height: 20px; line-height: 20px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }",
-        ".rName { width: 185px; height: 20px; line-height: 20px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
-      ],
-      [
-        ".rSub { width: 150px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".rSub { width: 235px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+        ".list { position: absolute; left: 0px; top: 92px; width: 466px; height: 288px; }"
       ],
       [
         ".pickFoot { position: absolute; left: 3px; top: 438px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }",
-        ".pickFoot { position: absolute; left: 88px; top: 388px; width: 291px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
-      ],
+        ".pickFoot { position: absolute; left: 130px; top: 382px; width: 206px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }"
+      ]
+    ],
+    "src/pages/hot/hot.ux": [
       [
         ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
-        ".pvBack { position: absolute; left: 104px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+      ],
+      [
+        ".actRow { top: 418px; }",
+        ".actRow { top: 358px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 98px; width: 271px; }"
+      ],
+      [
+        ".statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }",
+        ".statusRow { position: absolute; left: 130px; top: 76px; width: 206px; height: 16px; }"
+      ],
+      [
+        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px;",
+        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;"
+      ],
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 16px; line-height: 16px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;",
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 16px; line-height: 16px;"
+      ],
+      [
+        ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;",
+        ".segRow { position: absolute; left: 130px; top: 92px; width: 206px; height: 28px;"
+      ],
+      [
+        ".segBtn { width: 44px; height: 32px; border-radius: 16px;",
+        ".segBtn { width: 44px; height: 28px; border-radius: 14px;"
+      ],
+      [
+        ".segArr { width: 44px; height: 32px; line-height: 32px;",
+        ".segArr { width: 44px; height: 28px; line-height: 28px;"
+      ],
+      [
+        ".segName { width: 118px; height: 32px; line-height: 32px;",
+        ".segName { width: 118px; height: 28px; line-height: 28px;"
+      ],
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 40px;",
+        ".pager { position: absolute; left: 130px; width: 206px; height: 36px;"
+      ],
+      [
+        ".pagerTop { top: 130px; }",
+        ".pagerTop { top: 122px; }"
+      ],
+      [
+        ".pgBtn { width: 64px; height: 40px; border-radius: 20px;",
+        ".pgBtn { width: 64px; height: 36px; border-radius: 18px;"
+      ],
+      [
+        ".pgArr { width: 64px; height: 40px; line-height: 40px;",
+        ".pgArr { width: 64px; height: 36px; line-height: 36px;"
+      ],
+      [
+        ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
+        ".listBox { position: absolute; left: 130px; top: 162px; width: 206px; height: 194px;"
+      ],
+      [
+        ".hotRow { width: 206px; height: 46px; margin-bottom: 2px;",
+        ".hotRow { width: 206px; height: 36px; margin-bottom: 2px;"
+      ],
+      [
+        ".hMain { width: 152px; height: 44px;",
+        ".hMain { width: 152px; height: 34px;"
+      ],
+      [
+        ".hTitle { width: 152px; height: 28px; line-height: 14px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 2; }",
+        ".hTitle { width: 152px; height: 18px; line-height: 14px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 240px;",
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 190px;"
+      ],
+      [
+        ".detailScroll { position: absolute; left: 3px; top: 84px; width: 206px; height: 376px; }",
+        ".detailScroll { position: absolute; left: 130px; top: 92px; width: 206px; height: 314px; }"
+      ]
+    ],
+    "src/pages/rss/list/list.ux": [
+      [
+        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
+        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
+      ],
+      [
+        ".actRow { top: 418px; }",
+        ".actRow { top: 358px; }"
+      ],
+      [
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 98px; width: 271px; }"
+      ],
+      [
+        ".statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 20px; }",
+        ".statusRow { position: absolute; left: 130px; top: 76px; width: 206px; height: 16px; }"
+      ],
+      [
+        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 20px; line-height: 20px; text-align: center; font-size: 15px;",
+        ".statusWait { position: absolute; left: 0px; top: 0px; width: 206px; height: 16px; line-height: 16px; text-align: center; font-size: 14px;"
+      ],
+      [
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 16px; line-height: 16px;"
+      ],
+      [
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;",
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 16px; line-height: 16px;"
+      ],
+      [
+        ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;",
+        ".segRow { position: absolute; left: 130px; top: 92px; width: 206px; height: 28px;"
+      ],
+      [
+        ".segBtn { width: 44px; height: 32px; border-radius: 16px;",
+        ".segBtn { width: 44px; height: 28px; border-radius: 14px;"
+      ],
+      [
+        ".segArr { width: 44px; height: 32px; line-height: 32px;",
+        ".segArr { width: 44px; height: 28px; line-height: 28px;"
+      ],
+      [
+        ".segName { width: 118px; height: 32px; line-height: 32px;",
+        ".segName { width: 118px; height: 28px; line-height: 28px;"
+      ],
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 40px;",
+        ".pager { position: absolute; left: 130px; width: 206px; height: 36px;"
+      ],
+      [
+        ".pagerTop { top: 130px; }",
+        ".pagerTop { top: 122px; }"
+      ],
+      [
+        ".pgBtn { width: 64px; height: 40px; border-radius: 20px;",
+        ".pgBtn { width: 64px; height: 36px; border-radius: 18px;"
+      ],
+      [
+        ".pgArr { width: 64px; height: 40px; line-height: 40px;",
+        ".pgArr { width: 64px; height: 36px; line-height: 36px;"
+      ],
+      [
+        ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
+        ".listBox { position: absolute; left: 130px; top: 162px; width: 206px; height: 194px;"
+      ],
+      [
+        ".segMid { width: 118px; height: 32px;",
+        ".segMid { width: 118px; height: 28px;"
+      ],
+      [
+        ".pickerTop { top: 96px; }",
+        ".pickerTop { top: 92px; }"
+      ],
+      [
+        ".pickerBox { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px;",
+        ".pickerBox { position: absolute; left: 130px; top: 132px; width: 206px; height: 240px;"
+      ],
+      [
+        ".artRow { width: 206px; height: 46px; margin-bottom: 2px;",
+        ".artRow { width: 206px; height: 36px; margin-bottom: 2px;"
+      ],
+      [
+        ".aMain { width: 180px; height: 44px;",
+        ".aMain { width: 180px; height: 34px;"
+      ],
+      [
+        ".aTitle { width: 180px; height: 28px; line-height: 14px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 2; }",
+        ".aTitle { width: 180px; height: 18px; line-height: 14px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }"
+      ],
+      [
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 240px;",
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 190px;"
+      ]
+    ],
+    "src/pages/rss/read/read.ux": [
+      [
+        ".metaRow { position: absolute; left: 6px; top: 76px; width: 200px;",
+        ".metaRow { position: absolute; left: 88px; top: 92px; width: 291px;"
+      ],
+      [
+        ".pageInd { width: 120px;",
+        ".pageInd { width: 211px;"
+      ],
+      [
+        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
+        ".bodyScroll { position: absolute; left: 88px; top: 116px; width: 291px; height: 222px; }"
+      ],
+      [
+        ".bodyInner { width: 200px;",
+        ".bodyInner { width: 291px;"
+      ],
+      [
+        ".bodyText { width: 190px;",
+        ".bodyText { width: 281px;"
+      ],
+      [
+        "const BODY_W = 190",
+        "const BODY_W = 281"
+      ],
+      [
+        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px;",
+        ".noticeRow { position: absolute; left: 88px; top: 340px; width: 291px;"
+      ],
+      [
+        ".noticeT { width: 200px;",
+        ".noticeT { width: 291px;"
+      ],
+      [
+        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px;",
+        ".navRow { position: absolute; left: 88px; top: 360px; width: 291px;"
+      ],
+      [
+        ".navBtn { width: 96px;",
+        ".navBtn { width: 141px;"
+      ],
+      [
+        ".navT { width: 96px;",
+        ".navT { width: 141px;"
       ]
     ],
     "src/pages/unitconvert/convert/convert.ux": [
@@ -1805,32 +2003,6 @@
         ".pad { width: 291px; height: 24px; flex-shrink: 0; }"
       ]
     ],
-    "src/pages/hot/hot.ux": [
-      [
-        ".segRow { position: absolute; left: 3px; top: 92px; width: 206px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".segRow { position: absolute; left: 130px; top: 92px; width: 206px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; }"
-      ],
-      [
-        ".pager { position: absolute; left: 3px; width: 206px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".pager { position: absolute; left: 130px; width: 206px; height: 28px; flex-direction: row; align-items: center; justify-content: space-between; }"
-      ],
-      [
-        ".listBox { position: absolute; left: 3px; top: 150px; width: 206px; height: 238px; flex-direction: column; }",
-        ".listBox { position: absolute; left: 130px; top: 150px; width: 206px; height: 238px; flex-direction: column; }"
-      ],
-      [
-        ".pagerBot { top: 389px; }",
-        ".pagerBot { top: 372px; }"
-      ],
-      [
-        ".detailScroll { position: absolute; left: 3px; top: 84px; width: 206px; height: 376px; }",
-        ".detailScroll { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
-      ],
-      [
-        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
-        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
-      ]
-    ],
     "src/pages/hset/hset.ux": [
       [
         ".opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 30px; flex-direction: row; align-items: center; padding: 12px 16px; }",
@@ -2173,54 +2345,6 @@
       [
         ".tapZone { position: absolute; left: 6px; top: 122px; width: 200px; height: 306px; border-radius: 26px; padding: 14px 12px; flex-direction: column; align-items: center; justify-content: space-between; }",
         ".tapZone { position: absolute; left: 133px; top: 94px; width: 200px; height: 306px; border-radius: 26px; padding: 14px 12px; flex-direction: column; align-items: center; justify-content: space-between; }"
-      ]
-    ],
-    "src/pages/rss/list/list.ux": [
-      [
-        ".statusRow { position: absolute; left: 3px; top: 76px; width: 206px; height: 18px; }",
-        ".statusRow { position: absolute; left: 130px; top: 76px; width: 206px; height: 18px; }"
-      ],
-      [
-        ".segRow { position: absolute; left: 3px; top: 94px; width: 206px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".segRow { position: absolute; left: 130px; top: 94px; width: 206px; height: 30px; flex-direction: row; align-items: center; justify-content: space-between; }"
-      ],
-      [
-        ".pager { position: absolute; left: 3px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".pager { position: absolute; left: 130px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }"
-      ],
-      [
-        ".listBox { position: absolute; left: 3px; top: 160px; width: 206px; height: 222px; flex-direction: column; }",
-        ".listBox { position: absolute; left: 130px; top: 160px; width: 206px; height: 222px; flex-direction: column; }"
-      ],
-      [
-        ".pagerBot { top: 384px; }",
-        ".pagerBot { top: 368px; }"
-      ],
-      [
-        ".pickerBox { position: absolute; left: 3px; top: 132px; width: 206px; height: 230px; flex-direction: column; }",
-        ".pickerBox { position: absolute; left: 130px; top: 132px; width: 206px; height: 230px; flex-direction: column;   align-items: center;\n}"
-      ],
-      [
-        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
-        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
-      ]
-    ],
-    "src/pages/rss/read/read.ux": [
-      [
-        ".metaRow { position: absolute; left: 6px; top: 76px; width: 200px; height: 22px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".metaRow { position: absolute; left: 133px; top: 76px; width: 200px; height: 22px; flex-direction: row; align-items: center; justify-content: space-between; }"
-      ],
-      [
-        ".bodyScroll { position: absolute; left: 6px; top: 100px; width: 200px; height: 294px; }",
-        ".bodyScroll { position: absolute; left: 0px; top: 100px; width: 466px; height: 294px; }"
-      ],
-      [
-        ".noticeRow { position: absolute; left: 6px; top: 396px; width: 200px; height: 18px; }",
-        ".noticeRow { position: absolute; left: 133px; top: 382px; width: 200px; height: 18px; }"
-      ],
-      [
-        ".navRow { position: absolute; left: 6px; top: 418px; width: 200px; height: 46px; flex-direction: row; align-items: center; justify-content: space-between; }",
-        ".navRow { position: absolute; left: 133px; top: 354px; width: 200px; height: 46px; flex-direction: row; align-items: center; justify-content: space-between; }"
       ]
     ],
     "src/pages/scoreboard/scoreboard.ux": [

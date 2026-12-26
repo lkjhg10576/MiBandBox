@@ -3249,28 +3249,48 @@
     ],
     "src/pages/hot/hot.ux": [
       [
-        ".statusMain { position: absolute; left: 0px; top: 0px; width: 118px;",
-        ".statusMain { position: absolute; left: 0px; top: 0px; width: 220px;"
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 220px; height: 20px; line-height: 20px;"
       ],
       [
-        ".statusErr { position: absolute; left: 120px; top: 0px; width: 86px;",
-        ".statusErr { position: absolute; left: 224px; top: 0px; width: 192px;"
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;",
+        ".statusErr { position: absolute; left: 224px; top: 0px; width: 192px; height: 20px; line-height: 20px;"
       ],
       [
-        ".segName { width: 126px; height: 26px;",
-        ".segName { width: 336px; height: 26px;"
+        ".actRow { top: 418px; }",
+        ".actRow { top: 436px; }"
       ],
       [
-        ".hMain { width: 162px; height: 44px;",
-        ".hMain { width: 372px; height: 44px;"
+        ".actRow { left: 13px; width: 186px; }",
+        ".actRow { left: 18px; width: 396px; }"
       ],
       [
-        ".hTitle { width: 162px; height: 28px;",
-        ".hTitle { width: 372px; height: 28px;"
+        ".segName { width: 118px; height: 32px; line-height: 32px;",
+        ".segName { width: 328px; height: 32px; line-height: 32px;"
       ],
       [
-        ".hMeta { width: 162px; height: 15px;",
-        ".hMeta { width: 372px; height: 15px;"
+        ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
+        ".listBox { position: absolute; left: 8px; top: 174px; width: 416px; height: 258px;"
+      ],
+      [
+        ".hotRow { width: 206px; height: 46px; margin-bottom: 2px;",
+        ".hotRow { width: 416px; height: 49px; margin-bottom: 2px;"
+      ],
+      [
+        ".hMain { width: 152px; height: 44px;",
+        ".hMain { width: 362px; height: 47px;"
+      ],
+      [
+        ".hTitle { width: 152px; height: 28px;",
+        ".hTitle { width: 362px; height: 28px;"
+      ],
+      [
+        ".hMeta { width: 152px; height: 15px;",
+        ".hMeta { width: 362px; height: 15px;"
+      ],
+      [
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 240px;",
+        ".empty { position: absolute; left: 0px; top: 0px; width: 416px; height: 254px;"
       ],
       [
         ".detMeta { width: 186px;",
@@ -3293,16 +3313,8 @@
         ".emptyS { width: 390px;"
       ],
       [
-        "left: 3px;",
-        "left: 8px;"
-      ],
-      [
-        ".actRow { top: 418px; }",
-        ".actRow { top: 436px; }"
-      ],
-      [
-        ".actRow { left: 13px; width: 186px; }",
-        ".actRow { left: 18px; width: 396px; }"
+        "left: 3px",
+        "left: 8px"
       ],
       [
         "width: 206px",
@@ -3311,36 +3323,12 @@
     ],
     "src/pages/rss/list/list.ux": [
       [
-        ".statusMain { position: absolute; left: 0px; top: 0px; width: 118px;",
-        ".statusMain { position: absolute; left: 0px; top: 0px; width: 220px;"
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px;",
+        ".statusMain { position: absolute; left: 0px; top: 0px; width: 220px; height: 20px; line-height: 20px;"
       ],
       [
-        ".statusErr { position: absolute; left: 120px; top: 0px; width: 86px;",
-        ".statusErr { position: absolute; left: 224px; top: 0px; width: 192px;"
-      ],
-      [
-        ".segMid { width: 126px; height: 30px;",
-        ".segMid { width: 336px; height: 30px;"
-      ],
-      [
-        ".segName { width: 126px; height: 30px;",
-        ".segName { width: 336px; height: 30px;"
-      ],
-      [
-        ".aTitle { width: 186px;",
-        ".aTitle { width: 396px;"
-      ],
-      [
-        ".aMeta { width: 186px;",
-        ".aMeta { width: 396px;"
-      ],
-      [
-        ".emptyS { width: 190px;",
-        ".emptyS { width: 390px;"
-      ],
-      [
-        "left: 3px;",
-        "left: 8px;"
+        ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px;",
+        ".statusErr { position: absolute; left: 224px; top: 0px; width: 192px; height: 20px; line-height: 20px;"
       ],
       [
         ".actRow { top: 418px; }",
@@ -3349,6 +3337,62 @@
       [
         ".actRow { left: 13px; width: 186px; }",
         ".actRow { left: 18px; width: 396px; }"
+      ],
+      [
+        ".segMid { width: 118px; height: 32px;",
+        ".segMid { width: 328px; height: 32px;"
+      ],
+      [
+        ".segName { width: 118px; height: 32px; line-height: 32px;",
+        ".segName { width: 328px; height: 32px; line-height: 32px;"
+      ],
+      [
+        ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
+        ".listBox { position: absolute; left: 8px; top: 174px; width: 416px; height: 258px;"
+      ],
+      [
+        ".artRow { width: 206px; height: 46px; margin-bottom: 2px;",
+        ".artRow { width: 416px; height: 49px; margin-bottom: 2px;"
+      ],
+      [
+        ".aMain { width: 180px; height: 44px;",
+        ".aMain { width: 390px; height: 47px;"
+      ],
+      [
+        ".aTitle { width: 180px; height: 28px;",
+        ".aTitle { width: 390px; height: 28px;"
+      ],
+      [
+        ".aMeta { width: 180px; height: 15px;",
+        ".aMeta { width: 390px; height: 15px;"
+      ],
+      [
+        ".empty { position: absolute; left: 0px; top: 0px; width: 206px; height: 240px;",
+        ".empty { position: absolute; left: 0px; top: 0px; width: 416px; height: 254px;"
+      ],
+      [
+        ".pickerBox { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px;",
+        ".pickerBox { position: absolute; left: 8px; top: 140px; width: 416px; height: 258px;"
+      ],
+      [
+        ".pickRow { width: 206px; height: 46px; margin-bottom: 2px;",
+        ".pickRow { width: 416px; height: 49px; margin-bottom: 2px;"
+      ],
+      [
+        ".pTitle { width: 186px;",
+        ".pTitle { width: 396px;"
+      ],
+      [
+        ".pMeta { width: 186px;",
+        ".pMeta { width: 396px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 390px;"
+      ],
+      [
+        "left: 3px",
+        "left: 8px"
       ],
       [
         "width: 206px",
