@@ -28,6 +28,13 @@ import kotlinx.coroutines.withContext
  * - 失败时保留上一次成功快照（界面继续显示数据 + 错误提示）；
  * - 「同步到手环」走 [FeedHub] 的 `*_push`，结果只显示成功 / 失败，不改变本地快照。
  */
+/** 信息流轻提示事件（递增 id 去重，避免旋转或重组重复触发）。 */
+data class FeedToastEvent(
+    val id: Long,
+    val message: String,
+    val isError: Boolean = false,
+)
+
 class FeedsViewModel(
     private val stockRepository: StockRepository,
     private val fxRepository: FxRepository,
@@ -39,12 +46,22 @@ class FeedsViewModel(
 ) : ViewModel() {
     private val scope: CoroutineScope get() = scopeOverride ?: viewModelScope
 
+    /** 股指持仓保存结果（字段级校验错误，供底部面板精确提示在对应输入框下方）。 */
+    data class HoldingSaveResult(
+        val buyError: String? = null,
+        val sharesError: String? = null,
+        val generalError: String? = null,
+    ) {
+        val ok: Boolean get() = buyError == null && sharesError == null && generalError == null
+    }
+
     /** 股指卡不可变状态。 */
     data class StockCardState(
         val group: String = FeedProtocol.DEFAULT_STOCK_GROUP,
         val loading: Boolean = false,
         val pushing: Boolean = false,
         val snapshot: StockSnapshot? = null,
+        val knownQuotes: Map<String, FeedProtocol.StockItem> = emptyMap(),
         val error: String? = null,
         val notice: String? = null,
         val customCodes: List<String> = emptyList(),
@@ -59,6 +76,7 @@ class FeedsViewModel(
         val searchItems: List<StockSearchItem> = emptyList(),
         val searchError: String? = null,
         val searchAttempted: Boolean = false,
+        val toast: FeedToastEvent? = null,
     )
 
     /** 汇率卡不可变状态。 */
@@ -105,6 +123,14 @@ class FeedsViewModel(
     private var autoPushPending = false
     private var fxRequestSeq = 0
     private var fxInFlightBase: String? = null
+    private var toastSeq = 0L
+
+    private fun nextToast(message: String, isError: Boolean = false): FeedToastEvent =
+        FeedToastEvent(id = ++toastSeq, message = message, isError = isError)
+
+    fun consumeStockToast(id: Long) {
+        _stock.update { if (it.toast?.id == id) it.copy(toast = null) else it }
+    }
 
     init {
         loadStock(force = false)
@@ -146,9 +172,17 @@ class FeedsViewModel(
             }
             if (request != stockRequestSeq) return@launch
             _stock.update { state ->
+                val mergedQuotes = if (snapshot.ok && snapshot.group == "custom") {
+                    val map = state.knownQuotes.filterKeys { it in state.customCodes }.toMutableMap()
+                    for (item in snapshot.items) map[item.code] = item
+                    map
+                } else {
+                    state.knownQuotes.filterKeys { it in state.customCodes }
+                }
                 state.copy(
                     loading = false,
                     snapshot = if (snapshot.ok) snapshot else state.snapshot,
+                    knownQuotes = mergedQuotes,
                     error = if (snapshot.ok) null else stockErrorText(snapshot),
                 )
             }
@@ -199,7 +233,7 @@ class FeedsViewModel(
         return Triple(true, normalized, null)
     }
 
-    /** 搜索输入变化：更新文本并防抖 300ms 后自动搜索（至少 2 个字符）。 */
+    /** 搜索输入变化：更新文本并防抖 300ms 后自动搜索（至少 2 个字符）；完整代码立即给出直加候选项。 */
     fun onCustomInputChange(value: String) {
         _stock.update {
             it.copy(
@@ -211,8 +245,44 @@ class FeedsViewModel(
         }
         searchJob?.cancel()
         val query = value.trim()
-        // 已输入完整带前缀代码时直接等用户点「搜索」加入，不自动搜索。
-        if (query.length < 2 || StockUniverse.normalizeCustomCode(query) != null) {
+        val directCode = StockUniverse.normalizeCustomCode(query)
+        if (directCode != null) {
+            val request = ++searchSeq
+            val candidate = buildDirectCandidate(directCode)
+            _stock.update {
+                it.copy(
+                    searching = false,
+                    searchItems = listOf(candidate),
+                    searchError = null,
+                    searchAttempted = false,
+                )
+            }
+            if (candidate.name == directCode) {
+                searchJob = scope.launch {
+                    val lookedUp = try {
+                        withContext(Dispatchers.IO) { stockSearchRepository.lookupName(directCode) }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (request != searchSeq || lookedUp.isNullOrBlank()) return@launch
+                    _stock.update { st ->
+                        st.copy(
+                            searchItems = st.searchItems.map { item ->
+                                if (item.code == directCode && item.name == directCode) {
+                                    item.copy(name = lookedUp)
+                                } else {
+                                    item
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            return
+        }
+        if (query.length < 2) {
             searchSeq++
             _stock.update { it.copy(searching = false, searchItems = emptyList()) }
             return
@@ -220,6 +290,22 @@ class FeedsViewModel(
         searchJob = scope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             runSearch(query)
+        }
+    }
+
+    /** 一键清空搜索词与结果。 */
+    fun clearSearch() {
+        searchJob?.cancel()
+        searchSeq++
+        _stock.update {
+            it.copy(
+                customInput = "",
+                inputError = null,
+                searchItems = emptyList(),
+                searchError = null,
+                searchAttempted = false,
+                searching = false,
+            )
         }
     }
 
@@ -231,10 +317,38 @@ class FeedsViewModel(
             _stock.update { it.copy(inputError = "请输入股票代码、名称或拼音") }
             return
         }
-        searchJob = scope.launch { runSearch(query) }
+        val directCode = StockUniverse.normalizeCustomCode(query)
+        if (directCode != null) {
+            val candidate = buildDirectCandidate(directCode)
+            _stock.update {
+                it.copy(
+                    inputError = null,
+                    searchItems = listOf(candidate),
+                    searchError = null,
+                )
+            }
+        }
+        searchJob = scope.launch { runSearch(query, directCandidate = directCode?.let(::buildDirectCandidate)) }
     }
 
-    private suspend fun runSearch(query: String) {
+    private fun buildDirectCandidate(code: String): StockSearchItem {
+        val st = _stock.value
+        val name = st.customNames[code]
+            ?: st.knownQuotes[code]?.name?.takeIf { it.isNotBlank() }
+            ?: StockUniverse.builtInName(code)
+            ?: code
+        val market = StockUniverse.marketTzOf(code)
+        val kind = when {
+            code.startsWith("sh", ignoreCase = true) -> "沪市"
+            code.startsWith("sz", ignoreCase = true) -> "深市"
+            code.startsWith("hk", ignoreCase = true) -> "港股"
+            code.startsWith("us", ignoreCase = true) -> "美股"
+            else -> ""
+        }
+        return StockSearchItem(code = code, name = name, market = market, kind = kind)
+    }
+
+    private suspend fun runSearch(query: String, directCandidate: StockSearchItem? = null) {
         val request = ++searchSeq
         _stock.update { it.copy(searching = true, searchError = null, searchAttempted = false) }
         val result = withContext(Dispatchers.IO) {
@@ -252,14 +366,109 @@ class FeedsViewModel(
             }
         }
         if (request != searchSeq) return
+        val mergedItems = if (result.ok) {
+            if (directCandidate != null && result.items.none { it.code == directCandidate.code }) {
+                listOf(directCandidate) + result.items
+            } else {
+                result.items
+            }
+        } else {
+            if (directCandidate != null) listOf(directCandidate) else emptyList()
+        }
         _stock.update {
             it.copy(
                 searching = false,
-                searchItems = if (result.ok) result.items else emptyList(),
-                searchError = if (result.ok) null else (result.msg ?: FeedProtocol.reasonText(result.reason)),
+                searchItems = mergedItems,
+                searchError = if (result.ok || directCandidate != null) null else (result.msg ?: FeedProtocol.reasonText(result.reason)),
                 searchAttempted = true,
             )
         }
+    }
+
+    /** 搜索面板快捷「＋」添加：立即加入自选并保留搜索词、搜索结果与滚动位置，不沿用任何持仓输入。 */
+    fun quickAddSearchItem(item: StockSearchItem): Boolean {
+        val state = _stock.value
+        if (state.customCodes.contains(item.code)) {
+            _stock.update { it.copy(toast = nextToast("已在自选列表")) }
+            return false
+        }
+        if (state.customCodes.size >= FeedProtocol.MAX_STOCK_ITEMS) {
+            val msg = "自选最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只"
+            _stock.update { it.copy(inputError = msg, toast = nextToast(msg, isError = true)) }
+            return false
+        }
+        val names = if (item.name.isNotBlank() && item.name != item.code) {
+            state.customNames + (item.code to item.name)
+        } else {
+            state.customNames
+        }
+        val saved = settings.saveCustomStockCodes(
+            codes = state.customCodes + item.code,
+            names = names,
+            buys = state.customBuys,
+            shares = state.customShares,
+        )
+        _stock.update {
+            it.copy(
+                customCodes = saved,
+                customNames = settings.customStockNames(),
+                customBuys = settings.customStockBuys(),
+                customShares = settings.customStockShares(),
+                inputError = null,
+                toast = nextToast("已添加「${item.name.ifBlank { item.code }}」"),
+            )
+        }
+        if (names[item.code].isNullOrBlank()) lookupCustomName(item.code)
+        if (state.group == "custom") reloadStock()
+        scheduleAutoPushCustom()
+        return true
+    }
+
+    /** 从搜索结果点击未添加股票行进入持仓面板后确认添加（保留搜索词与搜索结果）。 */
+    fun addStockWithHolding(
+        code: String,
+        name: String,
+        buyRaw: String,
+        sharesRaw: String,
+    ): HoldingSaveResult {
+        val normalized = StockUniverse.normalizeCustomCode(code)
+            ?: return HoldingSaveResult(generalError = "股票代码无效")
+        val state = _stock.value
+        if (state.customCodes.contains(normalized)) {
+            return updateCustomHoldingDetailed(normalized, buyRaw, sharesRaw)
+        }
+        if (state.customCodes.size >= FeedProtocol.MAX_STOCK_ITEMS) {
+            val msg = "自选最多 ${FeedProtocol.MAX_STOCK_ITEMS} 只"
+            _stock.update { it.copy(toast = nextToast(msg, isError = true)) }
+            return HoldingSaveResult(generalError = msg)
+        }
+        val buy = parseBuyInput(buyRaw)
+        val shares = parseSharesInput(sharesRaw)
+        if (!buy.first || !shares.first) {
+            return HoldingSaveResult(buyError = buy.third, sharesError = shares.third)
+        }
+        val names = if (name.isNotBlank() && name != normalized) {
+            state.customNames + (normalized to name)
+        } else {
+            state.customNames
+        }
+        val buys = if (buy.second.isEmpty()) state.customBuys else state.customBuys + (normalized to buy.second)
+        val sharesMap = if (shares.second.isEmpty()) state.customShares else state.customShares + (normalized to shares.second)
+        val saved = settings.saveCustomStockCodes(state.customCodes + normalized, names, buys, sharesMap)
+        _stock.update {
+            it.copy(
+                customCodes = saved,
+                customNames = settings.customStockNames(),
+                customBuys = settings.customStockBuys(),
+                customShares = settings.customStockShares(),
+                inputError = null,
+                toast = nextToast("已添加「${name.ifBlank { normalized }}」"),
+            )
+        }
+        if (names[normalized].isNullOrBlank()) lookupCustomName(normalized)
+        if (state.group == "custom") reloadStock()
+        scheduleAutoPushCustom()
+        return HoldingSaveResult()
     }
 
     /** 点击搜索结果：加入自选（带名称，可带买入价），清空搜索，并在手环在线时自动同步到手环。 */
@@ -395,14 +604,17 @@ class FeedsViewModel(
         }
     }
 
-    /** 修改已加入自选股的买入价与股数；校验失败返回错误文案，成功返回 null 并自动同步手环。 */
-    fun updateCustomHolding(code: String, buyRaw: String, sharesRaw: String): String? {
+    /** 修改已加入自选股的买入价与股数（字段级错误返回）。 */
+    fun updateCustomHoldingDetailed(code: String, buyRaw: String, sharesRaw: String): HoldingSaveResult {
         val state = _stock.value
-        if (!state.customCodes.contains(code)) return null
+        if (!state.customCodes.contains(code)) {
+            return HoldingSaveResult(generalError = "该股票已不在自选列表")
+        }
         val buy = parseBuyInput(buyRaw)
-        if (!buy.first) return buy.third
         val shares = parseSharesInput(sharesRaw)
-        if (!shares.first) return shares.third
+        if (!buy.first || !shares.first) {
+            return HoldingSaveResult(buyError = buy.third, sharesError = shares.third)
+        }
         val buys = if (buy.second.isEmpty()) {
             state.customBuys.filterKeys { it != code }
         } else {
@@ -414,20 +626,32 @@ class FeedsViewModel(
             state.customShares + (code to shares.second)
         }
         settings.saveCustomStockCodes(state.customCodes, state.customNames, buys, sharesMap)
+        val knownQuotes = state.knownQuotes.mapValues { (k, v) ->
+            if (k == code) v.copy(buy = buys[code].orEmpty(), shares = sharesMap[code].orEmpty()) else v
+        }
         _stock.update {
             it.copy(
                 customBuys = settings.customStockBuys(),
                 customShares = settings.customStockShares(),
+                knownQuotes = knownQuotes,
                 inputError = null,
+                toast = nextToast("已保存持仓修改"),
             )
         }
         if (state.group == "custom") reloadStock()
         scheduleAutoPushCustom()
-        return null
+        return HoldingSaveResult()
+    }
+
+    /** 修改已加入自选股的买入价与股数；校验失败返回错误文案，成功返回 null 并自动同步手环。 */
+    fun updateCustomHolding(code: String, buyRaw: String, sharesRaw: String): String? {
+        val result = updateCustomHoldingDetailed(code, buyRaw, sharesRaw)
+        return result.buyError ?: result.sharesError ?: result.generalError
     }
 
     fun removeCustomCode(code: String) {
         val state = _stock.value
+        val displayName = state.customNames[code] ?: state.knownQuotes[code]?.name ?: code
         val names = state.customNames.filterKeys { it != code }
         val buys = state.customBuys.filterKeys { it != code }
         val sharesMap = state.customShares.filterKeys { it != code }
@@ -437,10 +661,12 @@ class FeedsViewModel(
                 customNames = settings.customStockNames(),
                 customBuys = settings.customStockBuys(),
                 customShares = settings.customStockShares(),
+                knownQuotes = it.knownQuotes.filterKeys { k -> k != code },
                 customCodes = saved,
                 snapshot = null,
                 error = null,
                 notice = null,
+                toast = nextToast("已移出「$displayName」"),
             )
         }
         if (state.group == "custom") reloadStock()

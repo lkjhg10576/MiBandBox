@@ -103,6 +103,21 @@ class HotRepository(
         settings.saveHotPlatformOrder(order)
     }
 
+    /** 批量保存平台顺序（未列出的平台保持原相对顺序附在末尾）。 */
+    fun setPlatformOrder(orderedIds: List<String>) {
+        val current = settings.hotPlatformOrder()
+        val clean = ArrayList<String>(current.size)
+        for (id in orderedIds) {
+            if (HotSources.byId(id) != null && !clean.contains(id)) {
+                clean.add(id)
+            }
+        }
+        for (id in current) {
+            if (!clean.contains(id)) clean.add(id)
+        }
+        settings.saveHotPlatformOrder(clean)
+    }
+
     fun resetPlatformState(id: String) {
         runtime[id] = RuntimeState()
     }

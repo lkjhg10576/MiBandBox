@@ -30,9 +30,19 @@ class RssRepository(
         ensureDefaultFeeds()
     }
 
-    /** 首次无订阅时写入精选 4 个默认中文源。 */
+    /**
+     * 首次安装无订阅时写入精选 4 个默认中文源；
+     * 一旦完成过初始化（或升级前已存在订阅），用户主动清空后重启不再自动恢复。
+     */
     fun ensureDefaultFeeds() {
-        if (store.listFeeds().isNotEmpty()) return
+        val existing = store.listFeeds()
+        if (existing.isNotEmpty()) {
+            if (!settings.rssDefaultsInitialized()) {
+                settings.markRssDefaultsInitialized()
+            }
+            return
+        }
+        if (settings.rssDefaultsInitialized()) return
         RssCatalog.DEFAULT_FEEDS.forEachIndexed { idx, entry ->
             store.upsertFeed(
                 RssFeed(
@@ -46,7 +56,20 @@ class RssRepository(
                 ),
             )
         }
+        settings.markRssDefaultsInitialized()
     }
+
+    /** 一次性读取各订阅源本地未读数（供 UI 在 IO 线程批量查询，不触发网络）。 */
+    fun unreadCountsByFeed(feeds: List<RssFeed> = store.listFeeds()): Map<String, Int> {
+        val out = HashMap<String, Int>(feeds.size)
+        for (feed in feeds) {
+            out[feed.id] = store.countUnread(feed.id)
+        }
+        return out
+    }
+
+    /** 仅从本地数据库统计全部已启用订阅的未读总数（不发起网络请求）。 */
+    fun countTotalUnread(): Int = store.countUnread(null)
 
     fun listFeeds(): List<RssFeed> = store.listFeeds()
 

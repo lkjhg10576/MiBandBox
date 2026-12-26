@@ -52,6 +52,8 @@ class NavigatorTest {
             nav.layers,
         )
         // 两端都是 Tab 页：底栏盖在最上面保持不动。
+        assertTrue(nav.barVisible)
+        assertEquals(Routes.FEEDS, nav.barRoute)
         assertNull(nav.barRole)
     }
 
@@ -84,7 +86,7 @@ class NavigatorTest {
         // 跨多个 Tab 与相邻 Tab 同向：首页 → 设置往左，设置 → 首页往右。
         assertEquals(-1f, frozenNavigator(Routes.HOME).apply { selectTab(Routes.SETTINGS) }.direction, eps)
         assertEquals(1f, frozenNavigator(Routes.SETTINGS).apply { selectTab(Routes.HOME) }.direction, eps)
-        // 详情页推入途中点底栏：起点没有左右次序，按往左处理。
+        // 从详情页直接切换 Tab：起点没有左右次序，按往左处理。
         val fromDetail = frozenNavigator().apply {
             navigate(Routes.DIAGNOSTICS)
             selectTab(Routes.TRANSFER)
@@ -246,17 +248,51 @@ class NavigatorTest {
         val reduced = navigator(BandBoxMotion(enabled = false)).apply { navigate(Routes.DIAGNOSTICS) }
         assertFalse(reduced.onAppBackEvent(progress = 0.5f, swipeEdge = Navigator.EDGE_LEFT))
         assertNull(reduced.kind)
+        assertFalse(reduced.barVisible)
+        reduced.goBack()
+        assertTrue(reduced.barVisible)
     }
 
     @Test
-    fun `从非首页 Tab 推入详情页时底栏归属下层且保持原 Tab 高亮`() {
+    fun `首页快捷入口推入传输页仍保留固定底栏`() {
+        val nav = frozenNavigator()
+        nav.navigate(Routes.TRANSFER)
+        assertTrue(nav.barVisible)
+        assertEquals(Routes.TRANSFER, nav.barRoute)
+        assertNull(nav.barRole)
+        nav.goBack()
+        assertTrue(nav.barVisible)
+        assertEquals(Routes.HOME, nav.barRoute)
+        assertNull(nav.barRole)
+    }
+
+    @Test
+    fun `从 Tab 推入详情页的第一帧就移除底栏并持续到落定`() {
+        for ((tab, detail) in listOf(
+            Routes.HOME to Routes.CLIPBOARD,
+            Routes.TRANSFER to Routes.LYRICS,
+            Routes.SETTINGS to Routes.DIAGNOSTICS,
+        )) {
+            val nav = frozenNavigator(tab)
+            assertTrue(nav.barVisible)
+            nav.navigate(detail)
+            assertEquals(NavTransitionKind.PUSH, nav.kind)
+            for (p in listOf(0f, 0.5f, 1f)) {
+                nav.progress.floatValue = p
+                assertFalse("$tab → $detail, progress=$p", nav.barVisible)
+                assertNull(nav.barRole)
+            }
+        }
+    }
+
+    @Test
+    fun `从非首页 Tab 推入详情页时保留原页面层和 Tab 选择`() {
         val nav = frozenNavigator(Routes.TRANSFER)
 
         nav.navigate(Routes.LYRICS)
 
         assertEquals(NavTransitionKind.PUSH, nav.kind)
-        assertEquals(NavLayerRole.LOWER, nav.barRole)
-        assertTrue(nav.barVisible)
+        assertFalse(nav.barVisible)
         assertEquals(Routes.TRANSFER, nav.barRoute)
         assertEquals(
             listOf(
@@ -275,13 +311,15 @@ class NavigatorTest {
         nav.goBack()
         assertEquals(Routes.TRANSFER, nav.current)
         assertEquals(NavTransitionKind.POP, nav.kind)
+        assertTrue(nav.barVisible)
         assertEquals(NavLayerRole.LOWER, nav.barRole)
 
         nav.navigate(Routes.OTP)
         assertEquals(Routes.OTP, nav.current)
         assertTrue(nav.canGoBack)
         assertEquals(NavTransitionKind.PUSH, nav.kind)
-        assertEquals(NavLayerRole.LOWER, nav.barRole)
+        assertFalse(nav.barVisible)
+        assertNull(nav.barRole)
         assertEquals(Routes.TRANSFER, nav.barRoute)
         assertEquals(
             listOf(
@@ -290,6 +328,23 @@ class NavigatorTest {
             ),
             nav.layers,
         )
+    }
+
+    @Test
+    fun `返回预览露出原 Tab 底栏，取消后详情页不残留底栏`() {
+        val nav = Navigator(Routes.SETTINGS, BandBoxMotion(), TestScope())
+        nav.navigate(Routes.DIAGNOSTICS)
+        assertFalse(nav.barVisible)
+        nav.onBackEvent(0.4f, Navigator.EDGE_RIGHT)
+        assertTrue(nav.barVisible)
+        assertEquals(NavLayerRole.LOWER, nav.barRole)
+        assertEquals(Routes.SETTINGS, nav.barRoute)
+        nav.onBackCancelled()
+        assertFalse(nav.barVisible)
+        nav.goBack()
+        assertTrue(nav.barVisible)
+        assertEquals(Routes.SETTINGS, nav.barRoute)
+        assertNull(nav.barRole)
     }
 
     @Test

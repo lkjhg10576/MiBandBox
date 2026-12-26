@@ -58,7 +58,7 @@ class Navigator(
 ) {
     private val stack: SnapshotStateList<String> = mutableStateListOf(startRoute)
 
-    /** 逻辑当前页（栈顶）。底栏选中项以它为准。 */
+    /** 逻辑当前页（栈顶）。 */
     val current: String get() = stack.last()
 
     /** 是否还有上级页可退；false 时系统返回直接交给系统（回桌面）。 */
@@ -118,44 +118,32 @@ class Navigator(
             }
         }
 
-    /** 过渡起点是不是 Tab 页（空闲时等于终点）。 */
-    private val fromIsTab: Boolean get() = Routes.isBottomTab(fromRoute ?: toRoute)
-
-    /** 过渡终点是不是 Tab 页。 */
-    private val toIsTab: Boolean get() = Routes.isBottomTab(toRoute)
-
-    /** 底栏是否需要参与组合：空闲时看当前页是不是 Tab 页；过渡中只要有一端是 Tab 页就要画。 */
-    val barVisible: Boolean get() = fromIsTab || toIsTab
+    /**
+     * 进入详情页首帧就移除底栏和渐隐带。预见式返回时栈尚未弹出，
+     * [toRoute] 仍能标识将露出的 Tab，取消回弹期间也沿用它。
+     */
+    val barVisible: Boolean get() = Routes.isBottomTab(toRoute)
 
     /**
-     * 底栏当前应高亮的 Tab 路由：从「传输」「设置」等 Tab 推入详情页时，
-     * [current] 已经切到详情路由，这里保持停在来源 Tab，避免指示胶囊误跳回「首页」。
+     * 返回预览时高亮即将露出的 Tab，详情页内保留最近一次 Tab 选择。
      */
     val barRoute: String
         get() {
-            if (Routes.isBottomTab(current)) return current
-            val from = fromRoute
-            if (from != null && Routes.isBottomTab(from)) return from
+            if (barVisible) return toRoute
             return stack.lastOrNull { Routes.isBottomTab(it) } ?: Routes.HOME
         }
 
     /**
      * 底栏属于哪一层：
-     * - null：盖在最上面、保持不动（空闲，或两端同为 Tab 页 / 同为详情页 / Tab 切换）；
+     * - null：底栏隐藏，或固定在最上面（Tab 空闲 / 切换）；
      * - [NavLayerRole.LOWER]：夹在两层之间，跟着下层页一起退场 / 归位，由上层页盖住 / 揭开；
      * - [NavLayerRole.UPPER]：盖在上层页上面，跟着上层页一起滑入（从详情页推入 Tab 页）。
      */
     val barRole: NavLayerRole?
         get() {
-            if (fromRoute == null || fromIsTab == toIsTab) return null
-            // Tab 切换时底栏直接盖在最上面，不参与页面几何。
-            if (kind == NavTransitionKind.TAB) return null
-            val push = kind == NavTransitionKind.PUSH
-            return if (toIsTab) {
-                if (push) NavLayerRole.UPPER else NavLayerRole.LOWER
-            } else {
-                if (push) NavLayerRole.LOWER else NavLayerRole.UPPER
-            }
+            val from = fromRoute ?: return null
+            if (!barVisible || Routes.isBottomTab(from) || kind == NavTransitionKind.TAB) return null
+            return if (kind == NavTransitionKind.PUSH) NavLayerRole.UPPER else NavLayerRole.LOWER
         }
 
     /** 某一层在当前进度下的姿态。 */
@@ -200,7 +188,7 @@ class Navigator(
      * Tab 切换的平移方向（+1 往右 / -1 往左）：按底栏从左到右的次序，
      * 目标 Tab 在当前页右边 → 界面往左平移（新页从右侧滑入），在左边 → 往右平移。
      *
-     * 起点不是 Tab 页（详情页推入途中点了底栏）时没有左右可言，按「往左」处理。
+     * 从详情页直接切换 Tab 时没有左右次序，按「往左」处理。
      */
     private fun tabDirection(from: String, to: String): Float =
         if (Routes.bottomTabs.indexOf(to) < Routes.bottomTabs.indexOf(from)) 1f else -1f

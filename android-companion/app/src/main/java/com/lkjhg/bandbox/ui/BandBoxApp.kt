@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -31,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -97,7 +96,7 @@ private const val Z_BAR_TOP = 3f
  * 应用导航壳：route 栈（[Navigator]）+ 全屏通透页面层 + 悬浮液态玻璃底栏。
  *
  * - 每个页面层直接作为根 `Box` 的兄弟节点参与 `zIndex` 排序（下层页 < 夹层底栏 < 上层页 < 顶置底栏），
- *   确保进入 / 退出详情页时上层页立刻盖住 / 揭开底栏，避免底栏滞留在新页面之上。
+ *   进入详情页时立即移除底栏，返回时仅在露出的 Tab 范围内绘制底栏。
  * - 每个页面层各自挂载独立 [LayerBackdrop]（仅 API 33+ 启用），悬浮底栏与玻璃弹窗通过
  *   组合采样源只读采样对应页面层，避免外层大 `layerBackdrop` 包裹所有页面破坏 `zIndex`
  *   以及快速切换时跨层引用已释放图层。
@@ -208,28 +207,22 @@ fun BandBoxApp(startRoute: String? = null) {
                         }
                     }
 
-                    val barVisible by remember(nav) { derivedStateOf { nav.barVisible } }
-                    if (barVisible) {
+                    if (nav.barVisible) {
                         val role = nav.barRole
                         val pose = { role?.let { nav.poseOf(it) } ?: LayerPose.Identity }
                         val barZ = if (role == NavLayerRole.LOWER) Z_BAR_BETWEEN else Z_BAR_TOP
 
-                        // 底部柔和渐隐带（不拦截点击，仅视觉沉底）。
-                        BottomEdgeFade(
-                            height = navBottom + 76.dp,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .zIndex(barZ - 0.1f)
-                                .applyPose(pose),
-                        )
-
+                        // 渐隐带与玻璃底栏共用裁剪和位移，避免任何一层盖到详情页按钮上。
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .zIndex(barZ)
+                                .then(if (role == NavLayerRole.LOWER) Modifier.clipToRevealedTab(nav) else Modifier)
                                 .applyPose(pose),
+                            contentAlignment = Alignment.BottomCenter,
                         ) {
+                            BottomEdgeFade(height = navBottom + 76.dp)
                             BandBoxBottomBar(
                                 tabs = Routes.bottomTabItems,
                                 currentRoute = nav.barRoute,
@@ -241,6 +234,15 @@ fun BandBoxApp(startRoute: String? = null) {
                 }
             }
         }
+    }
+}
+
+/** 返回时按详情页的实际边缘裁剪。裁剪放在底栏视差位移外侧，左右手势和取消回弹共用页面坐标。 */
+private fun Modifier.clipToRevealedTab(nav: Navigator): Modifier = drawWithContent {
+    val dx = nav.poseOf(NavLayerRole.UPPER).translationX * size.width
+    val left = if (dx < 0f) size.width + dx else 0f
+    clipRect(left = left, right = left + abs(dx)) {
+        this@drawWithContent.drawContent()
     }
 }
 
