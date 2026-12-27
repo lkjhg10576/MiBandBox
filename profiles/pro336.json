@@ -2843,10 +2843,6 @@
         ".statusErr { position: absolute; left: 204px; top: 0px; width: 126px; height: 20px; line-height: 20px;"
       ],
       [
-        ".segName { width: 118px; height: 32px; line-height: 32px;",
-        ".segName { width: 242px; height: 32px; line-height: 32px;"
-      ],
-      [
         ".hMain { width: 152px; height: 44px;",
         ".hMain { width: 276px; height: 44px;"
       ],
@@ -2883,6 +2879,10 @@
         ".actRow { left: 13px; width: 310px; }"
       ],
       [
+        ".srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px;",
+        ".srcName { margin-left: 12px; width: 278px; height: 32px; line-height: 32px;"
+      ],
+      [
         "width: 206px",
         "width: 330px"
       ]
@@ -2897,14 +2897,6 @@
         ".statusErr { position: absolute; left: 204px; top: 0px; width: 126px; height: 20px; line-height: 20px;"
       ],
       [
-        ".segMid { width: 118px; height: 32px;",
-        ".segMid { width: 242px; height: 32px;"
-      ],
-      [
-        ".segName { width: 118px; height: 32px; line-height: 32px;",
-        ".segName { width: 242px; height: 32px; line-height: 32px;"
-      ],
-      [
         ".aMain { width: 180px; height: 44px;",
         ".aMain { width: 304px; height: 44px;"
       ],
@@ -2917,20 +2909,16 @@
         ".aMeta { width: 304px; height: 15px;"
       ],
       [
-        ".pTitle { width: 186px;",
-        ".pTitle { width: 310px;"
-      ],
-      [
-        ".pMeta { width: 186px;",
-        ".pMeta { width: 310px;"
-      ],
-      [
         ".emptyS { width: 190px;",
         ".emptyS { width: 310px;"
       ],
       [
         ".actRow { left: 13px; width: 186px; }",
         ".actRow { left: 13px; width: 310px; }"
+      ],
+      [
+        ".srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px;",
+        ".srcName { margin-left: 12px; width: 278px; height: 32px; line-height: 32px;"
       ],
       [
         "width: 206px",
@@ -2985,6 +2973,36 @@
       [
         "const BODY_W = 190",
         "const BODY_W = 314"
+      ]
+    ],
+    "src/pages/feedsrc/feedsrc.ux": [
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 400px; }"
+      ],
+      [
+        ".pMain { width: 148px;",
+        ".pMain { width: 272px;"
+      ],
+      [
+        ".pName { width: 148px;",
+        ".pName { width: 272px;"
+      ],
+      [
+        ".pMeta { width: 148px;",
+        ".pMeta { width: 272px;"
+      ],
+      [
+        ".emptyT { width: 190px;",
+        ".emptyT { width: 310px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 310px;"
+      ],
+      [
+        "width: 206px",
+        "width: 330px"
       ]
     ]
   },

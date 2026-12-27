@@ -120,7 +120,8 @@ const ROUTES = [
   'pages/exchange',
   'pages/hot',
   'pages/rss/list',
-  'pages/rss/read'
+  'pages/rss/read',
+  'pages/feedsrc'
 ]
 
 function parse(text) {

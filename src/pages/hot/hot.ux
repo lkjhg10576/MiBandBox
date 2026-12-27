@@ -13,10 +13,9 @@
       <text class="f statusErr" if="{{ !waiting && statusErr }}">{{ statusErr }}</text>
     </div>
 
-    <div class="segRow" if="{{ !detailView }}">
-      <div class="segBtn glassPill" @click="prevPlatform"><text class="f segArr">‹</text></div>
-      <text class="f segName">{{ platformName }}</text>
-      <div class="segBtn glassPill" @click="nextPlatform"><text class="f segArr">›</text></div>
+    <div class="srcBtn glassPill" if="{{ !detailView }}" @click="openSource">
+      <text class="f srcName">{{ platformName }}</text>
+      <text class="f srcArr">›</text>
     </div>
 
     <div class="pager pagerTop" if="{{ !detailView }}">
@@ -68,10 +67,9 @@
 .statusMain { position: absolute; left: 0px; top: 0px; width: 124px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.72); text-overflow: ellipsis; lines: 1; }
 .statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 20px; line-height: 20px; text-align: right; font-size: 14px; color: #FF4D4F; text-overflow: ellipsis; lines: 1; }
 
-.segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; flex-direction: row; align-items: center; justify-content: space-between; }
-.segBtn { width: 44px; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
-.segArr { width: 44px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: #FFFFFF; }
-.segName { width: 118px; height: 32px; line-height: 32px; text-align: center; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.srcBtn { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; border-radius: 16px; flex-direction: row; align-items: center; }
+.srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.srcArr { width: 28px; height: 32px; line-height: 32px; text-align: center; font-size: 22px; color: rgba(255,255,255,0.72); }
 
 /* 翻页条只保留列表上方一条；64×40 大键沿用首页验证过的手环触摸口径。 */
 .pager { position: absolute; left: 3px; width: 206px; height: 40px; flex-direction: row; align-items: center; justify-content: space-between; }
@@ -113,6 +111,7 @@ import feedBridge from '../../utils/hotBridge'
 import feedCache from '../../utils/hotCache'
 import pager from '../../utils/pager'
 import textMetrics from '../../utils/textMetrics'
+import feedSourceSession from '../../utils/feedSourceSession'
 
 function pad2(n) {
   return n < 10 ? '0' + n : String(n)
@@ -181,6 +180,24 @@ export default life({
     }
     feedBridge.init()
 
+    // 从来源选择页回来：一次性取走本页会话，选中不同来源就直接切来源（不再读 meta）
+    const pick = feedSourceSession.take('hot')
+    const pickedKey = pick && pick.picked && pick.picked.key ? pick.picked.key : ''
+    if (this._pickOpen) {
+      this._pickOpen = false
+      if (pickedKey) {
+        const target = this.pickValidPlatform(pickedKey)
+        if (target !== this.platform) {
+          this.selectPlatform(target)
+          return
+        }
+      }
+      // 没选或选了同一个源：在途请求已被取消，列表空就重拉一次当前来源
+      if (!this.all || !this.all.length) this.loadPlatform(this.platform, false)
+      return
+    }
+
+    // 首次进入（含深栈溢出重建）：照旧读 meta 恢复 platforms 与 selected
     feedCache.readHotMeta((meta) => {
       if (!page.$valid) return
       if (meta && Array.isArray(meta.platforms) && meta.platforms.length) {
@@ -188,8 +205,10 @@ export default life({
       } else {
         page.platforms = DEFAULT_PLATFORMS
       }
-      const target = meta && meta.selected ? meta.selected : page.platforms[0].id
-      page.loadPlatform(page.pickValidPlatform(target), false)
+      const rawTarget = pickedKey || (meta && meta.selected ? meta.selected : page.platforms[0].id)
+      const target = page.pickValidPlatform(rawTarget)
+      if (pickedKey) feedCache.saveHotSelected(target)
+      page.loadPlatform(target, false)
     })
   },
 
@@ -342,18 +361,41 @@ export default life({
     this.items = rows
   },
 
-  switchPlatform(delta) {
-    const list = this.platforms && this.platforms.length ? this.platforms : DEFAULT_PLATFORMS
-    if (list.length <= 1) return
-    let idx = 0
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].id === this.platform) { idx = i; break }
-    }
-    const next = list[(idx + delta + list.length) % list.length].id
-    if (next === this.platform) return
+  /** 点顶部来源条 → 来源选择页（/pages/feedsrc）：会话经 feedSourceSession 传递，
+   *  选中后由 onShow 的 _pickOpen 分支接住并 selectPlatform。 */
+  openSource() {
+    if (this.detailView) return
     g.haptic.short()
+    // 取消在途请求：回调收到 canceled=true 后 onRes 直接 return，waiting 不会卡在
+    // 「刷新中…」（onRes 的 _seq/platform 守卫可能提前 return，这里再显式复位一次）。
+    // statusMain/statusErr 保持上一次有意义的值：没选中就返回时不清掉「更新 hh:mm」。
     feedBridge.cancel('hot')
-    feedCache.saveHotSelected(next)
+    this.waiting = false
+    const list = this.platforms && this.platforms.length ? this.platforms : DEFAULT_PLATFORMS
+    const options = []
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i]
+      if (!p || !p.id) continue
+      options.push({ key: p.id, name: p.name, meta: '' })
+    }
+    feedSourceSession.set({
+      owner: 'hot',
+      title: '选择来源',
+      options: options,
+      current: this.platform,
+      emptyHint: '在手机伴侣「信息流 → 热搜」启用来源'
+    })
+    this._pickOpen = true
+    g.router.push('/pages/feedsrc')
+  },
+
+  /** 选定来源：原 switchPlatform 的收尾逻辑（存选中 → 清列表 → 重拉）。
+   *  选择页点选时已振过，这里不再补振。 */
+  selectPlatform(pid) {
+    const target = this.pickValidPlatform(pid)
+    if (target === this.platform) return
+    feedBridge.cancel('hot')
+    feedCache.saveHotSelected(target)
     this.waiting = false
     this.record = null
     this.all = []
@@ -362,15 +404,7 @@ export default life({
     this.statusMain = ''
     this.statusErr = ''
     this.renderPage()
-    this.loadPlatform(next, false)
-  },
-
-  prevPlatform() {
-    this.switchPlatform(-1)
-  },
-
-  nextPlatform() {
-    this.switchPlatform(1)
+    this.loadPlatform(target, false)
   },
 
   turn(delta) {

@@ -911,20 +911,16 @@
         ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 16px; line-height: 16px;"
       ],
       [
-        ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;",
-        ".segRow { position: absolute; left: 130px; top: 92px; width: 206px; height: 28px;"
+        ".srcBtn { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; border-radius: 16px;",
+        ".srcBtn { position: absolute; left: 130px; top: 92px; width: 206px; height: 28px; border-radius: 14px;"
       ],
       [
-        ".segBtn { width: 44px; height: 32px; border-radius: 16px;",
-        ".segBtn { width: 44px; height: 28px; border-radius: 14px;"
+        ".srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px;",
+        ".srcName { margin-left: 12px; width: 154px; height: 28px; line-height: 28px;"
       ],
       [
-        ".segArr { width: 44px; height: 32px; line-height: 32px;",
-        ".segArr { width: 44px; height: 28px; line-height: 28px;"
-      ],
-      [
-        ".segName { width: 118px; height: 32px; line-height: 32px;",
-        ".segName { width: 118px; height: 28px; line-height: 28px;"
+        ".srcArr { width: 28px; height: 32px; line-height: 32px;",
+        ".srcArr { width: 28px; height: 28px; line-height: 28px;"
       ],
       [
         ".pager { position: absolute; left: 3px; width: 206px; height: 40px;",
@@ -969,10 +965,6 @@
     ],
     "src/pages/rss/list/list.ux": [
       [
-        ".pvBack { position: absolute; left: 32px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }",
-        ".pvBack { position: absolute; left: 97px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
-      ],
-      [
         ".actRow { top: 418px; }",
         ".actRow { top: 358px; }"
       ],
@@ -997,20 +989,16 @@
         ".statusErr { position: absolute; left: 128px; top: 0px; width: 78px; height: 16px; line-height: 16px;"
       ],
       [
-        ".segRow { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px;",
-        ".segRow { position: absolute; left: 130px; top: 92px; width: 206px; height: 28px;"
+        ".srcBtn { position: absolute; left: 3px; top: 96px; width: 206px; height: 32px; border-radius: 16px;",
+        ".srcBtn { position: absolute; left: 130px; top: 92px; width: 206px; height: 28px; border-radius: 14px;"
       ],
       [
-        ".segBtn { width: 44px; height: 32px; border-radius: 16px;",
-        ".segBtn { width: 44px; height: 28px; border-radius: 14px;"
+        ".srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px;",
+        ".srcName { margin-left: 12px; width: 154px; height: 28px; line-height: 28px;"
       ],
       [
-        ".segArr { width: 44px; height: 32px; line-height: 32px;",
-        ".segArr { width: 44px; height: 28px; line-height: 28px;"
-      ],
-      [
-        ".segName { width: 118px; height: 32px; line-height: 32px;",
-        ".segName { width: 118px; height: 28px; line-height: 28px;"
+        ".srcArr { width: 28px; height: 32px; line-height: 32px;",
+        ".srcArr { width: 28px; height: 28px; line-height: 28px;"
       ],
       [
         ".pager { position: absolute; left: 3px; width: 206px; height: 40px;",
@@ -1031,18 +1019,6 @@
       [
         ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
         ".listBox { position: absolute; left: 130px; top: 162px; width: 206px; height: 194px;"
-      ],
-      [
-        ".segMid { width: 118px; height: 32px;",
-        ".segMid { width: 118px; height: 28px;"
-      ],
-      [
-        ".pickerTop { top: 96px; }",
-        ".pickerTop { top: 92px; }"
-      ],
-      [
-        ".pickerBox { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px;",
-        ".pickerBox { position: absolute; left: 130px; top: 132px; width: 206px; height: 240px;"
       ],
       [
         ".artRow { width: 206px; height: 46px; margin-bottom: 2px;",
@@ -1113,6 +1089,56 @@
       [
         "const VIEW_H = 364",
         "const VIEW_H = 288"
+      ]
+    ],
+    "src/pages/feedsrc/feedsrc.ux": [
+      [
+        ".pager { position: absolute; left: 3px; width: 206px; height: 40px;",
+        ".pager { position: absolute; left: 88px; width: 291px; height: 36px;"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 370px; }"
+      ],
+      [
+        ".pgBtn { width: 64px; height: 40px; border-radius: 20px;",
+        ".pgBtn { width: 64px; height: 36px; border-radius: 18px;"
+      ],
+      [
+        ".pgArr { width: 64px; height: 40px; line-height: 40px;",
+        ".pgArr { width: 64px; height: 36px; line-height: 36px;"
+      ],
+      [
+        ".pickBox { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px;",
+        ".pickBox { position: absolute; left: 88px; top: 132px; width: 291px; height: 234px;"
+      ],
+      [
+        ".pickRow { width: 206px; height: 46px; margin-bottom: 2px;",
+        ".pickRow { width: 291px; height: 45px; margin-bottom: 2px;"
+      ],
+      [
+        ".pMain { width: 148px; height: 42px;",
+        ".pMain { width: 233px; height: 41px;"
+      ],
+      [
+        ".pName { width: 148px; height: 22px; line-height: 22px;",
+        ".pName { width: 233px; height: 22px; line-height: 22px;"
+      ],
+      [
+        ".pMeta { width: 148px; height: 18px; line-height: 18px;",
+        ".pMeta { width: 233px; height: 18px; line-height: 18px;"
+      ],
+      [
+        ".empty { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px;",
+        ".empty { position: absolute; left: 88px; top: 132px; width: 291px; height: 234px;"
+      ],
+      [
+        ".emptyT { width: 190px;",
+        ".emptyT { width: 275px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 275px;"
       ]
     ],
     "src/pages/companion/companion.ux": [

@@ -1,0 +1,181 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="{{ title }}" clock="{{ clock }}"></pagehead>
+
+    <!-- 来源列表页：热搜榜与 RSS 阅读共用。会话经 utils/feedSourceSession 传入，
+         选中后把 picked 写回会话再返回，主页面 onShow take() 回填。
+         页头命中区 y0..74，可点元素一律 y≥92（上翻页条 y92 起）。 -->
+    <div class="pager pagerTop">
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <div class="pickBox">
+      <div class="pickRow {{ $item.cls }}" for="{{ rows }}" @click="choose($item)">
+        <div class="pMain">
+          <text class="f pName">{{ $item.name }}</text>
+          <text class="f pMeta" if="{{ $item.meta }}">{{ $item.meta }}</text>
+        </div>
+        <text class="f pCur" if="{{ $item.cur }}">当前</text>
+      </div>
+    </div>
+
+    <div class="pager pagerBot">
+      <div class="pgBtn glassPill" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn glassPill" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <div class="empty" if="{{ emptyShow }}">
+      <text class="f emptyT">暂无可选来源</text>
+      <text class="f emptyS">{{ emptyHint }}</text>
+    </div>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+
+/* 分页几何沿用长列表页口径（每页 5 项，pager.js 是唯一真源，页面不写死 5）：
+   上翻页条 y92..132、列表 y140..380、下翻页条 y422..462。
+   几何全部写成 CSS 类（不用内联 style / 动态绑定）：圆屏构建期替换表按原文精确匹配。 */
+.pager { position: absolute; left: 3px; width: 206px; height: 40px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pagerTop { top: 92px; }
+.pagerBot { top: 422px; }
+.pgBtn { width: 64px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
+.pgArr { width: 64px; height: 40px; line-height: 40px; text-align: center; font-size: 26px; color: #FFFFFF; }
+.pgNum { position: relative; top: 3px; width: 56px; height: 28px; line-height: 28px; text-align: center; font-size: 21px; color: rgba(255,255,255,0.72); }
+
+.pickBox { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px; flex-direction: column; }
+.pickRow { width: 206px; height: 46px; margin-bottom: 2px; border-radius: 18px; flex-direction: row; align-items: center; padding: 0px 10px; flex-shrink: 0; }
+.curRow { background-color: rgba(13,110,255,0.24); border: 1px solid rgba(78,135,255,0.55); }
+.pMain { width: 148px; height: 42px; flex-direction: column; justify-content: center; flex-shrink: 0; }
+.pName { width: 148px; height: 22px; line-height: 22px; font-size: 16px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.pMeta { width: 148px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; }
+.pCur { width: 38px; height: 20px; line-height: 20px; font-size: 14px; color: #9FC4FF; text-align: right; flex-shrink: 0; }
+
+.empty { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px; flex-direction: column; align-items: center; justify-content: center; }
+.emptyT { width: 190px; height: 26px; line-height: 26px; text-align: center; font-size: 19px; color: #FFFFFF; }
+.emptyS { width: 190px; margin-top: 6px; height: 40px; line-height: 20px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 2; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import life from '../../utils/pageLife'
+import pager from '../../utils/pager'
+import feedSourceSession from '../../utils/feedSourceSession'
+
+export default life({
+  protected: {},
+
+  private: {
+    clock: '',
+    lowPerf: false,
+    title: '选择来源',
+    options: [],
+    current: '',
+    emptyHint: '',
+    page: 1,
+    pageCount: 1,
+    rows: [],
+    emptyShow: false
+  },
+
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.clock = g.time.formatClock(new Date())
+    const page = this
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this._ck = (s) => { if (page.$valid) page.clock = s }
+    g.clock.sub(this._ck)
+
+    const s = feedSourceSession.get()
+    this.title = s && s.title ? s.title : '选择来源'
+    this.options = s && Array.isArray(s.options) ? s.options : []
+    this.current = s && s.current ? s.current : ''
+    this.emptyHint = s && s.emptyHint ? s.emptyHint : ''
+
+    this.pageCount = pager.count(this.options.length, pager.SIZE)
+    this.page = 1
+    // 打开时直接落在当前项所在页（找不到就回第一页）
+    const cur = this.current
+    if (cur) {
+      for (let i = 0; i < this.options.length; i++) {
+        const o = this.options[i]
+        if (o && o.key === cur) {
+          this.page = pager.clamp(Math.floor(i / pager.SIZE) + 1, this.pageCount)
+          break
+        }
+      }
+    }
+    this.render()
+  },
+
+  onHide() {
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+
+  onDestroy() {
+    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+  },
+
+  /** 只渲染当前页（每页 pager.SIZE 项），上一页节点整页丢弃 */
+  render() {
+    const start = pager.start(this.page, pager.SIZE)
+    const rows = []
+    for (let i = 0; i < pager.SIZE; i++) {
+      const idx = start + i
+      const o = this.options[idx]
+      if (!o) break
+      const cur = this.current !== '' && o.key === this.current
+      rows.push({
+        idx: idx,
+        key: o.key,
+        name: o.name,
+        meta: o.meta || '',
+        // 选中态走独立类（不用内联背景色，空声明在 Vela 上无先例）
+        cls: cur ? 'curRow' : (this.lowPerf ? 'solidRow' : 'glassRow'),
+        cur: cur
+      })
+    }
+    this.rows = rows
+    this.emptyShow = rows.length === 0
+  },
+
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.page = next
+    this.render()
+  },
+
+  prevPage() {
+    this.turn(-1)
+  },
+
+  nextPage() {
+    this.turn(1)
+  },
+
+  /** 点选：把选中的 options 原对象写回会话再返回（保留 filter/fid 等附加字段） */
+  choose(item) {
+    if (!item || typeof item.idx !== 'number') return
+    const orig = this.options[item.idx]
+    if (!orig) return
+    const s = feedSourceSession.get() || {}
+    s.picked = orig
+    feedSourceSession.set(s)
+    g.haptic.short()
+    g.router.back()
+  }
+})
+</script>

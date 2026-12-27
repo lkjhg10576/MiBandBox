@@ -3265,10 +3265,6 @@
         ".actRow { left: 18px; width: 396px; }"
       ],
       [
-        ".segName { width: 118px; height: 32px; line-height: 32px;",
-        ".segName { width: 328px; height: 32px; line-height: 32px;"
-      ],
-      [
         ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
         ".listBox { position: absolute; left: 8px; top: 174px; width: 416px; height: 258px;"
       ],
@@ -3313,6 +3309,10 @@
         ".emptyS { width: 390px;"
       ],
       [
+        ".srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px;",
+        ".srcName { margin-left: 12px; width: 364px; height: 32px; line-height: 32px;"
+      ],
+      [
         "left: 3px",
         "left: 8px"
       ],
@@ -3339,14 +3339,6 @@
         ".actRow { left: 18px; width: 396px; }"
       ],
       [
-        ".segMid { width: 118px; height: 32px;",
-        ".segMid { width: 328px; height: 32px;"
-      ],
-      [
-        ".segName { width: 118px; height: 32px; line-height: 32px;",
-        ".segName { width: 328px; height: 32px; line-height: 32px;"
-      ],
-      [
         ".listBox { position: absolute; left: 3px; top: 174px; width: 206px; height: 240px;",
         ".listBox { position: absolute; left: 8px; top: 174px; width: 416px; height: 258px;"
       ],
@@ -3371,24 +3363,12 @@
         ".empty { position: absolute; left: 0px; top: 0px; width: 416px; height: 254px;"
       ],
       [
-        ".pickerBox { position: absolute; left: 3px; top: 140px; width: 206px; height: 240px;",
-        ".pickerBox { position: absolute; left: 8px; top: 140px; width: 416px; height: 258px;"
-      ],
-      [
-        ".pickRow { width: 206px; height: 46px; margin-bottom: 2px;",
-        ".pickRow { width: 416px; height: 49px; margin-bottom: 2px;"
-      ],
-      [
-        ".pTitle { width: 186px;",
-        ".pTitle { width: 396px;"
-      ],
-      [
-        ".pMeta { width: 186px;",
-        ".pMeta { width: 396px;"
-      ],
-      [
         ".emptyS { width: 190px;",
         ".emptyS { width: 390px;"
+      ],
+      [
+        ".srcName { margin-left: 12px; width: 154px; height: 32px; line-height: 32px;",
+        ".srcName { margin-left: 12px; width: 364px; height: 32px; line-height: 32px;"
       ],
       [
         "left: 3px",
@@ -3451,6 +3431,40 @@
       [
         "const VIEW_H = 364",
         "const VIEW_H = 380"
+      ]
+    ],
+    "src/pages/feedsrc/feedsrc.ux": [
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 456px; }"
+      ],
+      [
+        ".pMain { width: 148px;",
+        ".pMain { width: 358px;"
+      ],
+      [
+        ".pName { width: 148px;",
+        ".pName { width: 358px;"
+      ],
+      [
+        ".pMeta { width: 148px;",
+        ".pMeta { width: 358px;"
+      ],
+      [
+        ".emptyT { width: 190px;",
+        ".emptyT { width: 390px;"
+      ],
+      [
+        ".emptyS { width: 190px;",
+        ".emptyS { width: 390px;"
+      ],
+      [
+        "left: 3px",
+        "left: 8px"
+      ],
+      [
+        "width: 206px",
+        "width: 416px"
       ]
     ]
   }
