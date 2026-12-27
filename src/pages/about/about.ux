@@ -8,7 +8,7 @@
     <pagehead title="关于" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true">
       <div class="inner" style="height: 660px;">
-      <img class="logo" src="/common/icon.png" />
+      <img class="logo" src="/common/images/aboutLogo.png" />
       <text class="f name">BandBox</text>
       <text class="f ver">v0.2.4</text>
       <text class="f desc">为小米手环窄长屏设计的小工具箱，包含 44 个本地小工具：计算、记录、查询与趣味功能。</text>

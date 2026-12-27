@@ -57,7 +57,7 @@ export function load(cb) {
         .split('\n')
         .map((s) => s.trim())
         .filter((s) => s.length > 0)
-      cache = list
+      // 全设备统一按需读取、不持久缓存千条语料，避免在各机型常驻锁死约 260KB 内存
     }
     for (let i = 0; i < cbs.length; i++) {
       try {

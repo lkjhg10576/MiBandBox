@@ -22,6 +22,8 @@
  * app.jsc 经 router 引入本模块，所有页面只通过 pageLife.js 调用这一份实现。
  * 全局只登记当前可见页，onHide 就摘掉引用，草稿与 UI 仍由原生页面栈管理。
  */
+import { PROFILE } from '../common/layout.js'
+
 const globalRoot =
   typeof globalThis !== 'undefined'
     ? globalThis
@@ -415,11 +417,12 @@ function life(options) {
 
 function preNap(len) {
   if (!enabled()) return
-  // 浅栈不睡（2026-11-28 真机修复）：栈深 <3 时当前页保持 UI 树，返回免整树重建——
-  // 真机整树重建比返回转场慢，表现为先黑屏一下再亮起。首页与一级页（栈深 1/2）
-  // 因此常驻 UI 树、返回秒显；栈深 ≥3 才卸当前页，常驻 UI 上限收敛在 3 棵。
+  // 浅栈小睡策略（2026-12-27 用户定）：
+  // 仅手环 9（band9）运存最吃紧，采用 1 页驻留激进策略（len ≥1 即卸下当前页 UI 树）；
+  // 其余机型（band10 覆盖 10/11、pro336、rw432、圆屏手表）保持常规 3 页驻留（len <3 不睡，返回免整树重建闪黑）。
   // len 缺省按旧语义必睡（单测与未知栈深兜底走保守路径）。
-  if (typeof len === 'number' && len < 3) return
+  const minKeepDepth = PROFILE === 'band9' ? 1 : 3
+  if (typeof len === 'number' && len < minKeepDepth) return
   const e = store.stack[0]
   if (!e || e.preNapped) return
   // 先确保跳转被系统丢弃时能够唤醒。定时器耗尽时保留可操作的原页面。

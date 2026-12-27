@@ -14,7 +14,7 @@
 
     <!-- 不常驻模式（设置页开关）下没有目标日时整张卡不渲染，让出空间给工具列表：
          同「容器型 show 的动态翻转不可靠」的坑，这里用 if 而不是 show -->
-    <div class="today {{ lowPerf ? 'todaySolid' : 'todayGlass' }}" if="{{ showToday }}" @click="openDays">
+    <div class="today {{ lowPerf ? 'todaySolid' : 'todayGlass' }}" if="{{ layoutReady && showToday }}" @click="openDays">
       <div class="todayTop">
         <text class="f date">{{ dateText }}</text>
         <text class="f go" static>目标日 ></text>
@@ -40,12 +40,12 @@
     <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && !isThreeCol }}" bounces="true" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
       <list-item type="gridRow2" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
-          <img class="icon" static src="{{ $item.a.icon }}" />
-          <text class="f name" static>{{ $item.a.name }}</text>
+          <img class="icon" src="{{ $item.a.icon }}" />
+          <text class="f name">{{ $item.a.name }}</text>
         </div>
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.b)" @longpress="onLong($item.b)">
-          <img class="icon" static src="{{ $item.b.icon }}" />
-          <text class="f name" static>{{ $item.b.name }}</text>
+          <img class="icon" src="{{ $item.b.icon }}" />
+          <text class="f name">{{ $item.b.name }}</text>
         </div>
       </list-item>
       <list-item type="gridTail1" class="gridRow" if="{{ gridTail1 }}">
@@ -61,16 +61,16 @@
     <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid' && isThreeCol }}" bounces="true">
       <list-item type="gridRow3" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
-          <img class="icon" static src="{{ $item.a.icon }}" />
-          <text class="f name" static>{{ $item.a.name }}</text>
+          <img class="icon" src="{{ $item.a.icon }}" />
+          <text class="f name">{{ $item.a.name }}</text>
         </div>
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.b)" @longpress="onLong($item.b)">
-          <img class="icon" static src="{{ $item.b.icon }}" />
-          <text class="f name" static>{{ $item.b.name }}</text>
+          <img class="icon" src="{{ $item.b.icon }}" />
+          <text class="f name">{{ $item.b.name }}</text>
         </div>
         <div class="f cell {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.c)" @longpress="onLong($item.c)">
-          <img class="icon" static src="{{ $item.c.icon }}" />
-          <text class="f name" static>{{ $item.c.name }}</text>
+          <img class="icon" src="{{ $item.c.icon }}" />
+          <text class="f name">{{ $item.c.name }}</text>
         </div>
       </list-item>
       <list-item type="gridTail2" class="gridRow" if="{{ gridTail2 }}">
@@ -97,12 +97,12 @@
     <list class="apps appsPg gridList {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'grid2' }}" bounces="true" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
       <list-item type="gridRow2b" class="gridRow" for="{{ gridRows }}" tid="rowKey">
         <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.a)" @longpress="onLong($item.a)">
-          <img class="icon" static src="{{ $item.a.icon }}" />
-          <text class="f name" static>{{ $item.a.name }}</text>
+          <img class="icon" src="{{ $item.a.icon }}" />
+          <text class="f name">{{ $item.a.name }}</text>
         </div>
         <div class="f cell2 {{ lowPerf ? 'cellSolid' : 'cellGlass' }}" @click="open($item.b)" @longpress="onLong($item.b)">
-          <img class="icon" static src="{{ $item.b.icon }}" />
-          <text class="f name" static>{{ $item.b.name }}</text>
+          <img class="icon" src="{{ $item.b.icon }}" />
+          <text class="f name">{{ $item.b.name }}</text>
         </div>
       </list-item>
       <list-item type="gridTail1b" class="gridRow" if="{{ gridTail1 }}">
@@ -116,10 +116,10 @@
 
     <!-- 单栏：当前页最多 8 行 -->
     <list class="apps appsPg listApps {{ showToday ? '' : 'appsUp appsPgUp' }}" if="{{ layoutReady && layout === 'list' }}" bounces="true" @touchstart="onTouchStart" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
-      <list-item type="app" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ cells }}" tid="id" @click="open($item)" @longpress="onLong($item)">
-        <img class="rowIcon" static src="{{ $item.icon }}" />
+      <list-item type="app" class="rowCell {{ lowPerf ? 'rowSolid' : 'rowGlass' }}" for="{{ cells }}" tid="rowKey" @click="open($item)" @longpress="onLong($item)">
+        <img class="rowIcon" src="{{ $item.icon }}" />
         <div class="rowMeta">
-          <text class="f rowName" static>{{ $item.name }}</text>
+          <text class="f rowName">{{ $item.name }}</text>
         </div>
       </list-item>
       <list-item type="pad" class="listPad" static></list-item>
@@ -157,7 +157,6 @@
 }
 .todayGlass {
   background-color: rgba(22, 36, 66, 0.62);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(168, 202, 255, 0.28);
 }
 .todaySolid {
@@ -320,7 +319,6 @@
 }
 .cellGlass {
   background-color: rgba(20, 32, 58, 0.58);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .cellSolid {
@@ -356,7 +354,6 @@
    命中的是整个 .rowCell 块，块内改一个字节就会让 apply-profile 找不到基线串。 */
 .rowGlass {
   background-color: rgba(20, 32, 58, 0.58);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .rowSolid {
@@ -690,13 +687,23 @@ export default life({
     if (this.isGridMode(mode)) {
       const cols = homePaging.getGridCols(mode, HOME.cols)
       const plan = homePaging.buildGridPlan(slice, cols)
+      // 翻页复用固定槽位行（rowKey = r<cols>_<行号>），配合去掉翻页列表子节点的 static，
+      // 让 Vela 原地更新图标与文案，避免每次翻页整批销毁/重建 list-item 导致 208B 内存池抖动扩容。
+      for (let i = 0; i < plan.rows.length; i++) {
+        plan.rows[i].rowKey = 'r' + cols + '_' + i
+      }
       this.gridRows = plan.rows
       this.gridTail1 = plan.tail1
       this.gridTail2 = plan.tail2
       return
     }
 
-    this.cells = slice
+    const listRows = []
+    for (let i = 0; i < slice.length; i++) {
+      const it = slice[i]
+      listRows.push(it ? { rowKey: 's1_' + i, id: it.id, name: it.name, route: it.route, icon: it.icon, cat: it.cat } : it)
+    }
+    this.cells = listRows
   },
   prevPage() {
     this.goPageStep(-1)

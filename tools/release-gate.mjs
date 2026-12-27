@@ -748,6 +748,22 @@ for (const f of walk('src', '.ux')) {
         fail('R9', 'src/common/icon.png', `尺寸 ${iw}x${ih} != profile ${want} 要求的 ${icW}x${icH}（物化后又被手改？）`)
       }
     }
+    const icoSz = prof.assets && prof.assets.icons
+    if (icoSz) {
+      const s = Array.isArray(icoSz) ? icoSz[0] : icoSz
+      const icoDir = path.join(ROOT, 'src/common/icons')
+      if (fs.existsSync(icoDir)) {
+        for (const f of fs.readdirSync(icoDir)) {
+          if (!f.endsWith('.png') || f === 'answerBig.png') continue
+          const buf = fs.readFileSync(path.join(icoDir, f))
+          const iw = buf.readUInt32BE(16)
+          const ih = buf.readUInt32BE(20)
+          if (iw !== s || ih !== s) {
+            fail('R9', 'src/common/icons/' + f, `尺寸 ${iw}x${ih} != profile ${want} 要求的 ${s}x${s}（物化后又被手改？）`)
+          }
+        }
+      }
+    }
   }
 }
 

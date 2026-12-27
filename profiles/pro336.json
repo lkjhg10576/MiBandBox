@@ -34,9 +34,10 @@
   },
   "assets": {
     "shadow": [
-      336,
+      4,
       84
-    ]
+    ],
+    "icons": 36
   },
   "files": {
     "src/pages/ledger/ledger.ux": [

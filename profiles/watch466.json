@@ -96,7 +96,8 @@
       466,
       84
     ],
-    "shadowShape": "circle"
+    "shadowShape": "circle",
+    "icons": 36
   },
   "calibration": "pending",
   "calibrationNote": "屏参来自官方规格 + circleGeo 圆方程手算；快应用画布高 / 系统栏 / mask 与 docs/watch-emu-calibration.md 一致后才置 verified",

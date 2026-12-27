@@ -12,7 +12,7 @@ import { tags, keyOf, normalizeItem, pickFrom, hashOf } from './historyPure'
 
 const DIR = '/common/data/history/'
 const TIPS_PATH = DIR + 'tips.txt'
-const MAX_MONTHS = 3
+const MAX_MONTHS = 1
 
 // 已加载的月份缓存：{ '01.txt': { '01-01': [...] } }，按最近使用顺序记键
 const months = {}
@@ -87,7 +87,7 @@ function loadTips(cb) {
     } catch (e) {
       arr = []
     }
-    tips = arr
+    // 小知识池按需读取、不持久缓存全量数组，减少常驻内存占用
     for (let i = 0; i < cbs.length; i++) {
       try {
         cbs[i](arr)

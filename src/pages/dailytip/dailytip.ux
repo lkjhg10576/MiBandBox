@@ -77,6 +77,7 @@ export default life({
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
+    this._pool = null
     if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   showTip(i) {

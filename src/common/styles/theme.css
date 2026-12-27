@@ -34,12 +34,10 @@
 /* 伪毛玻璃视觉家族（Phase 0 公共样式，只增不改） */
 .glassHero {
   background-color: rgba(22, 36, 66, 0.62);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(168, 202, 255, 0.26);
 }
 .glassCard {
   background-color: rgba(20, 32, 58, 0.58);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 .glassRow {
