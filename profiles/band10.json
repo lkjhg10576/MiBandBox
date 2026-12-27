@@ -10,7 +10,7 @@
     "companion": { "drawableH": 466 },
     "text": { "inputW": 174, "inputMultiW": 138, "morseW": 174 }
   },
-  "assets": { "shadow": [212, 84] },
+  "assets": { "shadow": [4, 84], "icons": 36 },
   "files": {},
   "manifest": {}
 }

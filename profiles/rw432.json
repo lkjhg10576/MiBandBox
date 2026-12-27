@@ -37,9 +37,10 @@
   },
   "assets": {
     "shadow": [
-      432,
+      4,
       84
-    ]
+    ],
+    "icons": 48
   },
   "manifest": {},
   "files": {

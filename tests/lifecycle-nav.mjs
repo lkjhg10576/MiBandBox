@@ -258,7 +258,7 @@ test('延迟返回 timer 与页面引用随 onHide/onDestroy 清理', () => {
   assert.equal(host.currentFrame(), null)
 })
 
-test('栈上限与浅栈不睡契约不变', () => {
+test('栈上限与浅栈不睡契约不变（band10 常规 3 页驻留）', () => {
   reset()
   assert.equal(router.length(), 1)
   nav.reset('/pages/home')
