@@ -312,6 +312,7 @@ Vela 4 渲染坑（V5 无）：① 同一父容器动态插入/show 翻转的节
 - 线宽：主描边 ≈6px（两遍绘制按 `6/(INK_W·k)` 归一）、圆头线帽（`line` / 开放 polyline / `arc` 端点补圆）；**禁 2~3px DIM 辅助线**。
 - 配色：单色 `#5AC8FA`（浅天蓝，`C=BLUE`），`DIM`/`RED` 不再用于图标。
 - 显示尺寸：首页网格 **36×36**（rw 48×48 不变，格子 126 宽等比）；首页列表/分类行 **44×44**（band9 40×40）；toolcat/toolact/toolfav/toolhide 行 **52×52**（band9 48×48）；**只缩不放**（显示尺寸不得大于源图）。首页网格图标缩小时 `.cell`/`.cell2` 的 `padding-top` 同步加大保持卡内上下居中（36 图标 = padding 10）。
+- **`profiles/*.json` 的 `assets.icons` 是图标出图尺寸令牌**（`apply-profile` 的 `writeIcons` 从 `assets/icons52` 母版缩放，`release-gate` R9 按它复核）：非圆屏基线 36（rw432 48），**圆屏三套 profile 必须是 52**（列表行 44、工具管理行 52，跟 main 的 36 会反向放大发糊）。圆屏的 `icons` 令牌由 `tools/gen-watch-profile.mjs` 生成，重跑后确认未被冲掉。
 - 答案之书封面用专用 `answerBig.png`（88×88 源图按 66 显示，fit 到 80 主体）；**禁把 52 源图拉到 66**。
 - 改图标后先跑 `python3 tools/gen-assets/gen.py --icon-preview`（52/48/44 三档铺 #262626），确认再打包。生成器 `gen.py`（38 个 icon_* 含 answerBig）/ `gen_cats.py`（11 分类）/ 12 个单图脚本共享 `@icon_asset` 装饰器与线宽常量。
 
