@@ -107,7 +107,7 @@
       84
     ],
     "shadowShape": "circle",
-    "icons": 36
+    "icons": 52
   },
   "calibration": "verified",
   "calibrationNote": "2026-12-13 用户确认真机校准项已签收（41mm 可读性 / 传感器 / 滑动返回等）；屏参与 mask 沿用 docs/watch-emu-calibration.md 实测",
