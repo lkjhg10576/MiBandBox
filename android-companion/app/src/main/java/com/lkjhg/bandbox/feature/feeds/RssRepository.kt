@@ -10,6 +10,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeout
+import org.xml.sax.SAXParseException
 
 /**
  * RSS 仓库：订阅管理、条件抓取（ETag / Last-Modified / 304）、并发上限 3、
@@ -292,6 +293,7 @@ class RssRepository(
         }
 
         val headers = LinkedHashMap<String, String>()
+        headers["Accept"] = RSS_ACCEPT_HEADER
         if (feed.etag.isNotBlank()) headers["If-None-Match"] = feed.etag
         if (feed.lastModified.isNotBlank()) headers["If-Modified-Since"] = feed.lastModified
 
@@ -328,16 +330,25 @@ class RssRepository(
             store.upsertFeed(feed.copy(lastError = "请求受限（429）", pausedUntil = now + wait, lastManualAt = if (force) now else feed.lastManualAt))
             return RssRefreshResult(fid, ok = false, error = "请求受限（429）")
         }
+        if (resp.status == 204) {
+            return recordFailure(feed, now, "源站返回空内容（HTTP 204）", block = false)
+        }
         if (!resp.isSuccess) {
             return recordFailure(feed, now, "HTTP ${resp.status}", block = false)
         }
 
         val parsed = try {
             RssXmlParser.parse(resp.rawBytes, feed.id, resp.header("content-type"))
+        } catch (e: FeedParseException) {
+            return recordFailure(feed, now, e.message ?: "订阅源解析失败", block = false)
         } catch (e: SecurityException) {
             return recordFailure(feed, now, "XML 安全校验未通过", block = true)
+        } catch (e: SAXParseException) {
+            val msg = if (e.lineNumber > 0) "XML 解析失败（第 ${e.lineNumber} 行）" else "XML 格式解析失败"
+            return recordFailure(feed, now, msg, block = false)
         } catch (e: Exception) {
-            return recordFailure(feed, now, "解析异常：${e.javaClass.simpleName}", block = false)
+            val detail = e.message?.trim()?.take(48)?.ifBlank { null } ?: e.javaClass.simpleName
+            return recordFailure(feed, now, "解析异常：$detail", block = false)
         }
 
         val isSummaryOnly = feed.summaryOnly || parsed.summaryOnlyHint
@@ -347,9 +358,15 @@ class RssRepository(
             val (isNew, isChanged) = store.upsertParsedArticle(feed.id, entry, isSummaryOnly, now)
             if (isNew) added++ else if (isChanged) updated++
         }
+        val hostPlaceholder = feed.url.substringAfter("://").substringBefore('/')
+        val resolvedTitle = when {
+            feed.title.isBlank() -> parsed.feedTitle.ifBlank { hostPlaceholder.ifBlank { feed.id } }
+            feed.title == hostPlaceholder && parsed.feedTitle.isNotBlank() -> parsed.feedTitle
+            else -> feed.title
+        }
         store.upsertFeed(
             feed.copy(
-                title = feed.title.ifBlank { parsed.feedTitle.ifBlank { feed.id } },
+                title = resolvedTitle,
                 etag = resp.header("etag") ?: feed.etag,
                 lastModified = resp.header("last-modified") ?: feed.lastModified,
                 summaryOnly = isSummaryOnly,
@@ -403,6 +420,8 @@ class RssRepository(
         const val FAIL_PAUSE_THRESHOLD = 3
         const val MAX_CONCURRENCY = 3
         const val PER_FEED_TIMEOUT_MS = 10_000L
+        private const val RSS_ACCEPT_HEADER =
+            "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
     }
 }
 

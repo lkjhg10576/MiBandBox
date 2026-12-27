@@ -111,11 +111,149 @@ class RssAndHotTest {
         assertEquals("汉字标题", gbParsed.entries.single().title)
         assertEquals("GB18030", gbParsed.charset)
 
-        // XXE 拒绝
+        // XXE 拒绝（含伪装成 HTML DOCTYPE 的 ENTITY）
         val xxe = """<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><rss><channel><item><title>&xxe;</title></item></channel></rss>"""
         assertThrows(SecurityException::class.java) {
             RssXmlParser.parse(xxe.toByteArray(Charsets.UTF_8), "f5")
         }
+        val htmlXxe = """<!DOCTYPE html [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><html><body>&xxe;</body></html>"""
+        assertThrows(SecurityException::class.java) {
+            RssXmlParser.parse(htmlXxe.toByteArray(Charsets.UTF_8), "f6", "text/html")
+        }
+    }
+
+    @Test
+    fun `rss parser handles empty html leading whitespace entities bare ampersand unbound ns and nested xhtml`() {
+        // 空响应体 / 纯空白应抛 FeedParseException（而非晦涩的 IllegalArgumentException）
+        val emptyErr = assertThrows(FeedParseException::class.java) {
+            RssXmlParser.parse(ByteArray(0), "f_empty")
+        }
+        assertTrue(emptyErr.message!!.contains("空内容"))
+        assertThrows(FeedParseException::class.java) {
+            RssXmlParser.parse("   \r\n\t ".toByteArray(Charsets.UTF_8), "f_ws")
+        }
+
+        // HTML 网页（如反爬/404 页）应识别为非 RSS 网页，而非 SecurityException
+        val htmlPage = """<!DOCTYPE html><html lang="zh"><head><title>404</title></head><body>Not Found</body></html>"""
+        val htmlErr = assertThrows(FeedParseException::class.java) {
+            RssXmlParser.parse(htmlPage.toByteArray(Charsets.UTF_8), "f_html", "text/html; charset=utf-8")
+        }
+        assertTrue(htmlErr.message!!.contains("HTML"))
+
+        // 普通非订阅 XML 应给出明确错误
+        val randomXml = """<?xml version="1.0"?><urlset><url><loc>https://example.com</loc></url></urlset>"""
+        val nonFeedErr = assertThrows(FeedParseException::class.java) {
+            RssXmlParser.parse(randomXml.toByteArray(Charsets.UTF_8), "f_nonfeed")
+        }
+        assertTrue(nonFeedErr.message!!.contains("RSS/Atom"))
+
+        // 前导空白 + 非法 XML 字符 + 未声明 HTML 实体 + 裸 & + 缺失命名空间声明 + image/title 干扰
+        val sloppyRss = "\n\r\t <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+            "<rss version=\"2.0\">\n" +
+            "  <channel>\n" +
+            "    <image><title>Logo标题</title><url>https://example.com/logo.png</url></image>\n" +
+            "    <title>真实源标题 &amp; 副标</title>\n" +
+            "    <item>\n" +
+            "      <title>R&D &mdash; 测试&nbsp;标题 &amp;nbsp;结束</title>\n" +
+            "      <link>https://example.com/post?a=1&b=2</link>\n" +
+            "      <media:thumbnail url=\"https://example.com/t.png\"/>\n" +
+            "      <description>第一段\u000B第二段\uFFFE</description>\n" +
+            "      <dc:date>2026-12-20T12:00:00+08:00</dc:date>\n" +
+            "    </item>\n" +
+            "  </channel>\n" +
+            "</rss>"
+        val sloppyParsed = RssXmlParser.parse(sloppyRss.toByteArray(Charsets.UTF_8), "f_sloppy")
+        assertEquals("真实源标题 & 副标", sloppyParsed.feedTitle)
+        assertEquals(1, sloppyParsed.entries.size)
+        val e = sloppyParsed.entries.single()
+        assertEquals("R&D — 测试 标题 结束", e.title)
+        assertEquals("https://example.com/post?a=1&b=2", e.link)
+        assertEquals("第一段第二段", e.body)
+
+        // Atom 嵌套 XHTML 正文与 entry/source/title 不得串台或清空正文
+        val xhtmlAtom = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Atom XHTML</title>
+              <entry>
+                <id>urn:entry:1</id>
+                <title>正确文章标题</title>
+                <source><title>来源站名</title></source>
+                <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>第一段文字</p><p>第二段文字</p></div></content>
+              </entry>
+            </feed>
+        """.trimIndent()
+        val xhtmlParsed = RssXmlParser.parse(xhtmlAtom.toByteArray(Charsets.UTF_8), "f_xhtml")
+        assertEquals("正确文章标题", xhtmlParsed.entries.single().title)
+        assertTrue(xhtmlParsed.entries.single().body.contains("第一段文字"))
+        assertTrue(xhtmlParsed.entries.single().body.contains("第二段文字"))
+
+        // 错误 Content-Type: charset=UTF-8 不应阻断回退到 GB18030
+        val gbXml = """<?xml version="1.0"?><rss version="2.0"><channel><title>中文</title><item><title>国标汉字</title><description>测试正文</description></item></channel></rss>"""
+        val gbParsed = RssXmlParser.parse(
+            gbXml.toByteArray(Charset.forName("GB18030")),
+            "f_gb_bad_hdr",
+            contentTypeHeader = "text/xml; charset=UTF-8",
+        )
+        assertEquals("国标汉字", gbParsed.entries.single().title)
+        assertEquals("GB18030", gbParsed.charset)
+    }
+
+    @Test
+    fun `rss repository surfaces clear errors and upgrades placeholder host title`() = runBlocking {
+        var now = FeedTestSupport.NOW
+        val store = InMemoryRssStore()
+        val kv = FeedTestSupport.MemoryKeyValueStore()
+        val settings = FeedSettings(kv)
+        val seenAccept = ArrayList<String>()
+        val http = object : HttpFetcher {
+            override suspend fun get(url: String, forceCharset: Charset?, headers: Map<String, String>) =
+                getRaw(url, headers, false, 5)
+
+            override suspend fun getRaw(url: String, headers: Map<String, String>, requirePublicHttps: Boolean, maxRedirects: Int): HttpResult {
+                headers["Accept"]?.let { seenAccept.add(it) }
+                return when {
+                    url.contains("empty.example") -> HttpResult(200, "", "UTF-8", 0, ByteArray(0), mapOf("content-type" to "application/rss+xml; charset=utf-8"))
+                    url.contains("html.example") -> HttpResult(200, "", "UTF-8", 0, "<!DOCTYPE html><html><body>hi</body></html>".toByteArray(), mapOf("content-type" to "text/html"))
+                    url.contains("nocontent.example") -> HttpResult(204, "", "UTF-8", 0, ByteArray(0), emptyMap())
+                    else -> HttpResult(
+                        200, "", "UTF-8", 0,
+                        """<rss version="2.0"><channel><title>真正源名</title><item><guid>1</guid><title>T1</title><description>正文</description></item></channel></rss>""".toByteArray(),
+                    )
+                }
+            }
+        }
+        val repo = RssRepository(http, store, settings, clock = { now }, requirePublicHttps = false)
+
+        val (emptyFeed, _) = repo.addCustomFeed("https://empty.example/rss")
+        val emptyRes = repo.refreshFeed(emptyFeed!!.id, force = true)
+        assertFalse(emptyRes.ok)
+        assertTrue(emptyRes.error.contains("空内容"))
+        assertFalse(emptyRes.error.contains("IllegalArgumentException"))
+        assertTrue(store.getFeed(emptyFeed.id)!!.pausedUntil == 0L)
+
+        val (htmlFeed, _) = repo.addCustomFeed("https://html.example/feed")
+        val htmlRes = repo.refreshFeed(htmlFeed!!.id, force = true)
+        assertFalse(htmlRes.ok)
+        assertTrue(htmlRes.error.contains("HTML"))
+        assertTrue(store.getFeed(htmlFeed.id)!!.pausedUntil == 0L)
+
+        val (noContentFeed, _) = repo.addCustomFeed("https://nocontent.example/rss")
+        val noContentRes = repo.refreshFeed(noContentFeed!!.id, force = true)
+        assertFalse(noContentRes.ok)
+        assertTrue(noContentRes.error.contains("204"))
+
+        // 未填名称时占位域名应在首次解析成功后升级为真实源标题；手动填写名称则保持不变
+        val (autoTitleFeed, _) = repo.addCustomFeed("https://ok.example/rss")
+        assertEquals("ok.example", autoTitleFeed!!.title)
+        assertTrue(repo.refreshFeed(autoTitleFeed.id, force = true).ok)
+        assertEquals("真正源名", store.getFeed(autoTitleFeed.id)!!.title)
+
+        val (customTitleFeed, _) = repo.addCustomFeed("https://ok2.example/rss", title = "自定义名")
+        assertTrue(repo.refreshFeed(customTitleFeed!!.id, force = true).ok)
+        assertEquals("自定义名", store.getFeed(customTitleFeed.id)!!.title)
+
+        assertTrue(seenAccept.isNotEmpty() && seenAccept.all { it.contains("application/rss+xml") })
     }
 
     @Test

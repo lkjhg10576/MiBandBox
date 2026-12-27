@@ -90,6 +90,17 @@ object RssTextCleaner {
         return text.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
     }
 
+    /** 将 HTML 命名实体（不含 XML 内置五种）映射为数字字符引用，供严格 XML 解析前预处理。 */
+    internal fun htmlNamedEntityNumeric(name: String): String? {
+        val lower = name.lowercase(Locale.US)
+        if (lower == "amp" || lower == "lt" || lower == "gt" || lower == "quot" || lower == "apos") {
+            return null
+        }
+        val decoded = NAMED_ENTITIES[lower] ?: NAMED_ENTITIES[name] ?: return null
+        val cp = decoded.codePointAt(0)
+        return "&#$cp;"
+    }
+
     /** 解码常见 HTML 命名实体与数字实体（支持 Emoji 代理对）。 */
     fun decodeEntities(input: String): String {
         if (!input.contains('&')) return input

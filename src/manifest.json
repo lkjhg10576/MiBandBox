@@ -353,6 +353,9 @@
       },
       "pages/rss/read": {
         "component": "read"
+      },
+      "pages/feedsrc": {
+        "component": "feedsrc"
       }
     }
   }

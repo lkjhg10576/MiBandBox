@@ -54,7 +54,11 @@ fun PageScaffold(
     val topInset = LocalTopInset.current
     val bottomInset = LocalBottomInset.current
 
-    val scrollBehavior = MiuixScrollBehavior()
+    // MiuixScrollBehavior 的嵌套滚动连接依赖顶栏测量后把 heightOffsetLimit 设成 -顶栏高，
+    // 才会在顶栏收起后把剩余位移交给内容滚动。详情页不折叠顶栏（scrollBehavior 传 null），
+    // 若仍创建并挂载该连接，limit 恒为初始值 -Float.MAX_VALUE，onPreScroll 会把每一次上滑
+    // 全部当成「收起顶栏」消费掉，内容永远滚不动。因此只在 largeTitle 页面创建并挂载它。
+    val scrollBehavior = if (largeTitle) MiuixScrollBehavior() else null
     val pageBackdrop = rememberSafeLayerBackdrop(backgroundColor = palette.background)
     val isScrolled by remember(scrollState) {
         derivedStateOf { scrollState.value > 2 }
@@ -73,7 +77,13 @@ fun PageScaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .then(
+                if (scrollBehavior != null) {
+                    Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         // 1) 全屏滚动内容层（挂载到 pageBackdrop 供顶栏与贴底操作条实时模糊采样）。
         Column(
@@ -97,7 +107,7 @@ fun PageScaffold(
             onBack = onBack,
             largeTitle = largeTitle,
             backdrop = pageBackdrop,
-            scrollBehavior = if (largeTitle) scrollBehavior else null,
+            scrollBehavior = scrollBehavior,
             isContentScrolled = isScrolled,
             modifier = Modifier
                 .align(Alignment.TopCenter)
