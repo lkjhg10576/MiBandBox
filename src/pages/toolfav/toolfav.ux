@@ -26,6 +26,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 .tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: transparent; }
 .rowCell { width: 200px; height: 68px; margin: 0px 0px 8px 0px; border-radius: 30px; flex-direction: row; align-items: center; justify-content: flex-start; padding: 0px 10px; }
@@ -49,14 +51,10 @@ let lastLongAt = 0
 
 export default life({
   protected: {},
-  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], _ck: null },
+  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [] },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     homeTools.read((prefs) => {
       if (!page.$valid) return
@@ -75,10 +73,8 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   open(item) {
     const elapsed = Date.now() - lastLongAt

@@ -10,9 +10,23 @@
 import g from './global'
 import interconnectUtil from './utils/interconnect'
 import pushInbox from './utils/pushInbox'
+import feedTransport from './utils/feedTransport'
 import layoutFlag from './utils/layoutFlag'
 import restoreBoot from './utils/restoreBoot'
 import { rebalance } from './utils/pageLife'
+
+// 完整实现只在这里求值一次，并把 API 挂到全局供页面 bundle 的轻量垫片转发：
+// interconnect.js → root.__bbICApi、pushInbox.js → root.__bbPushInboxApi、
+// feedTransport.js → root.__bbFeedApi；__bb.ic / __bb.pushInbox / __bb.feed 是兜底。
+// 页面（桥接层 / 传输垫片 / ic / pushInboxApi）不再各自重复打包这些模块。
+try {
+  const root = typeof globalThis !== 'undefined' ? globalThis : (typeof global !== 'undefined' ? global : {})
+  if (root.__bb) {
+    root.__bb.ic = interconnectUtil
+    root.__bb.pushInbox = pushInbox
+    if (typeof feedTransport !== 'undefined') root.__bb.feed = feedTransport
+  }
+} catch (e) {}
 
 function normalizeLayout(mode) {
   // grid2 = 双栏网格（Pro 专属选项）。band10/band9 的网格本就是两列，设置页不出该选项，
@@ -126,7 +140,7 @@ export default {
         layoutState.mode = flag
         layoutState.ready = true
         notifyLayout()
-        try { if (g.lowPerf && g.lowPerf.notify) g.lowPerf.notify() } catch (e) {}
+        // lowPerf 的默认值依赖设备档位，KV 未就绪时 notify 只会通知默认值；等 KV 定案路径统一通知一次
         try { rebalance() } catch (e) {}
       })
       g.kv.init((data, ok) => {
@@ -137,12 +151,9 @@ export default {
         const mode = normalizeLayout(g.kv.get('home', 'grid'))
         // KV 已定案：之后到达的 layoutFlag 回调一律忽略
         layoutState.kvReady = true
-        if (!layoutState.ready) {
+        // 布局标志与 KV 不一致（标志写失败或被外部改动）→ 以 KV 为准；统一由下面一次 notify 通知
+        if (!layoutState.ready || mode !== layoutState.mode) {
           layoutState.mode = mode
-        } else if (mode !== layoutState.mode) {
-          // 布局标志与 KV 不一致（标志写失败或被外部改动）→ 以 KV 为准
-          layoutState.mode = mode
-          notifyLayout()
         }
         layoutState.ready = true
         // 读盘未确认（无响应超时耗尽）：进入可恢复降级态，保留内存写入、暂不回写，

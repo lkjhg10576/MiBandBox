@@ -76,7 +76,6 @@ const ROLL_TICKS = 50  // 60 × 50 = 3000ms
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     stage: 'choose',
     mode: 'dice',
@@ -93,11 +92,6 @@ export default life({
     btnText: '开始抽取'
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
     this.clear()
@@ -107,7 +101,6 @@ export default life({
   },
   clear() {
     if (this.timer) clearInterval(this.timer)
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.timer = null
     this.rolling = false
     // 动画中途切后台/返回：把「抽取中…」恢复成可点的稳定文案

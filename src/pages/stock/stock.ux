@@ -57,6 +57,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 @import '../../common/styles/actrow.css';
 
 /* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
@@ -101,17 +103,16 @@
 <script>
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
-import feed from '../../utils/feedProtocol'
-import feedBridge from '../../utils/feedBridge'
-import feedCache from '../../utils/feedCache'
-import feedView from '../../utils/feedView'
+import feed from '../../utils/feedStockProtocol'
+import feedBridge from '../../utils/feedStockBridge'
+import feedCache from '../../utils/feedStockCache'
+import feedView from '../../utils/feedStockView'
 import pager from '../../utils/pager'
 
 /* 每页条数唯一真源 pager.STOCK_SIZE；列表区 205px 沿用旧 5×(38+3)，两张大卡在其中居中。 */
 
 export default life({
   private: {
-    _ck: null,
     _sub: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
@@ -122,8 +123,8 @@ export default life({
     statusMain: '',
     statusErr: '',
     stale: false,
-    record: null,
-    all: [],
+    _record: null,
+    _all: [],
     items: [],
     page: 1,
     pageCount: 1,
@@ -135,11 +136,7 @@ export default life({
 
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     if (!this._sub) {
       this._sub = feedBridge.subscribe((ev) => {
@@ -165,10 +162,6 @@ export default life({
   },
 
   unsubscribe() {
-    if (this._ck) {
-      g.clock.unsub(this._ck)
-      this._ck = null
-    }
     if (this._sub) {
       this._sub()
       this._sub = null
@@ -190,7 +183,7 @@ export default life({
       // 缓存比当前内存记录新（含页面隐藏期间手机 push 写入的 feedStock）才应用；
       // 否则保留内存里更新的数据，仍照常发 force=1 请求。
       const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
-      if (rec && (!page.record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
+      if (rec && (!page._record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
       page.startRequest()
     })
   },
@@ -251,12 +244,12 @@ export default life({
    * 也按「尚未收到新鲜应答」标 stale）。cached=true 与 date 跨日由 isStockStale 判定。
    */
   applyRecord(rec, fromCache) {
-    this.record = rec || null
+    this._record = rec || null
     this._recordAt = fromCache
       ? (rec && rec.savedAt ? rec.savedAt : 0)
       : Date.now()
     const items = rec && Array.isArray(rec.items) ? rec.items : []
-    this.all = items
+    this._all = items
     this.pageCount = pager.count(items.length, pager.STOCK_SIZE)
     this.page = pager.clamp(this.page, this.pageCount)
     this.renderPage()
@@ -275,14 +268,14 @@ export default life({
   },
 
   markStale() {
-    const rec = this.record
+    const rec = this._record
     this.stale = true
     this.statusMain = this.staleText(rec)
     this.updateFooter()
   },
 
   updateFooter() {
-    const rec = this.record
+    const rec = this._record
     if (!rec) {
       this.foot1 = '行情 —'
       return
@@ -293,9 +286,10 @@ export default life({
 
   renderPage() {
     const start = pager.start(this.page, pager.STOCK_SIZE)
+    const all = this._all || []
     const rows = []
     for (let i = 0; i < pager.STOCK_SIZE; i++) {
-      const it = this.all[start + i]
+      const it = all[start + i]
       if (!it) break
       const tone = feedView.pctTone('cn', it.pct)
       rows.push({
@@ -313,7 +307,7 @@ export default life({
 
   openDetail(row) {
     if (!row || typeof row.idx !== 'number') return
-    const item = this.all[row.idx]
+    const item = (this._all || [])[row.idx]
     if (!item || !item.code) return
     g.haptic.short()
     const root = typeof globalThis !== 'undefined' ? globalThis : (typeof global !== 'undefined' ? global : null)
@@ -336,9 +330,9 @@ export default life({
     g.kv.flush()
     feedBridge.cancel('stock')
     this.waiting = false
-    this.record = null
+    this._record = null
     this._recordAt = 0
-    this.all = []
+    this._all = []
     this.page = 1
     this.pageCount = 1
     this.statusMain = ''

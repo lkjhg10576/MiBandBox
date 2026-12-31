@@ -1,0 +1,242 @@
+<template>
+  <!-- HEX/RGB 定键面键盘（快捷色卡 / 精美样式颜色 / 进制转换页专用）。
+       是 InputMethod.ux 的轻量替代：不 import dictionaryLoader/dicUtil，也不带拼音/英文
+       键面与候选代码 —— 这三个页面的 bundle 不再拖整栈输入法。
+       几何全部运行期算（keypadGeo.js：layout.js 的 SCREEN/SHAPE/IME + circleGeo），
+       七个 profile 都不需要新的构建期替换对。
+       根容器只绑 top 不绑 bottom（Vela 里 bottom 压过 top，会把锚定权交给页面）；
+       根高 = 完成栏 32 + 键盘体，底贴画布底（keyboardRootGeometry）。 -->
+  <div class="hkPage" style="flex-direction: column; height: {{hide ? '0px' : rootH + 'px'}}; top: {{rootTop}}px; overflow: hidden;">
+    <!-- hide 直接门控键树：收起时卸下按键与图片。包装层必须带完整几何的 CSS 类
+         （position + left/top + width/height）：Band 11 真机固件严格执行「带 if 的 div
+         必须有 CSS 规则，否则其绝对定位子元素不被布局」。 -->
+    <div if="{{!hide}}" class="hkOuter">
+      <div show="{{!hide}}" class="hkInner">
+        <!-- 完成栏：32px 高、右对齐「完成」（#0D6EFF / #111111），点击经 close 事件收键盘。
+             放在组件内部（而非页面模板）是 Vela 4 渲染层顺序坑的同款处理，照 InputMethod。 -->
+        <div class="hkDone" @click="onDoneBar"><text class="hkDoneT" style="width: {{doneTextW}}px;">完成</text></div>
+        <!-- 非圆屏键面（pill/rect）：装饰弧线 + 横滚键面 + 控制条（search 底图 + 删除键）。
+             结构与 InputMethod.ux 的 hex/rgb 键面一致，几何值由 keypadGeo 按 profile 算。 -->
+        <div if="{{!isCircle}}" class="hkBody">
+          <div static style="position:absolute;left:0px;top:34px;width:100%;height:276px;">
+            <progress percent="{{30+percent66}}" type="arc" style="start-angle:204deg;total-angle:-48deg;width:188px;height:188px;top:{{arcTop}}px;left:2px;position:absolute;color:#ffffff;stroke-width:6px;layer-color:#262626;margin-left: {{arcMl}}px;"></progress>
+            <scroll id="hkScroll" scroll-x="{{true}}" onscroll="onScroll" style="padding-left: {{scrollPad}}px;padding-right: {{scrollPad}}px;">
+              <div style="left: {{faceLeft}}px; flex-direction: column;">
+                <div for="{{row in faceRows}}" style="margin-left: {{row.ml}}px;margin-top: {{row.mt}}px;height: {{row.h}}px;">
+                  <text class="hkKey" for="{{item in row.keys}}" style="width:{{keyW}}px;height:{{keyH}}px;border-radius:{{keyR}}px;font-size:{{keyFont}}px;" @click="onKey(item)">{{item}}</text>
+                </div>
+              </div>
+            </scroll>
+          </div>
+          <div static style="position:absolute;left:{{ctlLeft}}px;top:0px;width:{{ctlW}}px;height:110px;">
+            <img static src="./assets/arc/search.png" style="position:absolute;left:{{searchL}}px;top:47px;width:{{searchW}}px;height:60px;" />
+            <img static src="./assets/arc/del.png" style="position:absolute;left:{{delL}}px;top:0px;width:{{delW}}px;height:{{delH}}px;" @click="onDel" />
+          </div>
+        </div>
+        <!-- 圆屏键面：控制行只有删除键（hex/rgb 无候选/语言/123 切换），键面由 circleGeo
+             按 IME 令牌逐行裁安全盒（keypadGeo.circleFace），hex/rgb 键面无空格行。
+             坐标一律 root 相对值（screen 绝对值减 rootTop）。 -->
+        <div if="{{isCircle}}" class="hkC" style="height:{{rootH}}px;">
+          <div class="hkCCtl" style="left:{{ctl.x}}px;top:{{ctl.y}}px;width:{{ctl.w}}px;height:{{ctl.h}}px;">
+            <img src="./assets/arc/del.png" style="position:absolute;left:{{ctl.b3}}px;top:0px;width:{{ctl.btnW}}px;height:{{ctl.h}}px;" @click="onDel" />
+          </div>
+          <div for="{{row in kbRows}}" class="hkCRow" style="left:{{row.x}}px;top:{{row.y}}px;width:{{row.w}}px;height:{{row.h}}px;">
+            <text for="{{k in row.keys}}" class="hkKeyC" style="width:{{k.w}}px;height:{{k.h}}px;margin-right:{{k.mr}}px;font-size:{{k.fs}}px;" @click="onCircleKey(k)">{{k.t}}</text>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import g from "../../utils/g";
+import { SCREEN, SHAPE, IME } from "../../common/layout.js";
+import { keypadGeometry } from "./keypadGeo.js";
+
+export default {
+  props: {
+    // 与 InputMethod.ux 的调用方契约一致：hide 门控显隐；maxlength 在 InputMethod 里只用于
+    // 候选上限，hex/rgb 无候选，这里仅为保持页面接线不变而保留（校验在页面 onKey 里做）。
+    hide: {
+      default: true,
+    },
+    keyboardtype: {
+      // 'hex'（进制转换）/ 'rgb'（色卡逗号键面）。键面进页即固定，不做运行期切换。
+      default: "hex",
+    },
+    maxlength: {
+      default: 5,
+    },
+    vibratemode: {
+      default: "",
+    },
+  },
+  data: {
+    shape: SHAPE || (IME.mode === "circle" ? "circle" : "pill-shaped"),
+    isCircle: false,
+    // 根容器几何（keyboardRootGeometry）
+    rootH: 365,
+    rootTop: 155,
+    doneTextW: 178,
+    // 装饰弧线横滚进度（照 InputMethod percent66）
+    percent66: 0,
+    // 非圆屏键面几何（onInit 由 keypadGeometry 覆写；默认值 = band10 基线）
+    kbW: 192,
+    offset: 10,
+    keyW: 60,
+    keyH: 60,
+    keyR: 30,
+    keyFont: 32,
+    faceLeft: 3,
+    scrollPad: 10,
+    faceRows: [],
+    ctlLeft: 10,
+    ctlW: 192,
+    searchL: 3,
+    searchW: 186,
+    delL: 135,
+    delW: 48,
+    delH: 42,
+    arcTop: 82,
+    arcMl: 10,
+    scrollDiv: 633,
+    // 圆屏键面几何（circle 分支 onInit 覆写）
+    ctl: { x: 0, y: 0, w: 0, h: 44, b3: 108, btnW: 50 },
+    kbRows: [],
+  },
+  onInit() {
+    const geo = keypadGeometry(SCREEN, IME, this.shape, this.keyboardtype);
+    for (const k in geo) this[k] = geo[k];
+  },
+  /** 按键：hex/rgb 走 numFlag 直出（照 InputMethod onSelect 的 else 分支）——
+   *  立即 emit complete，不做拼音组合；maxlength/字符合法性由页面 onKey 过滤。 */
+  onKey(ch) {
+    this.onVibrate();
+    this.$emit("complete", { content: ch });
+  },
+  onCircleKey(k) {
+    this.onKey(k ? k.t : "");
+  },
+  /** 删除：hex/rgb 直出模式没有本地待提交缓冲（InputMethod 的 cval 恒空），
+   *  照 numFlag 路径直接 emit delete，由页面回删草稿。 */
+  onDel() {
+    this.onVibrate();
+    this.$emit("delete", {});
+  },
+  onDoneBar() {
+    this.onVibrate();
+    this.$emit("close", {});
+  },
+  onScroll(event) {
+    // 装饰弧线的填充进度（照 InputMethod handelScroll，除数按 profile 算）
+    let percentTemp = (event.scrollX / this.scrollDiv) * 100;
+    this.percent66 = parseInt(percentTemp <= 100 ? percentTemp : 100);
+  },
+  onVibrate() {
+    // 走全局触感闸门：开时按键短振，关时操作反馈静默；vibratemode 为 long 时仍走长振
+    if (this.vibratemode != "" && g && g.haptic) {
+      if (this.vibratemode === "long") g.haptic.long();
+      else g.haptic.short();
+    }
+  },
+};
+</script>
+
+<style>
+.hkPage {
+  width:100%;
+  position:absolute;
+  left:0;
+  z-index:999
+}
+/* 包装层完整几何（Band 11 固件规则，照 InputMethod 的 kbOuter/kbInner/kbBody）。
+   hkInner 高度写死 365 与 InputMethod 同款：圆屏 rootH 328/334 时超出部分被根的
+   overflow:hidden 裁掉，内容不受影响。 */
+.hkOuter {
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%;
+  height:365px
+}
+.hkInner {
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%;
+  height:365px;
+  background-color:black;
+  flex-direction:column
+}
+.hkBody {
+  position:absolute;
+  left:0;
+  top:60px;
+  width:100%;
+  height:305px
+}
+/* 键面横滚视口：照 InputMethod #keyboard66 */
+#hkScroll {
+  position:absolute;
+  left:0px;
+  top:82px;
+  width:100%;
+  height:170px;
+}
+/* 「完成」栏（照 InputMethod .kbdone/.kbdoneT；文字宽由 doneTextW 运行期绑定） */
+.hkDone {
+  width:100%;
+  height:32px;
+  background-color:#111111;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+}
+.hkDoneT {
+  height:32px;
+  line-height:32px;
+  text-align:right;
+  padding-right:14px;
+  font-size:14px;
+  color:#0D6EFF;
+  font-family:MiSans-Demibold;
+}
+/* 胶囊/方屏键帽（照 InputMethod .calbtn66；宽高/圆角/字号由 keypadGeo 绑定，
+   rw432 是 38×50 r16 f24，其余 60×60 r30 f32） */
+.hkKey {
+  color:rgb(255,255,255);
+  font-weight:bold;
+  background-color:rgb(38,38,38);
+  margin-right:3px;
+  text-align:center;
+  border:3px solid rgba(255,255,255,0.06);
+  font-family:MiSans-Demibold;
+}
+/* 圆屏键面（照 InputMethod .kbC/.kbCCtl/.kbCRow/.kbKeyC） */
+.hkC {
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%
+}
+.hkCCtl {
+  position:absolute;
+  flex-direction:row;
+  align-items:center
+}
+.hkCRow {
+  position:absolute;
+  flex-direction:row;
+  align-items:center
+}
+.hkKeyC {
+  color:#ffffff;
+  background-color:rgb(38,38,38);
+  font-weight:bold;
+  text-align:center;
+  border-radius:14px;
+  border:2px solid rgba(255,255,255,0.06);
+  font-family:MiSans-Demibold
+}
+</style>

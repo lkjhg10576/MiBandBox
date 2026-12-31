@@ -32,6 +32,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 .inputCard { position: absolute; left: 3px; top: 82px; width: 206px; height: 76px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
 .iLabel { width: 174px; height: 20px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.5); }
 .iText { width: 174px; height: 36px; line-height: 36px; font-size: 20px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
@@ -56,7 +58,6 @@ import life from '../../utils/pageLife'
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     query: '',
@@ -69,7 +70,6 @@ export default life({
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // ① 必须在任何初始化之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果；
     // ② 本页没有 KV/文件重载、也没有 protected 参数赋值，故不存在会在返回时覆盖刚取回值的初始化
@@ -79,16 +79,10 @@ export default life({
       this.query = String(r.value || '')
       this.live()
     })
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   openInput() {
     g.haptic.short()

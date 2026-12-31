@@ -14,11 +14,11 @@
  *
  * 回执不当强依赖：手表→手机方向在部分固件不可用，reply() 失败静默。
  */
-import interconnectUtil from './interconnect'
+import interconnectUtil from './ic'
 import otpProtocol from './otpProtocol'
 import otpStore from './otpStore'
 import otp from './otp'
-import pushInbox from './pushInbox'
+import pushInbox from './pushInboxApi'
 
 /**
  * 状态挂在 global 上：工具链把每个页面打成独立 bundle、模块级变量不跨

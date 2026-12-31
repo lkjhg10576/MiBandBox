@@ -45,6 +45,8 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }
 .card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 12px 0px 12px; }
 .bar { width: 4px; height: 42px; border-radius: 2px; margin-right: 10px; flex-shrink: 0; }
@@ -98,22 +100,17 @@ function decorate(raw) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     items: []
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     uiState.ignoreId = ''
     uiState.ignoreUntil = 0
     uiState.tapping = false
     this.reload()
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     if (!uiState.unsub) {
       uiState.unsub = habitStore.subscribe(() => {
         if (page.$valid) page.reload()
@@ -127,10 +124,6 @@ export default life({
     this.cleanup()
   },
   cleanup() {
-    if (this._ck) {
-      g.clock.unsub(this._ck)
-      this._ck = null
-    }
     if (uiState.unsub) {
       try { uiState.unsub() } catch (e) {}
       uiState.unsub = null

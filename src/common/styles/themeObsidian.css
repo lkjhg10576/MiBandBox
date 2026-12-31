@@ -1,0 +1,9 @@
+/* 按需：obs 视觉家族（只含背景/边框，无几何） */
+.obsidianCard {
+  background-color: #141C2E;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.obsidianRow {
+  background-color: #141C2E;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}

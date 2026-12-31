@@ -214,4 +214,9 @@ function pendingCount(key) {
   return b ? b.plain.length + b.chunk.length : 0
 }
 
-export default { init, dispose, claim, latestStatus, pendingCount }
+const api = { init, dispose, claim, latestStatus, pendingCount }
+// 注册全局 API：完整实现只在应用入口求值一次；桥接层 / 传输层改经
+// ./pushInboxApi 轻量垫片转发，避免各自重复打包本模块。状态仍在 g.__bbPushInbox。
+g.__bbPushInboxApi = api
+
+export default api

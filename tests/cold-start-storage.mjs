@@ -192,6 +192,9 @@ async function loadAppUX() {
     .replace("import g from './global'", 'const g = globalThis.__t.g')
     .replace("import interconnectUtil from './utils/interconnect'", 'const interconnectUtil = globalThis.__t.interconnect')
     .replace("import pushInbox from './utils/pushInbox'", 'const pushInbox = globalThis.__t.pushInbox')
+    // feedTransport 只为把完整传输 API 挂到全局（app.ux 里 typeof 守卫引用），
+    // 本测试不驱动信息流，直接剥掉该 import。
+    .replace("import feedTransport from './utils/feedTransport'", '')
     .replace("import layoutFlag from './utils/layoutFlag'", 'const layoutFlag = globalThis.__t.layoutFlag')
     .replace("import restoreBoot from './utils/restoreBoot'", 'const restoreBoot = globalThis.__t.restoreBoot')
     .replace("import { rebalance } from './utils/pageLife'", 'const rebalance = globalThis.__t.rebalance')

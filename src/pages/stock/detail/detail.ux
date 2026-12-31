@@ -62,6 +62,8 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 
 /* 详情页几何常量（R17）：inner 内容高 = 主卡 + 6 张字段卡 + 末尾留白 */
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
@@ -85,10 +87,10 @@
 <script>
 import g from '../../../utils/g'
 import life from '../../../utils/pageLife'
-import feed from '../../../utils/feedProtocol'
-import feedBridge from '../../../utils/feedBridge'
-import feedCache from '../../../utils/feedCache'
-import feedView from '../../../utils/feedView'
+import feed from '../../../utils/feedStockProtocol'
+import feedBridge from '../../../utils/feedStockBridge'
+import feedCache from '../../../utils/feedStockCache'
+import feedView from '../../../utils/feedStockView'
 
 const HERO_H = 164
 const HERO_GAP = 8
@@ -110,7 +112,6 @@ export default life({
     code: ''
   },
   private: {
-    _ck: null,
     _sub: null,
     _seq: 0,
     _itemAt: 0,
@@ -137,11 +138,7 @@ export default life({
 
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     if (!this._sub) {
       this._sub = feedBridge.subscribe((ev) => {
@@ -162,10 +159,6 @@ export default life({
   },
 
   unsubscribe() {
-    if (this._ck) {
-      g.clock.unsub(this._ck)
-      this._ck = null
-    }
     if (this._sub) {
       this._sub()
       this._sub = null

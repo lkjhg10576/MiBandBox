@@ -60,6 +60,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 /* 计时视图 / 统计视图：两个包装层都要是「定位盒子」——
    Vela 里带 if 的 div 若没有尺寸与定位，里面的绝对定位子元素不会被布局（整屏空白）。
    高度只包住各自正文（计时 400 / 统计 460），别超过可绘制高度 466：
@@ -154,16 +155,11 @@ export default life({
     clearText: '清空记录',
     clearing: false,
     triedUi: false,
-    _ck: null,
     _sx: null,
     _sy: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     // 每次进页都从计时视图开始，状态回到空闲
     this.showStats = false
@@ -212,7 +208,6 @@ export default life({
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
     g.haptic.stop()
     this.clearTimers()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     // 中途离开：放弃本次，不保存半次成绩；释放模块级内核引用
     if (core) core.abort()
     core = null
@@ -380,6 +375,9 @@ export default life({
     this.stopTicker()
     const page = this
     const t0 = startT
+    const low = g.lowPerf ? g.lowPerf.peek() : false
+    // 计时精度来自 Date.now()，刷新率只影响显示：低性能模式 33ms→50ms（仍显示到毫秒）。
+    const interval = low ? 50 : 33
     const tick = () => {
       if (!page.$valid) return
       const txt = cubeStats.formatMs(Date.now() - t0)
@@ -389,7 +387,7 @@ export default life({
       }
     }
     tick()
-    ticker = setInterval(tick, 33)
+    ticker = setInterval(tick, interval)
   },
   stopTicker() {
     if (ticker) { clearInterval(ticker); ticker = null }

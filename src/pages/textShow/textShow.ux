@@ -242,7 +242,12 @@ export default life({
       // 原生关键帧接管：无需任何 JS 定时器
       return
     }
-    const step = Math.max(1, Math.round(this.speed / 1.5))
+    // 低性能模式（band9 默认开）把刷新频率从 20fps 降到 12.5fps，单步像素按比例放大保持同样线速度；
+    // 不可见时（onHide/onDestroy）由 stopScroll 停表，不空转。
+    const low = g.lowPerf ? g.lowPerf.peek() : false
+    const tick = low ? 80 : TICK_MS
+    const ratio = tick / TICK_MS
+    const step = Math.max(1, Math.round((this.speed / 1.5) * ratio))
     this.timer = setInterval(() => {
       try {
         const el = this.$element(this.scrollId)
@@ -256,7 +261,7 @@ export default life({
           el.scrollBy({ left: step, behavior: 'instant' })
         }
       } catch (e) {}
-    }, TICK_MS)
+    }, tick)
   },
   stopScroll() {
     if (this.timer) clearInterval(this.timer)

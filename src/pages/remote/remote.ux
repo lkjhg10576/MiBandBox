@@ -49,7 +49,7 @@
 <script>
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
-import interconnectUtil from '../../utils/interconnect'
+import interconnectUtil from '../../utils/ic'
 import remoteProtocol from '../../utils/remoteProtocol'
 import accelHub from '../../utils/accelHub'
 import { createRemoteMotion } from '../../utils/remoteMotion'
@@ -88,7 +88,6 @@ function reasonText(reason) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     link: 'waiting',
     statusText: '等待手机连接',
@@ -101,12 +100,7 @@ export default life({
   },
 
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.statusText = linkText(this.link)
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this.arm()
     // 进页默认保持常亮：bright:false 只开常亮、不动亮度；离开时 leave() 释放
     if (this.keepOn) g.screen.enter({ bright: false, keepOn: true })
@@ -123,7 +117,6 @@ export default life({
   teardown() {
     this.stopMotion()
     this.disarm()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     g.screen.leave()
   },
 

@@ -57,6 +57,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 @import '../../common/styles/actrow.css';
 
 /* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
@@ -139,7 +141,6 @@ function padRank(r) {
 
 export default life({
   private: {
-    _ck: null,
     _sub: null,
     _seq: 0,
     clock: '--:--',
@@ -151,8 +152,8 @@ export default life({
     waitingText: feed.WAITING_TEXT,
     statusMain: '',
     statusErr: '',
-    record: null,
-    all: [],
+    _record: null,
+    _all: [],
     items: [],
     page: 1,
     pageCount: 1,
@@ -167,11 +168,7 @@ export default life({
 
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     if (!this._sub) {
       this._sub = feedBridge.subscribe((ev) => {
@@ -193,7 +190,7 @@ export default life({
         }
       }
       // 没选或选了同一个源：在途请求已被取消，列表空就重拉一次当前来源
-      if (!this.all || !this.all.length) this.loadPlatform(this.platform, false)
+      if (!this._all || !this._all.length) this.loadPlatform(this.platform, false)
       return
     }
 
@@ -231,10 +228,6 @@ export default life({
   },
 
   unsubscribe() {
-    if (this._ck) {
-      g.clock.unsub(this._ck)
-      this._ck = null
-    }
     if (this._sub) {
       this._sub()
       this._sub = null
@@ -331,9 +324,9 @@ export default life({
   },
 
   applyRecord(rec, fromCache) {
-    this.record = rec || null
+    this._record = rec || null
     const items = rec && Array.isArray(rec.items) ? rec.items : []
-    this.all = items
+    this._all = items
     this.pageCount = pager.count(items.length, pager.SIZE)
     this.page = pager.clamp(this.page, this.pageCount)
     this.renderPage()
@@ -343,9 +336,10 @@ export default life({
 
   renderPage() {
     const start = pager.start(this.page, pager.SIZE)
+    const all = this._all || []
     const rows = []
     for (let i = 0; i < pager.SIZE; i++) {
-      const it = this.all[start + i]
+      const it = all[start + i]
       if (!it) break
       const meta = it.heat ? (it.tag ? (it.heat + ' · ' + it.tag) : it.heat) : (it.tag || '')
       const top = it.rank <= 3
@@ -397,8 +391,8 @@ export default life({
     feedBridge.cancel('hot')
     feedCache.saveHotSelected(target)
     this.waiting = false
-    this.record = null
-    this.all = []
+    this._record = null
+    this._all = []
     this.page = 1
     this.pageCount = 1
     this.statusMain = ''
@@ -425,10 +419,10 @@ export default life({
 
   openItem(row) {
     if (!row || typeof row.idx !== 'number') return
-    const it = this.all[row.idx]
+    const it = (this._all || [])[row.idx]
     if (!it) return
     g.haptic.short()
-    const rec = this.record
+    const rec = this._record
     const hm = rec ? hmText(rec) : ''
     this.detMeta = '#' + it.rank + ' · ' + this.platformName
     this.detTitle = it.title

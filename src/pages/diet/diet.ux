@@ -26,6 +26,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 .card { position: absolute; left: 3px; top: 80px; width: 206px; height: 140px; border-radius: 26px; padding: 12px 18px; flex-direction: column; }
 .card2 { top: 232px; }
 .cLabel { width: 170px; height: 24px; line-height: 24px; font-size: 14px; color: rgba(255,255,255,0.55); }
@@ -43,7 +44,6 @@ import life from '../../utils/pageLife'
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     eatText: '—',
     drinkText: '—',
@@ -58,11 +58,6 @@ export default life({
   },
   onShow() {
     this.rollTimers = []
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     if (this.eatText === '—') this.rollBoth()
   },
   onHide() {
@@ -73,7 +68,6 @@ export default life({
   },
   clear() {
     if (this.timer) clearInterval(this.timer)
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.timer = null
     this.clockTimer = null
     this.clearRoll()

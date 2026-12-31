@@ -63,21 +63,26 @@ function parse(text) {
   }
 }
 
-/** 找出距离今天最近的一条目标日 */
-function pickNearest(list) {
-  let best = null
-  let bestAbs = 1e9
-  list.forEach((item) => {
-    if (!item || !item.date) return
+/**
+ * 一次遍历同时找出三条口径的最近目标日（best / bestHome / bestCompanion）。
+ * 原实现对同一列表做三次 filter + 三次 humanDelta（Date 解析与差值重复计算）；
+ * 目标日数量虽小，但首页 onShow 与桌面伴侣常走这里，单次遍历无中间数组分配。
+ */
+function pickAll(list) {
+  let best = null, bestAbs = 1e9
+  let bestHome = null, bestHomeAbs = 1e9
+  let bestCompanion = null, bestCompanionAbs = 1e9
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i]
+    if (!item || !item.date) continue
     const d = time.humanDelta(item.date)
-    if (d.status === 'invalid') return
+    if (d.status === 'invalid') continue
     const abs = Math.abs(d.days)
-    if (abs < bestAbs) {
-      bestAbs = abs
-      best = { item, d }
-    }
-  })
-  return best
+    if (abs < bestAbs) { bestAbs = abs; best = { item, d } }
+    if (item.home === 1 && abs < bestHomeAbs) { bestHomeAbs = abs; bestHome = { item, d } }
+    if (item.companion === 1 && abs < bestCompanionAbs) { bestCompanionAbs = abs; bestCompanion = { item, d } }
+  }
+  return { best: best, bestHome: bestHome, bestCompanion: bestCompanion }
 }
 
 /**
@@ -150,15 +155,21 @@ export function load(cb) {
     const cbs = mine.cbs
     mine.cbs = []
     const list = parse(text)
-    const best = pickNearest(list)
-    if (isLegacyList(list)) migrateLegacy(list, best)
+    const picked = pickAll(list)
+    if (isLegacyList(list)) {
+      migrateLegacy(list, picked.best)
+      if (picked.best) {
+        picked.bestHome = picked.best
+        picked.bestCompanion = picked.best
+      }
+    }
     const result = {
       rev: rev,
       at: Date.now(),
       list: list,
-      best: best,
-      bestHome: pickNearest(list.filter((e) => e && e.home === 1)),
-      bestCompanion: pickNearest(list.filter((e) => e && e.companion === 1))
+      best: picked.best,
+      bestHome: picked.bestHome,
+      bestCompanion: picked.bestCompanion
     }
     cache = result
     // 回调列表是局部的：派发完即释放，页面销毁后不会再被数据层持有

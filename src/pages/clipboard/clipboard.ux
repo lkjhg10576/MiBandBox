@@ -43,6 +43,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 /* 每页固定 5 条，只物化当前页；翻页条正文上下各一条 */
 .pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
@@ -96,7 +98,6 @@ function firstLine(text) {
 export default life({
   protected: {},
   private: {
-    _ck: null,
     _clipUnsub: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
@@ -109,11 +110,7 @@ export default life({
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     if (!this._clipUnsub) {
       this._clipUnsub = clipBridge.subscribe(() => {
@@ -125,11 +122,9 @@ export default life({
     this.load()
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (this._clipUnsub) { this._clipUnsub(); this._clipUnsub = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (this._clipUnsub) { this._clipUnsub(); this._clipUnsub = null }
   },
   refreshStatus() {

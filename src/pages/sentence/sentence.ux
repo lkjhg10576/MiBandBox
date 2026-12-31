@@ -28,6 +28,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; height: 414px; flex-direction: column; }
 .card { width: 206px; height: 250px; margin: 0px 3px; border-radius: 26px; padding: 14px 18px; flex-direction: column; flex-shrink: 0; }
@@ -65,7 +66,6 @@ function randInt(max) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     quote: '',
     index: 0,
@@ -75,11 +75,7 @@ export default life({
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     quotesData.load((list) => {
       if (!page.$valid) return
       // 千条语料只挂实例字段（非响应式）：进页不触发大数组观察/复制
@@ -94,11 +90,9 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this._quotes = null
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   /**
    * 洗牌队列：把全部索引随机排序后依次抽用，抽完再重洗。

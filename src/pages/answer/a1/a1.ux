@@ -20,6 +20,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
 .card { position: absolute; left: 3px; top: 86px; width: 206px; height: 240px; border-radius: 26px; padding: 20px 18px; flex-direction: column; opacity: 0; }
 .card.show { opacity: 1; }
 .mark { width: 170px; height: 34px; line-height: 34px; font-size: 42px; color: #4E87FF; }
@@ -52,11 +53,7 @@ let myHandler = null   // 挂进 accelHub 的帧消费者（帧来自封面持�
 export default life({
   data: { clock: '--:--', answer: '…', shown: false, timer: null },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     core = motionCore.createMotionCore({})
     shake = motionShake.createShake({ armMs: ARM_MS })
     myHandler = (ret) => {
@@ -84,7 +81,6 @@ export default life({
     myHandler = null
     core = null
     shake = null
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   handle(ev) {
     if (!ev || ev.type !== 'shake' || !this.$valid) return

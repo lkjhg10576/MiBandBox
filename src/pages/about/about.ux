@@ -33,6 +33,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .inner { width: 212px; flex-direction: column; }
 .logo { width: 56px; height: 56px; margin-top: 4px; margin-left: 78px; border-radius: 28px; }
@@ -53,17 +55,10 @@ export default life({
   data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, timer: null },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   }
 })
 </script>

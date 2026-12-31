@@ -7,6 +7,11 @@
     <glowbg opacity="0.60"></glowbg>
     <pagehead title="歌词本" clock="{{ clock }}"></pagehead>
     <list class="list" bounces="true">
+      <list-item type="pagerTop" class="card pagerRow" if="{{ pageCount > 1 }}">
+        <div class="pgBtn" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+        <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+        <div class="pgBtn" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+      </list-item>
       <list-item type="lyric" class="card {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="open($item)">
         <div class="cMain">
           <text class="f cTitle">{{ $item.title }}</text>
@@ -19,6 +24,11 @@
         <text class="f emptyT">还没有歌词</text>
         <text class="f emptyS">点右下角新建，纯本地保存</text>
       </list-item>
+      <list-item type="pagerBot" class="card pagerRow" if="{{ pageCount > 1 }}">
+        <div class="pgBtn" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+        <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+        <div class="pgBtn" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+      </list-item>
       <list-item type="pad" class="pad"></list-item>
     </list>
 
@@ -29,6 +39,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 /* 列表项不留横向 margin：原生 list 会把子项 margin 计入可横向滚动范围（3px 边距即产生可拖动空间，抢占右滑返回），内缩改由 list 自身 padding 提供。 */
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }
 .card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }
@@ -42,6 +54,13 @@
 .emptyS { font-size: 14px; color: rgba(255,255,255,0.4); }
 .pad { width: 206px; height: 110px; }
 .plus { position: absolute; left: 132px; top: 396px; width: 64px; height: 64px; }
+/* 分页条（每页 5 项，只物化当前页）：带 .card 复用各 profile 的卡宽/居中几何，
+   .pagerRow 只覆写高度与对齐，不改 .list/.card 替换对命中串。
+   按钮 52×36 满足 ≥44 触控宽；左右键 + 页码 x/y 居中排 */
+.pagerRow { height: 44px; justify-content: space-between; padding: 0px 14px 0px 14px; flex-shrink: 0; }
+.pgBtn { width: 52px; height: 36px; border-radius: 18px; background-color: #0D6EFF; align-items: center; justify-content: center; }
+.pgArr { width: 52px; height: 36px; line-height: 36px; text-align: center; font-size: 24px; }
+.pgNum { width: 60px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.72); }
 </style>
 
 <script>
@@ -62,32 +81,48 @@ function dateText(ms) {
 }
 
 export default life({
-  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null },
+  data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], page: 1, pageCount: 1, timer: null },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     this.load()
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   load() {
     docs.list('lyrics', (list) => {
       if (!this.$valid) return
-      this.items = list.map((it) => ({
+      // 原始列表挂非响应式实例字段：上百首歌词不进 Vue 代理数组，只物化当前页 5 条
+      this._all = list
+      this.pageCount = pager.count(list.length)
+      this.page = pager.clamp(this.page, this.pageCount)
+      this.renderPage()
+    })
+  },
+  renderPage() {
+    const all = this._all || []
+    const start = pager.start(this.page)
+    const out = []
+    for (let i = start; i < start + pager.SIZE && i < all.length; i++) {
+      const it = all[i]
+      out.push({
         name: it.name,
         title: it.title,
         sizeText: sizeText(it.size),
         dateText: dateText(it.mtime)
-      }))
-    })
+      })
+    }
+    this.items = out
+  },
+  prevPage() { this.turn(-1) },
+  nextPage() { this.turn(1) },
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.page = next
+    this.renderPage()
   },
   open(item) {
     g.haptic.short()

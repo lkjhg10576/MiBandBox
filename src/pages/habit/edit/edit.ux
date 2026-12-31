@@ -45,6 +45,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 @import '../../../common/styles/actrow.css';
 .body { position: absolute; left: 3px; top: 82px; width: 206px; height: 384px; }
 .inner { width: 206px; flex-direction: column; }
@@ -87,7 +88,6 @@ function calcInnerH(isEdit) {
 export default life({
   protected: { id: '' },
   private: {
-    _ck: null,
     clock: '--:--',
     name: '',
     target: 1,
@@ -99,7 +99,6 @@ export default life({
     innerH: 384
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.innerH = calcInnerH(!!this.id)
     const numVal = numInputSession.take('habitTarget')
     if (numVal) {
@@ -126,16 +125,10 @@ export default life({
       })
     }
 
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   openName() {
     g.haptic.short()

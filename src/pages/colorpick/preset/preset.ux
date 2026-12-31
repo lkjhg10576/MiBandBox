@@ -69,7 +69,6 @@ export default life({
   protected: { current: '' },
 
   private: {
-    _ck: null,
     clock: '--:--',
     items: []
   },
@@ -95,19 +94,12 @@ export default life({
   },
 
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
 
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   /** 点选：把预置色写进会话快通道再返回 —— 主页面 onShow 同步取到并回填草稿。

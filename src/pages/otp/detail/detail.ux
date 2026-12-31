@@ -39,6 +39,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 .aName { position: absolute; left: 21px; top: 84px; width: 170px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
 .aCode { position: absolute; left: 0px; top: 116px; width: 212px; height: 44px; line-height: 44px; text-align: center; font-size: 34px; color: #FFFFFF; }
@@ -72,6 +73,7 @@ const state = {
 }
 
 export default life({
+  clockAuto: false,
   data: {
     clock: '--:--',
     name: '',

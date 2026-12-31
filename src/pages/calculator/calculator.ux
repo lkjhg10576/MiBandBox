@@ -76,6 +76,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 
 /* 纵向可滚：y=80..466，pagehead 与 backbtn 留在 scroll 之外 */
 .body { position: absolute; left: 0px; top: 80px; width: 212px; height: 386px; }
@@ -216,7 +217,6 @@ const ADV_H = SEC_COUNT * SEC_H + padH(makeSciLayout(true).length) + padH(ADV_LA
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     expr: '',
     preview: '',
@@ -247,11 +247,6 @@ export default life({
     kvDirty: false
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this.recalcInner()
     // kv.init 是异步读盘：读盘窗口内用户点了开关会被旧值覆盖，kvDirty 挡住回写
     g.kv.init(() => {
@@ -265,10 +260,8 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   /** 振动总闸：关掉后按键与开关都静音 */
   applyHaptic(kind) {

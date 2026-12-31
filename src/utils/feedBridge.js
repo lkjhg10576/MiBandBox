@@ -1,28 +1,13 @@
 /**
- * stock / fx 桥接适配器：注册到 feedTransport（零 hot / rss 依赖）。
+ * stock / fx 桥接联合视图：同时挂载股指与汇率两个槽位（供单测与双页共用的
+ * 旧调用点）。页面一律改用窄模块（feedStockBridge / feedFxBridge），避免
+ * 单页携带另一侧协议 / 视图 / 缓存代码。
+ *
+ * 传输经 ./feedTransportShim 转发到应用入口注册的完整实现；默认导出与旧
+ * feedBridge 一致（register/init/request/cancel/isBusy/subscribe/__test...）。
  */
-import transport from './feedTransport.js'
-import feed from './feedProtocol.js'
-import feedCache from './feedCache.js'
-
-transport.register('stock', {
-  aliases: ['stock_req'],
-  pushType: feed.TYPES.STOCK_PUSH,
-  resType: feed.TYPES.STOCK_RES,
-  validate: feed.validateStockRes,
-  onPush: (res) => { if (res.ok) feedCache.saveStock(res) },
-  onRes: (res) => { if (res.ok) feedCache.saveStock(res) },
-  buildReq: (id, o) => feed.stockReqMessage({ id: id, group: o.group, force: o.force === undefined ? 1 : o.force })
-})
-
-transport.register('fx', {
-  aliases: ['fx_req'],
-  pushType: feed.TYPES.FX_PUSH,
-  resType: feed.TYPES.FX_RES,
-  validate: feed.validateFxRes,
-  onPush: (res) => { if (res.ok) feedCache.saveFx(res) },
-  onRes: (res) => { if (res.ok) feedCache.saveFx(res) },
-  buildReq: (id, o) => feed.fxReqMessage({ id: id, base: o.base, force: o.force === undefined ? 1 : o.force })
-})
+import './feedStockBridge.js'
+import './feedFxBridge.js'
+import transport from './feedTransportShim.js'
 
 export default transport

@@ -1,0 +1,17 @@
+/* 按需：glass 视觉家族（只含背景/边框，无几何） */
+.glassHero {
+  background-color: rgba(22, 36, 66, 0.62);
+  border: 1px solid rgba(168, 202, 255, 0.26);
+}
+.glassCard {
+  background-color: rgba(20, 32, 58, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.glassRow {
+  background-color: rgba(20, 32, 58, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.glassPill {
+  background-color: rgba(20, 32, 58, 0.54);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}

@@ -23,6 +23,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 /* 列表项不留横向 margin：原生 list 会把子项 margin 计入可横向滚动范围（3px 边距即产生可拖动空间，抢占右滑返回），内缩改由 list 自身 padding 提供。 */
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }
 .card { width: 206px; height: 72px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 14px 0px 16px; }
@@ -37,7 +38,7 @@
 <script>
 import g from '../../../utils/g'
 import docs from '../../../utils/docs'
-import interconnectUtil from '../../../utils/interconnect'
+import interconnectUtil from '../../../utils/ic'
 import transfer from '../../../utils/lyricsTransfer'
 import otpBridge from '../../../utils/otpBridge'
 import otpProtocol from '../../../utils/otpProtocol'
@@ -95,6 +96,7 @@ function snippet(text, max) {
 }
 
 export default life({
+  clockAuto: false,
   data: {
     clock: '--:--',
     rows: [],

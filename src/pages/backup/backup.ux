@@ -41,6 +41,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 @import '../../common/styles/actrow.css';
 
 /* 内容高必须显式给（R17）：Vela 的 scroll 不给子容器高就按视口高裁内容。
@@ -64,7 +66,7 @@
 <script>
 import g from '../../utils/g'
 import docs from '../../utils/docs'
-import interconnectUtil from '../../utils/interconnect'
+import interconnectUtil from '../../utils/ic'
 import { createBackupBridge } from '../../utils/backupBridge'
 import prompt from '@system.prompt'
 import brightness from '@system.brightness'
@@ -106,6 +108,7 @@ function fmtBytes(n) {
 }
 
 export default life({
+  clockAuto: false,
   private: {
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,

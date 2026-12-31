@@ -57,6 +57,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 @import '../../common/styles/actrow.css';
 
 /* 与单位换算 convert.ux 同一套换算卡几何：
@@ -112,10 +113,10 @@
 <script>
 import g from '../../utils/g'
 import life from '../../utils/pageLife'
-import feed from '../../utils/feedProtocol'
-import feedBridge from '../../utils/feedBridge'
-import feedCache from '../../utils/feedCache'
-import feedView from '../../utils/feedView'
+import feed from '../../utils/feedFxProtocol'
+import feedBridge from '../../utils/feedFxBridge'
+import feedCache from '../../utils/feedFxCache'
+import feedView from '../../utils/feedFxView'
 import numInputSession from '../../utils/numInputSession'
 import inputResult from '../../utils/inputResult'
 
@@ -123,6 +124,7 @@ const AMOUNT_FIELD = 'fxAmount'
 const HINT_DEFAULT = '点数值输入 · 点 › 换币种'
 
 export default life({
+  clockAuto: false,
   private: {
     _ck: null,
     _sub: null,
@@ -135,7 +137,7 @@ export default life({
     rows: [],
     rowsHeight: 0,
     base: 'CNY',
-    record: null,
+    _record: null,
     currencies: [],
     fromCode: 'CNY',
     toCode: 'USD',
@@ -196,7 +198,7 @@ export default life({
     }
 
     // 进页自动向手机请求最新数据；金额键盘往返期间不重复发请求。
-    const skip = this._skipNext && !!this.record
+    const skip = this._skipNext && !!this._record
     this._skipNext = false
     this.loadFx(!skip)
   },
@@ -243,7 +245,7 @@ export default life({
     feedCache.readFx((rec) => {
       if (!page.$valid || page._seq !== seq) return
       const cachedAt = rec && rec.savedAt ? rec.savedAt : 0
-      if (rec && (!page.record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
+      if (rec && (!page._record || cachedAt > (page._recordAt || 0))) page.applyRecord(rec, true)
       page.recompute()
       page.updateStatus()
       if (sendRequest) page.startRequest()
@@ -306,7 +308,7 @@ export default life({
 
   /** 应用一帧可用数据：重建币种表、保持已选币种（失效才回退）、立即重算换算结果。 */
   applyRecord(rec, fromCache) {
-    this.record = rec || null
+    this._record = rec || null
     this._recordAt = fromCache
       ? (rec && rec.savedAt ? rec.savedAt : 0)
       : Date.now()
@@ -359,10 +361,10 @@ export default life({
   /** 底部最后更新时间 / 提示 / 刷新键文案。超过 1 小时 updateColor 切红。 */
   updateStatus() {
     const now = Date.now()
-    if (this.record) {
-      const stamp = feedView.fxUpdatedStamp(this.record, now)
+    if (this._record) {
+      const stamp = feedView.fxUpdatedStamp(this._record, now)
       this.updateText = stamp ? '最后更新 ' + stamp : '最后更新 —'
-      this.outdated = feedView.isFxOutdated(this.record, now, feedView.FX_OUTDATED_MS)
+      this.outdated = feedView.isFxOutdated(this._record, now, feedView.FX_OUTDATED_MS)
       this.updateColor = this.outdated ? '#FF4D4F' : 'rgba(255,255,255,0.72)'
     } else {
       this.updateText = '尚未更新'
@@ -376,7 +378,7 @@ export default life({
   },
 
   updateFoot() {
-    const rec = this.record
+    const rec = this._record
     if (!rec) {
       this.pickFoot = '等待手机同步'
       return

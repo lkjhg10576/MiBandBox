@@ -9,6 +9,9 @@ export const REQUEST_TIMEOUT_MS = 8000
 export const MAX_MSG_CHARS = 40
 export const MAX_ID_CHARS = 64
 export const MAX_SRC_CHARS = 24
+
+/** 数值字符串上限（UTF-16 代码单元）。 */
+export const MAX_NUMBER_CHARS = 24
 export const WAITING_TEXT = '刷新中，请确保手机端在线...'
 
 export const TYPES = {
@@ -123,7 +126,8 @@ export function isValidId(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= MAX_ID_CHARS
 }
 
-export function encode(type, payload) {
+/** 构造消息对象：公共字段 app/v/type 在前，随后按 payload 插入顺序展开；null/undefined 不输出。 */
+export function message(type, payload) {
   const msg = { app: APP_ID, v: VERSION, type: type }
   if (payload) {
     for (const key in payload) {
@@ -133,7 +137,12 @@ export function encode(type, payload) {
       }
     }
   }
-  return JSON.stringify(msg)
+  return msg
+}
+
+/** 序列化消息。 */
+export function encode(type, payload) {
+  return JSON.stringify(message(type, payload))
 }
 
 export function parse(raw) {
@@ -211,4 +220,155 @@ export function isShortTime(value) {
 export function withinLimit(raw, maxBytes) {
   const limit = typeof maxBytes === 'number' && maxBytes > 0 ? Math.floor(maxBytes) : MAX_FRAME_BYTES
   return byteLength(raw) <= limit
+}
+
+export function pad2(n) {
+  return n < 10 ? '0' + n : String(n)
+}
+
+/** 数字字符串（可选正负号 + 至多一个小数点，至少一位数字）。 */
+export function isNumericText(value) {
+  if (typeof value !== 'string') return false
+  const s = trimText(value)
+  if (!s) return false
+  let i = 0
+  if (s.charAt(0) === '+' || s.charAt(0) === '-') i = 1
+  let digits = 0
+  let dot = false
+  while (i < s.length) {
+    const c = s.charAt(i)
+    if (c >= '0' && c <= '9') {
+      digits++
+      i++
+      continue
+    }
+    if (c === '.' && !dot) {
+      dot = true
+      i++
+      continue
+    }
+    return false
+  }
+  return digits > 0
+}
+
+/** 正数/普通数字字符串归一化内核（保留源精度；positiveOnly 时 ≤0 视为非法）。 */
+export function normalizePositiveNumber(raw, positiveOnly) {
+  if (typeof raw !== 'string') return ''
+  const s = trimText(raw)
+  if (!s) return ''
+  if (s.length > MAX_NUMBER_CHARS) return ''
+  if (!isNumericText(s)) return ''
+  const n = Number(s)
+  if (!Number.isFinite(n)) return ''
+  if (positiveOnly && n <= 0) return ''
+  return s
+}
+
+/** 本地短时间 `MM-DD HH:mm`（手机端组帧用；手环端不做时区换算）。 */
+export function formatShortTime(date) {
+  const d = date instanceof Date ? date : new Date()
+  return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+    pad2(d.getHours()) + ':' + pad2(d.getMinutes())
+}
+
+/** 本地日期 `YYYY-MM-DD`（汇率日/通用本地日期；不参与 stale 判定）。 */
+export function formatIsoDate(date) {
+  const d = date instanceof Date ? date : new Date()
+  const y = d.getFullYear()
+  const s = y < 1000 ? '0' + y : String(y)
+  return s + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+}
+
+/** `YYYY-MM-DD` 严格校验（真实日历日）。 */
+export function isIsoDate(value) {
+  if (typeof value !== 'string' || value.length !== 10) return false
+  if (value.charAt(4) !== '-' || value.charAt(7) !== '-') return false
+  if (!isDigits(value, 0, 4) || !isDigits(value, 5, 7) || !isDigits(value, 8, 10)) return false
+  const year = Number(value.substring(0, 4))
+  const month = Number(value.substring(5, 7))
+  const day = Number(value.substring(8, 10))
+  if (month < 1 || month > 12) return false
+  return day >= 1 && day <= daysInMonth(year, month)
+}
+
+/** fetchedAt 的 `HH:mm` 片段（「最后更新 hh:mm」红字用）；非法返回空串。 */
+export function updatedHm(res) {
+  if (!res || typeof res.fetchedAt !== 'string') return ''
+  if (!isShortTime(res.fetchedAt)) return ''
+  return res.fetchedAt.substring(6, 11)
+}
+
+/**
+ * 裁剪一帧到字节上限内：先丢 items 尾部，再压缩 msg，再截 src。
+ * 返回 { ok:true, json, dropped, bytes } 或 { ok:false, reason, dropped, bytes }。
+ * 无法解析成 JSON 对象的输入返回 bad-json。
+ */
+export function trimToLimit(raw, maxBytes) {
+  const limit = typeof maxBytes === 'number' && maxBytes > 0 ? Math.floor(maxBytes) : MAX_FRAME_BYTES
+  let s = typeof raw === 'string' ? raw : ''
+  if (!s && raw && typeof raw === 'object') {
+    try {
+      s = JSON.stringify(raw)
+    } catch (e) {
+      return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: 0 }
+    }
+  }
+  if (!s) return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: 0 }
+  const bytes = byteLength(s)
+
+  let obj
+  try {
+    obj = JSON.parse(s)
+  } catch (e) {
+    return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: bytes }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, reason: PARSE_ERRORS.BAD_JSON, dropped: 0, bytes: bytes }
+  }
+  if (bytes <= limit) return { ok: true, json: s, dropped: 0, bytes: bytes }
+
+  let dropped = 0
+  while (Array.isArray(obj.items) && obj.items.length > 0 && byteLength(JSON.stringify(obj)) > limit) {
+    obj.items.pop()
+    dropped++
+  }
+  while (Array.isArray(obj.feeds) && obj.feeds.length > 0 && byteLength(JSON.stringify(obj)) > limit) {
+    obj.feeds.pop()
+    dropped++
+  }
+  while (Array.isArray(obj.pages) && obj.pages.length > 1 && byteLength(JSON.stringify(obj)) > limit) {
+    obj.pages.pop()
+    dropped++
+  }
+  let out = JSON.stringify(obj)
+
+  if (byteLength(out) > limit && typeof obj.msg === 'string') {
+    const full = obj.msg
+    let max = full.length > MAX_MSG_CHARS ? MAX_MSG_CHARS : full.length
+    obj.msg = truncateText(full, max)
+    out = JSON.stringify(obj)
+    while (max > 0 && byteLength(out) > limit) {
+      max--
+      obj.msg = truncateText(full, max)
+      out = JSON.stringify(obj)
+    }
+    if (!obj.msg) delete obj.msg
+    out = JSON.stringify(obj)
+  }
+
+  if (byteLength(out) > limit && typeof obj.src === 'string') {
+    obj.src = truncateText(obj.src, MAX_SRC_CHARS)
+    out = JSON.stringify(obj)
+  }
+
+  if (byteLength(out) > limit) {
+    return { ok: false, reason: REASONS.TOO_LARGE, dropped: dropped, bytes: byteLength(out) }
+  }
+  return { ok: true, json: out, dropped: dropped, bytes: byteLength(out) }
+}
+
+export function fitFrame(json) {
+  const t = trimToLimit(json)
+  return t.ok ? t.json : null
 }

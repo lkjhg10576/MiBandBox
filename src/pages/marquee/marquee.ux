@@ -46,7 +46,6 @@ import life from '../../utils/pageLife'
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     text: 'BandBox · 手腕上的百宝箱',
     size: 28,
@@ -56,11 +55,6 @@ export default life({
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     g.kv.init(() => {
       if (!this.$valid) return
       const m = g.kv.get('marquee', null)
@@ -74,10 +68,8 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   edit() {
     g.haptic.short()

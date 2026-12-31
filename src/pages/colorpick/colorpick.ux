@@ -1,5 +1,5 @@
 <import name="pagehead" src="../../components/PageHead.ux"></import>
-<import name="input-method" src="../../components/InputMethod/InputMethod.ux"></import>
+<import name="hex-keypad" src="../../components/InputMethod/HexKeypad.ux"></import>
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
@@ -48,9 +48,10 @@
     <text class="f hintLine" if="{{ !kbShow }}">选好颜色后点「应用」</text>
 
     <!-- 双实例：键面进页即固定，按模式互斥显隐；共享 complete/delete，页面按模式路由。
-         hex 面打不出逗号、rgb 面打不出字母，越权键由页面 onKey 过滤 + toast（色卡页同款）。 -->
-    <input-method hide="{{ !kbShow || mode !== 'hex' }}" keyboardtype="hex" maxlength="6" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
-    <input-method hide="{{ !kbShow || mode !== 'rgb' }}" keyboardtype="rgb" maxlength="11" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></input-method>
+         轻量 HexKeypad（不带词库/拼音栈，见组件头注释）；hex 面打不出逗号、rgb 面打不出
+         字母，越权键由页面 onKey 过滤 + toast（色卡页同款）。 -->
+    <hex-keypad hide="{{ !kbShow || mode !== 'hex' }}" keyboardtype="hex" maxlength="6" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></hex-keypad>
+    <hex-keypad hide="{{ !kbShow || mode !== 'rgb' }}" keyboardtype="rgb" maxlength="11" vibratemode="short" @complete="onKey" @delete="onDel" @close="closeKb"></hex-keypad>
   </div></div>
 </template>
 
@@ -138,7 +139,6 @@ export default life({
   protected: {},
 
   private: {
-    _ck: null,
     clock: '--:--',
     mode: 'hex',
     modeLabel: 'HEX',
@@ -165,12 +165,7 @@ export default life({
   },
 
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
-
     // ① 预置色回传：同步会话，优先于异步读盘（预置页写完即 router.back，这里同步取到）
     const s = takeSession()
     if (s && normHex(s.hex)) {
@@ -189,12 +184,10 @@ export default life({
   },
 
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.kbShow = false
   },
 
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.kbShow = false
   },
 

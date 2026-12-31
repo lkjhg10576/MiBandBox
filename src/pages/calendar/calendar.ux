@@ -50,7 +50,7 @@
 .chev { width: 68px; height: 36px; line-height: 36px; text-align: center; font-size: 26px; color: #4E87FF; }
 .line2 { position: absolute; left: 44px; top: 370px; width: 124px; height: 1px; background-color: rgba(255,255,255,0.12); }
 .detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }
-.detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }
+.detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
 .detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
@@ -64,7 +64,6 @@ const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六']
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     year: 2026,
     month: 10,
@@ -82,25 +81,21 @@ export default life({
     this.year = now.getFullYear()
     this.month = now.getMonth()
     this.day = now.getDate()
-    this.clock = g.time.formatClock(now)
     this.update()
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   update() {
     const d = new Date(this.year, this.month, this.day)
     const lunar = lunarUtil.solarToLunar(this.year, this.month + 1, this.day)
     this.monthText = this.year + '年' + (this.month + 1) + '月'
     this.dateText = this.year + '年' + (this.month + 1) + '月' + this.day + '日'
-    this.lunarText = lunar ? lunar.text : '农历不可用'
+    const phase = lunar ? lunarUtil.moonPhase(lunar.day) : ''
+    this.lunarText = lunar
+      ? (lunar.ganZhi + '年 ' + (lunar.isLeap ? '闰' : '') + lunar.monthName + '月' + lunar.dayName + (phase ? ' · ' + phase : ''))
+      : '农历不可用'
     this.weekText = g.time.weekdayName(d) + '  第' + calendar.isoWeek(d) + '周'
     this.cells = calendar.buildMonthCells(this.year, this.month, this.day, new Date())
   },

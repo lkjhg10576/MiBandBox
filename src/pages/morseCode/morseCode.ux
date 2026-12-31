@@ -58,6 +58,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .codeCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 132px; border-radius: 26px; padding: 6px 16px; flex-direction: column; align-items: center; }
 .inputRow { height: 44px; width: 174px; flex-direction: column; }
 .iLabel { width: 174px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.55); }
@@ -122,6 +123,7 @@ const OUT_MAX = 40
 const PEND_MAX = 8
 
 export default life({
+  clockAuto: false,
   data: {
     _ck: null,
     _gone: false,

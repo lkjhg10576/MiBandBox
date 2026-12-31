@@ -22,6 +22,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .dial { position: absolute; left: 16px; top: 92px; width: 180px; height: 180px; border-radius: 90px; background-color: #141C2E; border-width: 2px; border-style: solid; border-color: rgba(255, 255, 255, 0.16); }
 .crossH { position: absolute; left: 26px; top: 181px; width: 160px; height: 2px; background-color: rgba(255, 255, 255, 0.16); }
 .crossV { position: absolute; left: 105px; top: 102px; width: 2px; height: 160px; background-color: rgba(255, 255, 255, 0.16); }
@@ -72,7 +73,6 @@ function formatAngle(v) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     roll: null,
     pitch: null,
@@ -87,17 +87,12 @@ export default life({
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     // 重置写入缓存：每次进入页面都强制刷一次初始值
     lastRollText = null
     lastPitchText = null
     lastDotX = null
     lastDotY = null
     lastLevelIndex = -1
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     // 读数时避免自动熄屏（只常亮，不动亮度）
     brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
     this.subscribe()
@@ -105,12 +100,10 @@ export default life({
   onHide() {
     this.unsubscribe()
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this.unsubscribe()
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   subscribe() {
     const page = this

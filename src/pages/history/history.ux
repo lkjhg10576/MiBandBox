@@ -34,6 +34,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 .dateRow { position: absolute; left: 3px; top: 78px; width: 206px; height: 52px; border-radius: 26px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 8px; }
 .arrowBtn { width: 40px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
 .arrowT { font-size: 24px; color: #FFFFFF; }
@@ -82,7 +84,6 @@ function estimateInnerHeight(items) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     y: 2026,
     m: 1,
@@ -95,22 +96,15 @@ export default life({
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const now = new Date()
     this.y = now.getFullYear()
     this.m = now.getMonth() + 1
     this.d = now.getDate()
     this.refresh()
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   refresh() {
     const dt = new Date(this.y, this.m - 1, this.d)

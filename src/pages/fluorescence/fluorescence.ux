@@ -12,35 +12,45 @@
       <div class="seg" style="background-color: {{ interval === 60 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(60)"><text class="f segT">快</text></div>
     </div>
 
-    <text class="f label l2">高亮屏幕</text>
+    <text class="f label l2">效果模式</text>
     <div class="segs s2">
+      <div class="seg" style="background-color: {{ fxStyle === 'smooth' ? '#0D6EFF' : 'transparent' }};" @click="setStyle('smooth')"><text class="f segT">平滑过渡</text></div>
+      <div class="seg" style="background-color: {{ fxStyle === 'normal' ? '#0D6EFF' : 'transparent' }};" @click="setStyle('normal')"><text class="f segT">普通快闪</text></div>
+    </div>
+
+    <text class="f label l3">高亮屏幕</text>
+    <div class="segs s3">
       <div class="seg" style="background-color: {{ bright ? '#0D6EFF' : 'transparent' }};" @click="setBright(true)"><text class="f segT">开</text></div>
       <div class="seg" style="background-color: {{ bright ? 'transparent' : '#0D6EFF' }};" @click="setBright(false)"><text class="f segT">关</text></div>
     </div>
 
-    <text class="f label l3">阻止熄屏</text>
-    <div class="segs s3">
+    <text class="f label l4">阻止熄屏</text>
+    <div class="segs s4">
       <div class="seg" style="background-color: {{ keepOn ? '#0D6EFF' : 'transparent' }};" @click="setKeepOn(true)"><text class="f segT">开</text></div>
       <div class="seg" style="background-color: {{ keepOn ? 'transparent' : '#0D6EFF' }};" @click="setKeepOn(false)"><text class="f segT">关</text></div>
     </div>
 
     <div class="go" @click="start"><text class="f goT">启动</text></div>
-    <text class="f hint">选择参数后点启动进入荧光棒</text>
+    <!-- 圆屏底部内容带（contentBottom=398..414）在 4 组段选 + 48px 启动键之后放不下底注，
+         隐藏以避免被审计钳制到 .go 下沿造成压字（与 hset.ux 隐藏 .hint 同口径）。 -->
+    <text class="f hint" if="{{ !isCircle }}">选择参数后点启动进入荧光棒</text>
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
 @import '../../common/styles/theme.css';
-.label { position: absolute; left: 12px; width: 100px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }
+.label { position: absolute; left: 12px; width: 100px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.5); }
 .l1 { top: 92px; }
-.l2 { top: 176px; }
-.l3 { top: 260px; }
-.segs { position: absolute; left: 6px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }
-.s1 { top: 118px; }
-.s2 { top: 202px; }
-.s3 { top: 286px; }
-.seg { flex: 1; height: 38px; border-radius: 19px; align-items: center; justify-content: center; }
+.l2 { top: 154px; }
+.l3 { top: 216px; }
+.l4 { top: 278px; }
+.segs { position: absolute; left: 6px; width: 200px; height: 36px; flex-direction: row; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }
+.s1 { top: 112px; }
+.s2 { top: 174px; }
+.s3 { top: 236px; }
+.s4 { top: 298px; }
+.seg { flex: 1; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .segT { font-size: 14px; color: #FFFFFF; }
 .go { position: absolute; left: 26px; top: 368px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .goT { font-size: 14px; color: #FFFFFF; }
@@ -51,44 +61,46 @@
 import g from '../../utils/g'
 import fluoroState from './fluoroState'
 import life from '../../utils/pageLife'
+import { SHAPE } from '../../common/layout.js'
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     interval: 120,
+    // 默认保持原 36 色平滑过渡；normal = 7 色快闪
+    fxStyle: 'smooth',
     bright: true,
     keepOn: true,
     dirty: false,
+    isCircle: SHAPE === 'circle',
     clockTimer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     // 记住上次的选择（dirty：用户已手动改过时不用存储旧值覆盖 UI）
     g.kv.init(() => {
       if (!this.$valid || this.dirty) return
       const cfg = g.kv.get('fluoroCfg', null)
       if (cfg && typeof cfg === 'object') {
         if (cfg.interval === 240 || cfg.interval === 120 || cfg.interval === 60) this.interval = cfg.interval
+        if (cfg.style === 'normal' || cfg.style === 'smooth') this.fxStyle = cfg.style
         if (typeof cfg.bright === 'boolean') this.bright = cfg.bright
         if (typeof cfg.keepOn === 'boolean') this.keepOn = cfg.keepOn
       }
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   setSpeed(v) {
     g.haptic.short()
     this.dirty = true
     this.interval = v
+  },
+  setStyle(v) {
+    g.haptic.short()
+    this.dirty = true
+    this.fxStyle = v
   },
   setBright(v) {
     g.haptic.short()
@@ -104,7 +116,7 @@ export default life({
     g.haptic.short()
     // 配置经 fluoroState（globalThis）同步传给 play 页，规避 KV 异步读写竞态；
     // KV 仅供下次进入时“记住上次选择”，push 前立即落盘
-    const cfg = { interval: this.interval, bright: this.bright, keepOn: this.keepOn }
+    const cfg = { interval: this.interval, bright: this.bright, keepOn: this.keepOn, style: this.fxStyle }
     fluoroState.cfg = cfg
     g.kv.init(() => {
       if (!this.$valid) return

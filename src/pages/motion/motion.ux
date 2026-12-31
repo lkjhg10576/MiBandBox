@@ -66,6 +66,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 /* 卡片是绝对定位 → 卡片里的绝对定位子元素以「卡片」为基准，不是页面 */
 .card { position: absolute; left: 3px; width: 196px; height: 108px; border-radius: 26px; }
 .cardGun { top: 90px; }
@@ -118,19 +119,14 @@ export default life({
     hoopToday: 0,
     hoopTotal: 0,
     sensLevel: motionSensitivity.DEFAULT_LEVEL,
-    _ck: null,
     _sx: null,
     _sy: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     // 每次进页都从游戏列表这页开始
     this.showStats = false
     this.pageTitle = '体感游戏'
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     // 读回灵敏度与体感统计（没存过就是默认值/全零）
     g.kv.init(() => {
@@ -147,7 +143,6 @@ export default life({
     this.unsub()
   },
   unsub() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   // 选灵敏度：立刻存盘，进游戏时按这档的阈值判定
   setSens(level) {

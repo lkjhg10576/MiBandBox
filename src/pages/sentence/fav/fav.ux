@@ -46,6 +46,8 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 /* 分页：每页固定 5 项，只给当前页建节点（收藏上百条时一次性渲染会把首帧拖到十几秒）。
    翻页条在正文上下各一条，左 ‹ 上一页 / 中 x/y / 右 › 下一页。 */
 .body { position: absolute; left: 0px; top: 128px; width: 212px; height: 290px; }
@@ -110,7 +112,6 @@ function estimateInnerHeight(texts) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     all: [],
@@ -126,18 +127,11 @@ export default life({
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this.loadItems()
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   loadItems() {
     g.kv.init(() => {

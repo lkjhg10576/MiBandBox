@@ -161,5 +161,21 @@ function lunarToSolar(year, month, day, isLeap) {
   return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1, day: dt.getUTCDate() }
 }
 
-export { LUNAR_INFO, MONTH_NAMES, GAN, ZHI }
-export default { solarToLunar, lunarToSolar, leapMonth, leapDays, monthDays, yearDays, dayName, ganZhiOf }
+/**
+ * 农历日 → 月相名（按朔望月分段，1..30）。
+ * 30（晦）与 1（朔）同处新月交界，这里统一标「新月」，仅用文字展示不再引入月相位图。
+ */
+function moonPhase(day) {
+  if (day === 1 || day === 30) return '新月'
+  if (day >= 2 && day <= 6) return '娥眉月'
+  if (day >= 7 && day <= 8) return '上弦月'
+  if (day >= 9 && day <= 14) return '盈凸月'
+  if (day >= 15 && day <= 16) return '满月'
+  if (day >= 17 && day <= 22) return '亏凸月'
+  if (day >= 23 && day <= 24) return '下弦月'
+  if (day >= 25 && day <= 29) return '残月'
+  return ''
+}
+
+export { LUNAR_INFO, MONTH_NAMES, GAN, ZHI, moonPhase }
+export default { solarToLunar, lunarToSolar, leapMonth, leapDays, monthDays, yearDays, dayName, ganZhiOf, moonPhase }

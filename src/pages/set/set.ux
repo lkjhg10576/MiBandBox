@@ -63,7 +63,7 @@
             <text class="f arrow">></text>
           </div>
           <text class="f cSub">版本 0.2.4</text>
-          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 454</text>
+          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 455</text>
         </div>
         <div class="card {{ cardCls }}" @click="reset">
           <div class="cardTop">
@@ -81,6 +81,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 /* 卡片九张：内容高 9×(76+8)+48+22，超出两机型的 body（band10 418 / Pro 358），
    所以 body 改成 scroll（同 about.ux 的 .body + .inner），别再改回普通 div。
@@ -166,7 +168,6 @@ export default life({
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.catBusy = false
     this.todayBusy = false
     this.lowPerfBusy = false
@@ -207,15 +208,10 @@ export default life({
         this.applyMode(g.kv.get('home', 'grid'))
       })
     }
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   syncCardColors() {
     const lp = this.lowPerf

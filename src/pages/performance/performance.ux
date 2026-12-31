@@ -33,6 +33,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 /* 「参考」原来在页头右上角 —— 页头整条是返回命中区，动作键压在里面真机上点不到。
    改放底部一行（蓝色文字链接，与 kbBar 的「完成」同一套链接样式）。 */
 .ref { position: absolute; left: 0px; top: 400px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 14px; color: #0D6EFF; }
@@ -73,7 +74,6 @@ function clearRunTimer() {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     score: perf.calibrated ? '待测' : '校准中',
     compare: perf.calibrated ? '点击开始，约需 2 秒' : '点击开始，记录四项 ms',
@@ -85,11 +85,7 @@ export default life({
     results: []
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this.model = ''
     device.getInfo({
       success: (d) => {
@@ -99,11 +95,9 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.cancelRun()
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.cancelRun()
   },
   cancelRun() {

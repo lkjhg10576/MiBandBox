@@ -21,6 +21,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 .card { position: absolute; left: 3px; top: 100px; width: 206px; height: 250px; border-radius: 26px; padding: 16px 18px; flex-direction: column; }
 .cLabel { width: 170px; height: 20px; line-height: 20px; font-size: 14px; color: #4E87FF; }
 .tip { width: 170px; margin-top: 12px; font-size: 17px; line-height: 27px; color: #FFFFFF; }
@@ -38,7 +39,6 @@ import life from '../../utils/pageLife'
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     m: 1,
     d: 1,
@@ -48,16 +48,11 @@ export default life({
     total: 0
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const now = new Date()
     this.m = now.getMonth() + 1
     this.d = now.getDate()
     const dt = new Date(now.getFullYear(), this.m - 1, this.d)
     this.label = '今日 · ' + this.m + '月' + this.d + '日 ' + g.time.weekdayName(dt)
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this._pool = []
     // 每天固定一条：稳定散列保证同一天每次进入都是同一条，跨天自动更换
     historyData.allTips((pool) => {
@@ -74,11 +69,9 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this._pool = null
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   showTip(i) {
     this.index = i

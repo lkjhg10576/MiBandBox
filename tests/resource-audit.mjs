@@ -31,11 +31,13 @@ const scriptOf = (p) => {
   return s.split('<script>')[1].split('</script>')[0]
 }
 
-// 运行真实页面脚本：去掉 import，把 `export default life({...})` 变成返回对象。
+// 运行真实页面脚本：去掉 import，把 `export default life({...})` 变成 `return life({...})`。
+// life 由 deps 注入：旧用例传 (opts) => opts 桩（与直接返回 options 等价）；
+// 时钟订阅收口到 pageLifeHost 后，需要真实 life() 的用例注入真实现。
 function loadPage(rel, deps) {
   const body = scriptOf(rel)
     .replace(/^import .*$/gm, '')
-    .replace('export default life(', 'return (')
+    .replace('export default life(', 'return life(')
   const def = new Function(...Object.keys(deps), body)(...Object.values(deps))
   const page = {}
   Object.assign(page, def.data, def.private, def.protected, def, { $valid: true })
@@ -135,32 +137,42 @@ test('每日新知：知识池不进响应式 data', () => {
   assert.equal(page._pool.length, 365)
 })
 
-test('重复 onShow 不累积时钟订阅（生命周期乱序）', () => {
-  const clock = { count: 0, sub() { this.count++ }, unsub() { this.count-- }, dispose() { this.count = 0 } }
-  const big = ['a', 'b', 'c']
-  let loadCb = null
-  const { page } = loadPage('src/pages/sentence/sentence.ux', {
-    g: {
-      time: { formatClock: () => '12:00' },
-      clock,
-      haptic: { short() {} },
-      kv: { init: (cb) => cb && cb(), get: () => null, set() {}, remove() {} },
-      router: { push() {} }
-    },
-    quotesData: { load: (cb) => { loadCb = cb } },
-    shuffledDeck: (n) => Array.from({ length: n }, (_, i) => i),
-    prompt: { showToast() {} },
-    crypto: {},
-    life: (opts) => opts
-  })
-  page.onShow()
-  loadCb(big)
-  assert.equal(clock.count, 1)
-  page.onShow()
-  assert.equal(clock.count, 1, '重复 onShow 应先退订旧闭包，不能累积订阅')
-  page.onHide()
-  assert.equal(clock.count, 0)
-  clock.dispose()
+test('重复 onShow 不累积时钟订阅（生命周期乱序）', async () => {
+  // 时钟订阅已收口到 pageLifeHost 自动时钟（页面只声明 clock 字段）：
+  // 本例改走真实 life() 包装，验证显示即订阅并拿到值、重复 onShow 不累积、onHide 释放。
+  const clock = { count: 0, sub(fn) { this.count++; fn('12:00') }, unsub() { this.count-- } }
+  const prevBB = globalThis.__bb
+  globalThis.__bb = { kv: { get: (k, d) => d }, clock }
+  try {
+    await import('../src/utils/pageLifeHost.js')
+    const life = (await import('../src/utils/pageLife.js')).default
+    const big = ['a', 'b', 'c']
+    let loadCb = null
+    const { page } = loadPage('src/pages/sentence/sentence.ux', {
+      g: {
+        time: { formatClock: () => '12:00' },
+        clock,
+        haptic: { short: () => {} },
+        kv: { init: (cb) => cb && cb(), get: () => null, set() {}, remove() {} },
+        router: { push() {} }
+      },
+      quotesData: { load: (cb) => { loadCb = cb } },
+      shuffledDeck: (n) => Array.from({ length: n }, (_, i) => i),
+      prompt: { showToast() {} },
+      crypto: {},
+      life
+    })
+    page.onShow()
+    assert.equal(clock.count, 1)
+    assert.equal(page.clock, '12:00', '显示即应拿到时钟值')
+    loadCb(big)
+    page.onShow()
+    assert.equal(clock.count, 1, '重复 onShow 应先退订旧闭包，不能累积订阅')
+    page.onHide()
+    assert.equal(clock.count, 0)
+  } finally {
+    globalThis.__bb = prevBB
+  }
 })
 
 test('触感：全局开关取消已排程节奏，过期点按不补发，raw* 不受影响', async () => {

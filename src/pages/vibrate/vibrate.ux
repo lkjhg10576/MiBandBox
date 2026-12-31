@@ -32,6 +32,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .modes { position: absolute; left: 6px; top: 84px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; padding: 3px; }
 .mode { flex: 1; height: 38px; border-radius: 19px; align-items: center; justify-content: center; }
 .modeT { font-size: 14px; color: #FFFFFF; }
@@ -60,7 +61,6 @@ let BUF_B = BARS.slice()
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     mode: 'short',
     gap: 500,
@@ -72,19 +72,12 @@ export default life({
     step: 0
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
     this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   setMode(m) {
     if (!this.playing) g.haptic.short()

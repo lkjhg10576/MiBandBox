@@ -6,18 +6,18 @@
  *   ② 不在 app.ux 启动路径加载，由 pages/clipboard 进入时 init() 认领 pushInbox('clip')；
  *   ③ 收到的 clip_push 先按 clipProtocol 校验，再回 clip_ack / clip_err
  *      （同一 id 只回一次；重复 id 只回 ack，不重复入库）；
- *   ④ 历史存 g.kv 键 'clipHistory'（新条在前，最多 10 条，单条 ≤3072 字节）；
- *   ⑤ 一键转存严格复用 docs.js + noteProtocol.deriveTitle 与 habitStore。
+ *   ④ 历史存 g.kv 键 'clipHistory'（新条在前，最多 10 条，单条 ≤3072 字节）。
+ *
+ * 本模块只负责接收 / 列表 / 删除（列表页 bundle 不因此拉进 docs、noteProtocol、
+ * habitStore）；「一键存入笔记本 / 每日打卡」的转存实现在 clipActions.js，
+ * 通过 get / updateEntry 读写本模块的历史。
  *
  * 回执帧只由 clipProtocol 构造，发送只走 interconnectUtil.send。
  */
 import g from './g.js'
-import interconnectUtil from './interconnect'
+import interconnectUtil from './ic'
 import clipProtocol from './clipProtocol'
-import noteProtocol from './noteProtocol'
-import docs from './docs'
-import habitStore from './habitStore'
-import pushInbox from './pushInbox'
+import pushInbox from './pushInboxApi'
 
 const root =
   typeof global !== 'undefined'
@@ -115,39 +115,6 @@ function persist(list) {
 }
 
 /**
- * 重名顺延：照 noteBridge.resolveUniqueTitle 的口径，
- * docs.exists('notes', name) 命中就追加 (2)..(99)，截断保持 ≤24 字。
- */
-function resolveUniqueTitle(baseTitle, cb) {
-  const clean = docs.safeName(baseTitle) || '剪贴板便签'
-  docs.exists('notes', clean, (exists) => {
-    if (!exists) {
-      cb(clean)
-      return
-    }
-    pickNext(2)
-  })
-
-  function pickNext(n) {
-    if (n > 99) {
-      const tail = '-' + Date.now().toString(36).slice(-4)
-      const headMax = Math.max(1, noteProtocol.MAX_TITLE_LEN - tail.length)
-      const head = docs.safeName(clean.slice(0, headMax)) || '剪贴板便签'
-      cb(head + tail)
-      return
-    }
-    const suffix = ' (' + n + ')'
-    const headMax = Math.max(1, noteProtocol.MAX_TITLE_LEN - suffix.length)
-    const head = docs.safeName(clean.slice(0, headMax)) || '剪贴板便签'
-    const cand = head + suffix
-    docs.exists('notes', cand, (taken) => {
-      if (!taken) cb(cand)
-      else pickNext(n + 1)
-    })
-  }
-}
-
-/**
  * 处理一条原始 interconnect 文本。
  * parse 层的 bad-app / version / bad-type 不写 clip_err（协议约定）；
  * 只有通过 parse 的 clip_push 才校验并回执。
@@ -233,8 +200,11 @@ function remove(id, cb) {
   })
 }
 
-/** 一键存入笔记本：标题 = deriveTitle('', text) → safeName；落盘 `标题\n正文`。 */
-function saveToNote(id, cb) {
+/**
+ * 更新某条历史的标记字段并落盘 + 通知订阅者（clipActions 转存成功后回写用）。
+ * 重读历史再按 id 定位：转存是异步的，期间列表可能有新条目进来。
+ */
+function updateEntry(id, patch, cb) {
   g.kv.init(() => {
     const list = rawList()
     const idx = indexOfId(list, id)
@@ -243,56 +213,13 @@ function saveToNote(id, cb) {
       return
     }
     const entry = list[idx]
-    const base = docs.safeName(noteProtocol.deriveTitle('', entry.text)) || '剪贴板便签'
-    resolveUniqueTitle(base, (finalName) => {
-      docs.save('notes', finalName, finalName + '\n' + entry.text, (ok) => {
-        if (!ok) {
-          if (cb) cb({ ok: false, reason: 'write-failed' })
-          return
-        }
-        entry.savedNote = finalName
-        persist(list)
-        notify(entry)
-        if (cb) cb({ ok: true, name: finalName })
-      })
-    })
-  })
-}
-
-/** 一键加到每日打卡：首行清洗；空名 / 同名 / 12 上限分别给 reason。 */
-function saveToHabit(id, cb) {
-  g.kv.init(() => {
-    const list = rawList()
-    const idx = indexOfId(list, id)
-    if (idx < 0) {
-      if (cb) cb({ ok: false, reason: 'not-found' })
-      return
+    if (patch && typeof patch === 'object') {
+      const keys = Object.keys(patch)
+      for (let i = 0; i < keys.length; i++) entry[keys[i]] = patch[keys[i]]
     }
-    const entry = list[idx]
-    const firstLine = String(entry.text).split('\n')[0]
-    const name = habitStore.cleanName(firstLine)
-    if (!name) {
-      if (cb) cb({ ok: false, reason: 'empty' })
-      return
-    }
-    habitStore.load((habitList) => {
-      for (let i = 0; i < habitList.length; i++) {
-        if (habitList[i].name === name) {
-          if (cb) cb({ ok: false, reason: 'duplicate' })
-          return
-        }
-      }
-      habitStore.upsert({ name, target: 1 }, (res) => {
-        if (!res.ok) {
-          if (cb) cb({ ok: false, reason: res.reason === 'max' ? 'max' : 'failed' })
-          return
-        }
-        entry.savedHabit = true
-        persist(list)
-        notify(entry)
-        if (cb) cb({ ok: true, name })
-      })
-    })
+    persist(list)
+    notify(entry)
+    if (cb) cb({ ok: true, entry })
   })
 }
 
@@ -320,8 +247,7 @@ export default {
   list,
   get,
   remove,
-  saveToNote,
-  saveToHabit,
+  updateEntry,
   subscribe,
   lastStatus,
   getLastEntry
