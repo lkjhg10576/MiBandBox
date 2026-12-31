@@ -420,6 +420,7 @@ export default life({
         app === 'bandbox-qr' ||
         app === 'bandbox-note' ||
         app === 'bandbox-clip' ||
+        app === 'bandbox-holiday' ||
         app === 'bandbox-hb'
       ) {
         this.markConnected()

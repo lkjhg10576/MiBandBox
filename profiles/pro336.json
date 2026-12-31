@@ -644,16 +644,8 @@
         "width: 36px"
       ],
       [
-        "width: 26px",
-        "width: 32px"
-      ],
-      [
-        "height: 26px",
-        "height: 32px"
-      ],
-      [
-        "line-height: 26px",
-        "line-height: 32px"
+        ".dnum { width: 26px; height: 26px; line-height: 26px; margin: 3px 2px; border-radius: 13px;",
+        ".dnum { width: 28px; height: 28px; line-height: 28px; margin: 2px 4px; border-radius: 14px;"
       ],
       [
         "left: 10px",

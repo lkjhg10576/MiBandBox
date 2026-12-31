@@ -27,7 +27,7 @@
     <div class="line2"></div>
     <text class="f detailDate">{{ dateText }}</text>
     <text class="f detailLunar">{{ lunarText }}</text>
-    <text class="f detailWeek">{{ weekText }}</text>
+    <text class="f detailWeek {{ weekClass }}">{{ weekText }}</text>
 
     <backbtn></backbtn>
   </div></div>
@@ -38,12 +38,18 @@
 
 .month { position: absolute; left: 0px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }
 .weekRow { position: absolute; left: 1px; top: 102px; width: 210px; height: 18px; flex-direction: row; }
-.wd { width: 30px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); }
+.wd { width: 30px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.6); }
 .line { position: absolute; left: 10px; top: 122px; width: 192px; height: 1px; background-color: rgba(255,255,255,0.12); }
 .days { position: absolute; left: 1px; top: 124px; width: 210px; height: 192px; flex-direction: row; flex-wrap: wrap; }
 .dnum { width: 26px; height: 26px; line-height: 26px; margin: 3px 2px; border-radius: 13px; text-align: center; font-size: 16px; color: #FFFFFF; }
 .sel { background-color: #0D6EFF; color: #FFFFFF; }
 .today { background-color: rgba(13,110,255,0.18); color: #9FC4FF; }
+.dayRest { background-color: #0B2A23; color: #5BE0B2; }
+.dayWork { background-color: #37260C; color: #FFC052; }
+.selRest { background-color: #0D6EFF; color: #FFFFFF; border: 2px solid #49DAA6; }
+.selWork { background-color: #0D6EFF; color: #FFFFFF; border: 2px solid #FFB737; }
+.todayRest { background-color: #0B2A23; color: #5BE0B2; border: 1px solid #9FC4FF; }
+.todayWork { background-color: #37260C; color: #FFC052; border: 1px solid #9FC4FF; }
 .navRow { position: absolute; left: 30px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }
 .navBtn { width: 72px; height: 40px; border-radius: 14px; background-color: #0D6EFF; padding: 2px; align-items: center; justify-content: center; }
 .navInner { width: 68px; height: 36px; border-radius: 12px; background-color: #141C2E; align-items: center; justify-content: center; }
@@ -52,12 +58,15 @@
 .detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }
 .detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
 .detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
+.restText { color: #5BE0B2; }
+.workText { color: #FFC052; }
 </style>
 
 <script>
 import g from '../../utils/g'
 import lunarUtil from '../../utils/lunar'
 import calendar from '../../utils/calendar'
+import holidays from '../../utils/holidays'
 import life from '../../utils/pageLife'
 
 const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六']
@@ -72,20 +81,28 @@ export default life({
     dateText: '',
     lunarText: '',
     weekText: '',
+    weekClass: '',
     weekNames: WEEK_NAMES,
-    cells: [],
-    timer: null
+    cells: []
   },
   onShow() {
     const now = new Date()
     this.year = now.getFullYear()
     this.month = now.getMonth()
     this.day = now.getDate()
+    this.detachHolidays()
+    this._unsubscribe = holidays.subscribe(() => this.update())
     this.update()
   },
   onHide() {
+    this.detachHolidays()
   },
   onDestroy() {
+    this.detachHolidays()
+  },
+  detachHolidays() {
+    if (this._unsubscribe) this._unsubscribe()
+    this._unsubscribe = null
   },
   update() {
     const d = new Date(this.year, this.month, this.day)
@@ -96,8 +113,18 @@ export default life({
     this.lunarText = lunar
       ? (lunar.ganZhi + '年 ' + (lunar.isLeap ? '闰' : '') + lunar.monthName + '月' + lunar.dayName + (phase ? ' · ' + phase : ''))
       : '农历不可用'
-    this.weekText = g.time.weekdayName(d) + '  第' + calendar.isoWeek(d) + '周'
-    this.cells = calendar.buildMonthCells(this.year, this.month, this.day, new Date())
+    const marks = holidays.month(this.year, this.month)
+    const mark = marks[this.day]
+    const weekday = '星期' + WEEK_NAMES[d.getDay()]
+    this.weekClass = mark ? (mark.work ? 'workText' : 'restText') : ''
+    if (mark) {
+      const name = mark.name.length > 4 ? mark.name.replace(/节|、/g, '') : mark.name
+      const label = name + (mark.work ? '补班（班）' : '（休）')
+      this.weekText = label.length <= 9 ? weekday + ' · ' + label : name.slice(0, 9) + (mark.work ? '（班）' : '（休）')
+    } else {
+      this.weekText = weekday + '  第' + calendar.isoWeek(d) + '周'
+    }
+    this.cells = calendar.buildMonthCells(this.year, this.month, this.day, new Date(), marks)
   },
   shift(delta) {
     const next = calendar.shiftMonth(this.year, this.month, delta)

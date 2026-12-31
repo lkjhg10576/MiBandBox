@@ -24,6 +24,7 @@
  * 同一份状态，否则缓冲的消息没人认领。挂法照 global.js / perf.js 的先例。
  */
 import interconnectUtil from './interconnect'
+import holidays from './holidayStore'
 
 const PLAIN_CAP = 32
 const FEED_CAP = 6
@@ -68,7 +69,8 @@ function classify(text) {
     text.indexOf('"bandbox-qr"') < 0 &&
     text.indexOf('"bandbox-note"') < 0 &&
     text.indexOf('"bandbox-clip"') < 0 &&
-    text.indexOf('"bandbox-feed"') < 0
+    text.indexOf('"bandbox-feed"') < 0 &&
+    text.indexOf('"bandbox-holiday"') < 0
   ) {
     return null
   }
@@ -84,10 +86,19 @@ function classify(text) {
   if (obj.app === 'bandbox-note') return { key: 'note', chunk: false }
   if (obj.app === 'bandbox-clip') return { key: 'clip', chunk: false }
   if (obj.app === 'bandbox-feed') return { key: 'feed', chunk: false }
+  if (obj.app === 'bandbox-holiday' && text.length <= 2048) return { key: 'holiday', obj }
   return null
 }
 
 const HB_APP = 'bandbox-hb'
+
+// 部分固件不允许在 onmessage 回调内重入 send。销毁或重建收件箱后丢弃旧回执。
+function reply(owner, text) {
+  setTimeout(function () {
+    if (!owner || owner !== st.offMessage) return
+    interconnectUtil.send(text, () => {}, () => {})
+  }, 0)
+}
 
 /**
  * 应用级双向心跳应答：手机伴侣发来 bandbox-hb 的 ping/hello，立即回 pong。
@@ -119,12 +130,7 @@ function handleHeartbeat(text) {
     } catch (e) {
       return false
     }
-    // 延迟一拍再发：部分固件不允许在 onmessage 回调内重入调用 send。
-    const owner = st.offMessage
-    setTimeout(function () {
-      if (!owner || owner !== st.offMessage) return
-      interconnectUtil.send(pong, () => {}, () => {})
-    }, 0)
+    reply(st.offMessage, pong)
   }
   return true
 }
@@ -134,6 +140,13 @@ function onRaw(text) {
   if (typeof text === 'string' && handleHeartbeat(text)) return
   const c = classify(text)
   if (!c) return
+  if (c.key === 'holiday') {
+    // 日历不需要先进入接收页。只在落盘成功或缓存完全相同时应答。
+    const owner = st.offMessage
+    const id = c.obj.id
+    holidays.accept(c.obj, () => reply(owner, JSON.stringify({ app: 'bandbox-holiday', v: 1, type: 'ack', id })))
+    return
+  }
   const b = st.buckets[c.key]
   if (b.handler) {
     try {
@@ -166,6 +179,7 @@ function init() {
 
 // 仅在应用销毁时调用。页面切换期间仍须接收推送、续传分片。
 function dispose() {
+  holidays.dispose()
   if (st.offMessage) st.offMessage()
   if (st.offStatus) st.offStatus()
   st.offMessage = st.offStatus = null
@@ -214,7 +228,7 @@ function pendingCount(key) {
   return b ? b.plain.length + b.chunk.length : 0
 }
 
-const api = { init, dispose, claim, latestStatus, pendingCount }
+const api = { init, dispose, claim, latestStatus, pendingCount, holidays }
 // 注册全局 API：完整实现只在应用入口求值一次；桥接层 / 传输层改经
 // ./pushInboxApi 轻量垫片转发，避免各自重复打包本模块。状态仍在 g.__bbPushInbox。
 g.__bbPushInboxApi = api

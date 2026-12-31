@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.4</code> (versionCode 456) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.4</code> (versionCode 457) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 52 local tools for Xiaomi Band" />
@@ -94,7 +94,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | --- | --- |
 | Calculator | Four operations, parentheses, percent, square root, powers |
 | Unit converter | 12 categories, 98 units, instant fully-local conversion (length / mass / temperature…) |
-| Calendar | Month view; tap a date for lunar date, weekday and ISO week number; swipe between months |
+| Calendar | Tap a date for the lunar date, moon phase and weekday. The Android companion adds green days off and amber make-up workdays. Other days show the ISO week number. |
 | Daily quote | 1,000 uplifting one-liners (original + curated open-source corpus), favourites, no repeats in a row |
 | Daily tidbit | One fixed tech fact per day, refreshed automatically at midnight; a "shuffle" button for one-off rerolls |
 | On this day | 366 days of historical events, scrollable; only falls back to a tidbit when the day has no record |
@@ -178,7 +178,9 @@ Long press any tool in any layout to open the management menu:
 
 ### 📱 Transfer from your phone
 
-All phone-to-band receiving is unified in the band's **Settings → Transfer from phone** page: the phone decides which feature the incoming data belongs to, and the band stores it under the matching feature (lyrics, TOTP, QR favourites, notes, clipboard). The companion can wake the band and open this page automatically when launched.
+**Calendar sync** runs on each Android companion connection. It covers the previous, current and next calendar months in Beijing time. BandBox can receive mainland China’s national holiday schedule on any screen and keeps the last synced data offline. Ordinary weekends stay unmarked.
+
+Open **Settings → Transfer from phone** on the band to receive lyrics, TOTP accounts, QR codes, notes and clipboard text. The companion can wake the band and open this page automatically when launched.
 
 In the **Android companion**, open Transfer → Lyrics. Pick NetEase Cloud Music or QQ Music, search by song or artist and tap a result to preview it. You can also choose a local `.lrc` or `.txt` file. When word timestamps are available, choose line, word or enhanced word timing. Open Settings → Transfer from phone on the band, then tap Import to band on your phone.
 
