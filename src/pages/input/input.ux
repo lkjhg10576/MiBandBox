@@ -31,6 +31,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 @import '../../common/styles/actrow.css';
 
 .editorCard { position: absolute; left: 3px; top: 80px; width: 206px; height: 160px; border-radius: 26px; padding: 8px 16px; flex-direction: column; }
@@ -93,7 +94,6 @@ const NL_STYLE = IS_CIRCLE ? 'top: 22px; left: 10px; height: 22px;' : ''
 export default life({
   protected: { field: '', inputTitle: '', text: '', max: '80', multiline: '0', hint: '' },
   private: {
-    _ck: null,
     clock: '--:--',
     title: '输入',
     value: '',
@@ -125,11 +125,6 @@ export default life({
     inputResult.clear()
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     if (!this.opened) {
       this.opened = true
       this.focusTimer = setTimeout(() => {
@@ -140,12 +135,10 @@ export default life({
     }
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (this.focusTimer) clearTimeout(this.focusTimer)
     this.focusTimer = null
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (this.focusTimer) clearTimeout(this.focusTimer)
     this.focusTimer = null
   },

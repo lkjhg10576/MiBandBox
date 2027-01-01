@@ -17,7 +17,7 @@
     <a href="https://github.com/lkjhg10576/MiBandBox">GitHub</a>
   </p>
 
-  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.4</code> (versionCode 454) · Built with Vela JS Quick Apps</p>
+  <p>Package <code>com.lkjhg.bandbox</code> · Version <code>0.2.5</code> (versionCode 460) · Built with Vela JS Quick Apps</p>
 </div>
 
 <img src="assets/promo/BandBox 头图 1200x800.png" alt="BandBox: 52 local tools for Xiaomi Band" />
@@ -94,7 +94,7 @@ The home screen supports switching between **two-column grid / single-column lis
 | --- | --- |
 | Calculator | Four operations, parentheses, percent, square root, powers |
 | Unit converter | 12 categories, 98 units, instant fully-local conversion (length / mass / temperature…) |
-| Calendar | Month view; tap a date for lunar date, weekday and ISO week number; swipe between months |
+| Calendar | Tap a date for the lunar date, moon phase and weekday. The Android companion adds green days off and amber make-up workdays. Other days show the ISO week number. |
 | Daily quote | 1,000 uplifting one-liners (original + curated open-source corpus), favourites, no repeats in a row |
 | Daily tidbit | One fixed tech fact per day, refreshed automatically at midnight; a "shuffle" button for one-off rerolls |
 | On this day | 366 days of historical events, scrollable; only falls back to a tidbit when the day has no record |
@@ -126,8 +126,8 @@ The home screen supports switching between **two-column grid / single-column lis
 | Fluorescent stick | Full-screen single-colour loop, pausable, stays at max brightness |
 | Red light | Red / warm orange / white / cool light at full brightness, lights up on entry |
 | Color card | Enter a colour as HEX or RGB with a live preview in both formats; tap "View" for a full-screen look, tap the screen or swipe back to exit; max brightness and keep-screen-on can be enabled while viewing (remembered) |
-| Desktop companion | A landscape desk clock with ten brightness levels, system brightness and a keep-awake option. Normal mode offers seconds or a watchface with the date, event countdown and battery level. Pomodoro mode defaults to four rounds of 25 minutes of focus and 5 minutes of rest. Each setting accepts 1–99. The countdown above the clock is orange during focus and blue during rest. The right column shows the phase and the current/total round (e.g. 专注中 1/4轮). The clock keeps running after the last rest. Hold for 1 second to exit (a short vibration confirms; system back gesture and back key are disabled, only hold-to-exit works). Starting again resets the timer to round one. On round-screen watches the exquisite layout and Pomodoro use a vertical stack and keep double-tap 90° rotation. The screen stays bright while it runs |
-| Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape. Round-screen watches get a single "Play" entry (portrait playback); rotate the display by double-tapping once on the playback page |
+| Desktop companion | A landscape desk clock with ten brightness levels, system brightness and a keep-awake option. Normal mode offers seconds or a watchface with the date, event countdown and battery level. Pomodoro mode defaults to four rounds of 25 minutes of focus and 5 minutes of rest. Each setting accepts 1–99. The countdown above the clock is orange during focus and blue during rest. The right column shows the phase and the current/total round (e.g. 专注中 1/4轮). The clock keeps running after the last rest. Hold for 1 second to exit (a short vibration confirms; system back gesture and back key are disabled, only hold-to-exit works). Starting again resets the timer to round one. |
+| Marquee | Text, size, speed and colour; scrolls horizontally in portrait, rotates 90° in landscape |
 | Lyrics | Local lyrics with auto-scroll in portrait and landscape, plus "transfer from phone" via Settings → Transfer from phone |
 | Level | Dual-axis tilt dot with a crosshair, calibratable; four tiers (green / blue / orange / red) follow the tilt |
 | Motion games | Accelerometer mini-games: Motion pistol (hold the screen sideways and steady to aim, flick to fire, 5-round magazine with optional reload) and Air basketball (flip your wrist palm-up and steady to prepare, throw up, automatic scoring); vibration feedback for ready and score, screen stays on while playing. Sensitivity has three levels (low/mid/high), set at the bottom of the game picker and remembered; it sets how strict the ready pose must be and how big a motion is needed to trigger |
@@ -178,7 +178,9 @@ Long press any tool in any layout to open the management menu:
 
 ### 📱 Transfer from your phone
 
-All phone-to-band receiving is unified in the band's **Settings → Transfer from phone** page: the phone decides which feature the incoming data belongs to, and the band stores it under the matching feature (lyrics, TOTP, QR favourites, notes, clipboard). The companion can wake the band and open this page automatically when launched.
+**Calendar sync** runs on each Android companion connection. It covers the previous, current and next calendar months in Beijing time. BandBox can receive mainland China’s national holiday schedule on any screen and keeps the last synced data offline. Ordinary weekends stay unmarked.
+
+Open **Settings → Transfer from phone** on the band to receive lyrics, TOTP accounts, QR codes, notes and clipboard text. The companion can wake the band and open this page automatically when launched.
 
 In the **Android companion**, open Transfer → Lyrics. Pick NetEase Cloud Music or QQ Music, search by song or artist and tap a result to preview it. You can also choose a local `.lrc` or `.txt` file. When word timestamps are available, choose line, word or enhanced word timing. Open Settings → Transfer from phone on the band, then tap Import to band on your phone.
 

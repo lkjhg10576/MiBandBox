@@ -46,6 +46,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; height: 636px; flex-direction: column; }
 .card { width: 206px; margin: 0px 3px 8px 3px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }
@@ -84,6 +85,7 @@ import life from '../../utils/pageLife'
 let lastSnap = null
 
 export default life({
+  clockAuto: false,
   data: {
     clock: '--:--',
     minuteSec: 0,

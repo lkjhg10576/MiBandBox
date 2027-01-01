@@ -70,6 +70,7 @@
 <style>
 /* circle-self-managed */
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 .page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; flex-direction: column; align-items: center; }
@@ -126,7 +127,6 @@ const state = {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     offsetText: '0',
     accountCount: 0,
@@ -146,11 +146,6 @@ export default life({
   },
 
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     if (state.subscriber) {
       try {
         state.subscriber()
@@ -162,7 +157,6 @@ export default life({
   },
 
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (state.subscriber) {
       try {
         state.subscriber()
@@ -174,7 +168,6 @@ export default life({
   },
 
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (state.subscriber) {
       try {
         state.subscriber()

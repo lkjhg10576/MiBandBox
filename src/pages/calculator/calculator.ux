@@ -1,235 +1,456 @@
-<!-- 功能与按键语义借鉴 Open_Modular_Boardgame_Companion（MIT, Copyright (c) 2025 MinimumBubble11）；求值引擎为本项目自研，未复制其源码。 -->
+<!-- 功能与按键语义借鉴 Open_Modular_Boardgame_Companion（MIT, Copyright (c) 2025 MinimumBubble11）；求值与求解引擎为本项目自研，未复制其源码。 -->
 <import name="pagehead" src="../../components/PageHead.ux"></import>
 <import name="backbtn" src="../../components/BackBtn.ux"></import>
 
 <template>
-  <div class="page" @touchstart="onTouchStart" @touchend="onTouchEnd"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <pagehead title="计算器" clock="{{ clock }}"></pagehead>
+  <div class="page">
+    <div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div>
+    <div class="napWrap" if="{{ awake }}">
+      <pagehead title="计算器" clock="{{ clock }}"></pagehead>
 
-    <!-- 非圆屏分支（band10 / pro336 / band9 / rw432）：零像素改动，沿用原流式排版与 R10 常量 -->
-    <scroll class="body" if="{{ !isCircle }}" scroll-y="true" bounces="true">
-      <div class="inner" style="height: {{ innerH }}px;">
-        <!-- 表达式框随内容一起滚：横向 scroll 嵌在纵向 scroll 里；回车后显示大括号并自动拓宽 -->
-        <div class="exprArea" style="width: {{ exprBaseW }}px; height: {{ exprBoxH }}px; margin: 0px {{ exprMg }}px;">
-          <text class="f exprBrace" if="{{ isMultiLine }}" style="height: {{ exprBoxH }}px; line-height: {{ exprBoxH }}px; font-size: {{ braceFontSize }}px;">{</text>
-          <scroll id="exprScroll" class="exprBox" style="width: {{ scrollW }}px; height: {{ exprBoxH }}px;" scroll-x="true" bounces="false">
-            <div class="exprCol" if="{{ isMultiLine }}" style="width: {{ exprW }}px; height: {{ exprBoxH }}px;">
-              <text class="f exprLine" for="{{ exprLines }}" style="height: {{ rowH }}px; line-height: {{ rowH }}px; font-size: {{ rowFontSize }}px;">{{ $item }}</text>
+      <!-- ===== 非圆屏分支（band10 / pro336 / band9 / rw432）：保持 main 基线与 R10 常量零改动 ===== -->
+      <div class="flatCalc" if="{{ !isCircle }}">
+        <!-- 普通计算器：流式滚动布局与开关 -->
+        <scroll class="body" if="{{ !advOn }}" scroll-y="true" bounces="true">
+          <div class="inner" style="height: {{ innerH }}px;">
+            <div class="exprArea" style="height: {{ exprBoxH }}px;">
+              <text class="f exprBrace" if="{{ isMultiLine }}" style="height: {{ exprBoxH }}px; line-height: {{ exprBoxH }}px; font-size: {{ braceFontSize }}px;">{</text>
+              <scroll id="exprScroll" class="exprBox" style="width: {{ scrollW }}px; height: {{ exprBoxH }}px;" scroll-x="true" bounces="false">
+                <div class="exprCol" if="{{ isMultiLine }}" style="width: {{ exprW }}px; height: {{ exprBoxH }}px;">
+                  <text class="f exprLine" for="{{ exprLines }}" style="height: {{ rowH }}px; line-height: {{ rowH }}px; font-size: {{ rowFontSize }}px;">{{ $item }}</text>
+                </div>
+                <text class="f expr" if="{{ !isMultiLine }}" style="width: {{ exprW }}px;">{{ exprDisp || '0' }}</text>
+              </scroll>
             </div>
-            <text class="f expr" if="{{ !isMultiLine }}" style="width: {{ exprW }}px;">{{ expr || '0' }}</text>
-          </scroll>
-        </div>
-        <text class="f preview" style="width: {{ exprBaseW }}px; margin: 2px {{ exprMg }}px; font-size: {{ eqDone ? 38 : 34 }}px; color: {{ eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ preview }}</text>
+            <text class="f preview" style="font-size: {{ eqDone ? 38 : 34 }}px; color: {{ eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }};">{{ preview }}</text>
 
-        <div class="pad">
-          <text class="f key {{ $item.cls }}" for="{{ keys }}" @click="onKey($item)">{{ $item.t }}</text>
-        </div>
+            <div class="pad">
+              <text class="f key {{ $item.cls }}" for="{{ keys }}" @click="onKey($item)">{{ $item.t }}</text>
+            </div>
 
-        <!-- 高级计算关掉时整块不渲染，inner 同步收缩 -->
-        <div class="advWrap" if="{{ advOn }}">
-          <text class="f secLabel">科学函数 · {{ degOn ? 'DEG' : 'RAD' }}</text>
-          <div class="pad">
-            <text class="f key {{ $item.cls }}" for="{{ sciKeys }}" @click="onKey($item)">{{ $item.t }}</text>
+            <div class="swRow" style="background-color: {{ advOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleAdv">
+              <text class="f swLabel">高级计算</text>
+              <text class="f swState">{{ advOn ? '开' : '关' }}</text>
+            </div>
+            <div class="swRow" style="background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
+              <text class="f swLabel">精确形式显示</text>
+              <text class="f swState">{{ fracOn ? '精确' : '小数' }}</text>
+            </div>
+            <div class="swRow" style="background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
+              <text class="f swLabel">按键振动</text>
+              <text class="f swState">{{ vibOn ? '开' : '关' }}</text>
+            </div>
+
+            <div class="tail"></div>
           </div>
-
-          <text class="f secLabel">高级函数</text>
-          <div class="pad">
-            <text class="f key {{ $item.cls }}" for="{{ advKeys }}" @click="onKey($item)">{{ $item.t }}</text>
-          </div>
-
-          <text class="f secLabel">方程 / 不等式</text>
-          <div class="pad">
-            <text class="f key {{ $item.cls }}" for="{{ eqKeys }}" @click="onKey($item)">{{ $item.t }}</text>
-          </div>
-
-          <text class="f solveHint">拼好式子后点「求解」</text>
-
-          <!-- 真「无解」只给裸文字，不进结果卡 -->
-          <text class="f noSol" if="{{ solveNoSolution }}">无解</text>
-
-          <!-- 结果卡：一行一个 text（<text> 不保证 \n 生效） -->
-          <div class="resultCard obsidianCard" if="{{ showResultCard }}">
-            <text class="f rLine" for="{{ resultLines }}">{{ $item }}</text>
-          </div>
-        </div>
-
-        <!-- 三个开关一行一个；选中态只用内联 style 三元，禁用复合类选择器 -->
-        <div class="swRow" style="background-color: {{ advOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleAdv">
-          <text class="f swLabel">高级计算</text>
-          <text class="f swState">{{ advOn ? '开' : '关' }}</text>
-        </div>
-        <div class="swRow" style="background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
-          <text class="f swLabel">精确形式显示</text>
-          <text class="f swState">{{ fracOn ? '精确' : '小数' }}</text>
-        </div>
-        <div class="swRow" style="background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
-          <text class="f swLabel">按键振动</text>
-          <text class="f swState">{{ vibOn ? '开' : '关' }}</text>
-        </div>
-
-        <div class="tail"></div>
-      </div>
-    </scroll>
-
-    <!-- 圆屏分支（circle-self-managed）：固定显示屏 78..156 + 沿弦宽逐行铺开的胶囊键区 158..contentBottom -->
-    <div class="dispC" if="{{ isCircle }}" style="left: {{ dispX }}px; top: {{ dispTop }}px; width: {{ dispW }}px; height: {{ dispH }}px;">
-      <!-- 单行表达式（或已得出求解结果的多行方程组）：上表达式 34px + 下翻页/预览 44px -->
-      <div class="dispSingleC" if="{{ !isMultiLine || hasSolveResult }}" style="width: {{ dispW }}px; height: {{ dispH }}px;">
-        <scroll id="exprScrollC" class="exprBoxC" style="width: {{ dispW }}px; height: 34px;" scroll-x="true" bounces="false">
-          <text class="f exprC" style="width: {{ exprWC }}px; font-size: {{ exprFsC }}px;">{{ exprSingleText }}</text>
         </scroll>
-        <div class="dispFootC" style="width: {{ dispW }}px; height: 44px;">
-          <div class="dispPagerC" if="{{ advOn }}" style="width: {{ dispPagerW }}px; height: 40px;">
-            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="prevPage">
-              <text class="f pgArrC" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
+
+        <!-- 高级计算器：固定视口、任务分区、零主流程滚动 -->
+        <div class="advRoot" if="{{ advOn }}">
+          <div class="advWork" if="{{ advPanel !== 'detail' && advPanel !== 'verify' && advPanel !== 'help' }}">
+            <div class="advDisp obsidianCard">
+              <div class="advExprBox">
+                <div class="advLineRow" for="{{ advLines }}" style="height: {{ advLineH }}px;" @click="onTapLine($item.idx)">
+                  <text class="f advBadge" if="{{ $item.badge }}" style="height: {{ advLineH }}px; line-height: {{ advLineH }}px; color: {{ $item.active ? '#FFCE7A' : 'rgba(255,255,255,0.55)' }};">{{ $item.badge }}</text>
+                  <text class="f advLineT" style="height: {{ advLineH }}px; line-height: {{ advLineH }}px; font-size: {{ advExprFs }}px; color: {{ $item.active ? '#FFFFFF' : 'rgba(255,255,255,0.72)' }};">{{ $item.text }}</text>
+                </div>
+              </div>
+              <div class="advStatus">
+                <text class="f advChip" if="{{ advMode === 'sci' && !advArgLabel }}" @click="toggleDeg">{{ degOn ? 'DEG' : 'RAD' }}</text>
+                <text class="f advChipArg" if="{{ advArgLabel }}" @click="onNextArg">{{ advArgLabel }} ›</text>
+                <text class="f advChipMode" if="{{ advMode === 'eq' && !advArgLabel }}">{{ fracOn ? '精确' : '小数' }}</text>
+                <text class="f advPreview" if="{{ !advArgLabel }}" style="font-size: {{ advResFs }}px; color: {{ advResColor }};" @click="onResultTap">{{ advStatusText }}</text>
+              </div>
             </div>
-            <text class="f pgNumC" style="width: {{ pgNumW }}px;">{{ page }}/{{ pageCount }}</text>
-            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="nextPage">
-              <text class="f pgArrC" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
+
+            <div class="advMode">
+              <text class="f advTab" style="background-color: {{ advMode === 'sci' && advPanel === 'main' ? '#0D6EFF' : '#141C2E' }}; color: {{ advMode === 'sci' && advPanel === 'main' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="setMode('sci')">科学</text>
+              <text class="f advTab" style="background-color: {{ advMode === 'eq' && advPanel === 'main' ? '#0D6EFF' : '#141C2E' }}; color: {{ advMode === 'eq' && advPanel === 'main' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="setMode('eq')">方程</text>
+              <text class="f advTab" style="background-color: {{ advPanel === 'edit' ? '#0D6EFF' : '#141C2E' }}; color: {{ advPanel === 'edit' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="openPanel('edit')">编辑</text>
+              <text class="f advTab" style="background-color: {{ advPanel === 'more' ? '#0D6EFF' : '#141C2E' }}; color: {{ advPanel === 'more' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="openPanel('more')">更多</text>
+            </div>
+
+            <div class="advPad" if="{{ advPanel !== 'more' }}">
+              <text class="f advKey {{ $item.cls }}" for="{{ advKeys }}" @click="onAdvKey($item)" @touchstart="onAdvTouchStart($item)" @touchend="stopDelRepeat" @touchcancel="stopDelRepeat">{{ $item.t }}</text>
+            </div>
+
+            <div class="advMoreBox" if="{{ advPanel === 'more' }}">
+              <div class="advMoreRow" style="background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
+                <text class="f advMoreL">精确形式</text>
+                <text class="f advMoreR">{{ fracOn ? '精确' : '小数' }}</text>
+              </div>
+              <div class="advMoreRow" style="background-color: #141C2E;" @click="toggleDeg">
+                <text class="f advMoreL">角度单位</text>
+                <text class="f advMoreR">{{ degOn ? 'DEG' : 'RAD' }}</text>
+              </div>
+              <div class="advMoreRow" style="background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
+                <text class="f advMoreL">按键振动</text>
+                <text class="f advMoreR">{{ vibOn ? '开' : '关' }}</text>
+              </div>
+              <div class="advMoreRow" style="background-color: #141C2E;" @click="openPanel('help')">
+                <text class="f advMoreL">使用帮助</text>
+                <text class="f advMoreR">查看</text>
+              </div>
+              <div class="advMoreRow" style="background-color: #3A2020;" @click="toggleAdv">
+                <text class="f advMoreL" style="color: #FF8A80;">关闭高级</text>
+                <text class="f advMoreR" style="color: #FF8A80;">退出</text>
+              </div>
+              <div class="advMoreRow" style="background-color: #1D2B44;" @click="openPanel('main')">
+                <text class="f advMoreL" style="color: #9FC4FF;">返回键盘</text>
+                <text class="f advMoreR" style="color: #9FC4FF;">‹</text>
+              </div>
             </div>
           </div>
-          <text class="f previewC" style="width: {{ previewW }}px; height: 44px; line-height: {{ previewLH }}px; font-size: {{ previewFs }}px; color: {{ previewColor }};">{{ previewDisplay }}</text>
+
+          <!-- 结果详情视图 -->
+          <div class="advOverlay" if="{{ advPanel === 'detail' }}">
+            <text class="f advOvTitle">{{ detailTitle }}</text>
+            <scroll class="advScroll" scroll-y="true" bounces="true">
+              <div class="advScrollIn" style="height: {{ detailInnerH }}px;">
+                <text class="f advSecT">原式</text>
+                <div class="advCard obsidianCard">
+                  <text class="f advBodyT" for="{{ detailExprLines }}">{{ $item }}</text>
+                </div>
+                <text class="f advSecT">{{ detailResLabel }}</text>
+                <div class="advCard obsidianCard">
+                  <text class="f advResBig" for="{{ detailResLines }}" style="color: {{ detailResColor }};">{{ $item }}</text>
+                  <text class="f advSubT" if="{{ detailNote }}">{{ detailNote }}</text>
+                </div>
+                <text class="f advActBtn fn" if="{{ detailHasVerify }}" @click="openPanel('verify')">查看验根详情</text>
+                <text class="f advActBtn eq" for="{{ detailUseBtns }}" @click="useResult($item)">{{ $item.t }}</text>
+              </div>
+            </scroll>
+            <text class="f advBack" @click="openPanel('main')">返回修改算式</text>
+          </div>
+
+          <!-- 验根详情视图 -->
+          <div class="advOverlay" if="{{ advPanel === 'verify' }}">
+            <text class="f advOvTitle">验根详情</text>
+            <scroll class="advScroll" scroll-y="true" bounces="true">
+              <div class="advScrollIn" style="height: {{ verifyInnerH }}px;">
+                <div class="advCard obsidianCard" for="{{ verifyItems }}">
+                  <text class="f advVerHead" style="color: {{ $item.kept ? '#7CE39B' : '#FF8A80' }};">{{ $item.head }}</text>
+                  <text class="f advVerLine">{{ $item.sides }}</text>
+                  <text class="f advVerReason" style="color: {{ $item.kept ? 'rgba(255,255,255,0.72)' : '#FFCE7A' }};">{{ $item.reason }}</text>
+                </div>
+              </div>
+            </scroll>
+            <text class="f advBack" @click="openPanel('detail')">返回结果</text>
+          </div>
+
+          <!-- 使用帮助视图 -->
+          <div class="advOverlay" if="{{ advPanel === 'help' }}">
+            <text class="f advOvTitle">使用帮助</text>
+            <scroll class="advScroll" scroll-y="true" bounces="true">
+              <div class="advScrollIn" style="height: {{ helpInnerH }}px;">
+                <div class="advCard obsidianCard" for="{{ helpItems }}">
+                  <text class="f advVerHead" style="color: #9FC4FF;">{{ $item.t }}</text>
+                  <text class="f advBodyT">{{ $item.d }}</text>
+                </div>
+              </div>
+            </scroll>
+            <text class="f advBack" @click="openPanel('more')">返回</text>
+          </div>
         </div>
       </div>
 
-      <!-- 多行方程编辑中（尚未求解）：表达式占满 78px 高、预览隐藏；高级模式左下角保留翻页条 -->
-      <div class="dispMultiC" if="{{ isMultiLine && !hasSolveResult }}" style="width: {{ dispW }}px; height: {{ dispH }}px;">
-        <div class="dispPagerMultiC" if="{{ advOn }}" style="width: {{ dispPagerW }}px; height: {{ dispH }}px;">
-          <div class="dispPagerC" style="width: {{ dispPagerW }}px; height: 40px;">
-            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="prevPage">
-              <text class="f pgArrC" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text>
-            </div>
-            <text class="f pgNumC" style="width: {{ pgNumW }}px;">{{ page }}/{{ pageCount }}</text>
-            <div class="pgBtnC" style="width: {{ pgBtnW }}px; height: 36px;" @click="nextPage">
-              <text class="f pgArrC" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text>
-            </div>
+      <!-- ===== 圆屏分支（circle-self-managed）：普通/高级均沿圆的弦宽逐行铺开 ===== -->
+      <div class="circCalc" if="{{ isCircle }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+        <!-- 圆屏普通模式：固定显示屏 + 5 行胶囊键区（[5,6,5,4,3]）+ 下滑 3 个开关 -->
+        <div class="cBaseWrap" if="{{ !advOn }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+          <div class="dispC" style="left: {{ dispX }}px; top: {{ dispTop }}px; width: {{ dispW }}px; height: {{ dispH }}px;">
+            <scroll id="exprScrollC" class="exprBoxC" style="width: {{ dispW }}px; height: 34px;" scroll-x="true" bounces="false">
+              <text class="f exprC" style="width: {{ exprWC }}px; font-size: {{ exprFsC }}px;">{{ exprDisp || '0' }}</text>
+            </scroll>
+            <text class="f previewC" style="width: {{ dispW }}px; height: 44px; line-height: 44px; font-size: {{ eqDone ? 36 : 30 }}px; color: {{ eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.60)' }};">{{ preview }}</text>
           </div>
-        </div>
-        <div class="exprMultiAreaC" style="width: {{ multiExprAreaW }}px; height: {{ dispH }}px;">
-          <text class="f exprBrace" style="height: {{ dispH }}px; line-height: {{ dispH }}px; font-size: {{ braceFontSizeC }}px;">{</text>
-          <scroll id="exprScrollC" class="exprBoxC" style="width: {{ scrollWC }}px; height: {{ dispH }}px;" scroll-x="true" bounces="false">
-            <div class="exprCol" style="width: {{ exprWC }}px; height: {{ dispH }}px;">
-              <text class="f exprLine" for="{{ exprLines }}" style="height: {{ rowHC }}px; line-height: {{ rowHC }}px; font-size: {{ rowFontSizeC }}px;">{{ $item }}</text>
+
+          <scroll class="bodyC" style="top: {{ bodyTop }}px; width: {{ bodyW }}px; height: {{ bodyH }}px;" scroll-y="true" bounces="true">
+            <div class="innerC" style="width: {{ bodyW }}px; height: {{ innerHC }}px;">
+              <div class="keyPadC" style="width: {{ bodyW }}px; height: {{ keyPadH }}px;">
+                <div class="cRow" for="{{ row in baseRowsC }}" style="width: {{ row.w }}px; height: {{ row.h }}px; margin: 0px 0px 0px {{ row.x }}px;">
+                  <text class="f cKey {{ k.cls }}" for="{{ k in row.keys }}" style="width: {{ k.w }}px; height: {{ k.h }}px; line-height: {{ k.h }}px; border-radius: {{ k.r }}px; font-size: {{ k.fs }}px; margin: 0px {{ k.mr }}px 0px 0px;" @click="onKey(k)">{{ k.t }}</text>
+                </div>
+              </div>
+
+              <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ advOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleAdv">
+                <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">高级计算</text>
+                <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ advOn ? '开' : '关' }}</text>
+              </div>
+              <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
+                <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">精确形式显示</text>
+                <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ fracOn ? '精确' : '小数' }}</text>
+              </div>
+              <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
+                <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">按键振动</text>
+                <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ vibOn ? '开' : '关' }}</text>
+              </div>
+              <div class="tailC" style="width: {{ bodyW }}px;"></div>
             </div>
           </scroll>
         </div>
-      </div>
-    </div>
 
-    <scroll class="bodyC" if="{{ isCircle }}" style="top: {{ bodyTop }}px; width: {{ bodyW }}px; height: {{ bodyH }}px;" scroll-y="true" bounces="true">
-      <div class="innerC" style="width: {{ bodyW }}px; height: {{ innerHC }}px;" @touchstart="onTouchStart" @touchend="onTouchEnd">
-        <div class="keyPadC" style="width: {{ bodyW }}px; height: {{ keyPadH }}px;">
-          <div class="cRow" for="{{ row in rows }}" style="width: {{ row.w }}px; height: {{ row.h }}px; margin: 0px 0px 0px {{ row.x }}px;">
-            <text class="f cKey {{ k.cls }}" for="{{ k in row.keys }}" style="width: {{ k.w }}px; height: {{ k.h }}px; line-height: {{ k.h }}px; border-radius: {{ k.r }}px; font-size: {{ k.fs }}px; margin: 0px {{ k.mr }}px 0px 0px;" @click="onKey(k)">{{ k.t }}</text>
+        <!-- 圆屏高级模式：全弦宽显示屏 + 4 胶囊模式栏 + 沿弦宽逐行收窄按键矩阵 -->
+        <div class="cAdvWrap" if="{{ advOn }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+          <div class="cAdvWork" if="{{ advPanel !== 'detail' && advPanel !== 'verify' && advPanel !== 'help' }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+            <div class="cAdvDisp obsidianCard" style="left: {{ caDispX }}px; top: {{ caDispY }}px; width: {{ caDispW }}px; height: {{ caDispH }}px;">
+              <div class="cAdvExprBox" style="width: {{ caDispInW }}px; height: 54px;">
+                <div class="cAdvLineRow" for="{{ advLines }}" style="width: {{ caDispInW }}px; height: {{ caLineH }}px;" @click="onTapLine($item.idx)">
+                  <text class="f cAdvBadge" if="{{ $item.badge }}" style="width: {{ caBadgeW }}px; height: {{ caLineH }}px; line-height: {{ caLineH }}px; color: {{ $item.active ? '#FFCE7A' : 'rgba(255,255,255,0.55)' }};">{{ $item.badge }}</text>
+                  <text class="f cAdvLineT" style="width: {{ $item.badge ? caLineTextW : caDispInW }}px; height: {{ caLineH }}px; line-height: {{ caLineH }}px; font-size: {{ caExprFs }}px; color: {{ $item.active ? '#FFFFFF' : 'rgba(255,255,255,0.72)' }};">{{ $item.text }}</text>
+                </div>
+              </div>
+              <div class="cAdvStatus" style="width: {{ caDispInW }}px; height: 22px;">
+                <text class="f cAdvChip" if="{{ advMode === 'sci' && !advArgLabel }}" style="width: {{ caChipW }}px;" @click="toggleDeg">{{ degOn ? 'DEG' : 'RAD' }}</text>
+                <text class="f cAdvChipArg" if="{{ advArgLabel }}" style="width: {{ caArgChipW }}px;" @click="onNextArg">{{ advArgLabel }} ›</text>
+                <text class="f cAdvChipMode" if="{{ advMode === 'eq' && !advArgLabel }}" style="width: {{ caChipW }}px;">{{ fracOn ? '精确' : '小数' }}</text>
+                <text class="f cAdvPreview" if="{{ !advArgLabel }}" style="width: {{ caPreviewW }}px; font-size: {{ advResFs }}px; color: {{ advResColor }};" @click="onResultTap">{{ advStatusText }}</text>
+              </div>
+            </div>
+
+            <div class="cAdvMode" style="left: {{ caModeX }}px; top: {{ caModeY }}px; width: {{ caModeW }}px; height: {{ caModeH }}px;">
+              <text class="f cAdvTab" style="width: {{ caTabW }}px; height: {{ caModeH }}px; line-height: {{ caModeH - 2 }}px; border-radius: {{ caTabR }}px; margin-right: {{ caTabGap }}px; background-color: {{ advMode === 'sci' && advPanel === 'main' ? '#0D6EFF' : '#141C2E' }}; color: {{ advMode === 'sci' && advPanel === 'main' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="setMode('sci')">科学</text>
+              <text class="f cAdvTab" style="width: {{ caTabW }}px; height: {{ caModeH }}px; line-height: {{ caModeH - 2 }}px; border-radius: {{ caTabR }}px; margin-right: {{ caTabGap }}px; background-color: {{ advMode === 'eq' && advPanel === 'main' ? '#0D6EFF' : '#141C2E' }}; color: {{ advMode === 'eq' && advPanel === 'main' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="setMode('eq')">方程</text>
+              <text class="f cAdvTab" style="width: {{ caTabW }}px; height: {{ caModeH }}px; line-height: {{ caModeH - 2 }}px; border-radius: {{ caTabR }}px; margin-right: {{ caTabGap }}px; background-color: {{ advPanel === 'edit' ? '#0D6EFF' : '#141C2E' }}; color: {{ advPanel === 'edit' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="openPanel('edit')">编辑</text>
+              <text class="f cAdvTab" style="width: {{ caTabW }}px; height: {{ caModeH }}px; line-height: {{ caModeH - 2 }}px; border-radius: {{ caTabR }}px; background-color: {{ advPanel === 'more' ? '#0D6EFF' : '#141C2E' }}; color: {{ advPanel === 'more' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="openPanel('more')">更多</text>
+            </div>
+
+            <!-- 圆屏弦宽按键矩阵（sci/eq 6×6，func/sym 4×6，edit 4×4） -->
+            <div class="cAdvPad" if="{{ advPanel !== 'more' }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+              <div class="cAdvRow" for="{{ row in advRowsC }}" style="left: {{ row.x }}px; top: {{ row.y }}px; width: {{ row.w }}px; height: {{ row.h }}px;">
+                <text class="f cAdvKey {{ k.cls }}" for="{{ k in row.keys }}" style="width: {{ k.w }}px; height: {{ k.h }}px; line-height: {{ k.lh }}px; border-radius: {{ k.r }}px; font-size: {{ k.fs }}px; margin-right: {{ k.mr }}px;" @click="onAdvKey(k)" @touchstart="onAdvTouchStart(k)" @touchend="stopDelRepeat" @touchcancel="stopDelRepeat">{{ k.t }}</text>
+              </div>
+            </div>
+
+            <!-- 圆屏「更多」面板：6 行胶囊按弦宽收窄居中 -->
+            <div class="cAdvMoreBox" if="{{ advPanel === 'more' }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+              <div class="cAdvMoreRow" style="left: {{ cm0.x }}px; top: {{ cm0.y }}px; width: {{ cm0.w }}px; height: {{ cm0.h }}px; border-radius: {{ cm0.r }}px; background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
+                <text class="f cAdvMoreL">精确形式</text>
+                <text class="f cAdvMoreR">{{ fracOn ? '精确' : '小数' }}</text>
+              </div>
+              <div class="cAdvMoreRow" style="left: {{ cm1.x }}px; top: {{ cm1.y }}px; width: {{ cm1.w }}px; height: {{ cm1.h }}px; border-radius: {{ cm1.r }}px; background-color: #141C2E;" @click="toggleDeg">
+                <text class="f cAdvMoreL">角度单位</text>
+                <text class="f cAdvMoreR">{{ degOn ? 'DEG' : 'RAD' }}</text>
+              </div>
+              <div class="cAdvMoreRow" style="left: {{ cm2.x }}px; top: {{ cm2.y }}px; width: {{ cm2.w }}px; height: {{ cm2.h }}px; border-radius: {{ cm2.r }}px; background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
+                <text class="f cAdvMoreL">按键振动</text>
+                <text class="f cAdvMoreR">{{ vibOn ? '开' : '关' }}</text>
+              </div>
+              <div class="cAdvMoreRow" style="left: {{ cm3.x }}px; top: {{ cm3.y }}px; width: {{ cm3.w }}px; height: {{ cm3.h }}px; border-radius: {{ cm3.r }}px; background-color: #141C2E;" @click="openPanel('help')">
+                <text class="f cAdvMoreL">使用帮助</text>
+                <text class="f cAdvMoreR">查看</text>
+              </div>
+              <div class="cAdvMoreRow" style="left: {{ cm4.x }}px; top: {{ cm4.y }}px; width: {{ cm4.w }}px; height: {{ cm4.h }}px; border-radius: {{ cm4.r }}px; background-color: #3A2020;" @click="toggleAdv">
+                <text class="f cAdvMoreL" style="color: #FF8A80;">关闭高级</text>
+                <text class="f cAdvMoreR" style="color: #FF8A80;">退出</text>
+              </div>
+              <div class="cAdvMoreRow" style="left: {{ cm5.x }}px; top: {{ cm5.y }}px; width: {{ cm5.w }}px; height: {{ cm5.h }}px; border-radius: {{ cm5.r }}px; background-color: #1D2B44;" @click="openPanel('main')">
+                <text class="f cAdvMoreL" style="color: #9FC4FF;">返回键盘</text>
+                <text class="f cAdvMoreR" style="color: #9FC4FF;">‹</text>
+              </div>
+            </div>
+          </div>
+
+          <!-- 圆屏详情视图 -->
+          <div class="cAdvOverlay" if="{{ advPanel === 'detail' }}" style="top: {{ coTop }}px; width: {{ scrW }}px; height: {{ coH }}px;">
+            <text class="f cAdvOvTitle" style="left: {{ coTitleX }}px; width: {{ coTitleW }}px;">{{ detailTitle }}</text>
+            <scroll class="cAdvScroll" style="top: {{ coScrollTop }}px; width: {{ scrW }}px; height: {{ coScrollH }}px;" scroll-y="true" bounces="true">
+              <div class="cAdvScrollIn" style="width: {{ coCardW }}px; margin-left: {{ coCardX }}px; height: {{ detailInnerH }}px;">
+                <text class="f cAdvSecT" style="width: {{ coTextW }}px;">原式</text>
+                <div class="cAdvCard obsidianCard" style="width: {{ coCardW }}px;">
+                  <text class="f cAdvBodyT" for="{{ detailExprLines }}" style="width: {{ coTextW }}px;">{{ $item }}</text>
+                </div>
+                <text class="f cAdvSecT" style="width: {{ coTextW }}px;">{{ detailResLabel }}</text>
+                <div class="cAdvCard obsidianCard" style="width: {{ coCardW }}px;">
+                  <text class="f cAdvResBig" for="{{ detailResLines }}" style="width: {{ coTextW }}px; color: {{ detailResColor }};">{{ $item }}</text>
+                  <text class="f cAdvSubT" if="{{ detailNote }}" style="width: {{ coTextW }}px;">{{ detailNote }}</text>
+                </div>
+                <text class="f cAdvActBtn fn" if="{{ detailHasVerify }}" style="width: {{ coCardW }}px;" @click="openPanel('verify')">查看验根详情</text>
+                <text class="f cAdvActBtn eq" for="{{ detailUseBtns }}" style="width: {{ coCardW }}px;" @click="useResult($item)">{{ $item.t }}</text>
+              </div>
+            </scroll>
+            <text class="f cAdvBack" style="left: {{ coBackX }}px; top: {{ coBackY }}px; width: {{ coBackW }}px; height: {{ coBackH }}px; line-height: {{ coBackH - 2 }}px; border-radius: {{ coBackR }}px;" @click="openPanel('main')">返回修改算式</text>
+          </div>
+
+          <!-- 圆屏验根详情视图 -->
+          <div class="cAdvOverlay" if="{{ advPanel === 'verify' }}" style="top: {{ coTop }}px; width: {{ scrW }}px; height: {{ coH }}px;">
+            <text class="f cAdvOvTitle" style="left: {{ coTitleX }}px; width: {{ coTitleW }}px;">验根详情</text>
+            <scroll class="cAdvScroll" style="top: {{ coScrollTop }}px; width: {{ scrW }}px; height: {{ coScrollH }}px;" scroll-y="true" bounces="true">
+              <div class="cAdvScrollIn" style="width: {{ coCardW }}px; margin-left: {{ coCardX }}px; height: {{ verifyInnerH }}px;">
+                <div class="cAdvCard obsidianCard" for="{{ verifyItems }}" style="width: {{ coCardW }}px;">
+                  <text class="f cAdvVerHead" style="width: {{ coTextW }}px; color: {{ $item.kept ? '#7CE39B' : '#FF8A80' }};">{{ $item.head }}</text>
+                  <text class="f cAdvVerLine" style="width: {{ coTextW }}px;">{{ $item.sides }}</text>
+                  <text class="f cAdvVerReason" style="width: {{ coTextW }}px; color: {{ $item.kept ? 'rgba(255,255,255,0.72)' : '#FFCE7A' }};">{{ $item.reason }}</text>
+                </div>
+              </div>
+            </scroll>
+            <text class="f cAdvBack" style="left: {{ coBackX }}px; top: {{ coBackY }}px; width: {{ coBackW }}px; height: {{ coBackH }}px; line-height: {{ coBackH - 2 }}px; border-radius: {{ coBackR }}px;" @click="openPanel('detail')">返回结果</text>
+          </div>
+
+          <!-- 圆屏帮助视图 -->
+          <div class="cAdvOverlay" if="{{ advPanel === 'help' }}" style="top: {{ coTop }}px; width: {{ scrW }}px; height: {{ coH }}px;">
+            <text class="f cAdvOvTitle" style="left: {{ coTitleX }}px; width: {{ coTitleW }}px;">使用帮助</text>
+            <scroll class="cAdvScroll" style="top: {{ coScrollTop }}px; width: {{ scrW }}px; height: {{ coScrollH }}px;" scroll-y="true" bounces="true">
+              <div class="cAdvScrollIn" style="width: {{ coCardW }}px; margin-left: {{ coCardX }}px; height: {{ helpInnerH }}px;">
+                <div class="cAdvCard obsidianCard" for="{{ helpItems }}" style="width: {{ coCardW }}px;">
+                  <text class="f cAdvVerHead" style="width: {{ coTextW }}px; color: #9FC4FF;">{{ $item.t }}</text>
+                  <text class="f cAdvBodyT" style="width: {{ coTextW }}px;">{{ $item.d }}</text>
+                </div>
+              </div>
+            </scroll>
+            <text class="f cAdvBack" style="left: {{ coBackX }}px; top: {{ coBackY }}px; width: {{ coBackW }}px; height: {{ coBackH }}px; line-height: {{ coBackH - 2 }}px; border-radius: {{ coBackR }}px;" @click="openPanel('more')">返回</text>
           </div>
         </div>
-
-        <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ advOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleAdv">
-          <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">高级计算</text>
-          <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ advOn ? '开' : '关' }}</text>
-        </div>
-        <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
-          <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">精确形式显示</text>
-          <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ fracOn ? '精确' : '小数' }}</text>
-        </div>
-        <div class="swRowC" style="width: {{ swW }}px; margin: 4px 0px 0px {{ swX }}px; background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
-          <text class="f swLabelC" style="width: {{ swLabelW }}px; font-size: {{ swFs }}px;">按键振动</text>
-          <text class="f swStateC" style="width: {{ swStateW }}px; font-size: {{ swFs }}px;">{{ vibOn ? '开' : '关' }}</text>
-        </div>
-
-        <div class="tailC" style="width: {{ bodyW }}px;"></div>
       </div>
-    </scroll>
 
-    <backbtn></backbtn>
-  </div></div>
+      <backbtn></backbtn>
+    </div>
+  </div>
 </template>
 
 <style>
 /* circle-self-managed */
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 
-/* 纵向可滚：y=80..466，pagehead 与 backbtn 留在 scroll 之外 */
+/* ===== 非圆屏包装与普通计算器（逐字节保留 main 布局几何与 R10 常量） ===== */
+.flatCalc { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
 .body { position: absolute; left: 0px; top: 80px; width: 212px; height: 386px; }
 .inner { width: 212px; flex-direction: column; }
 
-/* 流式排版：所有子元素靠 margin 留白，不再用 position:absolute。
-   flex-shrink:0 必须显式写：innerH 估值偏小时缺省会压缩子元素，
-   Pro 包曾因 BASE_H 少算 42px 把第 4 行按键压没（textShow 同坑） */
 .exprArea { width: 188px; height: 42px; margin: 0px 12px; flex-shrink: 0; flex-direction: row; }
 .exprBrace { width: 14px; margin-right: 2px; text-align: center; color: #FFFFFF; font-weight: 300; }
 .exprBox { width: 188px; height: 42px; flex-shrink: 0; }
-/* 宽度必须显式给：<text> 默认被拉满到父宽，内层横向 scroll 就没有可滚内容。
-   这里用内联 style 绑定 exprW，按字符数收紧滚动范围，避免滑到一片空白。 */
 .expr { width: 188px; height: 42px; line-height: 42px; font-size: 24px; color: #FFFFFF; }
 .exprCol { flex-direction: column; }
 .exprLine { width: 100%; color: #FFFFFF; }
 .preview { width: 188px; height: 46px; margin: 2px 12px; line-height: 46px; text-align: right; font-size: 34px; color: rgba(255,255,255,0.55); text-overflow: ellipsis; lines: 1; flex-shrink: 0; }
-.pad { width: 192px; margin: 0px 10px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; position: relative; left: 0px; top: 0px; }
+.pad { width: 192px; margin: 0px 10px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
 
 .key { width: 44px; height: 42px; line-height: 42px; margin: 2px; text-align: center; border-radius: 14px; font-size: 22px; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); }
+.advKey { width: 47px; height: 38px; line-height: 38px; margin: 1px 2px; border-radius: 10px; text-align: center; font-size: 14px; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255,255,255,0.12); lines: 1; flex-shrink: 0; }
 .cKey { text-align: center; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); flex-shrink: 0; }
+.cAdvKey { text-align: center; color: #FFFFFF; background-color: #141C2E; border: 1px solid rgba(255,255,255,0.12); lines: 1; flex-shrink: 0; }
 .num { background-color: #141C2E; }
 .fn { background-color: #1D2B44; color: #9FC4FF; }
 .op { background-color: #0D6EFF; }
-.eq { background-color: #0D6EFF; }
+.eq { background-color: #0D6EFF; color: #FFFFFF; }
 .clear { background-color: #3A2020; color: #FF8A80; }
-/* 变量键与关系键各写一条单类规则：本渲染器会把复合规则套到所有同基类元素 */
 .keyVar { background-color: #2A2436; color: #C7B3FF; }
 .keyRel { background-color: #33291A; color: #FFCE7A; }
 .keyConst { background-color: #2A2436; color: #C7B3FF; }
 .keyTrig { background-color: #1E2A38; color: #9FC4FF; }
-.keySm { font-size: 16px; background-color: #1E2A38; color: #9FC4FF; }
-
-.advWrap { width: 212px; flex-direction: column; flex-shrink: 0; }
-.secLabel { width: 192px; height: 22px; margin: 0px 10px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.55); }
-.solveHint { width: 192px; height: 20px; margin: 0px 10px; line-height: 20px; font-size: 14px; color: rgba(255,255,255,0.55); }
-.noSol { width: 192px; height: 24px; margin: 4px 10px 0px 10px; line-height: 24px; font-size: 16px; color: #FF8A80; }
-/* 卡片不用横向 padding：宽度只走 margin，不依赖 box-sizing 的取值。
-   宽度取到 206（与 theme.css 的 .card 一致）：解集那行最长约 188px，136px 会被截断。 */
-.resultCard { width: 206px; margin: 4px 3px 0px 3px; border-radius: 16px; padding: 8px 0px; flex-direction: column; }
-.rLine { width: 194px; margin: 0px 6px; height: 22px; line-height: 22px; font-size: 14px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
+.keySm { font-size: 14px; background-color: #1E2A38; color: #9FC4FF; }
+.keyDanger { background-color: #3A2020; color: #FF8A80; }
 
 .swRow { width: 192px; height: 46px; margin: 2px 10px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); flex-direction: row; align-items: center; flex-shrink: 0; }
 .swLabel { width: 116px; margin-left: 14px; font-size: 15px; color: #FFFFFF; }
 .swState { width: 44px; margin-right: 14px; text-align: right; font-size: 15px; color: rgba(255,255,255,0.7); }
-
 .tail { width: 212px; height: 24px; flex-shrink: 0; }
 
-/* 圆屏专属类：全部几何由 calcCircle 运行期绑定到内联 style，不写死与非圆屏替代表碰撞的像素值 */
-.dispC { position: absolute; left: 0px; top: 78px; width: 300px; height: 78px; flex-direction: column; }
-.dispSingleC { flex-direction: column; flex-shrink: 0; }
-.dispMultiC { flex-direction: row; justify-content: space-between; align-items: flex-end; flex-shrink: 0; }
-.exprMultiAreaC { flex-direction: row; flex-shrink: 0; }
-.exprBoxC { height: 34px; flex-shrink: 0; }
-.exprC { height: 34px; line-height: 34px; color: #FFFFFF; }
-.dispFootC { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
-.dispPagerMultiC { flex-direction: column; justify-content: flex-end; align-items: flex-start; padding-bottom: 2px; flex-shrink: 0; }
-.dispPagerC { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
-.pgBtnC { border-radius: 18px; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.14); align-items: center; justify-content: center; flex-shrink: 0; }
-.pgArrC { width: 40px; height: 34px; line-height: 34px; text-align: center; font-size: 24px; }
-.pgNumC { height: 36px; line-height: 36px; text-align: center; font-size: 16px; color: rgba(255,255,255,0.72); }
-.previewC { text-align: right; text-overflow: ellipsis; lines: 2; flex-shrink: 0; }
+/* ===== 高级计算器固定布局（band10 基线 212×520，y=78..466） ===== */
+.advRoot { position: absolute; left: 0px; top: 78px; width: 212px; height: 388px; }
+.advWork { position: absolute; left: 0px; top: 0px; width: 212px; height: 388px; flex-direction: column; }
 
+.advDisp { width: 204px; height: 102px; margin: 0px 4px 4px 4px; border-radius: 14px; flex-direction: column; flex-shrink: 0; }
+.advExprBox { width: 196px; height: 68px; margin: 2px 4px 0px 4px; flex-direction: column; justify-content: center; flex-shrink: 0; }
+.advLineRow { width: 196px; flex-direction: row; align-items: center; flex-shrink: 0; }
+.advBadge { width: 18px; font-size: 14px; text-align: left; flex-shrink: 0; }
+.advLineT { width: 178px; text-align: right; lines: 1; text-overflow: clip; color: #FFFFFF; }
+
+.advStatus { width: 196px; height: 28px; margin: 0px 4px 2px 4px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.advChip { width: 46px; height: 24px; line-height: 24px; border-radius: 8px; text-align: center; font-size: 14px; color: #9FC4FF; background-color: #1D2B44; flex-shrink: 0; }
+.advChipArg { width: 170px; height: 24px; line-height: 24px; border-radius: 8px; text-align: center; font-size: 14px; color: #FFCE7A; background-color: #33291A; flex-shrink: 0; }
+.advChipMode { width: 46px; height: 24px; line-height: 24px; border-radius: 8px; text-align: center; font-size: 14px; color: #C7B3FF; background-color: #2A2436; flex-shrink: 0; }
+.advPreview { width: 146px; height: 26px; line-height: 26px; text-align: right; font-size: 18px; lines: 1; text-overflow: ellipsis; color: rgba(255,255,255,0.72); }
+
+.advMode { width: 204px; height: 32px; margin: 0px 4px 4px 4px; flex-direction: row; flex-shrink: 0; }
+.advTab { width: 49px; height: 32px; line-height: 32px; margin: 0px 1px; border-radius: 10px; text-align: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+
+.advPad { width: 204px; height: 244px; margin: 0px 4px 0px 4px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+
+.advMoreBox { width: 204px; height: 244px; margin: 0px 4px 0px 4px; flex-direction: column; flex-shrink: 0; }
+.advMoreRow { width: 200px; height: 38px; margin: 1px 2px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.advMoreL { width: 120px; margin-left: 10px; font-size: 14px; color: #FFFFFF; lines: 1; }
+.advMoreR { width: 56px; margin-right: 10px; text-align: right; font-size: 14px; color: rgba(255,255,255,0.72); lines: 1; }
+
+.advOverlay { position: absolute; left: 0px; top: 0px; width: 212px; height: 388px; background-color: #000000; }
+.advOvTitle { position: absolute; left: 0px; top: 0px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; color: #FFFFFF; }
+.advScroll { position: absolute; left: 4px; top: 30px; width: 204px; height: 312px; }
+.advScrollIn { width: 204px; flex-direction: column; }
+.advSecT { width: 196px; height: 22px; line-height: 22px; margin: 4px 4px 2px 4px; font-size: 14px; color: rgba(255,255,255,0.55); flex-shrink: 0; }
+.advCard { width: 200px; margin: 2px 2px 4px 2px; border-radius: 12px; padding: 6px 0px; flex-direction: column; flex-shrink: 0; }
+.advBodyT { width: 184px; margin: 0px 8px; font-size: 14px; line-height: 20px; color: #FFFFFF; }
+.advResBig { width: 184px; margin: 0px 8px; font-size: 18px; line-height: 24px; color: #FFFFFF; }
+.advSubT { width: 184px; margin: 4px 8px 0px 8px; font-size: 14px; line-height: 19px; color: #FFCE7A; }
+.advVerHead { width: 184px; margin: 0px 8px; font-size: 15px; line-height: 22px; }
+.advVerLine { width: 184px; margin: 2px 8px 0px 8px; font-size: 14px; line-height: 20px; color: #FFFFFF; }
+.advVerReason { width: 184px; margin: 2px 8px 0px 8px; font-size: 14px; line-height: 20px; }
+.advActBtn { width: 200px; height: 38px; line-height: 38px; margin: 4px 2px 2px 2px; border-radius: 12px; text-align: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+.advBack { position: absolute; left: 6px; top: 346px; width: 200px; height: 38px; line-height: 38px; border-radius: 12px; text-align: center; font-size: 15px; color: #FFFFFF; background-color: #1D2B44; border: 1px solid rgba(255,255,255,0.12); }
+
+/* ===== 圆屏专属类（全部几何由 calcCircle 运行期绑定到内联 style） ===== */
+.circCalc { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cBaseWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.dispC { position: absolute; left: 0px; top: 78px; width: 300px; height: 78px; flex-direction: column; }
+.exprBoxC { height: 34px; flex-shrink: 0; }
+.exprC { height: 34px; line-height: 34px; text-align: right; color: #FFFFFF; }
+.previewC { text-align: right; text-overflow: ellipsis; lines: 1; flex-shrink: 0; }
 .bodyC { position: absolute; left: 0px; top: 158px; width: 300px; height: 248px; }
 .innerC { flex-direction: column; }
 .keyPadC { flex-direction: column; flex-shrink: 0; }
 .cRow { flex-direction: row; align-items: center; flex-shrink: 0; }
-
 .swRowC { height: 46px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px; flex-shrink: 0; }
 .swLabelC { height: 44px; line-height: 44px; color: #FFFFFF; text-align: left; }
 .swStateC { height: 44px; line-height: 44px; color: rgba(255,255,255,0.72); text-align: right; }
 .tailC { height: 32px; flex-shrink: 0; }
+
+.cAdvWrap { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cAdvWork { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cAdvDisp { position: absolute; border-radius: 16px; padding: 2px 10px; flex-direction: column; justify-content: space-between; }
+.cAdvExprBox { flex-direction: column; justify-content: center; flex-shrink: 0; }
+.cAdvLineRow { flex-direction: row; align-items: center; flex-shrink: 0; }
+.cAdvBadge { font-size: 14px; text-align: left; flex-shrink: 0; }
+.cAdvLineT { text-align: right; lines: 1; text-overflow: clip; color: #FFFFFF; flex-shrink: 0; }
+.cAdvStatus { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.cAdvChip { height: 22px; line-height: 22px; border-radius: 11px; text-align: center; font-size: 14px; color: #9FC4FF; background-color: #1D2B44; flex-shrink: 0; }
+.cAdvChipArg { height: 22px; line-height: 22px; border-radius: 11px; text-align: center; font-size: 14px; color: #FFCE7A; background-color: #33291A; flex-shrink: 0; }
+.cAdvChipMode { height: 22px; line-height: 22px; border-radius: 11px; text-align: center; font-size: 14px; color: #C7B3FF; background-color: #2A2436; flex-shrink: 0; }
+.cAdvPreview { height: 22px; line-height: 22px; text-align: right; lines: 1; text-overflow: ellipsis; color: rgba(255,255,255,0.72); flex-shrink: 0; }
+.cAdvMode { position: absolute; flex-direction: row; }
+.cAdvTab { text-align: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+.cAdvPad { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cAdvRow { position: absolute; flex-direction: row; align-items: center; }
+.cAdvMoreBox { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cAdvMoreRow { position: absolute; border: 1px solid rgba(255,255,255,0.12); flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px; }
+.cAdvMoreL { font-size: 14px; color: #FFFFFF; lines: 1; }
+.cAdvMoreR { text-align: right; font-size: 14px; color: rgba(255,255,255,0.72); lines: 1; }
+
+.cAdvOverlay { position: absolute; left: 0px; background-color: #000000; }
+.cAdvOvTitle { position: absolute; top: 2px; height: 26px; line-height: 26px; text-align: center; font-size: 15px; color: #FFFFFF; lines: 1; }
+.cAdvScroll { position: absolute; left: 0px; }
+.cAdvScrollIn { flex-direction: column; }
+.cAdvSecT { height: 22px; line-height: 22px; margin: 4px 0px 2px 0px; font-size: 14px; color: rgba(255,255,255,0.55); flex-shrink: 0; }
+.cAdvCard { margin: 2px 0px 4px 0px; border-radius: 14px; padding: 6px 9px; flex-direction: column; flex-shrink: 0; }
+.cAdvBodyT { font-size: 14px; line-height: 20px; color: #FFFFFF; }
+.cAdvResBig { font-size: 18px; line-height: 24px; color: #FFFFFF; }
+.cAdvSubT { margin-top: 4px; font-size: 14px; line-height: 19px; color: #FFCE7A; }
+.cAdvVerHead { font-size: 15px; line-height: 22px; }
+.cAdvVerLine { margin-top: 2px; font-size: 14px; line-height: 20px; color: #FFFFFF; }
+.cAdvVerReason { margin-top: 2px; font-size: 14px; line-height: 20px; }
+.cAdvActBtn { height: 38px; line-height: 38px; margin: 4px 0px 2px 0px; border-radius: 19px; text-align: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+.cAdvBack { position: absolute; text-align: center; font-size: 15px; color: #FFFFFF; background-color: #1D2B44; border: 1px solid rgba(255,255,255,0.12); }
 </style>
 
 <script>
-/** 功能与按键语义借鉴 Open_Modular_Boardgame_Companion（MIT, Copyright (c) 2025 MinimumBubble11）；求值引擎为本项目自研，未复制其源码。 */
+/** 功能与按键语义借鉴 Open_Modular_Boardgame_Companion（MIT, Copyright (c) 2025 MinimumBubble11）；求值与求解引擎为本项目自研，未复制其源码。 */
 import g from '../../utils/g'
-import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
-import calcCircle from '../../utils/calcCircle'
-import pager from '../../utils/pager'
 import calc from '../../utils/calc'
 import solver from '../../utils/solver'
+import editor from '../../utils/calcEditor'
+import keymaps from '../../utils/calcKeymaps'
+import calcCircle from '../../utils/calcCircle'
+import { PROFILE, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
 
@@ -265,122 +486,106 @@ const CIRCLE_BASE = [
   { t: '=', v: 'EQ', cls: 'eq' }
 ]
 
-const CIRCLE_SPECS = {
-  base: [5, 6, 5, 4, 3],
-  sci: [4, 4, 4, 3],
-  adv: [4, 3],
-  eq: [4, 4, 4]
-}
+const CIRCLE_BASE_SPEC = [5, 6, 5, 4, 3]
 
-function makeSciLayout(degOn) {
-  return [
-    { t: 'sin', v: 'sin(', cls: 'keyTrig' }, { t: 'cos', v: 'cos(', cls: 'keyTrig' },
-    { t: 'tan', v: 'tan(', cls: 'keyTrig' }, { t: degOn ? 'DEG' : 'RAD', v: 'DEG', cls: 'fn' },
-    { t: 'asin', v: 'asin(', cls: 'keySm' }, { t: 'acos', v: 'acos(', cls: 'keySm' },
-    { t: 'atan', v: 'atan(', cls: 'keySm' }, { t: '°', v: '°', cls: 'keyTrig' },
-    { t: 'π', v: 'π', cls: 'keyConst' }, { t: 'e', v: 'e', cls: 'keyConst' },
-    { t: 'x²', v: '^2', cls: 'fn' }, { t: 'x³', v: '^3', cls: 'fn' },
-    { t: '10^', v: 'POW10', cls: 'fn' }, { t: '(', v: '(', cls: 'fn' },
-    { t: ')', v: ')', cls: 'fn' }
-  ]
-}
+const CONTINUE = ['+', '-', '*', '/', '^', '%', '!', '°', '^2', '^3']
 
-/** 高级函数 7 键：5 个需求函数 + C / 求解 */
-const ADV_LAYOUT = [
-  { t: '1/x', v: 'inv(', cls: 'fn' }, { t: '|x|', v: '|', cls: 'fn' },
-  { t: 'n!', v: '!', cls: 'fn' }, { t: 'ln', v: 'ln(', cls: 'fn' },
-  { t: 'log', v: 'log(', cls: 'fn' }, { t: 'C', v: 'C', cls: 'clear' },
-  { t: '求解', v: 'SOLVE', cls: 'eq' }
-]
-
-/** 方程 / 不等式 12 键：变量 3 + 分句符 1 + 关系 4 + 括号 2 + 回车 1 + 插入型等号 1 */
-const EQ_LAYOUT = [
-  { t: 'x', v: 'x', cls: 'keyVar' }, { t: 'y', v: 'y', cls: 'keyVar' },
-  { t: 'z', v: 'z', cls: 'keyVar' }, { t: ';', v: ';', cls: 'fn' },
-  { t: '=', v: '=', cls: 'keyRel' }, { t: '<', v: '<', cls: 'keyRel' },
-  { t: '>', v: '>', cls: 'keyRel' }, { t: '≤', v: '<=', cls: 'keyRel' },
-  { t: '≥', v: '>=', cls: 'keyRel' }, { t: '(', v: '(', cls: 'fn' },
-  { t: ')', v: ')', cls: 'fn' }, { t: '↵', v: 'ENTER', cls: 'fn' }
-]
-
-/** 圆屏方程键：手环 MiSans 缺 U+21B5 (↵) 会显示豆腐块，显示标签改用「换行」（同 input.ux） */
-const CIRCLE_EQ = EQ_LAYOUT.map((k) => k.v === 'ENTER' ? { t: '换行', v: 'ENTER', cls: 'fn' } : k)
-
-/** 算完一次后按这些键继续接在结果后面，其余键开始新算式 */
-const CONTINUE = [
-  '+', '-', '*', '/', '^', '%', '=', '>', '<', '>=', '<=', ';', '!', '|', '(', ')',
-  '^2', '^3', '°', '\n'
-]
-
-/** 纵向滚动的内容高度：必须 ≥ 实际渲染高度，否则底部被裁掉、且滚不过去
- *  （Pro 曾把 ADV_H 估成 408、实际 500，三个开关只露出第二个，第三个点不到）。
- *  这里逐段按 CSS 排版累加，不写死总数：改 CSS 高度时下面常量跟着改即可，
- *  两机型行数相同（KEYS_PER_ROW 一致），也就不必各估一份。
- *  发行门禁 R10 会拿 CSS 反查这些常量，改了 CSS 忘了改这里会直接拦下构建。 */
-const EXPR_H = 42        // .exprArea 高
-const PREVIEW_H = 50     // .preview 高 46 + 上下 margin 2×2
-const KEY_ROW_H = 46     // .key 高 42 + 上下 margin 2×2
-const SEC_H = 22         // .secLabel 高
-const HINT_H = 20        // .solveHint 高
-const SW_H = 50          // .swRow 高 46 + 上下 margin 2×2
-const TAIL_H = 24        // .tail 高
-const NO_SOL_H = 28      // .noSol 高 24 + 上 margin 4
-const R_LINE_H = 22      // .rLine 高（结果卡每行）
-const CARD_H = 20        // .resultCard padding 8×2 + 上 margin 4
-const SLACK_H = 4        // 余量：实测渲染比 CSS 盒子高 1~2px，留 4px 保险
-const SEC_COUNT = 3      // .secLabel 个数（科学函数 / 高级函数 / 方程不等式）
-const SW_COUNT = 3       // .swRow 个数（高级计算 / 精确形式 / 按键振动）
-/** 一行几个键：.pad 宽 ÷ (.key 宽 + 左右 margin 2×2)
- *  band10 192÷48=4，Pro 316÷79=4 —— 行数相同，两机型共用一套高度常量 */
+// 普通模式滚动高度常量（门禁 R10 与 CSS 核对）
+const EXPR_H = 42
+const PREVIEW_H = 50
+const KEY_ROW_H = 46
+const SW_H = 50
+const TAIL_H = 24
+const SLACK_H = 4
+const SW_COUNT = 3
 const KEYS_PER_ROW = 4
 
-const IS_CIRCLE = SHAPE === 'circle'
-const CIRCLE_BUMP = IS_CIRCLE && (SCREEN.ppi || 0) >= 340 ? 1 : 0
-const CIRCLE_DISP = IS_CIRCLE ? calcCircle.displayBox(SCREEN) : { x: 0, y: 78, w: 212, h: 78 }
-const CIRCLE_BODY = IS_CIRCLE ? calcCircle.bodyBox(SCREEN, SAFE) : { x: 0, y: 158, w: 212, h: 248 }
-const CIRCLE_PAGER_BTN_W = 44
-const CIRCLE_PAGER_NUM_W = 40
-const CIRCLE_PAGER_W = CIRCLE_PAGER_BTN_W * 2 + CIRCLE_PAGER_NUM_W + 4 // 132
-const CIRCLE_SW_H = 50   // .swRowC 46 + 上 margin 4
-const CIRCLE_TAIL_H = 32 // .tailC 32
-const CIRCLE_SW_W = SAFE.cardW
-const CIRCLE_SW_X = Math.round((SCREEN.w - CIRCLE_SW_W) / 2)
-const CIRCLE_INNER_H = CIRCLE_BODY.h + SW_COUNT * CIRCLE_SW_H + CIRCLE_TAIL_H
+// 高级模式固定键盘几何常量（门禁 R10 按 profile 校验）
+const ADV_ROOT_TOP = 78
+const ADV_ROOT_H = 388
+const ADV_DISP_H = 102
+const ADV_MODE_H = 32
+const ADV_PAD_W = 204
+const ADV_PAD_H = 244
+const ADV_KEY_W = 47
+const ADV_KEY_H = 38
+const ADV_KEY_M = 2
+const ADV_COLS = 4
+const ADV_ROWS = 6
 
-/** n 个键排进 .pad 占多高 */
-function padH(n) {
-  return Math.ceil(n / KEYS_PER_ROW) * KEY_ROW_H
+const BASE_H = EXPR_H + PREVIEW_H + Math.ceil(LAYOUT.length / KEYS_PER_ROW) * KEY_ROW_H + SW_COUNT * SW_H + TAIL_H + SLACK_H
+
+const IS_CIRCLE = SHAPE === 'circle'
+const C_DISP = IS_CIRCLE ? calcCircle.displayBox(SCREEN) : { x: 0, y: 78, w: 300, h: 78 }
+const C_BODY = IS_CIRCLE ? calcCircle.bodyBox(SCREEN, SAFE) : { x: 0, y: 158, w: 300, h: 248 }
+const C_BASE_ROWS = IS_CIRCLE ? calcCircle.buildPage(SCREEN, SAFE, CIRCLE_BASE_SPEC, CIRCLE_BASE) : []
+const C_SLOTS = IS_CIRCLE ? calcCircle.rowSlots(SCREEN, SAFE) : []
+const C_KEYPAD_H = C_SLOTS.length ? C_SLOTS[0].pitch * C_SLOTS.length : 245
+const C_SW_W = IS_CIRCLE ? SAFE.cardW : 284
+const C_SW_X = Math.round((SCREEN.w - C_SW_W) / 2)
+const C_INNER_H = C_KEYPAD_H + SW_COUNT * (46 + 4) + 32
+const C_ADV = IS_CIRCLE ? calcCircle.advLayoutFor(SCREEN, SAFE) : null
+const C_MORE = IS_CIRCLE ? calcCircle.buildMoreRows(C_ADV, SCREEN, 6) : Array.from({ length: 6 }, () => ({ x: 60, y: 200, w: 280, h: 32, r: 16 }))
+
+const HELP_ITEMS = [
+  { t: '科学计算', d: '四则、幂、√、n√(n,x)、ln、log、logb(a,x)、三角/反三角、阶乘、|x|、Ans。' },
+  { t: '方程与方程组', d: '一元一次/二次、一至三元一次方程组（换行分句，最多3行）。' },
+  { t: '不等式', d: '一次/二次不等式、一元不等式组、绝对值方程与不等式。' },
+  { t: '分式与根式', d: '一元分式方程与单平方根方程，自动提取定义域并逐根代回验根。' },
+  { t: '编辑提示', d: '点算式或「编辑」移动光标、撤销清空；多参数函数用「下项」切参数。' }
+]
+
+function wrapTextLines(text, maxUnits) {
+  const s = String(text || '')
+  if (!s) return ['']
+  const lim = maxUnits || 22
+  const out = []
+  let cur = ''
+  let u = 0
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (ch === '\n') {
+      out.push(cur || ' ')
+      cur = ''
+      u = 0
+      continue
+    }
+    const cu = ch.charCodeAt(0) > 0x2e80 ? 2 : 1
+    if (u + cu > lim && cur) {
+      out.push(cur)
+      cur = ch
+      u = cu
+    } else {
+      cur += ch
+      u += cu
+    }
+  }
+  if (cur) out.push(cur)
+  return out
 }
 
-const BASE_H = EXPR_H + PREVIEW_H + padH(LAYOUT.length) + SW_COUNT * SW_H + TAIL_H + SLACK_H
-const ADV_H = SEC_COUNT * SEC_H + padH(makeSciLayout(true).length) + padH(ADV_LAYOUT.length) + padH(EQ_LAYOUT.length) + HINT_H
-
-/** 横滑翻页结束后 300ms 内挡掉系统补发的按键点击（照 home.ux 的 lastLongAt） */
-let lastSwipeAt = 0
+function estimateWrapH(lines, lineH) {
+  return lines.length * lineH + 14
+}
 
 export default life({
   data: {
-    _ck: null,
-    _sx: null,
-    _sy: null,
     clock: '--:--',
+    isCircle: IS_CIRCLE,
+    scrW: SCREEN.w,
+    scrH: SCREEN.h,
+    // 普通模式状态
     expr: '',
+    exprDisp: '',
     preview: '',
     keys: LAYOUT,
-    sciKeys: makeSciLayout(true),
-    advKeys: ADV_LAYOUT,
-    eqKeys: EQ_LAYOUT,
     evaluated: false,
     eqDone: false,
-    timer: null,
     fracOn: false,
     vibOn: true,
     advOn: false,
     degOn: true,
     innerH: BASE_H,
-    isCircle: IS_CIRCLE,
-    // 非圆屏表达式字面量（pro336/band9/rw432 替换对锚点，不可修改）
-    exprMg: 12,
     exprW: 188,
     exprBaseW: 188,
     scrollW: 188,
@@ -390,85 +595,164 @@ export default life({
     braceFontSize: 56,
     rowH: 34,
     rowFontSize: 20,
-    resultLines: [],
-    showResultCard: false,
-    solveNoSolution: false,
     kvDirty: false,
-    // 圆屏专属状态与运行期几何（非圆屏不渲染此分支）
-    rows: [],
-    page: 1,
-    pageCount: 1,
-    resultText: '',
-    hasSolveResult: false,
-    dispX: CIRCLE_DISP.x,
-    dispTop: CIRCLE_DISP.y,
-    dispW: CIRCLE_DISP.w,
-    dispH: CIRCLE_DISP.h,
-    dispPagerW: CIRCLE_PAGER_W,
-    pgBtnW: CIRCLE_PAGER_BTN_W,
-    pgNumW: CIRCLE_PAGER_NUM_W,
-    bodyTop: CIRCLE_BODY.y,
-    bodyW: CIRCLE_BODY.w,
-    bodyH: CIRCLE_BODY.h,
-    keyPadH: CIRCLE_BODY.h,
-    innerHC: CIRCLE_INNER_H,
-    swW: CIRCLE_SW_W,
-    swX: CIRCLE_SW_X,
-    swLabelW: Math.max(80, CIRCLE_SW_W - 32 - 54),
-    swStateW: 54,
-    swFs: 15 + CIRCLE_BUMP,
-    exprWC: CIRCLE_DISP.w,
-    scrollWC: CIRCLE_DISP.w,
-    exprFsC: 24 + CIRCLE_BUMP,
-    exprSingleText: '0',
-    multiExprAreaW: CIRCLE_DISP.w,
-    rowHC: 38,
-    rowFontSizeC: 22 + CIRCLE_BUMP,
-    braceFontSizeC: 64,
-    previewW: CIRCLE_DISP.w,
-    previewFs: 30 + CIRCLE_BUMP,
-    previewLH: 44,
-    previewColor: 'rgba(255,255,255,0.55)',
-    previewDisplay: ''
+    // 圆屏普通模式几何
+    dispX: C_DISP.x,
+    dispTop: C_DISP.y,
+    dispW: C_DISP.w,
+    dispH: C_DISP.h,
+    exprWC: C_DISP.w,
+    exprFsC: 24 + (IS_CIRCLE && (SCREEN.ppi || 0) >= 340 ? 1 : 0),
+    bodyTop: C_BODY.y,
+    bodyW: C_BODY.w,
+    bodyH: C_BODY.h,
+    innerHC: C_INNER_H,
+    keyPadH: C_KEYPAD_H,
+    baseRowsC: C_BASE_ROWS,
+    swW: C_SW_W,
+    swX: C_SW_X,
+    swLabelW: C_SW_W - 28 - 54,
+    swStateW: 50,
+    swFs: 15 + (IS_CIRCLE && (SCREEN.ppi || 0) >= 340 ? 1 : 0),
+    // 圆屏高级模式几何
+    caDispX: C_ADV ? C_ADV.disp.x : 71,
+    caDispY: C_ADV ? C_ADV.disp.y : 76,
+    caDispW: C_ADV ? C_ADV.disp.w : 324,
+    caDispH: C_ADV ? C_ADV.disp.h : 80,
+    caDispInW: C_ADV ? C_ADV.disp.inW : 304,
+    caBadgeW: C_ADV ? C_ADV.disp.badgeW : 18,
+    caLineTextW: C_ADV ? C_ADV.disp.lineTextW : 284,
+    caChipW: C_ADV ? C_ADV.disp.chipW : 54,
+    caArgChipW: C_ADV ? C_ADV.disp.argChipW : 300,
+    caPreviewW: C_ADV ? C_ADV.disp.previewW : 244,
+    caLineH: 42,
+    caExprFs: 22,
+    caModeX: C_ADV ? C_ADV.mode.x : 49,
+    caModeY: C_ADV ? C_ADV.mode.y : 160,
+    caModeW: C_ADV ? C_ADV.mode.w : 368,
+    caModeH: C_ADV ? C_ADV.mode.h : 30,
+    caTabW: C_ADV ? C_ADV.mode.tabW : 89,
+    caTabGap: C_ADV ? C_ADV.mode.tabGap : 4,
+    caTabR: C_ADV ? C_ADV.mode.r : 15,
+    advRowsC: [],
+    cm0: C_MORE[0],
+    cm1: C_MORE[1],
+    cm2: C_MORE[2],
+    cm3: C_MORE[3],
+    cm4: C_MORE[4],
+    cm5: C_MORE[5],
+    coTop: C_ADV ? C_ADV.overlay.top : 74,
+    coH: C_ADV ? C_ADV.overlay.h : 392,
+    coTitleX: C_ADV ? C_ADV.overlay.titleX : 88,
+    coTitleW: C_ADV ? C_ADV.overlay.titleW : 291,
+    coScrollTop: C_ADV ? C_ADV.overlay.scrollTop : 30,
+    coScrollH: C_ADV ? C_ADV.overlay.scrollH : 258,
+    coCardX: C_ADV ? C_ADV.overlay.cardX : 88,
+    coCardW: C_ADV ? C_ADV.overlay.cardW : 291,
+    coTextW: C_ADV ? C_ADV.overlay.textW : 273,
+    coBackX: C_ADV ? C_ADV.overlay.backX : 88,
+    coBackY: C_ADV ? C_ADV.overlay.backY : 294,
+    coBackW: C_ADV ? C_ADV.overlay.backW : 291,
+    coBackH: C_ADV ? C_ADV.overlay.backH : 38,
+    coBackR: C_ADV ? C_ADV.overlay.backR : 19,
+    // 高级模式状态
+    advMode: 'sci',
+    advPanel: 'main',
+    advKeys: [],
+    advLines: [{ idx: 0, badge: '', text: '▏', active: true }],
+    advLineH: 40,
+    advExprFs: 22,
+    advResFs: 18,
+    advResColor: 'rgba(255,255,255,0.72)',
+    advStatusText: '',
+    advArgLabel: '',
+    // 详情 / 验根 / 帮助
+    detailTitle: '',
+    detailExprLines: [],
+    detailResLabel: '结果',
+    detailResLines: [],
+    detailResColor: '#FFFFFF',
+    detailNote: '',
+    detailHasVerify: false,
+    detailUseBtns: [],
+    detailInnerH: 200,
+    verifyItems: [],
+    verifyInnerH: 200,
+    helpItems: HELP_ITEMS,
+    helpInnerH: 340
   },
   onInit() {
-    this._pages = []
-    if (IS_CIRCLE) {
-      this.rebuildPages()
-      this.syncCircleDisplay()
-      this.syncExprWidth()
-    }
+    this._ordLastVal = null
+    this._ordAns = null
+    this._ordSnap = null
+    this._advInit = false
+    this._ed = editor.createState('')
+    this._advAns = null
+    this._advLastVal = null
+    this._advLastSolve = null
+    this._advEvalDone = false
+    this._advErr = null
+    this._previewTimer = null
+    this._delTimer = null
+    this._delGen = 0
+    this._delRepeated = false
+    this._wrapUnits = IS_CIRCLE && C_ADV
+      ? C_ADV.wrapUnits
+      : (PROFILE === 'rw432' ? 42 : PROFILE === 'pro336' ? 32 : PROFILE === 'band9' ? 18 : 21)
+    this.helpInnerH = this.calcHelpH()
+    this.syncAdvKeys()
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
-    if (!IS_CIRCLE) this.recalcInner()
-    // kv.init 是异步读盘：读盘窗口内用户点了开关会被旧值覆盖，kvDirty 挡住回写
+    this.recalcInner()
+    if (this.advOn) this.renderAdv()
     g.kv.init(() => {
       if (!this.$valid || this.kvDirty) return
-      this.fracOn = g.kv.get('calcFrac', false) === true
-      this.vibOn = g.kv.get('calcVib', true) !== false
-      this.advOn = g.kv.get('calcAdv', false) === true
-      this.degOn = g.kv.get('calcDeg', true) !== false
-      this.sciKeys = makeSciLayout(this.degOn)
-      if (IS_CIRCLE) {
-        this.rebuildPages()
-        this.refresh()
-      } else {
-        this.recalcInner()
+      const nextFrac = g.kv.get('calcFrac', false) === true
+      const nextVib = g.kv.get('calcVib', true) !== false
+      const nextAdv = g.kv.get('calcAdv', false) === true
+      const nextDeg = g.kv.get('calcDeg', true) !== false
+      this.fracOn = nextFrac
+      this.vibOn = nextVib
+      this.degOn = nextDeg
+      if (nextAdv !== this.advOn) {
+        this.advOn = nextAdv
+        if (nextAdv) this.enterAdv()
       }
+      this.syncAdvKeys()
+      if (this.advOn) this.renderAdv()
+      else this.refresh()
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this.cancelTimers()
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this.cancelTimers()
   },
-  /** 振动总闸：关掉后按键与开关都静音 */
+  beforeBack() {
+    if (this.advOn && this.advPanel !== 'main') {
+      this.applyHaptic('short')
+      if (this.advPanel === 'verify') this.openPanel('detail', true)
+      else this.openPanel('main', true)
+      return true
+    }
+    return false
+  },
+  cancelTimers() {
+    if (this._previewTimer != null) {
+      clearTimeout(this._previewTimer)
+      this._previewTimer = null
+    }
+    this.stopDelRepeat()
+  },
+  calcHelpH() {
+    let h = 8
+    for (let i = 0; i < HELP_ITEMS.length; i++) {
+      const ls = wrapTextLines(HELP_ITEMS[i].d, this._wrapUnits)
+      h += 24 + ls.length * 20 + 16
+    }
+    return h
+  },
   applyHaptic(kind) {
     if (!this.vibOn) return
     try {
@@ -476,7 +760,6 @@ export default life({
       else g.haptic.short()
     } catch (e) {}
   },
-  /** 先 init 再 set：避免读盘窗口内的写入被整份数据替换掉 */
   saveFlag(key, value) {
     this.kvDirty = true
     try {
@@ -487,273 +770,45 @@ export default life({
       })
     } catch (e) {}
   },
+  // ---------- 普通模式 ----------
   recalcInner() {
-    if (IS_CIRCLE) return
-    const card = this.showResultCard ? this.resultLines.length * R_LINE_H + CARD_H : this.solveNoSolution ? NO_SOL_H : 0
     const extraH = this.exprBoxH - EXPR_H
-    this.innerH = BASE_H + (this.advOn ? ADV_H + card : 0) + extraH
+    this.innerH = BASE_H + extraH
   },
-  rebuildPages() {
-    if (!IS_CIRCLE) return
-    const pages = [
-      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.base, CIRCLE_BASE),
-      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.sci, this.sciKeys),
-      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.adv, ADV_LAYOUT),
-      calcCircle.buildPage(SCREEN, SAFE, CIRCLE_SPECS.eq, CIRCLE_EQ)
-    ]
-    this._pages = pages
-    this.pageCount = this.advOn ? pages.length : 1
-    this.page = pager.clamp(this.page, this.pageCount)
-    this.buildRows()
-  },
-  buildRows() {
-    if (!IS_CIRCLE) return
-    const pages = this._pages || []
-    if (!pages.length) {
-      this.rebuildPages()
-      return
-    }
-    const idx = this.advOn ? pager.clamp(this.page, pages.length) - 1 : 0
-    this.rows = pages[idx] || []
-  },
-  goPage(target) {
-    if (!IS_CIRCLE || !this.advOn) return
-    const next = pager.clamp(target, this.pageCount)
-    if (next === this.page) return
-    this.page = next
-    this.applyHaptic('short')
-    this.buildRows()
-  },
-  prevPage() {
-    this.goPage(this.page - 1)
-  },
-  nextPage() {
-    this.goPage(this.page + 1)
-  },
-  onTouchStart(e) {
-    if (!IS_CIRCLE || !this.advOn) return
-    const t = e && e.changedTouches && e.changedTouches[0]
-    if (!t) return
-    this._sx = typeof t.pageX === 'number' ? t.pageX : t.clientX
-    this._sy = typeof t.pageY === 'number' ? t.pageY : t.clientY
-  },
-  onTouchEnd(e) {
-    if (!IS_CIRCLE || !this.advOn) return
-    if (this._sx === null || this._sx === undefined) return
-    const t = e && e.changedTouches && e.changedTouches[0]
-    const dx = t ? (typeof t.pageX === 'number' ? t.pageX : t.clientX) - this._sx : 0
-    const dy = t ? (typeof t.pageY === 'number' ? t.pageY : t.clientY) - this._sy : 0
-    this._sx = null
-    this._sy = null
-    // 横向明显位移且远大于纵向才翻页（照 motion.ux）；先记录时间挡掉抬手补发的 click
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    lastSwipeAt = Date.now()
-    if (dx < 0) this.nextPage()
-    else this.prevPage()
-  },
-  clearResult() {
-    this.resultLines = []
-    this.showResultCard = false
-    this.solveNoSolution = false
-    if (IS_CIRCLE) {
-      this.resultText = ''
-      this.hasSolveResult = false
-      this.syncCircleDisplay()
-    } else {
-      this.recalcInner()
-    }
-  },
-  syncCircleDisplay() {
-    if (!IS_CIRCLE) return
-    const hasSolve = this.solveNoSolution || this.resultText.length > 0
-    this.hasSolveResult = hasSolve
-    this.exprSingleText = !this.expr ? '0' : (this.isMultiLine ? this.expr.replace(/\n/g, ' ; ') : this.expr)
-
-    const multiAreaW = this.advOn ? (this.dispW - this.dispPagerW - 6) : this.dispW
-    this.multiExprAreaW = multiAreaW
-    this.scrollWC = Math.max(80, multiAreaW - 16)
-    const n = this.exprLines.length
-    this.rowHC = n >= 3 ? 26 : 38
-    this.rowFontSizeC = (n >= 3 ? 18 : 22) + CIRCLE_BUMP
-    this.braceFontSizeC = n >= 3 ? 72 : 64
-
-    const pLeft = this.advOn ? (this.dispPagerW + 6) : 0
-    const pW = this.dispW - pLeft
-    this.previewW = pW
-
-    if (this.solveNoSolution) {
-      this.previewDisplay = '无解'
-      this.previewColor = '#FF8A80'
-      this.previewFs = 26 + CIRCLE_BUMP
-      this.previewLH = 44
-    } else if (this.resultText) {
-      this.previewColor = '#FFFFFF'
-      if (this.resultLines.length >= 3) {
-        this.previewDisplay = this.resultLines.slice(1).join('\n')
-        this.previewFs = 16 + CIRCLE_BUMP
-        this.previewLH = 21
-      } else if (this.resultLines.length === 2) {
-        this.previewDisplay = this.resultLines[0] + '\n' + this.resultLines[1]
-        this.previewFs = 16 + CIRCLE_BUMP
-        this.previewLH = 21
-      } else {
-        this.previewDisplay = this.resultText
-        const singleCap = Math.floor(pW / 14)
-        if (this.resultText.length <= 8) {
-          this.previewFs = 24 + CIRCLE_BUMP
-          this.previewLH = 44
-        } else if (this.resultText.length <= singleCap) {
-          this.previewFs = 19 + CIRCLE_BUMP
-          this.previewLH = 44
-        } else {
-          this.previewFs = 16 + CIRCLE_BUMP
-          this.previewLH = 21
-        }
-      }
-    } else {
-      const pv = this.preview || ''
-      this.previewDisplay = pv
-      this.previewColor = this.eqDone ? '#FFFFFF' : 'rgba(255,255,255,0.55)'
-      if (this.advOn && pv.length > 10) {
-        this.previewFs = 22 + CIRCLE_BUMP
-      } else {
-        this.previewFs = (this.eqDone ? 34 : 30) + CIRCLE_BUMP
-      }
-      this.previewLH = 44
-    }
-  },
-  toggleDeg() {
-    this.applyHaptic('short')
-    const next = !this.degOn
-    this.degOn = next
-    this.sciKeys = makeSciLayout(next)
-    this.saveFlag('calcDeg', next)
-    if (IS_CIRCLE) this.rebuildPages()
-    this.refresh()
-  },
-  onKey(key) {
-    if (Date.now() - lastSwipeAt < 300) return
-    this.applyHaptic('short')
-    this.eqDone = false
-    if (IS_CIRCLE) this.clearResult()
-    const v = key.v
-    if (v === 'C') {
-      this.expr = ''
-      this.evaluated = false
-      if (!IS_CIRCLE) this.clearResult()
-      this.refresh()
-      return
-    }
-    if (v === 'DEL') {
-      this.expr = calc.backspaceToken(this.expr)
-      this.evaluated = false
-      this.refresh()
-      return
-    }
-    if (v === 'ENTER') {
-      if (!this.expr) return
-      if (this.expr.slice(-1) === '\n') return
-      const lines = this.expr.split('\n')
-      if (lines.length >= 3) {
-        prompt.showToast({ message: '最多3行方程', duration: 1200 })
-        return
-      }
-      if (this.evaluated) {
-        this.evaluated = false
-      }
-      this.expr += '\n'
-      this.refresh()
-      return
-    }
-    if (v === 'EQ') {
-      // 高级计算开着且拼的是方程/不等式：基础键盘的 = 也走求解，避免弹「输入无效」
-      if (this.advOn && calc.looksLikeEquation(this.expr)) this.doSolve()
-      else this.doEqual()
-      return
-    }
-    if (v === 'SOLVE') {
-      this.doSolve()
-      return
-    }
-    if (v === 'SIGN') {
-      if (!this.expr) this.expr = '-'
-      else if (this.expr[0] === '-') this.expr = this.expr.slice(1)
-      else this.expr = '-' + this.expr
-      this.evaluated = false
-      this.refresh()
-      return
-    }
-    if (v === 'DEG') {
-      this.toggleDeg()
-      return
-    }
-    if (v === 'POW10') {
-      if (this.evaluated) {
-        this.expr = ''
-        this.evaluated = false
-      }
-      if (!this.expr || /[+\-*/^(|]$/.test(this.expr)) {
-        this.expr += '10^'
-      } else {
-        this.expr += '*10^'
-      }
-      this.refresh()
-      return
-    }
-    if (this.evaluated) {
-      if (CONTINUE.indexOf(v) < 0) this.expr = ''
-      this.evaluated = false
-    }
-    this.expr += v
-    this.refresh()
-  },
-  /** 表达式框宽度按字符数收紧：太宽会让人滑到一片空白，太窄则末尾被裁 */
   syncExprWidth() {
-    if (IS_CIRCLE) {
-      const multiEdit = this.isMultiLine && !this.hasSolveResult
-      let maxLen = 1
-      if (multiEdit) {
-        for (let i = 0; i < this.exprLines.length; i++) {
-          if (this.exprLines[i].length > maxLen) maxLen = this.exprLines[i].length
-        }
-      } else {
-        maxLen = this.exprSingleText.length || 1
-      }
-      const baseW = multiEdit ? this.scrollWC : this.dispW
-      const charW = multiEdit ? 13 : 16
-      const w = maxLen * charW + 24
-      this.exprWC = w < baseW ? baseW : w
-      try {
-        const el = this.$element('exprScrollC')
-        if (el) el.scrollTo({ left: this.exprWC > baseW ? this.exprWC : 0, behavior: 'instant' })
-      } catch (e) {}
-      return
-    }
+    const show = this.exprDisp || ''
     let maxLen = 1
-    if (this.expr) {
-      const parts = this.expr.split('\n')
-      for (let i = 0; i < parts.length; i++) {
-        if (parts[i].length > maxLen) maxLen = parts[i].length
-      }
+    if (show) {
+      const parts = show.split('\n')
+      for (let i = 0; i < parts.length; i++) if (parts[i].length > maxLen) maxLen = parts[i].length
     }
     const charW = this.isMultiLine ? 12 : 14
     const w = maxLen * charW + 20
-    this.exprW = w < 188 ? 188 : w
-    if (this.exprW < this.exprBaseW) this.exprW = this.exprBaseW
+    if (IS_CIRCLE) {
+      this.exprWC = w < C_DISP.w ? C_DISP.w : w
+      try {
+        const el = this.$element('exprScrollC')
+        if (el) el.scrollTo({ left: this.exprWC, behavior: 'instant' })
+      } catch (e) {}
+      return
+    }
+    this.exprW = w < this.exprBaseW ? this.exprBaseW : w
     try {
       const el = this.$element('exprScroll')
       if (el) el.scrollTo({ left: this.exprW, behavior: 'instant' })
     } catch (e) {}
   },
   updateExprLayout() {
-    if (!this.expr) {
+    const disp = calc.toDisplay(this.expr)
+    this.exprDisp = disp
+    if (!disp) {
       this.isMultiLine = false
       this.exprLines = ['0']
       this.exprBoxH = 42
       this.scrollW = this.exprBaseW
       return
     }
-    const lines = this.expr.split('\n')
+    const lines = disp.split('\n')
     this.isMultiLine = lines.length > 1
     if (this.isMultiLine) {
       this.exprLines = lines.map((line) => line || ' ')
@@ -764,96 +819,619 @@ export default life({
       this.exprBoxH = n * this.rowH
       this.scrollW = this.exprBaseW - 16
     } else {
-      this.exprLines = [this.expr]
+      this.exprLines = [disp]
       this.exprBoxH = 42
       this.scrollW = this.exprBaseW
     }
   },
   refresh() {
     this.updateExprLayout()
-    if (!IS_CIRCLE) this.recalcInner()
+    this.recalcInner()
+    this.syncExprWidth()
     if (!this.expr) {
       this.preview = ''
-    } else {
-      try {
-        this.preview = calc.format(calc.evaluateVal(this.expr, { deg: this.degOn }), { fracOn: this.fracOn })
-      } catch (e) {
-        // 含变量/关系符时求值必然失败，静默置空
-        this.preview = ''
-      }
+      return
     }
-    if (IS_CIRCLE) this.syncCircleDisplay()
-    this.syncExprWidth()
+    if (this.eqDone && this._ordLastVal) {
+      this.preview = calc.format(this._ordLastVal, { fracOn: this.fracOn })
+      return
+    }
+    try {
+      const v = calc.evaluateVal(this.expr, { deg: this.degOn, ans: this._ordAns })
+      this.preview = calc.format(v, { fracOn: this.fracOn })
+    } catch (e) {
+      this.preview = ''
+    }
+  },
+  onKey(key) {
+    const v = key.v
+    if (v === 'EQ') {
+      this.doEqual()
+      return
+    }
+    this.applyHaptic('short')
+    this.eqDone = false
+    if (v === 'C') {
+      this.expr = ''
+      this.evaluated = false
+      this._ordLastVal = null
+      this.refresh()
+      return
+    }
+    if (v === 'DEL') {
+      this.expr = calc.backspaceToken(this.expr)
+      this.evaluated = false
+      this.refresh()
+      return
+    }
+    if (v === 'SIGN') {
+      const next = editor.insertToken({ expr: this.expr, cursor: this.expr.length, undo: [] }, 'SIGN')
+      this.expr = next.expr
+      this.evaluated = false
+      this.refresh()
+      return
+    }
+    if (this.evaluated) {
+      if (CONTINUE.indexOf(v) >= 0 && this._ordLastVal) {
+        this._ordAns = this._ordLastVal
+        this.expr = 'Ans' + v
+      } else {
+        this.expr = v
+      }
+      this.evaluated = false
+      this.refresh()
+      return
+    }
+    if (v === 'e') {
+      const prev = this.expr.slice(-1)
+      this.expr += /[0-9.]/.test(prev) ? '*e' : 'e'
+    } else {
+      this.expr += v
+    }
+    this.refresh()
   },
   doEqual() {
     if (!this.expr) return
-    try {
-      const val = calc.evaluateVal(this.expr, { deg: this.degOn })
-      // 写回表达式一律用小数形式，否则 1/3 回填后会变成 1 除以 3 的连除
-      const txt = calc.format(val, { fracOn: false })
-      this.preview = calc.format(val, { fracOn: this.fracOn })
-      this.expr = txt
-      this.evaluated = true
-      this.eqDone = true
-      this.refresh()
-      this.applyHaptic('long')
-    } catch (e) {
-      prompt.showToast({ message: '输入无效', duration: 1400 })
-      this.applyHaptic('short')
-    }
-  },
-  doSolve() {
-    if (!this.expr) return
-    this.eqDone = false
-    const res = solver.solve(this.expr, { fracOn: this.fracOn })
-    if (res.error) {
-      prompt.showToast({ message: res.error, duration: 1600 })
+    if (this.eqDone && this._ordLastVal) {
       this.applyHaptic('short')
       return
     }
-    this.solveNoSolution = !!res.noSolution
-    this.resultLines = res.noSolution ? [] : res.lines.slice()
-    this.showResultCard = !res.noSolution && this.resultLines.length > 0
-    this.evaluated = true
-    if (IS_CIRCLE) {
-      this.resultText = res.noSolution ? '' : this.resultLines.join('；')
-      this.syncCircleDisplay()
-      this.syncExprWidth()
-    } else {
-      this.recalcInner()
+    try {
+      const val = calc.evaluateVal(this.expr, { deg: this.degOn, ans: this._ordAns })
+      this._ordLastVal = val
+      this._ordAns = val
+      this.preview = calc.format(val, { fracOn: this.fracOn })
+      this.evaluated = true
+      this.eqDone = true
+      this.applyHaptic('long')
+    } catch (e) {
+      const info = calc.errorInfo(e, this.expr)
+      prompt.showToast({ message: info.message, duration: 1500 })
+      this.applyHaptic('short')
     }
+  },
+  // ---------- 模式切换 & 草稿隔离 ----------
+  enterAdv() {
+    if (!this._advInit) {
+      this._advInit = true
+      const seed = this.expr || ''
+      this._ed = editor.createState(seed)
+      this._advAns = this._ordAns || this._ordLastVal || null
+      this._advLastVal = null
+      this._advLastSolve = null
+      this._advEvalDone = false
+      this._advErr = null
+      this.advMode = calc.looksLikeEquation(seed) ? 'eq' : 'sci'
+    }
+    this.advPanel = 'main'
+    this.syncAdvKeys()
+    this.renderAdv()
+  },
+  toggleAdv() {
     this.applyHaptic('short')
+    this.cancelTimers()
+    const next = !this.advOn
+    if (next) {
+      this._ordSnap = {
+        expr: this.expr,
+        preview: this.preview,
+        evaluated: this.evaluated,
+        eqDone: this.eqDone,
+        lastVal: this._ordLastVal,
+        ans: this._ordAns
+      }
+      this.advOn = true
+      this.enterAdv()
+    } else {
+      this.advOn = false
+      this.advPanel = 'main'
+      if (this._ordSnap) {
+        this.expr = this._ordSnap.expr
+        this.preview = this._ordSnap.preview
+        this.evaluated = this._ordSnap.evaluated
+        this.eqDone = this._ordSnap.eqDone
+        this._ordLastVal = this._ordSnap.lastVal
+        this._ordAns = this._ordSnap.ans
+      }
+      this.refresh()
+    }
+    this.saveFlag('calcAdv', next)
   },
   toggleFrac() {
     this.applyHaptic('short')
     const next = !this.fracOn
     this.fracOn = next
     this.saveFlag('calcFrac', next)
-    if (this.evaluated && this.advOn && calc.looksLikeEquation(this.expr) && (this.resultLines.length > 0 || this.solveNoSolution)) {
-      this.doSolve()
+    if (this.advOn) {
+      if (this._advLastSolve) this._advLastSolve = solver.formatResult(this._advLastSolve, { fracOn: next })
+      this.renderAdv()
+      if (this.advPanel === 'detail') this.buildDetailView()
+      if (this.advPanel === 'verify') this.buildVerifyView()
     } else {
       this.refresh()
     }
   },
   toggleVib() {
-    // 先振再翻转：关掉振动的那一下也要有反馈
     this.applyHaptic('short')
     const next = !this.vibOn
     this.vibOn = next
     this.saveFlag('calcVib', next)
   },
-  toggleAdv() {
+  toggleDeg() {
     this.applyHaptic('short')
-    const next = !this.advOn
-    this.advOn = next
-    this.saveFlag('calcAdv', next)
-    this.clearResult()
-    if (IS_CIRCLE) {
-      this.page = 1
-      this.rebuildPages()
-      this.syncCircleDisplay()
-      this.syncExprWidth()
+    const next = !this.degOn
+    this.degOn = next
+    this.saveFlag('calcDeg', next)
+    this.syncAdvKeys()
+    if (this.advOn) {
+      if (this.advMode === 'sci' && this._ed.expr) this.evalAdvSciImmediate(false)
+      this.renderAdv()
+    } else {
+      this.refresh()
     }
+  },
+  // ---------- 高级模式 ----------
+  syncAdvKeys() {
+    if (this.advPanel === 'func' || this.advPanel === 'sym' || this.advPanel === 'edit') {
+      const panelKeys = keymaps.getPanelKeys(this.advPanel, this.degOn)
+      this.advKeys = panelKeys
+      if (IS_CIRCLE && C_ADV) {
+        this.advRowsC = calcCircle.buildAdvRows(C_ADV, SCREEN, panelKeys, 4)
+      }
+      return
+    }
+    const targetProf = IS_CIRCLE ? 'pro336' : PROFILE
+    const mainKeys = keymaps.getMainKeys(targetProf, this.advMode, this.degOn)
+    this.advKeys = mainKeys
+    if (IS_CIRCLE && C_ADV) {
+      this.advRowsC = calcCircle.buildAdvRows(C_ADV, SCREEN, mainKeys, 6)
+    }
+  },
+  setMode(mode) {
+    this.applyHaptic('short')
+    this.cancelTimers()
+    this.advMode = mode
+    this.advPanel = 'main'
+    this._advErr = null
+    if (mode === 'sci') this._advLastSolve = null
+    this.syncAdvKeys()
+    this.renderAdv()
+  },
+  openPanel(panel, silent) {
+    if (!silent) this.applyHaptic('short')
+    this.cancelTimers()
+    this.advPanel = panel
+    if (panel === 'detail') this.buildDetailView()
+    else if (panel === 'verify') this.buildVerifyView()
+    this.syncAdvKeys()
+    this.renderAdv()
+  },
+  onExprTap() {
+    this.applyHaptic('short')
+    this.openPanel('edit', true)
+  },
+  onTapLine(idx) {
+    this.applyHaptic('short')
+    if (this.advMode === 'eq' || this._ed.expr.indexOf('\n') >= 0) {
+      this._ed = editor.selectLine(this._ed, idx)
+      this.renderAdv()
+      return
+    }
+    this.openPanel('edit', true)
+  },
+  onNextArg() {
+    this.applyHaptic('short')
+    this._ed = editor.insertToken(this._ed, 'NEXT_ARG')
+    this.renderAdv()
+  },
+  onResultTap() {
+    if (this._advLastSolve || this._advLastVal || this._advErr) {
+      this.applyHaptic('short')
+      this.openPanel('detail', true)
+    }
+  },
+  // 长按退格连删
+  onAdvTouchStart(item) {
+    if (!item || item.v !== 'DEL') return
+    this.stopDelRepeat()
+    this._delRepeated = false
+    const gen = this._delGen
+    this._delTimer = setTimeout(() => {
+      if (!this.$valid || this._delGen !== gen) return
+      this._delRepeated = true
+      this.doAdvBackspace(true)
+      const step = () => {
+        if (!this.$valid || this._delGen !== gen || !this._ed.expr || this._ed.cursor <= 0) return
+        this._delTimer = setTimeout(() => {
+          if (!this.$valid || this._delGen !== gen) return
+          this.doAdvBackspace(true)
+          step()
+        }, 90)
+      }
+      step()
+    }, 420)
+  },
+  stopDelRepeat() {
+    this._delGen++
+    if (this._delTimer != null) {
+      clearTimeout(this._delTimer)
+      this._delTimer = null
+    }
+  },
+  doAdvBackspace(silent) {
+    if (!silent) this.applyHaptic('short')
+    this._ed = editor.backspace(this._ed)
+    this.invalidateAfterEdit()
+    this.renderAdv()
+    this.schedulePreview()
+  },
+  invalidateAfterEdit() {
+    this._advEvalDone = false
+    this._advLastVal = null
+    this._advLastSolve = null
+    this._advErr = null
+  },
+  onAdvKey(item) {
+    const v = item.v
+    if (v === 'DEL') {
+      if (this._delRepeated) {
+        this._delRepeated = false
+        return
+      }
+      this.doAdvBackspace(false)
+      return
+    }
+    if (v === 'EQ') {
+      this.doAdvEqual()
+      return
+    }
+    if (v === 'SOLVE') {
+      this.doAdvSolve()
+      return
+    }
+    if (v === 'DEG') {
+      this.toggleDeg()
+      return
+    }
+    if (v === 'PANEL_FUNC') {
+      this.openPanel('func')
+      return
+    }
+    if (v === 'PANEL_SYM') {
+      this.openPanel('sym')
+      return
+    }
+    if (v === 'BACK') {
+      this.openPanel('main')
+      return
+    }
+    this.applyHaptic('short')
+    if (v === 'LEFT') {
+      this._ed = editor.moveLeft(this._ed)
+      this.renderAdv()
+      return
+    }
+    if (v === 'RIGHT') {
+      this._ed = editor.moveRight(this._ed)
+      this.renderAdv()
+      return
+    }
+    if (v === 'HOME') {
+      this._ed = editor.moveHome(this._ed)
+      this.renderAdv()
+      return
+    }
+    if (v === 'END') {
+      this._ed = editor.moveEnd(this._ed)
+      this.renderAdv()
+      return
+    }
+    if (v === 'UP') {
+      this._ed = editor.movePrevLine(this._ed)
+      this.renderAdv()
+      return
+    }
+    if (v === 'DOWN') {
+      this._ed = editor.moveNextLine(this._ed)
+      this.renderAdv()
+      return
+    }
+    if (v === 'UNDO') {
+      const next = editor.undo(this._ed)
+      this._ed = next
+      if (next.blocked) prompt.showToast({ message: next.blocked, duration: 1000 })
+      this.invalidateAfterEdit()
+      this.renderAdv()
+      this.schedulePreview()
+      return
+    }
+    if (v === 'C') {
+      this._ed = editor.clear(this._ed)
+      this.invalidateAfterEdit()
+      this.renderAdv()
+      return
+    }
+    // 计算完成后：数字/函数开始新算式，运算符基于 Ans 续算
+    if (this._advEvalDone && this.advMode === 'sci' && this._advLastVal) {
+      if (editor.isContinueOp(v)) {
+        this._advAns = this._advLastVal
+        this._ed = editor.createState('Ans')
+      } else if (v !== 'NEXT_ARG' && v !== 'SIGN') {
+        this._ed = editor.createState('')
+      }
+      this._advEvalDone = false
+    }
+    const next = editor.insertToken(this._ed, v)
+    this._ed = next
+    if (next.blocked) {
+      prompt.showToast({ message: next.blocked, duration: 1100 })
+      return
+    }
+    this.invalidateAfterEdit()
+    // 函数/符号面板选择后自动返回主键盘
+    if (this.advPanel === 'func' || this.advPanel === 'sym') {
+      this.advPanel = 'main'
+      this.syncAdvKeys()
+    }
+    this.renderAdv()
+    this.schedulePreview()
+  },
+  schedulePreview() {
+    if (this._previewTimer != null) {
+      clearTimeout(this._previewTimer)
+      this._previewTimer = null
+    }
+    if (this.advMode !== 'sci' || !this._ed.expr) return
+    this._previewTimer = setTimeout(() => {
+      this._previewTimer = null
+      if (!this.$valid || !this.advOn || this.advMode !== 'sci') return
+      this.evalAdvSciImmediate(false)
+      this.renderAdv()
+    }, 36)
+  },
+  evalAdvSciImmediate(commit) {
+    if (!this._ed.expr) return
+    try {
+      const val = calc.evaluateVal(this._ed.expr, { deg: this.degOn, ans: this._advAns })
+      this._advLastVal = val
+      this._advErr = null
+      if (commit) {
+        this._advAns = val
+        this._advEvalDone = true
+      }
+    } catch (e) {
+      this._advLastVal = null
+      if (commit) {
+        this._advErr = calc.errorInfo(e, this._ed.expr)
+      } else {
+        this._advErr = null
+      }
+    }
+  },
+  doAdvEqual() {
+    this.cancelTimers()
+    if (!this._ed.expr) {
+      this.applyHaptic('short')
+      return
+    }
+    if (this._advEvalDone && this._advLastVal) {
+      this.applyHaptic('short')
+      return
+    }
+    if (calc.looksLikeEquation(this._ed.expr)) {
+      this.advMode = 'eq'
+      this.syncAdvKeys()
+      this.doAdvSolve()
+      return
+    }
+    this.evalAdvSciImmediate(true)
+    this.renderAdv()
+    this.applyHaptic(this._advErr ? 'short' : 'long')
+  },
+  doAdvSolve() {
+    this.cancelTimers()
+    if (!this._ed.expr) {
+      this.applyHaptic('short')
+      return
+    }
+    const res = solver.solve(this._ed.expr, { fracOn: this.fracOn })
+    if (res.error) {
+      this._advLastSolve = null
+      this._advErr = { code: 'solve', message: res.error, pos: res.errorPos }
+      this.renderAdv()
+      this.applyHaptic('short')
+      return
+    }
+    this._advErr = null
+    this._advLastSolve = res
+    if (!res.noSolution && res.roots && res.roots.length === 1) {
+      this._advAns = res.roots[0]
+    }
+    this.renderAdv()
+    this.applyHaptic('long')
+  },
+  renderAdv() {
+    const isEq = this.advMode === 'eq'
+    const maxCh = IS_CIRCLE ? 22 : keymaps.maxCharsFor(PROFILE)
+    const lines = editor.displayLines(this._ed.expr, this._ed.cursor, maxCh, isEq, true)
+    const n = lines.length
+    this.advLines = lines
+    this.advLineH = n >= 3 ? 21 : n === 2 ? 30 : 44
+    this.advExprFs = n >= 3 ? 14 : n === 2 ? 16 : (PROFILE === 'rw432' ? 24 : PROFILE === 'pro336' ? 22 : lines[0].text.length > 10 ? 17 : 20)
+    // 圆屏显示区 exprBox 高 54px（3 行 × 18 / 2 行 × 27 / 1 行 × 48）
+    this.caLineH = n >= 3 ? 18 : n === 2 ? 27 : 48
+    this.caExprFs = n >= 3 ? 14 : n === 2 ? 16 : (lines[0].text.length > 14 ? 18 : 22)
+
+    const hint = editor.getArgHint(this._ed.expr, this._ed.cursor)
+    this.advArgLabel = hint ? hint.label : ''
+
+    if (this._advErr) {
+      this.advStatusText = this._advErr.message
+      this.advResFs = 14
+      this.advResColor = '#FF8A80'
+      return
+    }
+    if (this.advMode === 'eq') {
+      if (this._advLastSolve) {
+        const s = this._advLastSolve
+        if (s.noSolution) {
+          this.advStatusText = s.discardedCount > 0 ? '无解·舍' + s.discardedCount + '根' : '无解'
+          this.advResFs = 15
+          this.advResColor = '#FF8A80'
+        } else {
+          const summary = s.displayLines.join(' ')
+          this.advStatusText = s.discardedCount > 0 ? summary + ' (舍' + s.discardedCount + ')' : summary
+          this.advResFs = summary.length > 12 ? 14 : 16
+          this.advResColor = '#7CE39B'
+        }
+        return
+      }
+      const chk = editor.lightCheck(this._ed.expr, 'eq')
+      if (!chk.ok) {
+        this.advStatusText = chk.message
+        this.advResFs = 14
+        this.advResColor = '#FFCE7A'
+      } else {
+        this.advStatusText = this._ed.expr ? '点求解' : '输入方程'
+        this.advResFs = 14
+        this.advResColor = 'rgba(255,255,255,0.55)'
+      }
+      return
+    }
+    if (this._advLastVal) {
+      const sym = calc.val.isExact(this._advLastVal) && (this.fracOn || (this._advLastVal.k === 'q' && this._advLastVal.den === 1)) ? '= ' : '≈ '
+      const txt = sym + calc.format(this._advLastVal, { fracOn: this.fracOn })
+      this.advStatusText = txt
+      this.advResFs = txt.length > 12 ? 14 : (PROFILE === 'rw432' || IS_CIRCLE ? 18 : 17)
+      this.advResColor = this._advEvalDone ? '#FFFFFF' : 'rgba(255,255,255,0.72)'
+    } else {
+      this.advStatusText = this._advAns ? 'Ans=' + calc.format(this._advAns, { fracOn: this.fracOn }) : ''
+      this.advResFs = 14
+      this.advResColor = 'rgba(255,255,255,0.55)'
+    }
+  },
+  // ---------- 详情与验根 ----------
+  buildDetailView() {
+    const rawDisp = calc.toDisplay(this._ed.expr || '0')
+    this.detailExprLines = wrapTextLines(rawDisp, this._wrapUnits)
+    let useBtns = []
+    let note = ''
+    let hasVerify = false
+    let resLines = []
+    let resLabel = '结果'
+    let resColor = '#FFFFFF'
+    let title = this.advMode === 'eq' ? '求解详情' : '计算详情'
+
+    if (this._advErr) {
+      title = '输入提示'
+      resLabel = '错误原因'
+      resLines = wrapTextLines(this._advErr.message, this._wrapUnits)
+      resColor = '#FF8A80'
+      if (this._advErr.pos) note = '位置：第 ' + this._advErr.pos.line + ' 行'
+    } else if (this._advLastSolve) {
+      const s = this._advLastSolve
+      title = s.kindLabel || '求解结果'
+      hasVerify = !!(s.candidates && s.candidates.length > 0)
+      if (s.noSolution) {
+        resLines = ['无解']
+        resColor = '#FF8A80'
+      } else {
+        resLines = []
+        for (let i = 0; i < s.displayLines.length; i++) {
+          const w = wrapTextLines(s.displayLines[i], this._wrapUnits)
+          for (let j = 0; j < w.length; j++) resLines.push(w[j])
+        }
+        resColor = '#7CE39B'
+      }
+      const notes = []
+      if (s.verified) {
+        if (s.discardedCount > 0) notes.push('已验根 · 舍去' + s.discardedCount + '根')
+        else if (hasVerify) notes.push('已验根 · 全部保留')
+      }
+      if (s.domainNote) notes.push('定义域：' + s.domainNote)
+      note = notes.join(' / ')
+      if (!s.noSolution && s.roots && s.roots.length === 1) {
+        useBtns = [{ t: '使用此结果 (' + calc.format(s.roots[0], { fracOn: this.fracOn }) + ')', val: s.roots[0] }]
+      } else if (!s.noSolution && s.roots && s.roots.length > 1) {
+        for (let i = 0; i < s.roots.length; i++) {
+          const rv = s.roots[i]
+          useBtns.push({ t: '使用 ' + (s.varName || 'x') + (i + 1) + '=' + calc.format(rv, { fracOn: this.fracOn }), val: rv })
+        }
+      }
+    } else if (this._advLastVal) {
+      const v = this._advLastVal
+      const sym = calc.val.isExact(v) && (this.fracOn || (v.k === 'q' && v.den === 1)) ? '= ' : '≈ '
+      resLines = wrapTextLines(sym + calc.format(v, { fracOn: this.fracOn }), this._wrapUnits)
+      resColor = '#FFFFFF'
+      useBtns = [{ t: '使用此结果', val: v }]
+    }
+
+    this.detailTitle = title
+    this.detailResLabel = resLabel
+    this.detailResLines = resLines
+    this.detailResColor = resColor
+    this.detailNote = note
+    this.detailHasVerify = hasVerify
+    this.detailUseBtns = useBtns
+
+    const noteH = note ? wrapTextLines(note, this._wrapUnits).length * 20 + 6 : 0
+    const btnCount = (hasVerify ? 1 : 0) + useBtns.length
+    this.detailInnerH =
+      28 + estimateWrapH(this.detailExprLines, 20) +
+      28 + resLines.length * 24 + 14 + noteH +
+      btnCount * 44 + 24
+  },
+  buildVerifyView() {
+    const s = this._advLastSolve
+    const items = []
+    let h = 8
+    if (s && s.candidates && s.candidates.length) {
+      const vn = s.varName || 'x'
+      for (let i = 0; i < s.candidates.length; i++) {
+        const c = s.candidates[i]
+        const head = vn + ' = ' + c.text + ' · ' + (c.kept ? '保留' : '舍弃')
+        const sides = '左: ' + c.lhsText + '  右: ' + c.rhsText
+        const reason = c.kept ? '等式成立' : '原因：' + c.reason
+        items.push({ head, sides, reason, kept: !!c.kept })
+        h += 76
+      }
+    }
+    this.verifyItems = items
+    this.verifyInnerH = Math.max(h, 120)
+  },
+  useResult(btn) {
+    if (!btn || !btn.val) return
+    this.applyHaptic('short')
+    this._advAns = btn.val
+    this._advLastVal = btn.val
+    this._advLastSolve = null
+    this._advErr = null
+    this._ed = editor.createState('Ans')
+    this._advEvalDone = false
+    this.advMode = 'sci'
+    this.advPanel = 'main'
+    this.syncAdvKeys()
+    this.renderAdv()
   }
 })
 </script>

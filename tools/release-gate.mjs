@@ -769,10 +769,7 @@ for (const f of walk('src', '.ux')) {
   }
 }
 
-// ---------- R10 计算器几何常量与 CSS 自洽 ----------
-// 竖向滚动的内容高度（BASE_H / ADV_H）不是写死的总数，而是按 CSS 盒子逐段累加；
-// 累加用的常量必须与 CSS 对得上。Pro 曾把 ADV_H 估成 408（实际 500），
-// 三个开关只露出第二个、第三个点不到。改了 CSS 高度/宽度忘了改常量，这里拦下构建。
+// ---------- R10 计算器几何常量与 CSS 自洽（普通滚动模式 + 高级固定键盘） ----------
 {
   const rel = 'src/pages/calculator/calculator.ux'
   if (fs.existsSync(path.join(ROOT, rel))) {
@@ -786,6 +783,16 @@ for (const f of walk('src', '.ux')) {
       if (!body) return null
       const m = body.match(new RegExp(prop + ': (\\d+)px'))
       return m ? Number(m[1]) : null
+    }
+    const marginVH = (body) => {
+      if (!body) return null
+      const m4 = body.match(/margin: (\d+)px (\d+)px (\d+)px (\d+)px/)
+      if (m4) return { t: +m4[1], r: +m4[2], b: +m4[3], l: +m4[4] }
+      const m2 = body.match(/margin: (\d+)px (\d+)px/)
+      if (m2) return { t: +m2[1], r: +m2[2], b: +m2[1], l: +m2[2] }
+      const m1 = body.match(/margin: (\d+)px/)
+      if (m1) return { t: +m1[1], r: +m1[1], b: +m1[1], l: +m1[1] }
+      return null
     }
     const konst = (name) => {
       const m = src.match(new RegExp('const ' + name + ' = (\\d+)'))
@@ -802,12 +809,9 @@ for (const f of walk('src', '.ux')) {
       if (!b) fail('R10', rel, `CSS 里找不到 .${cls} 规则`)
       return b
     }
+    // 普通计算器滚动布局
     const key = body('key'), pad = body('pad'), exprArea = body('exprArea'),
-      preview = body('preview'), secLabel = body('secLabel'), solveHint = body('solveHint'),
-      swRow = body('swRow'), tail = body('tail'), noSol = body('noSol'),
-      rLine = body('rLine'), resultCard = body('resultCard')
-
-    // 一行几个键：.pad 宽 ÷ (.key 宽 + 左右 margin 2×2)
+      preview = body('preview'), swRow = body('swRow'), tail = body('tail')
     const keyW = px(key, 'width'), keyH = px(key, 'height'), keyM = px(key, 'margin'), padW = px(pad, 'width')
     if (keyW !== null && keyM !== null && padW !== null) {
       expect('KEYS_PER_ROW', Math.floor(padW / (keyW + 2 * keyM)),
@@ -816,17 +820,43 @@ for (const f of walk('src', '.ux')) {
     expect('EXPR_H', px(exprArea, 'height'), '.exprArea 高')
     expect('PREVIEW_H', px(preview, 'height') === null || px(preview, 'margin') === null ? null : px(preview, 'height') + 2 * px(preview, 'margin'), '.preview 高 + 上下 margin')
     expect('KEY_ROW_H', keyH === null || keyM === null ? null : keyH + 2 * keyM, '.key 高 + 上下 margin')
-    expect('SEC_H', px(secLabel, 'height'), '.secLabel 高')
-    expect('HINT_H', px(solveHint, 'height'), '.solveHint 高')
     expect('SW_H', px(swRow, 'height') === null || px(swRow, 'margin') === null ? null : px(swRow, 'height') + 2 * px(swRow, 'margin'), '.swRow 高 + 上下 margin')
     expect('TAIL_H', px(tail, 'height'), '.tail 高')
-    expect('NO_SOL_H', px(noSol, 'height') === null || px(noSol, 'margin') === null ? null : px(noSol, 'height') + px(noSol, 'margin'), '.noSol 高 + 上 margin')
-    expect('R_LINE_H', px(rLine, 'height'), '.rLine 高')
-    expect('CARD_H', px(resultCard, 'padding') === null || px(resultCard, 'margin') === null ? null : 2 * px(resultCard, 'padding') + px(resultCard, 'margin'), '.resultCard padding×2 + 上 margin')
-    // 模板里实际渲染的段数
     const count = (re) => (src.match(re) || []).length
-    expect('SEC_COUNT', count(/class="f secLabel"/g), '模板里的 .secLabel 个数')
     expect('SW_COUNT', count(/class="swRow"/g), '模板里的 .swRow 个数')
+
+    // 高级计算器固定键盘布局
+    const advRoot = body('advRoot'), advDisp = body('advDisp'), advMode = body('advMode'),
+      advPad = body('advPad'), advKey = body('advKey')
+    const arTop = px(advRoot, 'top'), arH = px(advRoot, 'height')
+    const adH = px(advDisp, 'height'), adM = marginVH(advDisp)
+    const amH = px(advMode, 'height'), amM = marginVH(advMode)
+    const apW = px(advPad, 'width'), apH = px(advPad, 'height')
+    const akW = px(advKey, 'width'), akH = px(advKey, 'height'), akM = marginVH(advKey)
+    expect('ADV_ROOT_TOP', arTop, '.advRoot top')
+    expect('ADV_ROOT_H', arH, '.advRoot 高')
+    expect('ADV_DISP_H', adH, '.advDisp 高')
+    expect('ADV_MODE_H', amH, '.advMode 高')
+    expect('ADV_PAD_W', apW, '.advPad 宽')
+    expect('ADV_PAD_H', apH, '.advPad 高')
+    expect('ADV_KEY_W', akW, '.advKey 宽')
+    expect('ADV_KEY_H', akH, '.advKey 高')
+    if (arTop !== null && arTop < 74) {
+      fail('R10', rel, `.advRoot top=${arTop}px < 74px，会压住页头返回命中区`)
+    }
+    const advCols = konst('ADV_COLS'), advRows = konst('ADV_ROWS')
+    if (advCols && akW && akM && apW && advCols * (akW + akM.l + akM.r) > apW) {
+      fail('R10', rel, `高级键盘 ${advCols} 列 × (${akW}+${akM.l + akM.r})px 超过 .advPad 宽 ${apW}px`)
+    }
+    if (advRows && akH && akM && apH && advRows * (akH + akM.t + akM.b) > apH) {
+      fail('R10', rel, `高级键盘 ${advRows} 行 × (${akH}+${akM.t + akM.b})px 超过 .advPad 高 ${apH}px`)
+    }
+    if (adH && adM && amH && amM && apH && arH) {
+      const sumH = adH + adM.t + adM.b + amH + amM.t + amM.b + apH
+      if (sumH > arH) fail('R10', rel, `高级工作区纵向总高 ${sumH}px 超过 .advRoot 高 ${arH}px`)
+    }
+    if (akW !== null && akW < 40) fail('R10', rel, `.advKey 宽 ${akW}px < 40px`)
+    if (akH !== null && akH < 38) fail('R10', rel, `.advKey 高 ${akH}px < 38px`)
   }
 }
 

@@ -40,6 +40,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 /* 与 home 列表模式同规：list 自身 padding 提供内缩，子项宽 == 内容盒宽（212-12=200），
    子项不留横向 margin，避免原生 list 横向拖动空间抢占右滑返回。 */
 .tools { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 6px 0px 6px; background-color: transparent; }
@@ -81,14 +83,10 @@ let lastLongAt = 0
 export default life({
   // 路由参数：首页分类行带 cat=<类别 id>
   protected: { cat: '' },
-  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, catId: '', titleText: '工具', items: [], _ck: null, isCircle: CIRCLE, metaW: SHAPE === 'circle' ? SAFE.cardW - 80 : 120, cTop: C_TOP, cLeft: C_LEFT, cW: SAFE.cardW, cH: C_H },
+  private: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, catId: '', titleText: '工具', items: [], isCircle: CIRCLE, metaW: SHAPE === 'circle' ? SAFE.cardW - 80 : 120, cTop: C_TOP, cLeft: C_LEFT, cW: SAFE.cardW, cH: C_H },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     // 非法/缺失 cat 兜底到第一类：正常路径永远非空，不做空态页
     const c = cats.category(this.cat) || cats.CATS[0]
     this.catId = c.id
@@ -111,10 +109,8 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   open(item) {
     const elapsed = Date.now() - lastLongAt

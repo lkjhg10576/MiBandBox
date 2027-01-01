@@ -1,11 +1,15 @@
 /**
- * 信息流通用传输层（bandbox-feed）：只依赖 interconnect / pushInbox / feedBase。
+ * 信息流通用传输层（bandbox-feed）：只依赖 ic / pushInboxApi 垫片与 feedBase。
  *
- * 状态挂 globalThis.__bbFeedBridge（跨 bundle 共享）；不在 app.ux 启动路径加载。
- * stock/fx、hot、rss 各自通过适配器调用 register() 按需挂载，避免跨页面重复打包。
+ * 状态挂 globalThis.__bbFeedBridge（跨 bundle 共享）；不在 app.ux 启动路径
+ * 加载业务协议。stock/fx、hot、rss 各自通过适配器调用 register() 按需挂载。
+ *
+ * 完整实现只在应用入口求值一次（app.ux import 本模块）：求值时把 API 挂到
+ * root.__bbFeedApi 与 root.__bbFeedBridge.api，各桥接层改经 ./feedTransportShim
+ * 轻量垫片转发，避免每个页面 bundle 重复打包本模块。
  */
-import interconnectUtil from './interconnect.js'
-import pushInbox from './pushInbox.js'
+import interconnectUtil from './ic.js'
+import pushInbox from './pushInboxApi.js'
 import { REQUEST_TIMEOUT_MS, withinLimit, parse, isValidId, makeId } from './feedBase.js'
 
 const root =
@@ -275,7 +279,7 @@ const __test = {
   }
 }
 
-export default {
+const api = {
   register,
   init,
   handle,
@@ -286,3 +290,10 @@ export default {
   lastStatus,
   __test
 }
+
+// 注册全局 API：页面 bundle 的桥接层经 ./feedTransportShim 转发到这里；
+// 状态对象形状保持 globalThis.__bbFeedBridge（pending/handlers/subs/...）不变。
+root.__bbFeedApi = api
+st.api = api
+
+export default api

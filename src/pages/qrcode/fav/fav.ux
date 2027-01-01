@@ -86,6 +86,8 @@
 <style>
 /* circle-self-managed */
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 438px; }
 .inner { width: 212px; flex-direction: column; }
 .itemWrap { width: 212px; flex-direction: column; flex-shrink: 0; }
@@ -174,7 +176,6 @@ function fmtTime(ms) {
 
 export default life({
   data: {
-    _ck: null,
     _unsub: null,
     clock: '--:--',
     title: '二维码收藏',
@@ -207,11 +208,7 @@ export default life({
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     if (this._unsub) { this._unsub(); this._unsub = null }
     this._unsub = qrFavStore.subscribe(() => {
       if (page.$valid) page.loadItems()
@@ -232,11 +229,9 @@ export default life({
     qrBridge.init()
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (this._unsub) { this._unsub(); this._unsub = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     if (this._unsub) { this._unsub(); this._unsub = null }
   },
   loadItems() {

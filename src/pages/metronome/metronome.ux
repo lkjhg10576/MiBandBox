@@ -55,6 +55,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .bpmBox { position: absolute; left: 3px; top: 84px; width: 206px; height: 96px; border-radius: 26px; background-color: #141C2E; border: 1px solid rgba(255, 255, 255, 0.12); flex-direction: column; align-items: center; justify-content: center; }
 .bpmLabel { width: 190px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 .val { width: 190px; height: 50px; line-height: 50px; text-align: center; font-size: 44px; color: #0D6EFF; text-overflow: ellipsis; lines: 1; }
@@ -163,7 +164,6 @@ function buildStatus(playing, bpm, meterId, lvLabel) {
 export default life({
   data: {
     geo: GEO,
-    _ck: null,
     clock: '--:--',
     bpm: 120,
     gap: 500,
@@ -189,12 +189,8 @@ export default life({
     this.lvStrongStyle = GEO.lv + 'background-color:' + (this.level === 'strong' ? '#0D6EFF' : 'transparent') + ';'
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.updateStatus()
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     const syncRes = numInputSession.take('bpm')
     if (syncRes) {
@@ -213,11 +209,9 @@ export default life({
   },
   onHide() {
     this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   updateStatus() {
     this.statusText = buildStatus(this.playing, this.bpm, this.meter, this.lvLabel)

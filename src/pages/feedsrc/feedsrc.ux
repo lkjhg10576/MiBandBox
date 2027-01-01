@@ -43,6 +43,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 /* 分页几何沿用长列表页口径（每页 5 项，pager.js 是唯一真源，页面不写死 5）：
    上翻页条 y92..132、列表 y140..380、下翻页条 y422..462。
@@ -91,11 +93,7 @@ export default life({
 
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     const s = feedSourceSession.get()
     this.title = s && s.title ? s.title : '选择来源'
@@ -120,11 +118,9 @@ export default life({
   },
 
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   /** 只渲染当前页（每页 pager.SIZE 项），上一页节点整页丢弃 */

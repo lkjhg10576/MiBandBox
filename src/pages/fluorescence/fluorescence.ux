@@ -14,14 +14,20 @@
         <div class="seg" style="background-color: {{ interval === 60 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(60)"><text class="f segT">快</text></div>
       </div>
 
-      <text class="f label l2">高亮屏幕</text>
+      <text class="f label l2">效果模式</text>
       <div class="segs s2">
+        <div class="seg" style="background-color: {{ fxStyle === 'smooth' ? '#0D6EFF' : 'transparent' }};" @click="setStyle('smooth')"><text class="f segT">平滑过渡</text></div>
+        <div class="seg" style="background-color: {{ fxStyle === 'normal' ? '#0D6EFF' : 'transparent' }};" @click="setStyle('normal')"><text class="f segT">普通快闪</text></div>
+      </div>
+
+      <text class="f label l3">高亮屏幕</text>
+      <div class="segs s3">
         <div class="seg" style="background-color: {{ bright ? '#0D6EFF' : 'transparent' }};" @click="setBright(true)"><text class="f segT">开</text></div>
         <div class="seg" style="background-color: {{ bright ? 'transparent' : '#0D6EFF' }};" @click="setBright(false)"><text class="f segT">关</text></div>
       </div>
 
-      <text class="f label l3">阻止熄屏</text>
-      <div class="segs s3">
+      <text class="f label l4">阻止熄屏</text>
+      <div class="segs s4">
         <div class="seg" style="background-color: {{ keepOn ? '#0D6EFF' : 'transparent' }};" @click="setKeepOn(true)"><text class="f segT">开</text></div>
         <div class="seg" style="background-color: {{ keepOn ? 'transparent' : '#0D6EFF' }};" @click="setKeepOn(false)"><text class="f segT">关</text></div>
       </div>
@@ -30,31 +36,35 @@
       <text class="f hint">选择参数后点启动进入荧光棒</text>
     </div>
 
-    <!-- 圆屏（规范 §2.3/§2.4）：控件列取安全区卡宽、圆心轴居中；
-         「启动」与提示文字上下分层，提示不再压住按钮。几何全部由 data 计算后绑定，
-         不走构建期替换对（样式块首行 circle-self-managed 标记，R8e）。 -->
+    <!-- 圆屏（circle-self-managed）：4 组「标签 + 分段」+ 启动键全部排在 SAFE.contentTop..contentBottom 内，
+         行距与分段高按各机型可用高动态计算；底部放不下提示文案故省略（与 main 一致）。 -->
     <div class="circ" if="{{ isCircle }}" style="width: {{ screenW }}px; height: {{ screenH }}px;">
       <text class="f cLabel" style="left: {{ cxL }}px; top: {{ r1 }}px; width: {{ cw }}px;">变色速度</text>
-      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r1 + 22 }}px; width: {{ cw }}px;">
-        <div class="cSeg" style="background-color: {{ interval === 240 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(240)"><text class="f cSegT">慢</text></div>
-        <div class="cSeg" style="background-color: {{ interval === 120 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(120)"><text class="f cSegT">中</text></div>
-        <div class="cSeg" style="background-color: {{ interval === 60 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(60)"><text class="f cSegT">快</text></div>
+      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r1 + lblGap }}px; width: {{ cw }}px; height: {{ segH }}px; border-radius: {{ segR }}px;">
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ interval === 240 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(240)"><text class="f cSegT">慢</text></div>
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ interval === 120 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(120)"><text class="f cSegT">中</text></div>
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ interval === 60 ? '#0D6EFF' : 'transparent' }};" @click="setSpeed(60)"><text class="f cSegT">快</text></div>
       </div>
 
-      <text class="f cLabel" style="left: {{ cxL }}px; top: {{ r2 }}px; width: {{ cw }}px;">高亮屏幕</text>
-      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r2 + 22 }}px; width: {{ cw }}px;">
-        <div class="cSeg" style="background-color: {{ bright ? '#0D6EFF' : 'transparent' }};" @click="setBright(true)"><text class="f cSegT">开</text></div>
-        <div class="cSeg" style="background-color: {{ bright ? 'transparent' : '#0D6EFF' }};" @click="setBright(false)"><text class="f cSegT">关</text></div>
+      <text class="f cLabel" style="left: {{ cxL }}px; top: {{ r2 }}px; width: {{ cw }}px;">效果模式</text>
+      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r2 + lblGap }}px; width: {{ cw }}px; height: {{ segH }}px; border-radius: {{ segR }}px;">
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ fxStyle === 'smooth' ? '#0D6EFF' : 'transparent' }};" @click="setStyle('smooth')"><text class="f cSegT">平滑过渡</text></div>
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ fxStyle === 'normal' ? '#0D6EFF' : 'transparent' }};" @click="setStyle('normal')"><text class="f cSegT">普通快闪</text></div>
       </div>
 
-      <text class="f cLabel" style="left: {{ cxL }}px; top: {{ r3 }}px; width: {{ cw }}px;">阻止熄屏</text>
-      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r3 + 22 }}px; width: {{ cw }}px;">
-        <div class="cSeg" style="background-color: {{ keepOn ? '#0D6EFF' : 'transparent' }};" @click="setKeepOn(true)"><text class="f cSegT">开</text></div>
-        <div class="cSeg" style="background-color: {{ keepOn ? 'transparent' : '#0D6EFF' }};" @click="setKeepOn(false)"><text class="f cSegT">关</text></div>
+      <text class="f cLabel" style="left: {{ cxL }}px; top: {{ r3 }}px; width: {{ cw }}px;">高亮屏幕</text>
+      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r3 + lblGap }}px; width: {{ cw }}px; height: {{ segH }}px; border-radius: {{ segR }}px;">
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ bright ? '#0D6EFF' : 'transparent' }};" @click="setBright(true)"><text class="f cSegT">开</text></div>
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ bright ? 'transparent' : '#0D6EFF' }};" @click="setBright(false)"><text class="f cSegT">关</text></div>
       </div>
 
-      <div class="cGo" style="left: {{ cxL }}px; top: {{ goT }}px; width: {{ cw }}px;" @click="start"><text class="f cGoT">启动</text></div>
-      <text class="f cHint" style="left: {{ cxL }}px; top: {{ hintT }}px; width: {{ cw }}px;">选择参数后点启动进入荧光棒</text>
+      <text class="f cLabel" style="left: {{ cxL }}px; top: {{ r4 }}px; width: {{ cw }}px;">阻止熄屏</text>
+      <div class="cSegs" style="left: {{ cxL }}px; top: {{ r4 + lblGap }}px; width: {{ cw }}px; height: {{ segH }}px; border-radius: {{ segR }}px;">
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ keepOn ? '#0D6EFF' : 'transparent' }};" @click="setKeepOn(true)"><text class="f cSegT">开</text></div>
+        <div class="cSeg" style="height: {{ segInH }}px; border-radius: {{ segInR }}px; background-color: {{ keepOn ? 'transparent' : '#0D6EFF' }};" @click="setKeepOn(false)"><text class="f cSegT">关</text></div>
+      </div>
+
+      <div class="cGo" style="left: {{ cxL }}px; top: {{ goT }}px; width: {{ cw }}px; height: {{ goH }}px; border-radius: {{ goR }}px;" @click="start"><text class="f cGoT">启动</text></div>
     </div>
     <backbtn></backbtn>
   </div></div>
@@ -63,15 +73,17 @@
 <style>
 /* circle-self-managed */
 @import '../../common/styles/theme.css';
-.label { position: absolute; left: 12px; width: 100px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }
+.label { position: absolute; left: 12px; width: 100px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.5); }
 .l1 { top: 92px; }
-.l2 { top: 176px; }
-.l3 { top: 260px; }
-.segs { position: absolute; left: 6px; width: 200px; height: 44px; flex-direction: row; border-radius: 22px; background-color: #1A1A1A; padding: 3px; }
-.s1 { top: 118px; }
-.s2 { top: 202px; }
-.s3 { top: 286px; }
-.seg { flex: 1; height: 38px; border-radius: 19px; align-items: center; justify-content: center; }
+.l2 { top: 154px; }
+.l3 { top: 216px; }
+.l4 { top: 278px; }
+.segs { position: absolute; left: 6px; width: 200px; height: 36px; flex-direction: row; border-radius: 18px; background-color: #1A1A1A; padding: 3px; }
+.s1 { top: 112px; }
+.s2 { top: 174px; }
+.s3 { top: 236px; }
+.s4 { top: 298px; }
+.seg { flex: 1; height: 30px; border-radius: 15px; align-items: center; justify-content: center; }
 .segT { font-size: 14px; color: #FFFFFF; }
 .go { position: absolute; left: 26px; top: 368px; width: 160px; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .goT { font-size: 14px; color: #FFFFFF; }
@@ -81,13 +93,12 @@
    几何（left/top/width）一律由 data 运行期绑定；这里只给定位与视觉。 */
 .flat { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
 .circ { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
-.cLabel { position: absolute; height: 20px; line-height: 20px; font-size: 15px; color: rgba(255,255,255,0.7); }
-.cSegs { position: absolute; height: 40px; flex-direction: row; border-radius: 20px; background-color: #1A1A1A; padding: 3px; }
-.cSeg { flex: 1; height: 34px; border-radius: 17px; align-items: center; justify-content: center; }
+.cLabel { position: absolute; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.7); }
+.cSegs { position: absolute; height: 38px; flex-direction: row; border-radius: 19px; background-color: #1A1A1A; padding: 3px; }
+.cSeg { flex: 1; height: 32px; border-radius: 16px; align-items: center; justify-content: center; }
 .cSegT { font-size: 14px; color: #FFFFFF; }
 .cGo { position: absolute; height: 48px; border-radius: 24px; background-color: #0D6EFF; align-items: center; justify-content: center; }
 .cGoT { font-size: 15px; color: #FFFFFF; }
-.cHint { position: absolute; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
 </style>
 
 <script>
@@ -96,56 +107,67 @@ import { SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import fluoroState from './fluoroState'
 import life from '../../utils/pageLife'
 
+const AVAIL_H = SAFE.contentBottom - SAFE.contentTop
+const GO_H = AVAIL_H >= 310 ? 48 : 44
+const GO_T = SAFE.contentBottom - GO_H
+const GROUP_STEP = Math.floor((GO_T - 8 - SAFE.contentTop) / 4)
+const SEG_H = Math.min(38, Math.max(32, GROUP_STEP - 26))
+const SEG_IN_H = SEG_H - 6
+
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     interval: 120,
+    // 默认保持原 36 色平滑过渡；normal = 7 色快闪
+    fxStyle: 'smooth',
     bright: true,
     keepOn: true,
     dirty: false,
     clockTimer: null,
-    // 圆屏几何（规范 §2.3/§2.4）：圆心轴居中列宽 = safe.cardW；
-    // 底部「启动」贴 contentBottom，提示行在其上留 4px 缝隙（原先两者叠印 20px）。
     isCircle: SHAPE === 'circle',
     screenW: SCREEN.w,
     screenH: SCREEN.h,
     cxL: Math.round((SCREEN.w - SAFE.cardW) / 2),
     cw: SAFE.cardW,
-    // 三组「标签 + 分段」逐行排在正文带内：行距 66 = 标签 20 + 2 + 分段 40 + 4 缝
+    lblGap: 20,
+    segH: SEG_H,
+    segR: Math.floor(SEG_H / 2),
+    segInH: SEG_IN_H,
+    segInR: Math.floor(SEG_IN_H / 2),
     r1: SAFE.contentTop,
-    r2: SAFE.contentTop + 66,
-    r3: SAFE.contentTop + 132,
-    goT: SAFE.contentBottom - 48,
-    hintT: SAFE.contentBottom - 48 - 20 - 4
+    r2: SAFE.contentTop + GROUP_STEP,
+    r3: SAFE.contentTop + GROUP_STEP * 2,
+    r4: SAFE.contentTop + GROUP_STEP * 3,
+    goT: GO_T,
+    goH: GO_H,
+    goR: Math.floor(GO_H / 2)
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     // 记住上次的选择（dirty：用户已手动改过时不用存储旧值覆盖 UI）
     g.kv.init(() => {
       if (!this.$valid || this.dirty) return
       const cfg = g.kv.get('fluoroCfg', null)
       if (cfg && typeof cfg === 'object') {
         if (cfg.interval === 240 || cfg.interval === 120 || cfg.interval === 60) this.interval = cfg.interval
+        if (cfg.style === 'normal' || cfg.style === 'smooth') this.fxStyle = cfg.style
         if (typeof cfg.bright === 'boolean') this.bright = cfg.bright
         if (typeof cfg.keepOn === 'boolean') this.keepOn = cfg.keepOn
       }
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   setSpeed(v) {
     g.haptic.short()
     this.dirty = true
     this.interval = v
+  },
+  setStyle(v) {
+    g.haptic.short()
+    this.dirty = true
+    this.fxStyle = v
   },
   setBright(v) {
     g.haptic.short()
@@ -161,7 +183,7 @@ export default life({
     g.haptic.short()
     // 配置经 fluoroState（globalThis）同步传给 play 页，规避 KV 异步读写竞态；
     // KV 仅供下次进入时“记住上次选择”，push 前立即落盘
-    const cfg = { interval: this.interval, bright: this.bright, keepOn: this.keepOn }
+    const cfg = { interval: this.interval, bright: this.bright, keepOn: this.keepOn, style: this.fxStyle }
     fluoroState.cfg = cfg
     g.kv.init(() => {
       if (!this.$valid) return

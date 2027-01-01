@@ -46,6 +46,8 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 @import '../../../common/styles/actrow.css';
 
 /* 页头命中区 y0..74；状态位从 y76 起，不压返回区（R15）。
@@ -105,7 +107,6 @@ function readColor(state) {
 
 export default life({
   private: {
-    _ck: null,
     _sub: null,
     _inited: false,
     _returningFromRead: false,
@@ -130,11 +131,7 @@ export default life({
 
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     if (!this._sub) {
       this._sub = feedBridge.subscribe((ev) => {
@@ -186,10 +183,6 @@ export default life({
   },
 
   unsubscribe() {
-    if (this._ck) {
-      g.clock.unsub(this._ck)
-      this._ck = null
-    }
     if (this._sub) {
       this._sub()
       this._sub = null

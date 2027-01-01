@@ -69,7 +69,6 @@ export default life({
     isCircle: SHAPE === 'circle',
     // 非圆缺省重复 picker 自己已声明的位置，不改布局（避免空 style 字符串）
     pkYearStyle: 'position: absolute;',
-    _ck: null,
     clock: '--:--',
     headTitle: '设置 年份',
     step: 1,
@@ -102,16 +101,10 @@ export default life({
     this.buildDays()
   },
   onShow() {
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   buildDays() {
     const max = g.time.daysInMonth(this.y, this.m)

@@ -27,6 +27,8 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 222px; padding: 0px 12px; align-items: flex-start; }
 .inner { width: 188px; flex-direction: column; flex-shrink: 0; }
@@ -46,6 +48,7 @@ import g from '../../../utils/g'
 import prompt from '@system.prompt'
 import textMetrics from '../../../utils/textMetrics'
 import clipBridge from '../../../utils/clipBridge'
+import clipActions from '../../../utils/clipActions'
 import life from '../../../utils/pageLife'
 
 /* 排版参数与 .content CSS 一致 */
@@ -65,7 +68,6 @@ const HABIT_MSG = {
 export default life({
   protected: { id: '' },
   private: {
-    _ck: null,
     clock: '--:--',
     lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
     content: '',
@@ -73,19 +75,12 @@ export default life({
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     clipBridge.init()
     this.load()
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   load() {
     const page = this
@@ -102,7 +97,7 @@ export default life({
   },
   saveNote() {
     const page = this
-    clipBridge.saveToNote(this.id, (res) => {
+    clipActions.saveToNote(this.id, (res) => {
       if (!page.$valid) return
       if (res.ok) {
         g.haptic.short()
@@ -115,7 +110,7 @@ export default life({
   },
   saveHabit() {
     const page = this
-    clipBridge.saveToHabit(this.id, (res) => {
+    clipActions.saveToHabit(this.id, (res) => {
       if (!page.$valid) return
       if (res.ok) {
         g.haptic.short()

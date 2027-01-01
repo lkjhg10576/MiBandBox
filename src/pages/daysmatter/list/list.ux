@@ -29,6 +29,8 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
+@import '../../../common/styles/themeSolid.css';
 /* 列表项不留横向 margin：原生 list 会把子项 margin 计入可横向滚动范围（3px 边距即产生可拖动空间，抢占右滑返回），内缩改由 list 自身 padding 提供。 */
 .list { position: absolute; left: 0px; top: 82px; width: 212px; height: 408px; padding: 0px 3px 0px 3px; }
 .card { width: 206px; height: 76px; margin: 0px 0px 8px 0px; border-radius: 26px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 14px 0px 16px; }
@@ -61,18 +63,11 @@ export default life({
   data: { isCircle: SHAPE === 'circle', clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, items: [], timer: null },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     this.load()
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   load() {
     g.fs.readText(PATH, (text) => {

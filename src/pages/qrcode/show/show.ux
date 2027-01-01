@@ -164,11 +164,7 @@ export default life({
     landH: LAND_H
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     brightness.setKeepScreenOn({ keepScreenOn: true, success: () => {}, fail: () => {} })
 
     const eligible = qrFavStore.canEncodeBarcode(this.qr)
@@ -184,11 +180,9 @@ export default life({
     }
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   toggleBar() {
     if (!this.canBar) return

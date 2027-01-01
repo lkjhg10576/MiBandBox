@@ -16,6 +16,8 @@ import com.lkjhg.bandbox.feature.feeds.RssRepository
 import com.lkjhg.bandbox.feature.feeds.SqliteRssStore
 import com.lkjhg.bandbox.feature.feeds.StockRepository
 import com.lkjhg.bandbox.feature.feeds.StockSearchRepository
+import com.lkjhg.bandbox.feature.holidays.HolidayRepository
+import com.lkjhg.bandbox.feature.holidays.HolidaySync
 import com.lkjhg.bandbox.feature.remote.RemoteCommandRouter
 import com.lkjhg.bandbox.feature.remote.RemotePrefs
 import com.lkjhg.bandbox.core.service.AndroidKeepAliveController
@@ -71,6 +73,12 @@ object AppContainer {
 
     /** 信息流消息中枢：进程级订阅 `bandbox-feed`，不依赖页面打开。 */
     lateinit var feedHub: FeedHub
+        private set
+
+    /** 节假日仓库与应用级同步调度器：订阅连接/心跳自动推送 `bandbox-holiday`。 */
+    lateinit var holidayRepository: HolidayRepository
+        private set
+    lateinit var holidaySync: HolidaySync
         private set
 
     private val appInForeground = AtomicBoolean(false)
@@ -150,11 +158,18 @@ object AppContainer {
             hotRepository = hotRepository,
             rssRepository = rssRepository,
         )
+        holidayRepository = HolidayRepository(feedHttp, feedCache, network)
+        holidaySync = HolidaySync(
+            client = client,
+            loadHolidays = { center -> holidayRepository.load(center) },
+            logs = logs,
+        )
 
         // 通信客户端随应用启动；用户上次打开了保活开关才拉起前台服务。
         client.start()
         remoteRouter.start()
         feedHub.start()
+        holidaySync.start()
         if (settings.keepAlive.value) keepAlive.start()
     }
 }

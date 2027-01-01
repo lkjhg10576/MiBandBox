@@ -8,7 +8,7 @@
  *   - read(dir, name) 按 { uri, rev, text } 缓存最后一份读到的正文
  */
 import g from './g.js'
-import { normalizeTitle } from './lyricsDoc.js'
+import { normalizeTitle } from './docName.js'
 
 const ROOT = 'internal://files/bandbox/'
 
@@ -94,7 +94,7 @@ function joinLegacy(dir, name) {
 
 /**
  * 文件名/标题归一化。
- * 实现收敛到 lyricsDoc.js（纯函数，无平台依赖），与歌词解析器共用同一套规则，
+ * 实现收敛到 docName.js（纯函数，无平台依赖），与歌词解析器共用同一套规则，
  * 避免「判定是不是标题」和「生成文件名」两处规则漂移。
  */
 function safeName(name) {

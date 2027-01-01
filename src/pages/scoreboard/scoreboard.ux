@@ -62,6 +62,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .timer { position: absolute; left: 3px; top: 82px; width: 206px; height: 82px; border-radius: 26px; flex-direction: column; align-items: center; justify-content: center; }
 .tVal { position: absolute; left: 0px; top: 10px; width: 206px; height: 30px; line-height: 30px; text-align: center; font-size: 24px; color: #FFFFFF; }
 .tBtns { position: absolute; left: 41px; top: 44px; width: 124px; height: 28px; flex-direction: row; justify-content: space-between; }
@@ -152,7 +153,6 @@ function hms(sec) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     red: 0,
     blue: 0,
@@ -165,11 +165,6 @@ export default life({
     geo: circleGeo()
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
     this.clear()
@@ -179,7 +174,6 @@ export default life({
   },
   clear() {
     if (this.timer) clearInterval(this.timer)
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.timer = null
     this.clockTimer = null
   },

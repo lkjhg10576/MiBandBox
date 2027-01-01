@@ -1,7 +1,8 @@
 /**
  * RSS 桥接适配器：按需向 feedTransport 注册 rss* 槽位（零 stock/fx / hot 依赖）。
+ * 传输经 ./feedTransportShim 转发到应用入口注册的完整实现。
  */
-import transport from './feedTransport.js'
+import transport from './feedTransportShim.js'
 import rss from './rssProtocol.js'
 import rssCache from './rssCache.js'
 

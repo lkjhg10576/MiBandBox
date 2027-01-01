@@ -100,7 +100,6 @@ function pad(n) {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     value: 0,
     display: '00000',
@@ -118,11 +117,6 @@ export default life({
     resetStyle: CL.resetStyle
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     g.kv.init(() => {
       // kv.js 读成功会整份替换 data，读盘窗口内的点按会被吞掉，故用 dirty 挡住旧值回写
       if (!this.$valid || this.dirty) return
@@ -132,11 +126,9 @@ export default life({
   },
   onHide() {
     this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this.stop()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   // 不能叫 setInterval：模板编译器对撞上 Node 全局的标识符不加 _vm_. 前缀（TemplateUtil.js:232）
   pickInterval(v) {

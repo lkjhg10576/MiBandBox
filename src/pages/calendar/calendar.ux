@@ -5,95 +5,193 @@
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
     <pagehead title="日历" clock="{{ clock }}"></pagehead>
 
-    <text class="f month">{{ monthText }}</text>
-    <div class="weekRow" style="{{ weekRowStyle }}">
-      <text class="f wd" for="{{ weekNames }}">{{ $item }}</text>
-    </div>
-    <div class="line" style="{{ lineStyle }}"></div>
-
-    <div class="days {{ isCircle ? 'daysC' : '' }}" style="{{ daysStyle }}">
-      <text class="f dnum {{ $item.cls }} {{ isCircle ? 'dnumC' : '' }}" for="{{ cells }}" @click="pick($item)">{{ $item.d || '' }}</text>
-    </div>
-
-    <div class="navRow" style="{{ navRowStyle }}">
-      <div class="navBtn {{ isCircle ? 'navBtnC' : '' }}" @click="shift(-1)">
-        <div class="navInner"><text class="f chev">‹</text></div>
+    <!-- 非圆屏分支（band10 / pro336 / band9 / rw432）：保持基线几何与替换对锚点零改动 -->
+    <div class="calFlat" if="{{ !isCircle }}">
+      <text class="f month">{{ monthText }}</text>
+      <div class="weekRow">
+        <text class="f wd" for="{{ weekNames }}">{{ $item }}</text>
       </div>
-      <div class="navBtn {{ isCircle ? 'navBtnC' : '' }}" @click="shift(1)">
-        <div class="navInner"><text class="f chev">›</text></div>
+      <div class="line"></div>
+
+      <div class="days">
+        <text class="f dnum {{ $item.cls }}" for="{{ cells }}" @click="pick($item)">{{ $item.d || '' }}</text>
       </div>
+
+      <div class="navRow">
+        <div class="navBtn" @click="shift(-1)">
+          <div class="navInner"><text class="f chev">‹</text></div>
+        </div>
+        <div class="navBtn" @click="shift(1)">
+          <div class="navInner"><text class="f chev">›</text></div>
+        </div>
+      </div>
+
+      <div class="line2"></div>
+      <text class="f detailDate">{{ dateText }}</text>
+      <text class="f detailLunar">{{ lunarText }}</text>
+      <text class="f detailWeek {{ weekClass }}">{{ weekText }}</text>
     </div>
 
-    <div class="line2" style="{{ line2Style }}"></div>
-    <text class="f detailDate {{ isCircle ? 'detailDateC' : '' }}" style="{{ detailStyle }}">{{ dateText }}</text>
-    <text class="f detailLunar {{ isCircle ? 'detailLunarC' : '' }}" style="{{ detailStyle }}">{{ lunarText }}</text>
-    <text class="f detailWeek {{ isCircle ? 'detailWeekC' : '' }}" style="{{ detailStyle }}">{{ weekText }}</text>
+    <!-- 圆屏分支（circle-self-managed）：沿弦宽铺开，释放左右与底部圆弧空间 -->
+    <div class="calCirc" if="{{ isCircle }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
+      <div class="cNavBtn" style="left: {{ navX }}px; top: {{ navY }}px; width: {{ navBtnW }}px; height: {{ navH }}px; border-radius: {{ navR }}px;" @click="shift(-1)">
+        <text class="f cNavChev" style="width: {{ navBtnW }}px; height: {{ navH - 2 }}px; line-height: {{ navH - 2 }}px; font-size: {{ navChevFs }}px;">‹</text>
+      </div>
+      <div class="cMonthBtn" style="left: {{ navTitleX }}px; top: {{ navY }}px; width: {{ navTitleW }}px; height: {{ navH }}px; border-radius: {{ navR }}px; background-color: {{ isTodaySel ? 'transparent' : 'rgba(13,110,255,0.18)' }};" @click="goToday">
+        <text class="f cMonthT" style="width: {{ navTitleW }}px; height: {{ navH }}px; line-height: {{ navH }}px; font-size: {{ navTitleFs }}px; color: {{ isTodaySel ? '#FFFFFF' : '#9FC4FF' }};">{{ monthText }}</text>
+      </div>
+      <div class="cNavBtn" style="left: {{ navNextX }}px; top: {{ navY }}px; width: {{ navBtnW }}px; height: {{ navH }}px; border-radius: {{ navR }}px;" @click="shift(1)">
+        <text class="f cNavChev" style="width: {{ navBtnW }}px; height: {{ navH - 2 }}px; line-height: {{ navH - 2 }}px; font-size: {{ navChevFs }}px;">›</text>
+      </div>
+
+      <div class="cWeekRow" style="left: {{ weekX }}px; top: {{ weekY }}px; width: {{ weekW }}px; height: {{ weekH }}px;">
+        <text class="f cWd" for="{{ weekItemsC }}" style="width: {{ $item.w }}px; height: {{ weekH }}px; line-height: {{ weekH }}px; font-size: {{ weekFs }}px; color: {{ $item.color }};">{{ $item.t }}</text>
+      </div>
+      <div class="cLine" style="left: {{ line1X }}px; top: {{ line1Y }}px; width: {{ line1W }}px;"></div>
+
+      <div class="cDaysWrap" style="left: {{ gridX }}px; top: {{ gridY }}px; width: {{ gridW }}px; height: {{ gridH }}px;" @touchstart="onTouchStart" @touchend="onTouchEnd">
+        <div class="cCalRow" for="{{ row in calRows }}" style="top: {{ row.y }}px; width: {{ gridW }}px; height: {{ row.h }}px;">
+          <div class="cDayCell" for="{{ cell in row.cells }}" style="width: {{ cell.w }}px; height: {{ cell.h }}px;" @click="pick(cell)">
+            <text class="f cDayBadge" style="width: {{ cell.dia }}px; height: {{ cell.dia }}px; line-height: {{ cell.dia }}px; border-radius: {{ cell.r }}px; font-size: {{ cell.fs }}px; background-color: {{ cell.bg }}; color: {{ cell.color }}; border-width: {{ cell.bw }}px; border-style: solid; border-color: {{ cell.bc }};">{{ cell.label }}</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="cLine" style="left: {{ line2X }}px; top: {{ line2Y }}px; width: {{ line2W }}px;"></div>
+      <text class="f cDetailDate" style="left: {{ dtX }}px; top: {{ dtY }}px; width: {{ dtW }}px; height: {{ dtH }}px; line-height: {{ dtH }}px; font-size: {{ dtFs }}px;">{{ dateText }}</text>
+      <text class="f cDetailLunar" style="left: {{ luX }}px; top: {{ luY }}px; width: {{ luW }}px; height: {{ luH }}px; line-height: {{ luH }}px; font-size: {{ luFs }}px;">{{ lunarText }}</text>
+      <text class="f cDetailWeek" style="left: {{ wkX }}px; top: {{ wkY }}px; width: {{ wkW }}px; height: {{ wkH }}px; line-height: {{ wkH }}px; font-size: {{ wkFs }}px; color: {{ weekColor }};">{{ weekText }}</text>
+    </div>
 
     <backbtn></backbtn>
   </div></div>
 </template>
 
 <style>
+/* circle-self-managed */
 @import '../../common/styles/theme.css';
 
 .month { position: absolute; left: 0px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }
 .weekRow { position: absolute; left: 1px; top: 102px; width: 210px; height: 18px; flex-direction: row; }
-.wd { width: 30px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); }
+.wd { width: 30px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.6); }
 .line { position: absolute; left: 10px; top: 122px; width: 192px; height: 1px; background-color: rgba(255,255,255,0.12); }
 .days { position: absolute; left: 1px; top: 124px; width: 210px; height: 192px; flex-direction: row; flex-wrap: wrap; }
 .dnum { width: 26px; height: 26px; line-height: 26px; margin: 3px 2px; border-radius: 13px; text-align: center; font-size: 16px; color: #FFFFFF; }
 .sel { background-color: #0D6EFF; color: #FFFFFF; }
 .today { background-color: rgba(13,110,255,0.18); color: #9FC4FF; }
+.dayRest { background-color: #0B2A23; color: #5BE0B2; }
+.dayWork { background-color: #37260C; color: #FFC052; }
+.selRest { background-color: #0D6EFF; color: #FFFFFF; border: 2px solid #49DAA6; }
+.selWork { background-color: #0D6EFF; color: #FFFFFF; border: 2px solid #FFB737; }
+.todayRest { background-color: #0B2A23; color: #5BE0B2; border: 1px solid #9FC4FF; }
+.todayWork { background-color: #37260C; color: #FFC052; border: 1px solid #9FC4FF; }
 .navRow { position: absolute; left: 30px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }
 .navBtn { width: 72px; height: 40px; border-radius: 14px; background-color: #0D6EFF; padding: 2px; align-items: center; justify-content: center; }
 .navInner { width: 68px; height: 36px; border-radius: 12px; background-color: #141C2E; align-items: center; justify-content: center; }
 .chev { width: 68px; height: 36px; line-height: 36px; text-align: center; font-size: 26px; color: #4E87FF; }
 .line2 { position: absolute; left: 44px; top: 370px; width: 124px; height: 1px; background-color: rgba(255,255,255,0.12); }
 .detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }
-.detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }
+.detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; text-overflow: ellipsis; lines: 1; }
 .detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
-/* ===== 圆屏（SHAPE==circle 时由模板追加 *C 类名启用；band10 / Pro / band9 / rw432 的
-   isCircle 恒假，*C 规则不参与任何盒，像素零变化） =====
-   问题（r1 复核第 4/5 条）：底部三行说明在圆屏上被逐盒上移到同一条 contentBottom 线，
-   372/376/380 三盒 28/24/20 高互相重叠 → 叠字；`.line2` 仍 left 44 贴左。
-   改法（规范 §1.4 第 2/3 条 + §6「底部行与正文分层」）：日期格纵向间距 3px→0、格高 26→24（6 行 = 144px，占 124..268）；导航行 272..312，
-   分割线 314（随导航行一起下移），三行说明 316..392（日期 316..344 / 农历 346..370 / 周次 372..392），
-   最底 392 ≤ 41mm 的 contentBottom 398。
-   横向一律绑定运行期 style（left = (屏宽 − 盒宽)/2，显式像素），不用百分比、也不写死 left ——
-   写死 left 需要三套机型各一个值，且会与审计的居中修正叠加（双重位移）。 */
-/* 横向：模板绑定运行期 style（left = (屏宽 − 自身宽)/2，显式数值，不用百分比）；
-   纵向：圆屏专用类改 top / 行距。 */
-.daysC { top: 124px; height: 144px; }
-.dnumC { margin: 0px 2px; height: 24px; line-height: 24px; border-radius: 12px; }
-.navBtnC { margin: 0px 4px; }
-.detailDateC { top: 316px; }
-.detailLunarC { top: 346px; }
-.detailWeekC { top: 372px; }
+.restText { color: #5BE0B2; }
+.workText { color: #FFC052; }
+
+/* if 包装层：显式给完整几何（手环 11 契约）。
+   圆屏分支（c*）几何全部由 calendarCircle 运行期算并绑内联 style，静态默认值落在圆内且避开其它 profile 的替换锚点。 */
+.calFlat { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.calCirc { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; }
+.cNavBtn { position: absolute; left: 73px; top: 76px; width: 52px; height: 38px; border-radius: 19px; background-color: #141C2E; border: 1px solid rgba(78,135,255,0.55); align-items: center; justify-content: center; }
+.cNavChev { text-align: center; color: #4E87FF; }
+.cMonthBtn { position: absolute; left: 131px; top: 76px; width: 204px; height: 38px; border-radius: 19px; align-items: center; justify-content: center; }
+.cMonthT { text-align: center; color: #FFFFFF; lines: 1; }
+.cWeekRow { position: absolute; left: 48px; top: 118px; width: 371px; height: 22px; flex-direction: row; }
+.cWd { text-align: center; }
+.cLine { position: absolute; left: 52px; top: 142px; width: 363px; height: 1px; background-color: rgba(255,255,255,0.14); }
+.cDaysWrap { position: absolute; left: 48px; top: 146px; width: 371px; height: 204px; }
+.cCalRow { position: absolute; left: 0px; top: 0px; width: 371px; height: 34px; flex-direction: row; }
+.cDayCell { align-items: center; justify-content: center; flex-shrink: 0; }
+.cDayBadge { text-align: center; }
+.cDetailDate { position: absolute; left: 75px; top: 362px; width: 317px; height: 28px; line-height: 28px; text-align: center; font-size: 21px; color: #FFFFFF; lines: 1; }
+.cDetailLunar { position: absolute; left: 104px; top: 392px; width: 259px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; color: #9FC4FF; lines: 1; text-overflow: ellipsis; }
+.cDetailWeek { position: absolute; left: 139px; top: 418px; width: 189px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.60); lines: 1; text-overflow: ellipsis; }
 </style>
 
 <script>
 import g from '../../utils/g'
 import { SCREEN, SHAPE } from '../../common/layout.js'
+import calendarCircle from '../../utils/calendarCircle'
 import lunarUtil from '../../utils/lunar'
 import calendar from '../../utils/calendar'
+import holidays from '../../utils/holidays'
 import life from '../../utils/pageLife'
 
 const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六']
-// 圆屏内联几何的非圆缺省值：重复类里已声明的 position，不改变任何盒（避免空 style 字符串）
-const NEUTRAL = 'position: absolute;'
+const IS_CIRCLE = SHAPE === 'circle'
+const CL = IS_CIRCLE ? calendarCircle.layoutFor(SCREEN) : null
+
+/** 横滑切月后 300ms 内挡掉抬手补发的日期点击 */
+let lastSwipeAt = 0
+
+function touchPoint(e) {
+  const t = e && e.changedTouches && e.changedTouches[0]
+  if (!t) return null
+  return {
+    x: typeof t.clientX === 'number' ? t.clientX : t.pageX,
+    y: typeof t.clientY === 'number' ? t.clientY : t.pageY
+  }
+}
 
 export default life({
   data: {
-    isCircle: SHAPE === 'circle',
-    // 圆屏横向锚点（运行期算）：各盒保持自身宽度、left = (屏宽 − 宽)/2；
-    // 非圆 profile 只重复类里的 position:absolute（不写 left）→ 基线 left 与替换对照旧。
-    weekRowStyle: NEUTRAL,
-    daysStyle: NEUTRAL,
-    navRowStyle: NEUTRAL,
-    lineStyle: NEUTRAL,
-    line2Style: NEUTRAL,
-    detailStyle: NEUTRAL,
-    _ck: null,
+    _sx: null,
+    _sy: null,
+    isCircle: IS_CIRCLE,
+    scrW: CL ? CL.screenW : 212,
+    scrH: CL ? CL.screenH : 520,
+    navX: CL ? CL.nav.x : 73,
+    navY: CL ? CL.nav.y : 76,
+    navW: CL ? CL.nav.w : 320,
+    navH: CL ? CL.nav.h : 38,
+    navR: CL ? Math.floor(CL.nav.h / 2) : 19,
+    navBtnW: CL ? CL.nav.btnW : 52,
+    navTitleX: CL ? CL.nav.titleX : 131,
+    navTitleW: CL ? CL.nav.titleW : 204,
+    navTitleFs: CL ? CL.nav.titleFs : 21,
+    navNextX: CL ? CL.nav.nextX : 341,
+    navChevFs: CL ? CL.nav.chevFs : 26,
+    weekX: CL ? CL.week.x : 48,
+    weekY: CL ? CL.week.y : 118,
+    weekW: CL ? CL.week.w : 371,
+    weekH: CL ? CL.week.h : 22,
+    weekFs: CL ? CL.week.fs : 15,
+    weekItemsC: CL ? CL.week.items : [],
+    line1X: CL ? CL.line1.x : 52,
+    line1Y: CL ? CL.line1.y : 142,
+    line1W: CL ? CL.line1.w : 363,
+    gridX: CL ? CL.grid.x : 48,
+    gridY: CL ? CL.grid.y : 146,
+    gridW: CL ? CL.grid.w : 371,
+    gridH: CL ? CL.grid.h : 204,
+    line2X: CL ? CL.line2.x : 58,
+    line2Y: CL ? CL.line2.y : 356,
+    line2W: CL ? CL.line2.w : 351,
+    dtX: CL ? CL.detailDate.x : 75,
+    dtY: CL ? CL.detailDate.y : 362,
+    dtW: CL ? CL.detailDate.w : 317,
+    dtH: CL ? CL.detailDate.h : 28,
+    dtFs: CL ? CL.detailDate.fs : 21,
+    luX: CL ? CL.detailLunar.x : 104,
+    luY: CL ? CL.detailLunar.y : 392,
+    luW: CL ? CL.detailLunar.w : 259,
+    luH: CL ? CL.detailLunar.h : 24,
+    luFs: CL ? CL.detailLunar.fs : 16,
+    wkX: CL ? CL.detailWeek.x : 139,
+    wkY: CL ? CL.detailWeek.y : 418,
+    wkW: CL ? CL.detailWeek.w : 189,
+    wkH: CL ? CL.detailWeek.h : 20,
+    wkFs: CL ? CL.detailWeek.fs : 14,
+    isTodaySel: true,
+    calRows: [],
     clock: '--:--',
     year: 2026,
     month: 10,
@@ -102,51 +200,67 @@ export default life({
     dateText: '',
     lunarText: '',
     weekText: '',
+    weekClass: '',
+    weekColor: 'rgba(255,255,255,0.60)',
     weekNames: WEEK_NAMES,
-    cells: [],
-    timer: null
+    cells: []
   },
   onShow() {
-    if (this.isCircle) this.layoutCircle()
     const now = new Date()
     this.year = now.getFullYear()
     this.month = now.getMonth()
     this.day = now.getDate()
-    this.clock = g.time.formatClock(now)
+    this.detachHolidays()
+    this._unsubscribe = holidays.subscribe(() => this.update())
     this.update()
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
-  },
-  /** 圆屏横向居中：日期格/周标题 210、导航行 176、两条分隔线 124、说明行 212 各自居中。 */
-  layoutCircle() {
-    const cx = (w) => 'left: ' + Math.round((SCREEN.w - w) / 2) + 'px;'
-    // 分隔线不光要居中，还要把 192 宽收到 124（两个圆缘附近 192 会出圆）
-    const cxLine = cx(124) + 'width: 124px;'
-    this.weekRowStyle = cx(210)
-    this.daysStyle = cx(210)
-    // 导航行按 176 居中：两个 72 宽钮 + 各自 4px 外边距（navBtnC）= 160，留 16 余量
-    this.navRowStyle = cx(176) + 'width: 176px; top: 272px;'
-    // 顶部星期分隔线同为 124 宽（基线 192 宽在圆屏上左缘出圆），与底部 line2 同轴
-    this.lineStyle = cxLine
-    this.line2Style = cxLine + ' top: 314px;'
-    this.detailStyle = cx(212)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this.detachHolidays()
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
+    this.detachHolidays()
+  },
+  detachHolidays() {
+    if (this._unsubscribe) this._unsubscribe()
+    this._unsubscribe = null
   },
   update() {
+    const now = new Date()
     const d = new Date(this.year, this.month, this.day)
     const lunar = lunarUtil.solarToLunar(this.year, this.month + 1, this.day)
     this.monthText = this.year + '年' + (this.month + 1) + '月'
     this.dateText = this.year + '年' + (this.month + 1) + '月' + this.day + '日'
-    this.lunarText = lunar ? lunar.text : '农历不可用'
-    this.weekText = g.time.weekdayName(d) + '  第' + calendar.isoWeek(d) + '周'
-    this.cells = calendar.buildMonthCells(this.year, this.month, this.day, new Date())
+    const phase = lunar ? lunarUtil.moonPhase(lunar.day) : ''
+    this.lunarText = lunar
+      ? (lunar.ganZhi + '年 ' + (lunar.isLeap ? '闰' : '') + lunar.monthName + '月' + lunar.dayName + (phase ? ' · ' + phase : ''))
+      : '农历不可用'
+    const marks = holidays.month(this.year, this.month)
+    const mark = marks[this.day]
+    const weekday = '星期' + WEEK_NAMES[d.getDay()]
+    this.weekClass = mark ? (mark.work ? 'workText' : 'restText') : ''
+    this.weekColor = mark ? (mark.work ? '#FFC052' : '#5BE0B2') : 'rgba(255,255,255,0.60)'
+    if (mark) {
+      const name = mark.name.length > 4 ? mark.name.replace(/节|、/g, '') : mark.name
+      const label = name + (mark.work ? '补班（班）' : '（休）')
+      this.weekText = label.length <= 9 ? weekday + ' · ' + label : name.slice(0, 9) + (mark.work ? '（班）' : '（休）')
+    } else {
+      this.weekText = weekday + '  第' + calendar.isoWeek(d) + '周'
+    }
+    this.isTodaySel = this.year === now.getFullYear() && this.month === now.getMonth() && this.day === now.getDate()
+    const cells = calendar.buildMonthCells(this.year, this.month, this.day, now, marks)
+    this.cells = cells
+    if (IS_CIRCLE && CL) {
+      this.calRows = calendarCircle.buildRows(CL, cells).rows
+    }
+  },
+  goToday() {
+    if (this.isTodaySel) return
+    const now = new Date()
+    this.year = now.getFullYear()
+    this.month = now.getMonth()
+    this.day = now.getDate()
+    this.update()
+    g.haptic.short()
   },
   shift(delta) {
     const next = calendar.shiftMonth(this.year, this.month, delta)
@@ -158,7 +272,28 @@ export default life({
     this.update()
     g.haptic.short()
   },
+  onTouchStart(e) {
+    if (!IS_CIRCLE) return
+    const pt = touchPoint(e)
+    if (!pt) return
+    this._sx = pt.x
+    this._sy = pt.y
+  },
+  onTouchEnd(e) {
+    if (!IS_CIRCLE) return
+    if (this._sx === null || this._sx === undefined) return
+    const pt = touchPoint(e)
+    const dx = pt ? pt.x - this._sx : 0
+    const dy = pt ? pt.y - this._sy : 0
+    this._sx = null
+    this._sy = null
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    lastSwipeAt = Date.now()
+    if (dx < 0) this.shift(1)
+    else this.shift(-1)
+  },
   pick(item) {
+    if (Date.now() - lastSwipeAt < 300) return
     if (!item || !item.d) return
     this.day = item.d
     this.update()

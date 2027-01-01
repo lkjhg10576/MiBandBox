@@ -7,10 +7,10 @@
  *   ③ 串行队列处理收到的 note_push，保证并发推送下的重名检查与自增序号无竞态；
  *   ④ 落盘格式与 notebook/edit 完全一致：`${finalName}\n${body}`。
  */
-import interconnectUtil from './interconnect'
+import interconnectUtil from './ic'
 import noteProtocol from './noteProtocol'
 import docs from './docs'
-import pushInbox from './pushInbox'
+import pushInbox from './pushInboxApi'
 
 const g =
   typeof global !== 'undefined'

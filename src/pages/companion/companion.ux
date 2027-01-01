@@ -107,6 +107,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 @import '../../common/styles/actrow.css';
 
 /* 版式（band10 基线；Pro / band9 / rw432 按 width 替换对适配）：
@@ -206,6 +207,7 @@ function valueOf(level) {
 }
 
 export default life({
+  clockAuto: false,
   data: {
     _ck: null,
     clock: '--:--',

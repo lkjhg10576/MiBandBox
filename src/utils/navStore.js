@@ -191,14 +191,61 @@ function dropCapsule(id) {
 
 // 导航事务快照：原生 push/replace/back 失败（throw 或回调 fail）时整体回滚，
 // 避免虚拟帧栈/胶囊先于原生栈变化导致页面与导航状态不一致。
+// 改为有界结构拷贝：帧数组 ≤ MAX_FRAMES 且每帧仅 id/route/params/frozen，参数已标量化；
+// 胶囊状态在 freezeCurrent 时已是纯 JSON 数据，深浅拷贝即可与页面对象分离，
+// 不再每次导航都做整份 JSON.stringify/parse（P5：减少导航热路径分配与 GC 抖动）。
+function cloneFrame(f) {
+  if (!f || typeof f !== 'object') return null
+  const params = {}
+  if (f.params && typeof f.params === 'object') {
+    for (const k in f.params) {
+      const v = f.params[k]
+      params[k] = v
+    }
+  }
+  return {
+    id: f.id,
+    route: f.route,
+    params: params,
+    frozen: !!f.frozen
+  }
+}
+
+function cloneState(state) {
+  if (state === null || state === undefined) return null
+  if (typeof state !== 'object') return state
+  if (Array.isArray(state)) {
+    const out = []
+    for (let i = 0; i < state.length; i++) out.push(cloneState(state[i]))
+    return out
+  }
+  const out = {}
+  for (const k in state) {
+    if (Object.prototype.hasOwnProperty.call(state, k)) out[k] = cloneState(state[k])
+  }
+  return out
+}
+
 function backup() {
   try {
-    const text = JSON.stringify({
-      frames: store.frames,
-      capsules: store.capsules,
-      seq: store.seq
-    })
-    return text ? JSON.parse(text) : null
+    const frames = []
+    for (let i = 0; i < store.frames.length; i++) {
+      const f = cloneFrame(store.frames[i])
+      if (f) frames.push(f)
+    }
+    const capsules = {}
+    const ids = Object.keys(store.capsules || {})
+    for (let i = 0; i < ids.length; i++) {
+      const c = store.capsules[ids[i]]
+      if (!c) continue
+      capsules[ids[i]] = {
+        id: c.id,
+        route: c.route,
+        params: cloneFrame({ params: c.params }).params,
+        state: cloneState(c.state)
+      }
+    }
+    return { frames: frames, capsules: capsules, seq: store.seq }
   } catch (e) {
     return null
   }
@@ -206,8 +253,29 @@ function backup() {
 
 function restore(snap) {
   if (!snap || typeof snap !== 'object') return
-  store.frames = Array.isArray(snap.frames) ? snap.frames : []
-  store.capsules = snap.capsules && typeof snap.capsules === 'object' ? snap.capsules : {}
+  const frames = []
+  if (Array.isArray(snap.frames)) {
+    for (let i = 0; i < snap.frames.length; i++) {
+      const f = cloneFrame(snap.frames[i])
+      if (f) frames.push(f)
+    }
+  }
+  const capsules = {}
+  if (snap.capsules && typeof snap.capsules === 'object') {
+    const ids = Object.keys(snap.capsules)
+    for (let i = 0; i < ids.length; i++) {
+      const c = snap.capsules[ids[i]]
+      if (!c) continue
+      capsules[ids[i]] = {
+        id: c.id,
+        route: c.route,
+        params: cloneFrame({ params: c.params }).params,
+        state: cloneState(c.state)
+      }
+    }
+  }
+  store.frames = frames
+  store.capsules = capsules
   store.seq = typeof snap.seq === 'number' ? snap.seq : 1
   // 回滚后 pending 不再是「已发出」状态：清掉并撤销定时器，交给页面 onShow 重新取。
   store.pending = null

@@ -38,6 +38,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 .status { position: absolute; left: 0px; top: 90px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 16px; }
 .xh { position: absolute; left: 66px; top: 124px; width: 80px; height: 80px; border-radius: 40px; border-width: 2px; border-style: solid; }
 .xhDot { position: absolute; left: 102px; top: 160px; width: 8px; height: 8px; border-radius: 4px; }
@@ -185,7 +186,6 @@ export default life({
     chipOffStyle: GEO.chipOff + 'background-color:#141C2E;',
     armed: false,
     triedUi: false,
-    _ck: null
   },
   syncStatusStyle() {
     this.statusStyle = GEO.status + 'color:' + this.statusColor + ';'
@@ -214,11 +214,7 @@ export default life({
     this.chipOffStyle = GEO.chipOff + 'background-color:' + (on ? '#141C2E' : '#0D6EFF') + ';'
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     // 重置缓存：每次进入页面都强制刷一次
     lastStatus = ''
@@ -267,7 +263,6 @@ export default life({
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
     g.haptic.stop()
     this.clearTimers()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   clearTimers() {
     if (flashTimer) { clearTimeout(flashTimer); flashTimer = null }

@@ -90,6 +90,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 /* 内容高必须显式给（style="height: {{ innerH }}px;"）：Vela 的 scroll 不给内容高就按视口高裁
    —— 卡片被 flex 压扁（文字挤在一起）、整页滚不动。Pro 的视口只有 358px，
@@ -203,16 +205,11 @@ export default life({
     cPAD: C_PAD,
     cPadV: C_PAD_V,
     cTopH: C_TITLE_H,
-    cSubH: C_SUB_H,
-    _ck: null
+    cSubH: C_SUB_H
   },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     let found = null
     for (let i = 0; i < apps.length; i++) {
@@ -233,10 +230,8 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   applyPrefs(prefs) {
     const pin = (prefs && prefs.pin) || []

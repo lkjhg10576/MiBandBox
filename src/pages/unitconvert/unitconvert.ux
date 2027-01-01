@@ -34,6 +34,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 
 .cats { position: absolute; left: 3px; top: 88px; width: 206px; height: 378px; flex-direction: column; }
 .grid { width: 206px; height: 448px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
@@ -130,19 +131,12 @@ export default life({
   },
 
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
 
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   open(item) {

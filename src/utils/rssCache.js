@@ -155,7 +155,8 @@ function ackPendingRead(ack, cb) {
     for (let i = 0; i < cur.pendingReads.length; i++) {
       const item = cur.pendingReads[i]
       const matchId = id && item.id === id
-      const matchAid = aid && item.aid === aid && item.rev <= (ack.rev || item.rev)
+      // 同文章的旧 ACK 不能清掉后来入队的新进度，只兼容旧存档中无 ID 的记录。
+      const matchAid = !item.id && aid && item.aid === aid && item.rev <= (ack.rev || item.rev)
       if (matchId || matchAid) {
         removed = true
         continue

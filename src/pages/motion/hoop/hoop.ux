@@ -31,6 +31,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 .status { position: absolute; left: 0px; top: 86px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 16px; }
 .board { position: absolute; left: 46px; top: 116px; width: 120px; height: 60px; border-radius: 8px; background-color: #141C2E; border-width: 2px; border-style: solid; border-color: rgba(255, 255, 255, 0.22); }
 .rim { position: absolute; left: 56px; top: 174px; width: 100px; height: 20px; border-radius: 10px; border-width: 3px; border-style: solid; border-color: #FF9500; }
@@ -180,7 +181,6 @@ export default life({
     plusStep: 0,
     armed: false,
     triedUi: false,
-    _ck: null
   },
   syncStatusStyle() {
     this.statusStyle = GEO.status + 'color:' + this.statusColor + ';'
@@ -195,11 +195,6 @@ export default life({
     this.scoreStyle = formatScoreStyle(this.scoreFont)
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     lastStatus = ''
     lastScore = -1
@@ -237,7 +232,6 @@ export default life({
     brightness.setKeepScreenOn({ keepScreenOn: false, success: () => {}, fail: () => {} })
     g.haptic.stop()
     this.clearAnim()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   clearAnim() {
     animTimers.forEach((t) => clearTimeout(t))

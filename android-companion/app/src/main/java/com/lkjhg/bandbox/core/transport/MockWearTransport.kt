@@ -129,6 +129,12 @@ class MockWearTransport(
             APP_NOTE -> handleNote(obj, atMillis)
             APP_HEARTBEAT -> handleHeartbeat(obj, atMillis)
             APP_FEED -> handleFeed(obj, atMillis)
+            "bandbox-holiday" -> {
+                val id = obj.string("id")
+                if (obj.string("type") == "sync" && !id.isNullOrBlank() && obj["months"]?.isJsonObject == true) {
+                    listOf(reply(app, "ack", atMillis, "id" to id))
+                } else emptyList()
+            }
             else -> {
                 logs?.add(LogDirection.SYS, app, "未知 app：$app")
                 emptyList()

@@ -21,9 +21,10 @@ function isSameDay(a, b) {
  * @param {number} month 0-11
  * @param {number} selectedDay 选中日，0 表示无
  * @param {Date} today 今天
+ * @param {Object} marks 当月按日号索引的放假 / 补班记录
  * @returns {Array<{d:number,k:string,cls:string}>} 42 格
  */
-function buildMonthCells(year, month, selectedDay, today) {
+function buildMonthCells(year, month, selectedDay, today, marks) {
   const firstWeekday = new Date(year, month, 1).getDay()
   const total = new Date(year, month + 1, 0).getDate()
   const cells = []
@@ -33,7 +34,11 @@ function buildMonthCells(year, month, selectedDay, today) {
     const d = i - firstWeekday + 1
     let cls = ''
     if (d >= 1 && d <= total) {
-      if (d === selectedDay) cls = 'sel'
+      const mark = marks && marks[d]
+      if (mark) {
+        const state = d === selectedDay ? 'sel' : d === todayDay ? 'today' : 'day'
+        cls = state + (mark.work ? 'Work' : 'Rest')
+      } else if (d === selectedDay) cls = 'sel'
       else if (d === todayDay) cls = 'today'
     }
     cells.push({ d: d >= 1 && d <= total ? d : 0, k: 'c' + i, cls })

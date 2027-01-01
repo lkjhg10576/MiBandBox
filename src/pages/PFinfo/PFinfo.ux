@@ -24,6 +24,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .listInner { width: 212px; flex-direction: column; }
 .card { width: 206px; height: 72px; margin: 0px 3px 7px 3px; border-radius: 26px; flex-direction: row; align-items: center; padding: 0px 16px; }
@@ -47,7 +48,6 @@ const IS_CIRCLE = SHAPE === 'circle'
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     isCircle: IS_CIRCLE,
     innerH: IS_CIRCLE ? 980 : 940,
@@ -55,11 +55,6 @@ export default life({
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     device.getInfo({
       success: (d) => {
         if (!this.$valid) return
@@ -81,10 +76,8 @@ export default life({
     })
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   }
 })
 </script>

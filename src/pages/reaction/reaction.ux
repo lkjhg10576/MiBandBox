@@ -31,6 +31,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .modes { position: absolute; left: 6px; top: 80px; width: 200px; height: 34px; border-radius: 17px; padding: 3px; flex-direction: row; align-items: center; justify-content: space-between; }
 .modeBtn { width: 95px; height: 28px; border-radius: 14px; align-items: center; justify-content: center; }
 .modeT { font-size: 14px; }
@@ -86,7 +87,6 @@ const runState = {
 export default life({
   data: {
     geo: GEO,
-    _ck: null,
     clock: '--:--',
     mode: 'visual',
     modeVisStyle: GEO.modeBtn + 'background-color:#0D6EFF;',
@@ -109,11 +109,7 @@ export default life({
     this.mainStyle = GEO.mainTxt + 'font-size:' + this.mainSize + 'px;color:' + this.mainColor + ';'
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     g.kv.init(() => {
       if (!page.$valid) return
       const saved = g.kv.get(reaction.BEST_KV_KEY, null)
@@ -124,11 +120,9 @@ export default life({
   },
   onHide() {
     this.abortRun()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this.abortRun()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   clearWaitTimer() {
     if (runState.timer) {

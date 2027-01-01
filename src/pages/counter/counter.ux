@@ -25,6 +25,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeObsidian.css';
 .key { position: absolute; left: 26px; width: 160px; height: 96px; border-radius: 26px; align-items: center; justify-content: center; }
 .keyUp { top: 100px; background-color: #0D6EFF; }
 .keyDown { top: 324px; }
@@ -82,7 +83,6 @@ function circleGeo() {
 
 export default life({
   data: {
-    _ck: null,
     clock: '--:--',
     count: 0,
     fontSize: 76,
@@ -92,11 +92,6 @@ export default life({
     geo: circleGeo()
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
     this.cancelReset()
@@ -107,7 +102,6 @@ export default life({
     this.unsub()
   },
   unsub() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   inc() {
     this.cancelReset()

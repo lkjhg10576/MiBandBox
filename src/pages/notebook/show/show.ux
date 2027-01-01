@@ -35,6 +35,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeGlass.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 334px; padding: 0px 12px; align-items: flex-start; }
 /* 圆屏：正文块由构建期替换对给 margin-left（相对 466/480 栏宽居中），
    .body 的 12px 横向内边距会把正文整体再右移 12px → 中心偏轴。
@@ -73,21 +74,14 @@ export default life({
   protected: { name: '' },
   private: { clock: '--:--', title: '笔记', content: '', loaded: false, timer: null, showMenu: false, delStep: 0, isCircle: SHAPE === 'circle', contentW: SHAPE === 'circle' ? SAFE.cardW : 188 },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.title = this.name || '笔记'
     this.showMenu = false
     this.delStep = 0
     this.load()
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   load() {
     if (!this.name) return

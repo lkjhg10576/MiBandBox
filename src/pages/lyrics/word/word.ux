@@ -130,6 +130,7 @@ const MTIP_ST = { top: M.menuTipTop + 'px', width: SCR_W_PX }
 const MCANCEL_ST = { left: CARD_LEFT_PX, top: M.controls + 'px', width: CARD_W_PX }
 
 export default life({
+  clockAuto: false,
   protected: { name: '' },
   private: {
     clock: '--:--',

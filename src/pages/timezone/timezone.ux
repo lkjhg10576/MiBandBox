@@ -90,6 +90,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 
 .card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; }
 .from { top: 90px; }
@@ -208,7 +209,6 @@ export default life({
     chevStyle: 'position: absolute;',
     timeStyle: 'position: absolute;',
     sepStyle: 'position: absolute;',
-    _ck: null,
     clock: '--:--',
     fromId: 'beijing',
     toId: 'new_york',
@@ -266,11 +266,7 @@ export default life({
   },
 
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
 
     // 接收从 pages/numinput 返回的 24 小时时间（优先内存同步读取，文件异步兜底）；
     // 城市搜索从 pages/input 返回时走同一个一次性文件（field 区分）。
@@ -310,11 +306,9 @@ export default life({
   },
 
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
 
   /** picker 视图里硬件返回先关视图，不退出页面（原独立 picker 页的返回语义） */

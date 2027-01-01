@@ -176,6 +176,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 .today {
   position: absolute;
@@ -509,7 +511,6 @@ import homePaging from '../../utils/homePaging'
 import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
 import { rowCells } from '../../utils/circleGeo'
-import qaRoute from '../../utils/qaRoute'
 import prompt from '@system.prompt'
 import sysApp from '@system.app'
 import life from '../../utils/pageLife'
@@ -554,7 +555,6 @@ export default life({
     isCircle: SHAPE === 'circle'
   },
   onInit() {
-    this._ck = null
     this._visible = false
     this._prefsReady = false
     this._keepFromLong = false
@@ -581,9 +581,8 @@ export default life({
       globalThis.__bbJustRestored = false
       prompt.showToast({ message: '数据已从备份恢复' })
     }
-    // QA 直达钩子：测试台在 internal://files/bandbox/qa/route.json 写了目标路由时，
-    // 首页一显示就跳过去（文件不存在 = 一次几十字节的失败读取，真实用户无感）。
-    qaRoute.apply()
+    // QA 直达钩子（qaRoute）不在正常源码里：出 QA 包时由 tools/qa-build.sh 在构建期
+    // 注入、构建后还原 —— 正常包不带 qa/route.json 的探测读取。
     lastLongAt = 0
     lastSwipeAt = 0
     this.watchLayout()
@@ -591,11 +590,6 @@ export default life({
     this.resetSwipe()
     this.syncAllOnShow()
     this.refresh()
-    if (!this._ck) {
-      const page = this
-      this._ck = (s) => { if (page.$valid) page.clock = s }
-      g.clock.sub(this._ck)
-    }
   },
   onHide() {
     this._visible = false
@@ -606,7 +600,6 @@ export default life({
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
     this._visible = false
@@ -614,7 +607,6 @@ export default life({
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   /** 取消待处理翻页：导航开始、布局切换、隐藏/销毁、低性能重建都走这一处 */
   clearPendingPage() {

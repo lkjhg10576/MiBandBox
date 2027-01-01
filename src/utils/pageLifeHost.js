@@ -19,6 +19,11 @@
  * activePage，导航请求因此能归属到发起页；过期页的迟到点击会被 beginNavigation
  * 直接挡下（不依赖 1500ms 时间窗）。
  *
+ * 自动时钟：页面状态（data/private）声明了 clock 字段且未传 clockAuto: false 时，
+ * onShow 后由本页统一订阅 g.clock 并按分钟刷新 clock，onHide/onDestroy/被覆盖时
+ * 统一退订；页面不再各自写 g.clock.sub/unsub。自行管理 clock 字段的页面
+ * （倒计时页、把 _ck 当会话令牌的页、带附加逻辑的自定义回调页）传 clockAuto: false。
+ *
  * app.jsc 经 router 引入本模块，所有页面只通过 pageLife.js 调用这一份实现。
  * 全局只登记当前可见页，onHide 就摘掉引用，草稿与 UI 仍由原生页面栈管理。
  */
@@ -203,11 +208,14 @@ function restore(page, state) {
 function detach(page) {
   const e = store.stack[0]
   if (!e || (page && e.page !== page)) return
+  const victim = e.page
   store.stack.length = 0
   if (e.wakeTimer != null) clearTimeout(e.wakeTimer)
   if (e.backTimer != null) clearTimeout(e.backTimer)
   if (activePage && activePage.page === e.page) activePage = null
   e.page = null
+  // 离栈页面不再可见：自动时钟订阅在这里兜底退掉（onHide/onDestroy 已退过时为空操作）。
+  releaseAutoClock(victim)
 }
 
 function dispose() {
@@ -251,6 +259,29 @@ function clockApi() {
   return null
 }
 
+// 自动时钟订阅：页面声明 clock 字段即由 life() 在 onShow 后挂上，按页面对象去重。
+// clock.sub 会立即用当前时间回调一次，页面 clock 字段首帧就有值；
+// 重复 onShow 先退旧闭包再订新的，订阅表里同一页面永远只有一份。
+function startClock(page) {
+  const c = clockApi()
+  if (!c) return
+  if (typeof page.__bbAutoClock === 'function') c.unsub(page.__bbAutoClock)
+  const fn = (s) => {
+    if (page.$valid) page.clock = s
+  }
+  page.__bbAutoClock = fn
+  c.sub(fn, page)
+}
+
+function releaseAutoClock(page) {
+  if (!page) return
+  const fn = page.__bbAutoClock
+  if (typeof fn !== 'function') return
+  page.__bbAutoClock = null
+  const c = clockApi()
+  if (c) c.unsub(fn)
+}
+
 // 重复 onShow（无 onHide）时页面会重建 this._ck，旧闭包仍留在 clock 订阅表里。
 // 这里按页面对象收口：同一页只保留最新一份订阅，旧闭包退掉。
 function cleanupClock(page) {
@@ -276,6 +307,7 @@ function cleanupClock(page) {
 // onHide/onDestroy：页面自己的清理可能缺失或延迟，这里兜底退订并清引用。
 function releaseClock(page) {
   if (!page) return
+  releaseAutoClock(page)
   const c = clockApi()
   const prev = page.__bbClockFn
   if (prev && c) c.unsub(prev)
@@ -326,6 +358,9 @@ function life(options) {
   }
   const paramKeys = Object.keys(opts.protected || {})
   const stateKeys = stateHolder ? Object.keys(stateHolder) : ['awake']
+  // 自动时钟开关：状态声明了 clock 字段、页面没有显式关掉，就由 life() 接管订阅。
+  const autoClock = opts.clockAuto !== false &&
+    !!stateHolder && typeof stateHolder.clock !== 'undefined'
 
   const origShow = opts.onShow
   const origHide = opts.onHide
@@ -347,6 +382,8 @@ function life(options) {
         if (st !== null && st !== undefined) restore(this, st)
       } catch (e) {}
       rebalance()
+      // 页面 onShow 跑完再挂时钟：页面自己的初始化（含 _ck 手工订阅的兼容路径）先完成。
+      if (autoClock) startClock(this)
     } finally {
       cleanupClock(this)
       activePage = prev

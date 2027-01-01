@@ -28,6 +28,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 @import '../../../common/styles/actrow.css';
 .field { position: absolute; left: 3px; top: 80px; width: 206px; height: 62px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
 .bodyCard { position: absolute; left: 3px; top: 150px; width: 206px; height: 96px; border-radius: 26px; padding: 6px 16px; flex-direction: column; }
@@ -49,7 +50,6 @@ import life from '../../../utils/pageLife'
 export default life({
   protected: { name: '' },
   private: {
-    _ck: null,
     clock: '--:--',
     title: '',
     body: '',
@@ -59,7 +59,6 @@ export default life({
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.oldName = this.name || ''
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // ① 必须在下面的 !this.loaded 守卫之外 —— 返回时也要取；
@@ -86,16 +85,10 @@ export default life({
         }
       })
     }
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   openTitle() {
     this.active = 'title'

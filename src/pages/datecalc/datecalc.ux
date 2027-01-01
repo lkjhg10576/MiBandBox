@@ -56,6 +56,7 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
 .pickLabel { position: absolute; left: 12px; top: 92px; width: 180px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.5); }
 .modeCard { position: absolute; left: 3px; width: 206px; height: 64px; border-radius: 26px; padding: 0px 18px; flex-direction: column; justify-content: center; }
 .c1 { top: 120px; }
@@ -132,7 +133,6 @@ export default life({
     ageLine2Style: NEUTRAL,
     ageTotalStyle: NEUTRAL,
     changeStyle: NEUTRAL,
-    _ck: null,
     clock: '--:--',
     stage: 'choose',
     mode: 'interval',
@@ -176,18 +176,11 @@ export default life({
     pickState.date = ''
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this.applyPickedDate()
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   /** 消费滚轮页回传的日期；没 confirm 直接返回时原值不变 */
   applyPickedDate() {

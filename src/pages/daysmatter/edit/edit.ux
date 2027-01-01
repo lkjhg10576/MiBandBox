@@ -53,6 +53,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 @import '../../../common/styles/actrow.css';
 
 /* 页面改成「scroll + inner」结构（同设置页 / 功能设置页）：两张开关卡加进来后内容高
@@ -148,7 +149,6 @@ export default life({
     cardStyle: '',
     textStyle: '',
     deltaStyle: '',
-    _ck: null,
     clock: '--:--',
     title: '',
     date: '',
@@ -165,7 +165,6 @@ export default life({
   },
   onShow() {
     if (this.isCircle) this.layoutCircle()
-    this.clock = g.time.formatClock(new Date())
     this.delStep = 0
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // ① 必须在下面的 !this.loaded 守卫之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果；
@@ -185,10 +184,6 @@ export default life({
       // 从日期页返回：只回填日期，绝不碰事件名称。
       this.applyPickedDate()
     }
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   /** 圆屏底部动作键分层：删除 34 高贴 contentBottom−6，保存 48 高在其上 8px，正文视口到保存顶−8。
    *  宽度用 SAFE.cardW（291/284/315），卡片本体由 profile 物化成同宽，动作键与卡同宽。 */
@@ -212,10 +207,8 @@ export default life({
     this.deltaStyle = 'width: ' + cw + 'px;'
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   load() {
     const page = this

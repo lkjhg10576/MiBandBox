@@ -952,6 +952,32 @@
         ".pvBack { position: absolute; left: 102px; top: 42px; width: 28px; height: 28px; border-radius: 14px; z-index: 99; background-color: rgba(255,255,255,0.08); align-items: center; justify-content: center; }"
       ]
     ],
+    "src/pages/system/system.ux": [
+      [
+        ".tabs { position: absolute; left: 3px; top: 84px; width: 206px; height: 36px; border-radius: 18px; flex-direction: row; padding: 3px; }",
+        ".tabs { position: absolute; left: 91px; top: 96px; width: 284px; height: 36px; border-radius: 18px; flex-direction: row; padding: 3px; }"
+      ],
+      [
+        ".card { position: absolute; left: 3px; top: 126px; width: 206px; height: 312px; border-radius: 26px; padding: 10px 16px 6px 16px; flex-direction: column; }",
+        ".card { position: absolute; left: 91px; top: 138px; width: 284px; height: 254px; border-radius: 26px; padding: 10px 16px 6px 16px; flex-direction: column; }"
+      ],
+      [
+        ".rows { width: 174px; flex-shrink: 0; }",
+        ".rows { width: 252px; flex-shrink: 0; }"
+      ],
+      [
+        ".inner { width: 174px; flex-direction: column; flex-shrink: 0; }",
+        ".inner { width: 252px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".row { width: 174px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }",
+        ".row { width: 252px; height: 26px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }"
+      ],
+      [
+        ".v { width: 100px; text-align: right; font-size: 14px; line-height: 18px; color: #FFFFFF; }",
+        ".v { width: 178px; text-align: right; font-size: 14px; line-height: 18px; color: #FFFFFF; }"
+      ]
+    ],
     "src/pages/timezone/timezone.ux": [
       [
         ".card { position: absolute; left: 3px; width: 206px; height: 104px; border-radius: 26px; }",
@@ -1704,36 +1730,6 @@
       [
         ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
         ".hint { position: absolute; left: 148px; top: 372px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
-      ]
-    ],
-    "src/pages/calendar/calendar.ux": [
-      [
-        ".month { position: absolute; left: 0px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }",
-        ".month { position: absolute; left: 127px; top: 74px; width: 212px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #FFFFFF; }"
-      ],
-      [
-        ".weekRow { position: absolute; left: 1px; top: 102px; width: 210px; height: 18px; flex-direction: row; }",
-        ".weekRow { position: absolute; left: 128px; top: 102px; width: 210px; height: 18px; flex-direction: row; }"
-      ],
-      [
-        ".days { position: absolute; left: 1px; top: 124px; width: 210px; height: 192px; flex-direction: row; flex-wrap: wrap; }",
-        ".days { position: absolute; left: 128px; top: 124px; width: 210px; height: 192px; flex-direction: row; flex-wrap: wrap; }"
-      ],
-      [
-        ".navRow { position: absolute; left: 30px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }",
-        ".navRow { position: absolute; left: 157px; top: 322px; width: 152px; height: 40px; flex-direction: row; justify-content: space-between; }"
-      ],
-      [
-        ".detailDate { position: absolute; left: 0px; top: 378px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }",
-        ".detailDate { position: absolute; left: 127px; top: 308px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 19px; color: #FFFFFF; }"
-      ],
-      [
-        ".detailLunar { position: absolute; left: 0px; top: 412px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }",
-        ".detailLunar { position: absolute; left: 127px; top: 342px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: #9FC4FF; }"
-      ],
-      [
-        ".detailWeek { position: absolute; left: 0px; top: 442px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
-        ".detailWeek { position: absolute; left: 127px; top: 372px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
       ]
     ],
     "src/pages/colorcard/colorcard.ux": [
@@ -2532,20 +2528,6 @@
       [
         ".hint { position: absolute; left: 21px; top: 448px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }",
         ".hint { position: absolute; left: 148px; top: 372px; width: 170px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }"
-      ]
-    ],
-    "src/pages/system/system.ux": [
-      [
-        ".card { position: absolute; left: 3px; top: 84px; width: 206px; height: 354px; border-radius: 26px; padding: 10px 16px 6px 16px; flex-direction: column; }",
-        ".card { position: absolute; left: 130px; top: 96px; width: 206px; height: 296px; border-radius: 26px; padding: 10px 16px 6px 16px; flex-direction: column;   align-items: center;\n}"
-      ],
-      [
-        ".innerC { width: 212px; flex-direction: column; }",
-        ".innerC { width: 284px; flex-direction: column;   margin-left: 91px;\n}"
-      ],
-      [
-        ".cardC { width: 206px; height: 354px; border-radius: 26px; padding: 10px 20px 6px 20px; flex-direction: column; flex-shrink: 0; }",
-        ".cardC { width: 284px; height: 354px; border-radius: 26px; padding: 10px 20px 6px 20px; flex-direction: column; flex-shrink: 0; }"
       ]
     ],
     "src/pages/time/time.ux": [

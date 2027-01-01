@@ -19,6 +19,7 @@
 
 <style>
 @import '../../../common/styles/theme.css';
+@import '../../../common/styles/themeObsidian.css';
 .card { position: absolute; left: 3px; top: 86px; width: 206px; height: 84px; border-radius: 26px; padding: 10px 16px; flex-direction: column; }
 .label { width: 174px; height: 22px; line-height: 22px; font-size: 14px; color: rgba(255,255,255,0.55); }
 .value { width: 174px; height: 40px; line-height: 40px; font-size: 17px; color: #FFFFFF; text-overflow: ellipsis; lines: 1; }
@@ -47,7 +48,6 @@ export default life({
     // band10 基线沿用 CSS 的 left:74px，圆屏按屏宽居中 (屏宽−64)/2。
     checkStyle: SHAPE === 'circle' ? 'left: ' + Math.round((SCREEN.w - CHECK_W) / 2) + 'px;' : 'left: 74px;' },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // 必须在 loaded 守卫之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果。
     inputResult.take((r) => {
@@ -61,16 +61,10 @@ export default life({
       this.oldName = this.docName || ''
       this.value = this.docName || ''
     }
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   openInput() {
     g.haptic.short()

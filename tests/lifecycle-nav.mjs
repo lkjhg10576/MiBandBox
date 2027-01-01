@@ -157,6 +157,56 @@ test('clock owner 去重与 unsubOwner', () => {
   assert.equal(clock.count(), 0)
 })
 
+test('自动时钟：声明 clock 字段的页面由 pageLifeHost 统一订阅', () => {
+  reset()
+  const p = makePage('/pages/auto', { data: { awake: true, clock: '--:--' } })
+  p.onShow()
+  assert.equal(clock.count(), 1, 'onShow 订阅时钟')
+  assert.match(String(p.clock), /^\d{2}:\d{2}$/, '显示即拿到当前时间')
+  p.onShow()
+  assert.equal(clock.count(), 1, '重复 onShow 不叠加订阅')
+  p.onHide()
+  assert.equal(clock.count(), 0, 'onHide 退订')
+
+  const q = makePage('/pages/auto2', { data: { awake: true, clock: '--:--' } })
+  q.onShow()
+  q.onDestroy()
+  assert.equal(clock.count(), 0, 'onDestroy 退订')
+})
+
+test('自动时钟：旧页被新页覆盖即退订，不等延迟的 onHide', () => {
+  reset()
+  const a = makePage('/pages/a', { data: { awake: true, clock: '--:--' } })
+  const b = makePage('/pages/b')
+  a.onShow()
+  assert.equal(clock.count(), 1)
+  b.onShow()
+  assert.equal(clock.count(), 0, '覆盖后旧页自动时钟已退订')
+})
+
+test('clockAuto:false 关掉自动时钟，页面自有 _ck 订阅照常工作', () => {
+  reset()
+  const p = makePage('/pages/manual', {
+    clockAuto: false,
+    data: { awake: true, clock: '--:--', _ck: null },
+    onShow() {
+      if (this._ck) { clock.unsub(this._ck); this._ck = null }
+      this._ck = () => {}
+      clock.sub(this._ck)
+    },
+    onHide() {
+      if (this._ck) { clock.unsub(this._ck); this._ck = null }
+    }
+  })
+  p.onShow()
+  assert.equal(clock.count(), 1, '页面自有订阅生效')
+  assert.equal(p.__bbAutoClock, undefined, '自动时钟未接管该页（页面自行管理 clock 字段）')
+  p.onShow()
+  assert.equal(clock.count(), 1, '重复 onShow 不叠加')
+  p.onHide()
+  assert.equal(clock.count(), 0, 'onHide 退订自有订阅')
+})
+
 test('原生 push throw 时回滚帧栈并唤醒被 preNap 的页面', () => {
   reset()
   nav.reset('/pages/home')

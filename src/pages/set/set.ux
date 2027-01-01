@@ -8,7 +8,6 @@
     <pagehead title="设置" clock="{{ clock }}"></pagehead>
     <scroll class="body" scroll-y="true" bounces="true">
       <div class="inner" style="height: {{ innerH }}px;">
-        <div class="topPadC" if="{{ isCircle }}"></div>
         <div class="card {{ cardCls }}" @click="goTransfer">
           <div class="cardTop">
             <text class="f cTitle">从手机传输</text>
@@ -63,8 +62,8 @@
             <text class="f cTitle">关于 BandBox</text>
             <text class="f arrow">></text>
           </div>
-          <text class="f cSub">版本 0.2.4</text>
-          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 454</text>
+          <text class="f cSub">版本 0.2.5</text>
+          <text class="f cSub" style="color: rgba(255,255,255,0.55);">versionCode 460</text>
         </div>
         <div class="card {{ cardCls }}" @click="reset">
           <div class="cardTop">
@@ -82,6 +81,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 /* 卡片九张：内容高 9×(76+8)+48+22，超出两机型的 body（band10 418 / Pro 358），
    所以 body 改成 scroll（同 about.ux 的 .body + .inner），别再改回普通 div。
@@ -99,7 +100,6 @@
 .cSub { width: 174px; height: 22px; line-height: 22px; font-size: 15px; color: rgba(255,255,255,0.7); text-overflow: ellipsis; lines: 1; }
 /* 「关于 BandBox」卡多一行 versionCode（真机没有 adb，装没装对包只能看这里）：此卡加高 22px，INNER_H 用 ABOUT_EXTRA 补差 */
 .cardAbout { height: 98px; }
-.topPadC { width: 100%; height: 12px; flex-shrink: 0; }
 /* 末尾留白 48px：滚动到底时最后一张卡要完整落在可绘制区内（视口底 500 超出画布底 466） */
 .pad { width: 212px; height: 48px; flex-shrink: 0; }
 </style>
@@ -112,7 +112,6 @@ import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
 import prompt from '@system.prompt'
 import life from '../../utils/pageLife'
-import { SHAPE } from '../../common/layout.js'
 
 /**
  * 设置页卡片几何常量：滚动内容高（innerH）= 卡片数 ×(卡高+卡间距) + 末尾留白。
@@ -130,8 +129,6 @@ const CARD_COUNT = 9   // 模板里的 .card 个数
 const PAD_H = 48       // .pad 高：末尾留白，保证滚到底时最后一张卡完整可见
 const ABOUT_EXTRA = 22 // 「关于 BandBox」卡（.cardAbout 98px）比普通卡（76px）高出的部分
 const INNER_H = CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H + ABOUT_EXTRA
-const IS_CIRCLE = SHAPE === 'circle'
-const TOP_PAD_C = IS_CIRCLE ? 12 : 0
 
 /** 布局名：分类单栏 / 单栏列表 / 双栏网格（Pro 的「双栏网格」由 profile 替换成「三栏网格」） */
 function layoutName(mode) {
@@ -167,12 +164,10 @@ export default life({
     todayBusy: false,
     lowPerfBusy: false,
     hapticBusy: false,
-    isCircle: IS_CIRCLE,
-    innerH: INNER_H + TOP_PAD_C,
+    innerH: INNER_H,
     timer: null
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
     this.catBusy = false
     this.todayBusy = false
     this.lowPerfBusy = false
@@ -213,15 +208,10 @@ export default life({
         this.applyMode(g.kv.get('home', 'grid'))
       })
     }
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   syncCardColors() {
     const lp = this.lowPerf

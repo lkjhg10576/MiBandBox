@@ -79,6 +79,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 
 .opt { position: absolute; left: 3px; width: 206px; height: 116px; border-radius: 30px; flex-direction: row; align-items: center; padding: 12px 16px; }
 .optA { top: 92px; }
@@ -128,6 +130,7 @@ const OPT_TOP2 = OPT_TOP1 + OPT_H + OPT_GAP
 const OPT_TXT_W = CARD_W - 2 - 32 - 44 - 8 - 20
 
 export default life({
+  clockAuto: false,
   // hasDual：网格不是两列的机型（Pro 三栏）才出「双栏」选项；g2Name 拆开拼接是因为
   // pro336 对本文件的标题文案有全量替换（换成三栏叫法），grid2 行必须保持两栏叫法
   data: {

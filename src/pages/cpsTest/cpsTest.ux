@@ -83,7 +83,6 @@ const GEO = buildGeo()
 export default life({
   data: {
     geo: GEO,
-    _ck: null,
     clock: '--:--',
     state: 'idle',
     big: '5.0',
@@ -103,11 +102,6 @@ export default life({
     this.bigStyle = GEO.big + 'color:' + this.bigColor + ';'
   },
   onShow() {
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
     this.resetView()
   },
   onHide() {
@@ -118,7 +112,6 @@ export default life({
   },
   clearTimers() {
     if (this.timer) clearInterval(this.timer)
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
     this.timer = null
     this.clockTimer = null
     // 回到初始态：避免测试中切后台/退出后回来卡在 countdown 或 running

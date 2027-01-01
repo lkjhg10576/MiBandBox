@@ -11,25 +11,13 @@
  *
  * 本文件不得 import 任何 @system.* 模块，也不依赖 docs.js（docs.js 依赖
  * @system.file，无法在纯 Node 单测里导入），以便用 Node 直接跑单测。
- */
-
-/** 文件名/标题的最大长度（与落盘文件名长度上限一致）。 */
-const MAX_TITLE_LEN = 24
-
-/**
- * 标题归一化：与落盘文件名规则一致。
- * 去非法字符 → 空白折叠 → trim → 截断到 24 字。
  *
- * 注意：用 String(s || '') 而不是 String(s ?? '')，
- * 是为了与旧版 safeName 的行为逐字一致（旧版对 0 / false 会得到空串）。
+ * 标题归一化的真源在 docName.js（纯函数、零依赖）：docs.js 与本文件共用，
+ * 这里只做转出，保持既有 import 路径（normalizeTitle / MAX_TITLE_LEN）不变。
  */
-export function normalizeTitle(s) {
-  return String(s || '')
-    .replace(/[\\/:*?"<>|]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_TITLE_LEN)
-}
+import { normalizeTitle, MAX_TITLE_LEN } from './docName.js'
+
+export { normalizeTitle, MAX_TITLE_LEN }
 
 /**
  * 统计正文行数（空串算 0 行）。

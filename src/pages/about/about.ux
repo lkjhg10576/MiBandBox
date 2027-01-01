@@ -10,7 +10,7 @@
       <div class="inner" style="height: 660px;">
       <img class="logo" src="/common/images/aboutLogo.png" style="margin-left: {{ logoL }}px;" />
       <text class="f name">BandBox</text>
-      <text class="f ver">v0.2.4</text>
+      <text class="f ver">v0.2.5</text>
       <text class="f desc" style="width: {{ descW }}px;">为手腕小屏设备设计的小工具箱，包含 52 个本地小工具：计算、记录、查询与趣味功能。</text>
       <div class="card {{ lowPerf ? 'solidCard' : 'glassCard' }}">
         <text class="f cTitle" style="width: {{ cardTextW }}px;">设计原则</text>
@@ -33,6 +33,8 @@
 
 <style>
 @import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
 .body { position: absolute; left: 0px; top: 82px; width: 212px; height: 418px; }
 .inner { width: 212px; flex-direction: column; }
 .logo { width: 56px; height: 56px; margin-top: 4px; margin-left: 78px; border-radius: 28px; }
@@ -65,17 +67,10 @@ export default life({
   data: { clock: '--:--', lowPerf: g.lowPerf ? g.lowPerf.peek() : false, timer: null, logoL: LOGO_L, descW: DESC_W, cardTextW: SHAPE === 'circle' ? SAFE.cardW - 32 : 174 },
   onShow() {
     this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
-    this.clock = g.time.formatClock(new Date())
-    const page = this
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
-    this._ck = (s) => { if (page.$valid) page.clock = s }
-    g.clock.sub(this._ck)
   },
   onHide() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   },
   onDestroy() {
-    if (this._ck) { g.clock.unsub(this._ck); this._ck = null }
   }
 })
 </script>

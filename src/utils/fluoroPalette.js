@@ -24,13 +24,17 @@ export function hsl(h, s, l) {
   return '#' + to(r) + to(g) + to(b)
 }
 
-/** 36 色循环调色板 */
+/** 36 色循环调色板（平滑过渡：相邻色仅差 10° 色相，渐变柔和） */
 export const PALETTE = []
 for (let i = 0; i < 36; i++) PALETTE.push(hsl((i * 10) % 360, 0.92, 0.56))
 
-/** 一个完整循环的毫秒数（每色 interval 毫秒） */
-export function cycleMs(interval) {
-  return interval * PALETTE.length
+/** 普通快闪 7 色：高饱和七色大跨度跳变（红 → 橙 → 黄 → 绿 → 青 → 蓝 → 紫） */
+export const FLASH_COLORS = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#7700FF']
+
+/** 一个完整循环的毫秒数（每色 interval 毫秒；style 缺省按平滑过渡 36 色计） */
+export function cycleMs(interval, style) {
+  const len = style === 'normal' ? FLASH_COLORS.length : PALETTE.length
+  return interval * len
 }
 
-export default { PALETTE, hsl, cycleMs }
+export default { PALETTE, FLASH_COLORS, hsl, cycleMs }
