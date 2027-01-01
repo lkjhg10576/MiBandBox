@@ -340,20 +340,84 @@
         ".body { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
       ],
       [
+        ".advRoot { position: absolute; left: 0px; top: 78px; width: 212px; height: 388px; }",
+        ".advRoot { position: absolute; left: 0px; top: 92px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".advWork { position: absolute; left: 0px; top: 0px; width: 212px; height: 388px; flex-direction: column; }",
+        ".advWork { position: absolute; left: 0px; top: 0px; width: 466px; height: 308px; flex-direction: column;   align-items: center;\n}"
+      ],
+      [
+        ".advOverlay { position: absolute; left: 0px; top: 0px; width: 212px; height: 388px; background-color: #000000; }",
+        ".advOverlay { position: absolute; left: 0px; top: 0px; width: 466px; height: 308px; background-color: #000000; }"
+      ],
+      [
+        ".advOvTitle { position: absolute; left: 0px; top: 0px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; color: #FFFFFF; }",
+        ".advOvTitle { position: absolute; left: 127px; top: 0px; width: 212px; height: 28px; line-height: 28px; text-align: center; font-size: 15px; color: #FFFFFF; }"
+      ],
+      [
+        ".advScroll { position: absolute; left: 4px; top: 30px; width: 204px; height: 312px; }",
+        ".advScroll { position: absolute; left: 0px; top: 0px; width: 466px; height: 308px; }"
+      ],
+      [
+        ".advBack { position: absolute; left: 6px; top: 346px; width: 200px; height: 38px; line-height: 38px; border-radius: 12px; text-align: center; font-size: 15px; color: #FFFFFF; background-color: #1D2B44; border: 1px solid rgba(255,255,255,0.12); }",
+        ".advBack { position: absolute; left: 133px; top: 284px; width: 200px; height: 38px; line-height: 38px; border-radius: 12px; text-align: center; font-size: 15px; color: #FFFFFF; background-color: #1D2B44; border: 1px solid rgba(255,255,255,0.12); }"
+      ],
+      [
         ".inner { width: 212px; flex-direction: column; }",
         ".inner { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
       ],
       [
-        ".advWrap { width: 212px; flex-direction: column; flex-shrink: 0; }",
-        ".advWrap { width: 291px; flex-direction: column; flex-shrink: 0; }"
-      ],
-      [
-        ".resultCard { width: 206px; margin: 4px 3px 0px 3px; border-radius: 16px; padding: 8px 0px; flex-direction: column; }",
-        ".resultCard { width: 291px; margin: 4px 3px 0px 3px; border-radius: 16px; padding: 8px 0px; flex-direction: column; }"
-      ],
-      [
         ".tail { width: 212px; height: 24px; flex-shrink: 0; }",
         ".tail { width: 291px; height: 24px; flex-shrink: 0; }"
+      ],
+      [
+        ".advDisp { width: 204px; height: 102px; margin: 0px 4px 4px 4px; border-radius: 14px; flex-direction: column; flex-shrink: 0; }",
+        ".advDisp { width: 291px; height: 102px; margin: 0px 4px 4px 88px; border-radius: 14px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".advExprBox { width: 196px; height: 68px; margin: 2px 4px 0px 4px; flex-direction: column; justify-content: center; flex-shrink: 0; }",
+        ".advExprBox { width: 291px; height: 68px; margin: 2px 4px 0px 4px; flex-direction: column; justify-content: center; flex-shrink: 0; }"
+      ],
+      [
+        ".advLineRow { width: 196px; flex-direction: row; align-items: center; flex-shrink: 0; }",
+        ".advLineRow { width: 291px; flex-direction: row; align-items: center; flex-shrink: 0; }"
+      ],
+      [
+        ".advStatus { width: 196px; height: 28px; margin: 0px 4px 2px 4px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }",
+        ".advStatus { width: 291px; height: 28px; margin: 0px 4px 2px 4px; flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }"
+      ],
+      [
+        ".advMode { width: 204px; height: 32px; margin: 0px 4px 4px 4px; flex-direction: row; flex-shrink: 0; }",
+        ".advMode { width: 291px; height: 32px; margin: 0px 4px 4px 88px; flex-direction: row; flex-shrink: 0; }"
+      ],
+      [
+        ".advPad { width: 204px; height: 244px; margin: 0px 4px 0px 4px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }",
+        ".advPad { width: 291px; height: 244px; margin: 0px 4px 0px 88px; flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }"
+      ],
+      [
+        ".advMoreBox { width: 204px; height: 244px; margin: 0px 4px 0px 4px; flex-direction: column; flex-shrink: 0; }",
+        ".advMoreBox { width: 291px; height: 244px; margin: 0px 4px 0px 88px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".advMoreRow { width: 200px; height: 38px; margin: 1px 2px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }",
+        ".advMoreRow { width: 291px; height: 38px; margin: 1px 2px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; }"
+      ],
+      [
+        ".advScrollIn { width: 204px; flex-direction: column; }",
+        ".advScrollIn { width: 291px; flex-direction: column;   margin-left: 88px;\n}"
+      ],
+      [
+        ".advSecT { width: 196px; height: 22px; line-height: 22px; margin: 4px 4px 2px 4px; font-size: 14px; color: rgba(255,255,255,0.55); flex-shrink: 0; }",
+        ".advSecT { width: 291px; height: 22px; line-height: 22px; margin: 4px 4px 2px 4px; font-size: 14px; color: rgba(255,255,255,0.55); flex-shrink: 0; }"
+      ],
+      [
+        ".advCard { width: 200px; margin: 2px 2px 4px 2px; border-radius: 12px; padding: 6px 0px; flex-direction: column; flex-shrink: 0; }",
+        ".advCard { width: 291px; margin: 2px 2px 4px 2px; border-radius: 12px; padding: 6px 0px; flex-direction: column; flex-shrink: 0; }"
+      ],
+      [
+        ".advActBtn { width: 200px; height: 38px; line-height: 38px; margin: 4px 2px 2px 2px; border-radius: 12px; text-align: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }",
+        ".advActBtn { width: 291px; height: 38px; line-height: 38px; margin: 4px 2px 2px 2px; border-radius: 12px; text-align: center; font-size: 14px; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }"
       ],
       [
         ".pad { width: 192px; margin: 0px 10px;",

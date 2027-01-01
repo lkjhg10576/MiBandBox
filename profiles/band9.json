@@ -357,36 +357,48 @@
     ],
     "src/pages/calculator/calculator.ux": [
       [
-        ".pad { width: 192px;",
-        ".pad { width: 176px;"
+        ".body { position: absolute; left: 0px; top: 80px; width: 212px; height: 386px; }",
+        ".body { position: absolute; left: 0px; top: 80px; width: 192px; height: 356px; }"
       ],
       [
-        ".secLabel { width: 192px;",
-        ".secLabel { width: 176px;"
+        ".inner { width: 212px; flex-direction: column; }",
+        ".inner { width: 192px; flex-direction: column; }"
       ],
       [
-        ".solveHint { width: 192px;",
-        ".solveHint { width: 176px;"
+        ".exprArea { width: 188px; height: 42px; margin: 0px 12px;",
+        ".exprArea { width: 168px; height: 42px; margin: 0px 12px;"
       ],
       [
-        ".noSol { width: 192px;",
-        ".noSol { width: 176px;"
+        ".exprBox { width: 188px; height: 42px;",
+        ".exprBox { width: 168px; height: 42px;"
       ],
       [
-        ".swRow { width: 192px;",
-        ".swRow { width: 176px;"
+        ".expr { width: 188px; height: 42px;",
+        ".expr { width: 168px; height: 42px;"
+      ],
+      [
+        ".preview { width: 188px; height: 46px;",
+        ".preview { width: 168px; height: 46px;"
+      ],
+      [
+        ".pad { width: 192px; margin: 0px 10px;",
+        ".pad { width: 176px; margin: 0px 8px;"
       ],
       [
         ".key { width: 44px;",
         ".key { width: 40px;"
       ],
       [
-        "width: 116px",
-        "width: 100px"
+        ".swRow { width: 192px; height: 46px; margin: 2px 10px;",
+        ".swRow { width: 176px; height: 46px; margin: 2px 8px;"
       ],
       [
-        "width: 188px",
-        "width: 168px"
+        ".swLabel { width: 116px;",
+        ".swLabel { width: 100px;"
+      ],
+      [
+        ".tail { width: 212px; height: 24px;",
+        ".tail { width: 192px; height: 24px;"
       ],
       [
         "exprW: 188,",
@@ -401,32 +413,144 @@
         "scrollW: 168,"
       ],
       [
-        "w < 188 ? 188 : w",
-        "w < 168 ? 168 : w"
+        ".advRoot { position: absolute; left: 0px; top: 78px; width: 212px; height: 388px; }",
+        ".advRoot { position: absolute; left: 0px; top: 76px; width: 192px; height: 380px; }"
       ],
       [
-        "width: 206px",
-        "width: 186px"
+        ".advWork { position: absolute; left: 0px; top: 0px; width: 212px; height: 388px; flex-direction: column; }",
+        ".advWork { position: absolute; left: 0px; top: 0px; width: 192px; height: 380px; flex-direction: column; }"
       ],
       [
-        "width: 194px",
-        "width: 174px"
+        ".advDisp { width: 204px; height: 102px; margin: 0px 4px 4px 4px;",
+        ".advDisp { width: 180px; height: 96px; margin: 0px 6px 4px 6px;"
       ],
       [
-        ".body { position: absolute; left: 0px; top: 80px; width: 212px; height: 386px; }",
-        ".body { position: absolute; left: 0px; top: 80px; width: 192px; height: 356px; }"
+        ".advExprBox { width: 196px; height: 68px; margin: 2px 4px 0px 4px;",
+        ".advExprBox { width: 172px; height: 62px; margin: 2px 4px 0px 4px;"
       ],
       [
-        ".inner { width: 212px;",
-        ".inner { width: 192px;"
+        ".advLineRow { width: 196px;",
+        ".advLineRow { width: 172px;"
       ],
       [
-        ".advWrap { width: 212px;",
-        ".advWrap { width: 192px;"
+        ".advLineT { width: 178px;",
+        ".advLineT { width: 154px;"
       ],
       [
-        ".tail { width: 212px;",
-        ".tail { width: 192px;"
+        ".advStatus { width: 196px; height: 28px;",
+        ".advStatus { width: 172px; height: 28px;"
+      ],
+      [
+        ".advChipArg { width: 170px; height: 24px;",
+        ".advChipArg { width: 166px; height: 24px;"
+      ],
+      [
+        ".advPreview { width: 146px; height: 26px;",
+        ".advPreview { width: 120px; height: 26px;"
+      ],
+      [
+        ".advMode { width: 204px; height: 32px; margin: 0px 4px 4px 4px;",
+        ".advMode { width: 180px; height: 32px; margin: 0px 6px 4px 6px;"
+      ],
+      [
+        ".advTab { width: 49px; height: 32px;",
+        ".advTab { width: 43px; height: 32px;"
+      ],
+      [
+        ".advPad { width: 204px; height: 244px; margin: 0px 4px 0px 4px;",
+        ".advPad { width: 176px; height: 244px; margin: 0px 8px 0px 8px;"
+      ],
+      [
+        ".advKey { width: 47px; height: 38px; line-height: 38px;",
+        ".advKey { width: 40px; height: 38px; line-height: 38px;"
+      ],
+      [
+        ".advMoreBox { width: 204px; height: 244px; margin: 0px 4px 0px 4px;",
+        ".advMoreBox { width: 176px; height: 244px; margin: 0px 8px 0px 8px;"
+      ],
+      [
+        ".advMoreRow { width: 200px; height: 38px;",
+        ".advMoreRow { width: 172px; height: 38px;"
+      ],
+      [
+        ".advMoreL { width: 120px;",
+        ".advMoreL { width: 98px;"
+      ],
+      [
+        ".advOverlay { position: absolute; left: 0px; top: 0px; width: 212px; height: 388px;",
+        ".advOverlay { position: absolute; left: 0px; top: 0px; width: 192px; height: 380px;"
+      ],
+      [
+        ".advOvTitle { position: absolute; left: 0px; top: 0px; width: 212px; height: 28px;",
+        ".advOvTitle { position: absolute; left: 0px; top: 0px; width: 192px; height: 28px;"
+      ],
+      [
+        ".advScroll { position: absolute; left: 4px; top: 30px; width: 204px; height: 312px; }",
+        ".advScroll { position: absolute; left: 6px; top: 30px; width: 180px; height: 304px; }"
+      ],
+      [
+        ".advScrollIn { width: 204px;",
+        ".advScrollIn { width: 180px;"
+      ],
+      [
+        ".advSecT { width: 196px; height: 22px;",
+        ".advSecT { width: 172px; height: 22px;"
+      ],
+      [
+        ".advCard { width: 200px; margin: 2px 2px 4px 2px;",
+        ".advCard { width: 176px; margin: 2px 2px 4px 2px;"
+      ],
+      [
+        ".advBodyT { width: 184px;",
+        ".advBodyT { width: 160px;"
+      ],
+      [
+        ".advResBig { width: 184px;",
+        ".advResBig { width: 160px;"
+      ],
+      [
+        ".advSubT { width: 184px;",
+        ".advSubT { width: 160px;"
+      ],
+      [
+        ".advVerHead { width: 184px;",
+        ".advVerHead { width: 160px;"
+      ],
+      [
+        ".advVerLine { width: 184px;",
+        ".advVerLine { width: 160px;"
+      ],
+      [
+        ".advVerReason { width: 184px;",
+        ".advVerReason { width: 160px;"
+      ],
+      [
+        ".advActBtn { width: 200px; height: 38px;",
+        ".advActBtn { width: 176px; height: 38px;"
+      ],
+      [
+        ".advBack { position: absolute; left: 6px; top: 346px; width: 200px; height: 38px;",
+        ".advBack { position: absolute; left: 8px; top: 338px; width: 176px; height: 38px;"
+      ],
+      [
+        "const ADV_ROOT_TOP = 78",
+        "const ADV_ROOT_TOP = 76"
+      ],
+      [
+        "const ADV_ROOT_H = 388",
+        "const ADV_ROOT_H = 380"
+      ],
+      [
+        "const ADV_DISP_H = 102",
+        "const ADV_DISP_H = 96"
+      ],
+      [
+        "const ADV_PAD_W = 204",
+        "const ADV_PAD_W = 176"
+      ],
+      [
+        "const ADV_KEY_W = 47",
+        "const ADV_KEY_W = 40"
       ]
     ],
     "src/pages/calendar/calendar.ux": [

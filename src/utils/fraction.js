@@ -39,6 +39,7 @@ function gcd(a, b) {
 function make(num, den) {
   if (!fits(num) || !fits(den)) throw new Error('not integer')
   if (den === 0) throw new Error('divide by zero')
+  if (num === 0) return { num: 0, den: 1 }
   if (den < 0) {
     num = -num
     den = -den
@@ -154,7 +155,9 @@ function toNumber(a) {
 function isSquare(n) {
   if (!isInt(n) || n < 0) return false
   const r = Math.floor(Math.sqrt(n))
-  return r * r === n || (r + 1) * (r + 1) === n
+  if (safeMul(r, r) === n) return true
+  const r1 = r + 1
+  return safeMul(r1, r1) === n
 }
 
 /**

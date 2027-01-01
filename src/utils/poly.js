@@ -43,12 +43,18 @@ function finalize(p) {
   return p
 }
 
+const MAX_TERMS = 48
+const MAX_EXPAND_DEG = 12
+
 function addTerm(p, key, v) {
   if (!v || V.isZero(v)) return
   const cur = p.terms.get(key)
   const nv = cur ? V.add(cur, v) : v
   if (V.isZero(nv)) p.terms.delete(key)
-  else p.terms.set(key, nv)
+  else {
+    if (!cur && p.terms.size >= MAX_TERMS) throw new Error('展开规模超过支持范围')
+    p.terms.set(key, nv)
+  }
 }
 
 /** 常量多项式（所有指数为 0），空多项式的常量项是 0 */
@@ -115,7 +121,13 @@ function mul(a, b) {
       const va = vecOf(ak, a.n)
       const vb = vecOf(bk, b.n)
       const vec = []
-      for (let i = 0; i < va.length; i++) vec.push(va[i] + vb[i])
+      let sum = 0
+      for (let i = 0; i < va.length; i++) {
+        const s = va[i] + vb[i]
+        vec.push(s)
+        sum += s
+      }
+      if (sum > MAX_EXPAND_DEG) throw new Error('展开规模超过支持范围')
       addTerm(p, keyOf(vec), V.mul(av, bv))
     })
   })
@@ -123,6 +135,7 @@ function mul(a, b) {
 }
 
 function powPoly(a, k) {
+  if (k > MAX_EXPAND_DEG && !isConst(a)) throw new Error('展开规模超过支持范围')
   let p = polyConst(V.one(), a.vars)
   for (let i = 0; i < k; i++) p = mul(p, a)
   return p
@@ -258,8 +271,11 @@ function parsePolyTokens(tokens, varsOpt) {
     const c = constOf(e)
     if (!V.isInt(c)) throw new Error('指数须为整数')
     const k = V.toNumber(c)
+    if (isConst(base)) {
+      return polyConst(V.pow(constOf(base), c), vars)
+    }
     if (k < 0) throw new Error('次数为负')
-    if (k > 32) throw new Error('次数超过 2')
+    if (k > MAX_EXPAND_DEG) throw new Error('次数超过 2')
     return powPoly(base, k)
   }
 
@@ -328,7 +344,147 @@ function detectPower(tokens, varsOpt) {
     return null
   }
   if (!isConst(base)) return null
-  return { base: constOf(base), exp: exp, hasVar: exp.terms.size > 0 }
+  return { base: constOf(base), exp: exp, hasVar: !isConst(exp) }
+}
+
+/** 结构相等判定（同变量维度） */
+function equal(a, b) {
+  if (!a || !b || a.n !== b.n) return false
+  if (a.terms.size !== b.terms.size) return false
+  let ok = true
+  a.terms.forEach((av, k) => {
+    if (!ok) return
+    const bv = b.terms.get(k)
+    if (!bv || !V.isZero(V.sub(av, bv))) ok = false
+  })
+  return ok
+}
+
+/** 一元多项式 -> 升幂系数数组 [c0, c1, ..., cd] */
+function toArr1(p) {
+  const out = []
+  for (let i = 0; i <= p.degree; i++) out.push(p.n === 0 ? (i === 0 ? constOf(p) : V.zero()) : coeff(p, [i]))
+  while (out.length && V.isZero(out[out.length - 1])) out.pop()
+  return out
+}
+
+function fromArr1(arr, vars) {
+  const p = makePoly(vars)
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] && !V.isZero(arr[i])) addTerm(p, vars.length ? String(i) : '', arr[i])
+  }
+  return finalize(p)
+}
+
+function trimArr(arr, eps) {
+  while (arr.length) {
+    const top = arr[arr.length - 1]
+    if (V.isZero(top) || (eps > 0 && Math.abs(V.toNumber(top)) <= eps)) arr.pop()
+    else break
+  }
+  return arr
+}
+
+function arrScale(arr) {
+  let m = 1
+  for (let i = 0; i < arr.length; i++) {
+    const a = Math.abs(V.toNumber(arr[i]))
+    if (a > m) m = a
+  }
+  return m
+}
+
+function allQ(arr) {
+  for (let i = 0; i < arr.length; i++) if (!V.isQ(arr[i])) return false
+  return true
+}
+
+/** 一元多项式带余除法；仅用于小次数化简，失败返回 null */
+function divMod1(a, b) {
+  const aa = a.slice()
+  const bb = b.slice()
+  const exact = allQ(aa) && allQ(bb)
+  const eps = exact ? 0 : 1e-10 * Math.max(arrScale(aa), arrScale(bb))
+  trimArr(aa, eps)
+  trimArr(bb, eps)
+  if (!bb.length) return null
+  if (aa.length < bb.length) return { q: [], r: aa }
+  const q = []
+  for (let i = 0; i <= aa.length - bb.length; i++) q.push(V.zero())
+  const bTop = bb[bb.length - 1]
+  for (let i = aa.length - bb.length; i >= 0; i--) {
+    const c = aa[i + bb.length - 1]
+    if (V.isZero(c) || (eps > 0 && Math.abs(V.toNumber(c)) <= eps)) continue
+    let factor
+    try {
+      factor = V.div(c, bTop)
+    } catch (e) {
+      return null
+    }
+    if (!isFinite(V.toNumber(factor))) return null
+    q[i] = factor
+    for (let j = 0; j < bb.length; j++) {
+      aa[i + j] = V.sub(aa[i + j], V.mul(factor, bb[j]))
+    }
+  }
+  trimArr(aa, eps)
+  trimArr(q, eps)
+  return { q, r: aa }
+}
+
+/** 一元多项式 GCD（仅用于分数通分/约分，保留安全回退） */
+function gcd1(pA, pB, vars) {
+  if (!vars || vars.length !== 1) return polyConst(V.one(), vars || [])
+  let a = toArr1(pA)
+  let b = toArr1(pB)
+  if (!a.length || !b.length) return polyConst(V.one(), vars)
+  if (a.length > MAX_EXPAND_DEG + 1 || b.length > MAX_EXPAND_DEG + 1) return polyConst(V.one(), vars)
+  // 仅对精确有理系数做 GCD，浮点系数跳过以免误消
+  if (!allQ(a) || !allQ(b)) return polyConst(V.one(), vars)
+  let steps = 0
+  while (b.length && steps < 16) {
+    steps++
+    const dm = divMod1(a, b)
+    if (!dm || !allQ(dm.r)) return polyConst(V.one(), vars)
+    a = b
+    b = dm.r
+  }
+  if (!a.length || b.length) return polyConst(V.one(), vars)
+  const lead = a[a.length - 1]
+  if (V.isZero(lead)) return polyConst(V.one(), vars)
+  const monic = a.map((c) => V.div(c, lead))
+  return fromArr1(monic, vars)
+}
+
+function divExact1(pA, pB, vars) {
+  if (isConst(pB)) {
+    const c = constOf(pB)
+    if (V.isZero(c)) return null
+    const p = makePoly(pA.vars)
+    pA.terms.forEach((v, k) => addTerm(p, k, V.div(v, c)))
+    return finalize(p)
+  }
+  const dm = divMod1(toArr1(pA), toArr1(pB))
+  if (!dm || dm.r.length > 0) return null
+  return fromArr1(dm.q, vars)
+}
+
+function eval1(p, x) {
+  let acc = V.zero()
+  let overflow = false
+  p.terms.forEach((coef, key) => {
+    if (overflow) return
+    const vec = vecOf(key, p.n)
+    let e = 0
+    for (let i = 0; i < vec.length; i++) e += vec[i]
+    try {
+      const term = e === 0 ? coef : V.mul(coef, V.pow(x, V.fromNum(e)))
+      acc = V.add(acc, term)
+    } catch (err) {
+      overflow = true
+    }
+  })
+  return overflow ? null : acc
 }
 
 export default {
@@ -349,5 +505,10 @@ export default {
   unionVars,
   detectPower,
   wholeParen,
-  simpleOperand
+  simpleOperand,
+  equal,
+  gcd1,
+  divExact1,
+  eval1,
+  MAX_EXPAND_DEG
 }
