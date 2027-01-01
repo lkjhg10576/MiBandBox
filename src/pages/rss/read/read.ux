@@ -227,6 +227,9 @@ export default life({
     _loadError: false,
     _dirtyOffline: false,
     _dirtyOffset: false,
+    _dirtyPhoneOffset: false,
+    _phoneProgressSeq: 0,
+    _phoneEnqueueSeq: 0,
     _finished: false,
     _finishNote: '',
     _activeRev: 1,
@@ -401,7 +404,8 @@ export default life({
     this._inFlight = false
     this.clearTimers()
     feedBridge.cancel('rssBody')
-    this.persistProgress(false)
+    // 部分生命周期可能直接销毁；已在 onHide 入队的进度不会重复提交。
+    this.persistProgress(true)
     this.flushOffline()
     this.unsubscribe()
     this._segments = null
@@ -450,20 +454,34 @@ export default life({
 
   persistProgress(syncPhone) {
     if (!this.aid) return
-    if (!this._dirtyOffset && !this._dirtyOffline) return
     const offset = Math.max(0, Math.floor(this._anchorOffset || 0))
     if (this._dirtyOffset) {
       this._dirtyOffset = false
       this._lastSavedOffset = offset
       feedCache.saveRssPrefs({ lastAid: this.aid, lastOffset: offset })
       if (this._offlinePages && this._offlinePages.length) this._dirtyOffline = true
-      if (syncPhone && offset > 0 && !this._finished && this.readState !== 'read') {
-        const id = feed.makeId('fd')
-        const rev = this._activeRev || 1
-        feedCache.enqueuePendingRead({ id: id, aid: this.aid, rev: rev, offset: offset, status: 'progress' })
-        feedBridge.request('rssRead', { id: id, aid: this.aid, rev: rev, offset: offset, status: 'progress' }, () => {})
-      }
     }
+    // 600ms 本地续读保存不代表伴侣已同步；退出时独立提交待同步进度。
+    if (!syncPhone || !this._dirtyPhoneOffset) return
+    if (offset <= 0 || this._finished || this.readState === 'read') {
+      this._dirtyPhoneOffset = false
+      return
+    }
+    const seq = this._phoneProgressSeq
+    if (this._phoneEnqueueSeq === seq) return
+    this._phoneEnqueueSeq = seq
+    const page = this
+    const entry = { id: feed.makeId('fd'), aid: this.aid, rev: this._activeRev || 1, offset: offset, status: 'progress' }
+    feedCache.enqueuePendingRead(entry, (ok) => {
+      if (page.$valid) {
+        if (page._phoneEnqueueSeq === seq) page._phoneEnqueueSeq = 0
+        // 异步入队期间又滚动/读完时，旧回调不能清掉新进度或再发送普通 progress。
+        if (page._phoneProgressSeq !== seq) return
+        if (ok) page._dirtyPhoneOffset = false
+      }
+      // 先存待同步队列，再尝试传输；断连/忙时保留队列供重发。
+      if (ok) feedBridge.request('rssRead', entry, () => {})
+    })
   },
 
   scheduleSaveProgress() {
@@ -1004,6 +1022,8 @@ export default life({
       this._userScrolled = true
       this._anchorOffset = this.offsetForScrollY(y)
       this._dirtyOffset = true
+      this._dirtyPhoneOffset = true
+      this._phoneProgressSeq++
       this.scheduleSaveProgress()
     }
     this.updateProgress()
@@ -1197,6 +1217,8 @@ export default life({
     const id = feed.makeId('fd')
     this._finished = true
     this._dirtyOffset = false
+    this._dirtyPhoneOffset = false
+    this._phoneProgressSeq++
     this._finishNote = this.truncated ? '已读完节选，手机可继续阅读' : '已标记为已读'
     if (!this.truncated) this.readState = 'read'
     feedCache.enqueuePendingRead({ id: id, aid: this.aid, rev: this._activeRev || 1, offset: offset, status: status })
