@@ -215,36 +215,38 @@
               <text class="f cAdvTab" style="width: {{ caTabW }}px; height: {{ caModeH }}px; line-height: {{ caModeH - 2 }}px; border-radius: {{ caTabR }}px; background-color: {{ advPanel === 'more' ? '#0D6EFF' : '#141C2E' }}; color: {{ advPanel === 'more' ? '#FFFFFF' : 'rgba(255,255,255,0.78)' }};" @click="openPanel('more')">更多</text>
             </div>
 
-            <!-- 圆屏弦宽按键矩阵（sci/eq 6×6，func/sym 4×6，edit 4×4） -->
-            <div class="cAdvPad" if="{{ advPanel !== 'more' }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
-              <div class="cAdvRow" for="{{ row in advRowsC }}" style="left: {{ row.x }}px; top: {{ row.y }}px; width: {{ row.w }}px; height: {{ row.h }}px;">
+            <!-- 圆屏弦宽按键矩阵（sci/eq 6×6，func/sym 4×6，edit 4×4）
+                 容器只占键区竖带（y=pad.y..contentBottom），不能铺满屏：Vela 丢弃 z-index，
+                 整屏绝对层排在模式栏之后会把四个模式键和显示区命中整块盖住。 -->
+            <div class="cAdvPad" if="{{ advPanel !== 'more' }}" style="top: {{ caPadY }}px; width: {{ scrW }}px; height: {{ caPadH }}px;">
+              <div class="cAdvRow" for="{{ row in advRowsC }}" style="left: {{ row.x }}px; top: {{ row.y - caPadY }}px; width: {{ row.w }}px; height: {{ row.h }}px;">
                 <text class="f cAdvKey {{ k.cls }}" for="{{ k in row.keys }}" style="width: {{ k.w }}px; height: {{ k.h }}px; line-height: {{ k.lh }}px; border-radius: {{ k.r }}px; font-size: {{ k.fs }}px; margin-right: {{ k.mr }}px;" @click="onAdvKey(k)" @touchstart="onAdvTouchStart(k)" @touchend="stopDelRepeat" @touchcancel="stopDelRepeat">{{ k.t }}</text>
               </div>
             </div>
 
-            <!-- 圆屏「更多」面板：6 行胶囊按弦宽收窄居中 -->
-            <div class="cAdvMoreBox" if="{{ advPanel === 'more' }}" style="width: {{ scrW }}px; height: {{ scrH }}px;">
-              <div class="cAdvMoreRow" style="left: {{ cm0.x }}px; top: {{ cm0.y }}px; width: {{ cm0.w }}px; height: {{ cm0.h }}px; border-radius: {{ cm0.r }}px; background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
+            <!-- 圆屏「更多」面板：6 行胶囊按弦宽收窄居中（容器同样只占键区竖带） -->
+            <div class="cAdvMoreBox" if="{{ advPanel === 'more' }}" style="top: {{ caPadY }}px; width: {{ scrW }}px; height: {{ caPadH }}px;">
+              <div class="cAdvMoreRow" style="left: {{ cm0.x }}px; top: {{ cm0.y - caPadY }}px; width: {{ cm0.w }}px; height: {{ cm0.h }}px; border-radius: {{ cm0.r }}px; background-color: {{ fracOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleFrac">
                 <text class="f cAdvMoreL">精确形式</text>
                 <text class="f cAdvMoreR">{{ fracOn ? '精确' : '小数' }}</text>
               </div>
-              <div class="cAdvMoreRow" style="left: {{ cm1.x }}px; top: {{ cm1.y }}px; width: {{ cm1.w }}px; height: {{ cm1.h }}px; border-radius: {{ cm1.r }}px; background-color: #141C2E;" @click="toggleDeg">
+              <div class="cAdvMoreRow" style="left: {{ cm1.x }}px; top: {{ cm1.y - caPadY }}px; width: {{ cm1.w }}px; height: {{ cm1.h }}px; border-radius: {{ cm1.r }}px; background-color: #141C2E;" @click="toggleDeg">
                 <text class="f cAdvMoreL">角度单位</text>
                 <text class="f cAdvMoreR">{{ degOn ? 'DEG' : 'RAD' }}</text>
               </div>
-              <div class="cAdvMoreRow" style="left: {{ cm2.x }}px; top: {{ cm2.y }}px; width: {{ cm2.w }}px; height: {{ cm2.h }}px; border-radius: {{ cm2.r }}px; background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
+              <div class="cAdvMoreRow" style="left: {{ cm2.x }}px; top: {{ cm2.y - caPadY }}px; width: {{ cm2.w }}px; height: {{ cm2.h }}px; border-radius: {{ cm2.r }}px; background-color: {{ vibOn ? '#0D6EFF' : '#141C2E' }};" @click="toggleVib">
                 <text class="f cAdvMoreL">按键振动</text>
                 <text class="f cAdvMoreR">{{ vibOn ? '开' : '关' }}</text>
               </div>
-              <div class="cAdvMoreRow" style="left: {{ cm3.x }}px; top: {{ cm3.y }}px; width: {{ cm3.w }}px; height: {{ cm3.h }}px; border-radius: {{ cm3.r }}px; background-color: #141C2E;" @click="openPanel('help')">
+              <div class="cAdvMoreRow" style="left: {{ cm3.x }}px; top: {{ cm3.y - caPadY }}px; width: {{ cm3.w }}px; height: {{ cm3.h }}px; border-radius: {{ cm3.r }}px; background-color: #141C2E;" @click="openPanel('help')">
                 <text class="f cAdvMoreL">使用帮助</text>
                 <text class="f cAdvMoreR">查看</text>
               </div>
-              <div class="cAdvMoreRow" style="left: {{ cm4.x }}px; top: {{ cm4.y }}px; width: {{ cm4.w }}px; height: {{ cm4.h }}px; border-radius: {{ cm4.r }}px; background-color: #3A2020;" @click="toggleAdv">
+              <div class="cAdvMoreRow" style="left: {{ cm4.x }}px; top: {{ cm4.y - caPadY }}px; width: {{ cm4.w }}px; height: {{ cm4.h }}px; border-radius: {{ cm4.r }}px; background-color: #3A2020;" @click="toggleAdv">
                 <text class="f cAdvMoreL" style="color: #FF8A80;">关闭高级</text>
                 <text class="f cAdvMoreR" style="color: #FF8A80;">退出</text>
               </div>
-              <div class="cAdvMoreRow" style="left: {{ cm5.x }}px; top: {{ cm5.y }}px; width: {{ cm5.w }}px; height: {{ cm5.h }}px; border-radius: {{ cm5.r }}px; background-color: #1D2B44;" @click="openPanel('main')">
+              <div class="cAdvMoreRow" style="left: {{ cm5.x }}px; top: {{ cm5.y - caPadY }}px; width: {{ cm5.w }}px; height: {{ cm5.h }}px; border-radius: {{ cm5.r }}px; background-color: #1D2B44;" @click="openPanel('main')">
                 <text class="f cAdvMoreL" style="color: #9FC4FF;">返回键盘</text>
                 <text class="f cAdvMoreR" style="color: #9FC4FF;">‹</text>
               </div>
@@ -634,6 +636,8 @@ export default life({
     caTabW: C_ADV ? C_ADV.mode.tabW : 89,
     caTabGap: C_ADV ? C_ADV.mode.tabGap : 4,
     caTabR: C_ADV ? C_ADV.mode.r : 15,
+    caPadY: C_ADV ? C_ADV.pad.y : 194,
+    caPadH: C_ADV ? C_ADV.pad.h : 212,
     advRowsC: [],
     cm0: C_MORE[0],
     cm1: C_MORE[1],
