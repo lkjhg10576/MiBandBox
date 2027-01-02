@@ -308,6 +308,32 @@ export function createRemoteGestureRecognizer(opts) {
     return remotePad.samplePath(cur.rawPath, maxPathPoints)
   }
 
+  function settleSingleMoved(cur, endNorm, now) {
+    const sampled = finalizePath(cur, endNorm)
+    if (!sampled || sampled.length < 2 || cur.maxNormSpan < minSwipeNormDelta) {
+      return null
+    }
+    if (cur.holdFired) {
+      return {
+        op: 'drag',
+        x: sampled[0][0],
+        y: sampled[0][1],
+        path: sampled,
+        hold: clamp(Math.round(cur.dragHoldMs), minDragHoldMs, maxDragHoldMs),
+        dur: clamp(Math.round(now - cur.moveStartAt), minSwipeDurMs, maxSwipeDurMs),
+        meta: cur.ctx.meta
+      }
+    }
+    return {
+      op: 'swipe',
+      x: sampled[0][0],
+      y: sampled[0][1],
+      path: sampled,
+      dur: clamp(Math.round(now - cur.startAt), minSwipeDurMs, maxSwipeDurMs),
+      meta: cur.ctx.meta
+    }
+  }
+
   function start(e, ctx) {
     if (!ctx || !isFin(ctx.width) || !isFin(ctx.height)) return null
     const now = nowFn()
@@ -494,9 +520,9 @@ export function createRemoteGestureRecognizer(opts) {
     }
 
     if (cur.moved && cur.holdFired) {
-      const sampled = finalizePath(cur, endNorm)
+      const dragGesture = settleSingleMoved(cur, endNorm, now)
       phase = 'idle'
-      if (!sampled || sampled.length < 2 || cur.maxNormSpan < minSwipeNormDelta) {
+      if (!dragGesture) {
         const holdGesture = {
           op: 'long_press',
           x: cur.startNorm.x,
@@ -507,31 +533,14 @@ export function createRemoteGestureRecognizer(opts) {
         emitGesture(holdGesture)
         return { phase: 'idle', gesture: holdGesture }
       }
-      const dragGesture = {
-        op: 'drag',
-        x: sampled[0][0],
-        y: sampled[0][1],
-        path: sampled,
-        hold: clamp(Math.round(cur.dragHoldMs), minDragHoldMs, maxDragHoldMs),
-        dur: clamp(Math.round(now - cur.moveStartAt), minSwipeDurMs, maxSwipeDurMs),
-        meta: cur.ctx.meta
-      }
       emitGesture(dragGesture)
       return { phase: 'idle', gesture: dragGesture }
     }
 
     if (cur.moved) {
-      const sampled = finalizePath(cur, endNorm)
+      const swipeGesture = settleSingleMoved(cur, endNorm, now)
       phase = 'idle'
-      if (sampled && sampled.length >= 2 && cur.maxNormSpan >= minSwipeNormDelta) {
-        const swipeGesture = {
-          op: 'swipe',
-          x: sampled[0][0],
-          y: sampled[0][1],
-          path: sampled,
-          dur: clamp(Math.round(now - cur.startAt), minSwipeDurMs, maxSwipeDurMs),
-          meta: cur.ctx.meta
-        }
+      if (swipeGesture) {
         emitGesture(swipeGesture)
         return { phase: 'idle', gesture: swipeGesture }
       }
@@ -598,11 +607,62 @@ export function createRemoteGestureRecognizer(opts) {
     return hadState
   }
 
+  /**
+   * 系统打断触摸（touchcancel）：
+   * Vela 右滑返回手势会劫持向右滑动并派发 touchcancel（而非 touchend）。
+   * 单指未越界且净位移明确向右（dx >= moveSlopPx 且 dx >= |dy|，按手环原始屏幕坐标）时，
+   * 原样结算为 swipe（长按后右拖则结算为 drag）；其余情形（静止/左滑/竖滑/双指/越界）
+   * 维持取消并清理定时器。
+   */
+  function cancelTouch(e) {
+    const now = nowFn()
+    if (phase !== 'single' || !single) {
+      const had = cancel('cancelled')
+      return had ? { phase: 'idle', cancelled: 'cancelled' } : null
+    }
+    const cur = single
+    if (cur.oob) {
+      cancel('out-of-bounds')
+      return { phase: 'idle', cancelled: 'out-of-bounds' }
+    }
+    const info = extractTouches(e)
+    const ptList = info.changed.length > 0 ? info.changed : info.touches
+    const pt = findTouchById(ptList, cur.pointerId) || cur.lastPt || cur.startPt
+    const endNorm = mapSurfacePointToNorm(pt.x, pt.y, cur.ctx.width, cur.ctx.height, cur.ctx.rotateDeg)
+    if (!endNorm) {
+      cancel('out-of-bounds')
+      return { phase: 'idle', cancelled: 'out-of-bounds' }
+    }
+    const dx = pt.x - cur.startPt.x
+    const dy = pt.y - cur.startPt.y
+    if (dx >= moveSlopPx && dx >= Math.abs(dy)) {
+      if (!cur.moved) {
+        cur.moved = true
+        cur.moveStartAt = cur.holdFired ? (cur.startAt + longPressMs) : cur.startAt
+        if (cur.holdFired) cur.dragHoldMs = Math.max(minDragHoldMs, now - cur.startAt)
+      }
+      const gesture = settleSingleMoved(cur, endNorm, now)
+      if (gesture) {
+        clearLongTimer()
+        clearDoubleTimer()
+        single = null
+        pendingTap = null
+        phase = 'idle'
+        if (firstTap) flushFirstTap()
+        emitGesture(gesture)
+        return { phase: 'idle', gesture: gesture, pt: pt }
+      }
+    }
+    cancel('cancelled')
+    return { phase: 'idle', cancelled: 'cancelled' }
+  }
+
   return {
     start: start,
     move: move,
     end: end,
     cancel: cancel,
+    cancelTouch: cancelTouch,
     getPhase: () => phase
   }
 }

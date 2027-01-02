@@ -744,8 +744,28 @@ export default life({
     }
   },
 
-  onPadTouchCancel() {
-    this.abortPadGesture('手势已取消')
+  onPadTouchCancel(e) {
+    if (this.mode !== 'pad' || !state.recognizer) return
+    if (this.showMenu || !this.padReady || !state.client) {
+      this.abortPadGesture('')
+      return
+    }
+    const res = state.recognizer.cancelTouch(e)
+    if (!res) return
+    if (res.gesture) {
+      if (res.pt) this.placeDot(res.pt.x, res.pt.y, res.gesture.op === 'drag')
+      this.hideDotsSoon()
+      return
+    }
+    if (res.cancelled === 'out-of-bounds') {
+      this.hideDotsNow()
+      state.client.cancelGesture('out-of-bounds')
+      this.notice = '已越界取消'
+      return
+    }
+    if (res.cancelled) {
+      this.abortPadGesture('手势已取消')
+    }
   },
 
   onPadTouchEnd(e) {
