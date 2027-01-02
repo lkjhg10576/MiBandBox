@@ -88,8 +88,17 @@ function join(dir, name) {
   return ROOT + dir + '/' + encodeDocName(name) + '.txt'
 }
 
+const LEGACY_NAME_MAX_BYTES = 96
+
 function joinLegacy(dir, name) {
-  return ROOT + dir + '/' + encodeURIComponent(name) + '.txt'
+  let encoded = ''
+  try {
+    encoded = encodeURIComponent(name)
+  } catch (e) {
+    return null
+  }
+  if (encoded.length + 4 > LEGACY_NAME_MAX_BYTES) return null
+  return ROOT + dir + '/' + encoded + '.txt'
 }
 
 /**
@@ -195,7 +204,7 @@ function read(dir, name, cb) {
       }
       // 回退兼容：尝试读取历史全 encodeURIComponent 编码文件
       const legacy = joinLegacy(dir, name)
-      if (legacy !== primary) {
+      if (legacy && legacy !== primary) {
         g.fs.readText(legacy, (legacyText, legacyCode) => {
           if (legacyText !== null && getRev() === rev) {
             readCache = { uri: primary, rev, text: legacyText }
@@ -263,7 +272,7 @@ function save(dir, name, text, cb) {
         if (verifyOk) {
           // 落盘且回读校验确认通过后，清理旧版冗余历史编码文件
           const legacy = joinLegacy(dir, clean)
-          if (legacy !== targetPath) {
+          if (legacy && legacy !== targetPath) {
             g.fs.remove(legacy, () => {})
           }
           bump()
@@ -280,7 +289,7 @@ function save(dir, name, text, cb) {
           verify((finalVerifyOk, finalVerifyCode) => {
             if (finalVerifyOk) {
               const legacy = joinLegacy(dir, clean)
-              if (legacy !== targetPath) {
+              if (legacy && legacy !== targetPath) {
                 g.fs.remove(legacy, () => {})
               }
               bump()
@@ -299,7 +308,7 @@ function remove(dir, name, cb) {
   const primary = join(dir, name)
   const legacy = joinLegacy(dir, name)
   g.fs.remove(primary, (okPrimary, codePrimary) => {
-    if (legacy !== primary) {
+    if (legacy && legacy !== primary) {
       g.fs.remove(legacy, (okLegacy, codeLegacy) => {
         const ok = okPrimary || okLegacy
         if (ok) bump()
@@ -327,13 +336,20 @@ function rename(dir, oldName, newName, cb) {
     }
     const srcPrimary = join(dir, oldName)
     const srcLegacy = joinLegacy(dir, oldName)
-    g.fs.exists(srcPrimary, (hasPrimary) => {
-      const srcUri = hasPrimary ? srcPrimary : srcLegacy
-      g.fs.rename(srcUri, dstUri, (ok, code) => {
+    if (srcLegacy && srcLegacy !== srcPrimary) {
+      g.fs.exists(srcPrimary, (hasPrimary) => {
+        const srcUri = hasPrimary ? srcPrimary : srcLegacy
+        g.fs.rename(srcUri, dstUri, (ok, code) => {
+          if (ok) bump()
+          if (cb) cb(ok, code, clean)
+        })
+      })
+    } else {
+      g.fs.rename(srcPrimary, dstUri, (ok, code) => {
         if (ok) bump()
         if (cb) cb(ok, code, clean)
       })
-    })
+    }
   })
 }
 
@@ -345,7 +361,7 @@ function exists(dir, name, cb) {
       return
     }
     const legacy = joinLegacy(dir, name)
-    if (legacy !== primary) {
+    if (legacy && legacy !== primary) {
       g.fs.exists(legacy, (legacyYes) => {
         if (cb) cb(!!legacyYes)
       })

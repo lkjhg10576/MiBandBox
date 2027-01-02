@@ -1,6 +1,11 @@
 package com.lkjhg.bandbox.core.di
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import com.lkjhg.bandbox.BuildConfig
 import com.lkjhg.bandbox.core.log.InMemoryLogBus
 import com.lkjhg.bandbox.core.log.LogBus
@@ -18,18 +23,30 @@ import com.lkjhg.bandbox.feature.feeds.StockRepository
 import com.lkjhg.bandbox.feature.feeds.StockSearchRepository
 import com.lkjhg.bandbox.feature.holidays.HolidayRepository
 import com.lkjhg.bandbox.feature.holidays.HolidaySync
+import com.lkjhg.bandbox.feature.homelayout.HomeLayoutRepository
+import com.lkjhg.bandbox.feature.remote.GestureMacroStore
+import com.lkjhg.bandbox.feature.remote.GestureRecorder
+import com.lkjhg.bandbox.feature.remote.RecordingOverlayManager
+import com.lkjhg.bandbox.feature.remote.RemoteAccessibilityService
+import com.lkjhg.bandbox.feature.remote.RemoteActionStore
 import com.lkjhg.bandbox.feature.remote.RemoteCommandRouter
 import com.lkjhg.bandbox.feature.remote.RemotePrefs
+import com.lkjhg.bandbox.feature.remote.RemoteSystemActions
 import com.lkjhg.bandbox.core.service.AndroidKeepAliveController
 import com.lkjhg.bandbox.core.service.KeepAliveController
 import com.lkjhg.bandbox.core.settings.PrefsSettingsStore
 import com.lkjhg.bandbox.core.settings.SettingsStore
 import com.lkjhg.bandbox.core.transport.AndroidXiaomiWearBridge
 import com.lkjhg.bandbox.core.transport.CompanionClient
+import com.lkjhg.bandbox.core.transport.ConnectionState
 import com.lkjhg.bandbox.core.transport.MockWearTransport
 import com.lkjhg.bandbox.core.transport.WatchAutoLauncher
 import com.lkjhg.bandbox.core.transport.WearCompanionClient
 import com.lkjhg.bandbox.core.transport.XiaomiWearTransport
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -51,8 +68,18 @@ object AppContainer {
     lateinit var watchAutoLauncher: WatchAutoLauncher
         private set
 
-    /** 五键翻页器参数与指令路由器（应用级常驻，随进程存活）。 */
+    /** 手机遥控参数、动作库、系统动作、H1 组合手势与指令路由器（应用级常驻，随进程存活）。 */
     lateinit var remotePrefs: RemotePrefs
+        private set
+    lateinit var remoteActionStore: RemoteActionStore
+        private set
+    lateinit var remoteSystemActions: RemoteSystemActions
+        private set
+    lateinit var remoteMacroStore: GestureMacroStore
+        private set
+    lateinit var gestureRecorder: GestureRecorder
+        private set
+    lateinit var recordingOverlayManager: RecordingOverlayManager
         private set
     lateinit var remoteRouter: RemoteCommandRouter
         private set
@@ -81,7 +108,12 @@ object AppContainer {
     lateinit var holidaySync: HolidaySync
         private set
 
+    /** 手环首页自定义排序同步仓库（`bandbox-home` v1）。 */
+    lateinit var homeLayoutRepository: HomeLayoutRepository
+        private set
+
     private val appInForeground = AtomicBoolean(false)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var xiaomiBridgeRef: AndroidXiaomiWearBridge? = null
 
     /** 主界面前后台状态更新；若此前在后台跳过了设备管理授权弹窗，回前台立即补连。 */
@@ -134,7 +166,53 @@ object AppContainer {
         keepAlive = AndroidKeepAliveController(appContext)
         watchAutoLauncher = WatchAutoLauncher(client, settings)
         remotePrefs = RemotePrefs(appContext)
-        remoteRouter = RemoteCommandRouter.create(appContext, client, remotePrefs)
+        remoteActionStore = RemoteActionStore.create(appContext)
+        remoteSystemActions = RemoteSystemActions(
+            appContext,
+            isAppInForeground = { appInForeground.get() },
+        )
+        remoteMacroStore = GestureMacroStore.fromContext(appContext)
+        // 使用 uptimeMillis 对齐 Android MotionEvent.eventTime 基准，避免录制计时与触点时间戳错位。
+        gestureRecorder = GestureRecorder(clock = SystemClock::uptimeMillis)
+        recordingOverlayManager = RecordingOverlayManager(appContext, gestureRecorder)
+        gestureRecorder.setOverlayAvailableProvider { recordingOverlayManager.isAvailable() }
+        gestureRecorder.setOnAbortedListener { _, _ -> recordingOverlayManager.hide() }
+        // 进程级安全中止钩子：断连（CONNECTED 掉线）、转屏与息屏立即丢弃临时录制轨迹。
+        appScope.launch {
+            var prev = client.connection.value
+            client.connection.collect { cur ->
+                if (prev == ConnectionState.CONNECTED && cur != ConnectionState.CONNECTED) {
+                    gestureRecorder.onDisconnected()
+                }
+                prev = cur
+            }
+        }
+        RemoteAccessibilityService.addLayoutListener { snap ->
+            gestureRecorder.onRotationChanged(snap.display.rotation)
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context?, intent: Intent?) {
+                        if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                            gestureRecorder.onScreenLockedOrOff()
+                        }
+                    }
+                },
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        remoteRouter = RemoteCommandRouter.create(
+            context = appContext,
+            client = client,
+            prefs = remotePrefs,
+            actionStore = remoteActionStore,
+            systemActions = remoteSystemActions,
+            macroStore = remoteMacroStore,
+            recorder = gestureRecorder,
+        )
 
         // 信息流底座：配置与缓存分库存储；HTTP 只读公网行情 / 汇率，不带任何用户标识。
         val feedStore = SharedPreferencesKeyValueStore(appContext)
@@ -164,6 +242,7 @@ object AppContainer {
             loadHolidays = { center -> holidayRepository.load(center) },
             logs = logs,
         )
+        homeLayoutRepository = HomeLayoutRepository(client = client)
 
         // 通信客户端随应用启动；用户上次打开了保活开关才拉起前台服务。
         client.start()

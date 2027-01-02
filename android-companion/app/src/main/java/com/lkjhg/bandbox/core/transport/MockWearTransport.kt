@@ -10,6 +10,8 @@ import com.lkjhg.bandbox.core.log.LogBus
 import com.lkjhg.bandbox.core.log.LogDirection
 import com.lkjhg.bandbox.feature.feeds.FeedProtocol
 import com.lkjhg.bandbox.feature.feeds.FeedTime
+import com.lkjhg.bandbox.feature.homelayout.HomeLayoutProtocol
+import com.lkjhg.bandbox.feature.homelayout.HomePreviewCatalog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +57,7 @@ class MockWearTransport(
     private val qrTexts = LinkedHashSet<String>()
     private val noteStore = MockNoteStore()
     private var otpOffsetSec = 0
+    private val mockHome = MockHomeLayoutStore()
 
     /** 模拟通道下记录的拉起次数与最近一次目标 URI，供单测核验。 */
     var launchCount: Int = 0
@@ -129,6 +132,7 @@ class MockWearTransport(
             APP_NOTE -> handleNote(obj, atMillis)
             APP_HEARTBEAT -> handleHeartbeat(obj, atMillis)
             APP_FEED -> handleFeed(obj, atMillis)
+            APP_HOME -> handleHome(obj, atMillis)
             "bandbox-holiday" -> {
                 val id = obj.string("id")
                 if (obj.string("type") == "sync" && !id.isNullOrBlank() && obj["months"]?.isJsonObject == true) {
@@ -152,6 +156,29 @@ class MockWearTransport(
                 reply(APP_HEARTBEAT, "pong", at, "id" to obj.string("id").orEmpty(), "ts" to clock())
             )
             else -> unknownType(APP_HEARTBEAT, at, obj.string("type") ?: "bad-type")
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // bandbox-home（模拟手环首页布局状态与保存回执）
+    // ------------------------------------------------------------------
+
+    private fun handleHome(obj: JsonObject, at: Long): List<IncomingMessage> {
+        val id = obj.string("id").orEmpty()
+        if (!HomeLayoutProtocol.isValidId(id)) return emptyList()
+        return when (obj.string("type")) {
+            HomeLayoutProtocol.TYPE_GET -> listOf(
+                IncomingMessage(
+                    app = APP_HOME,
+                    type = HomeLayoutProtocol.TYPE_STATE,
+                    json = mockHome.stateJson(id),
+                    atMillis = at,
+                ),
+            )
+            HomeLayoutProtocol.TYPE_SET -> listOf(
+                mockHome.handleSet(obj, at),
+            )
+            else -> unknownType(APP_HOME, at, obj.string("type") ?: "bad-type")
         }
     }
 
@@ -610,6 +637,7 @@ class MockWearTransport(
         const val APP_NOTE = "bandbox-note"
         const val APP_HEARTBEAT = "bandbox-hb"
         const val APP_FEED = "bandbox-feed"
+        const val APP_HOME = "bandbox-home"
         const val PROTOCOL_VERSION = 1
         const val MOCK_RTT_MS = 42
         const val MIN_LATENCY_MS = 30L
@@ -745,4 +773,142 @@ private fun JsonObject.arrayLen(key: String): Int {
     if (!has(key)) return 0
     val element = get(key)
     return if (element.isJsonArray) element.asJsonArray.size() else 0
+}
+
+/** 模拟手环端首页排序与配置存储（仅 Mock 演示与单测使用）。 */
+private class MockHomeLayoutStore {
+    private val profile = "band10"
+    private val shape = "pill-shaped"
+    private val cols = 2
+    private val catalog: List<String> = HomePreviewCatalog.defaultCatalogIds()
+    private var layout = "grid"
+    private var homeStyle = "grid"
+    private var todayAuto = false
+    private var hasToday = true
+    private var lowPerf = false
+    private var pin: List<String> = listOf("calculator")
+    private var favCount = 2
+    private var hide: List<String> = emptyList()
+    private var order: List<String> = catalog
+    private var hasCustomOrder = false
+    private val ackCache = LinkedHashMap<String, String>()
+
+    private fun computeRev(): String {
+        val raw = listOf(
+            profile, shape, cols, layout, homeStyle,
+            if (todayAuto) "1" else "0",
+            if (hasToday) "1" else "0",
+            if (!todayAuto || hasToday) "1" else "0",
+            if (lowPerf) "1" else "0",
+            if (hasCustomOrder) "1" else "0",
+            catalog.joinToString(","),
+            order.joinToString(","),
+            pin.joinToString(","),
+            favCount.toString(),
+            hide.joinToString(","),
+        ).joinToString("|")
+        var h = 2166136261u
+        for (ch in raw) {
+            h = h xor ch.code.toUInt()
+            h *= 16777619u
+        }
+        return "${raw.length.toString(36)}-${h.toString(16).padStart(8, '0')}"
+    }
+
+    private fun stateObject(): JsonObject = JsonObject().apply {
+        addProperty("profile", profile)
+        addProperty("shape", shape)
+        addProperty("cols", cols)
+        addProperty("layout", layout)
+        addProperty("homeStyle", homeStyle)
+        addProperty("todayAuto", todayAuto)
+        addProperty("hasToday", hasToday)
+        addProperty("showToday", !todayAuto || hasToday)
+        addProperty("lowPerf", lowPerf)
+        addProperty("rev", computeRev())
+        add("catalog", JsonArray().apply { catalog.forEach(::add) })
+        add("order", JsonArray().apply { order.forEach(::add) })
+        addProperty("hasCustomOrder", hasCustomOrder)
+        add("pin", JsonArray().apply { pin.forEach(::add) })
+        addProperty("favCount", favCount)
+        addProperty("hasFav", favCount > 0)
+        add("hide", JsonArray().apply { hide.forEach(::add) })
+    }
+
+    fun stateJson(id: String): String = stateObject().apply {
+        addProperty("app", HomeLayoutProtocol.APP_ID)
+        addProperty("v", HomeLayoutProtocol.VERSION)
+        addProperty("type", HomeLayoutProtocol.TYPE_STATE)
+        addProperty("id", id)
+    }.toString()
+
+    fun handleSet(obj: JsonObject, at: Long): IncomingMessage {
+        val id = obj.string("id").orEmpty()
+        ackCache[id]?.let { cached ->
+            return IncomingMessage(HomeLayoutProtocol.APP_ID, HomeLayoutProtocol.TYPE_ACK, cached, at)
+        }
+        val reqProfile = obj.string("profile")
+        if (!reqProfile.isNullOrEmpty() && reqProfile != profile) {
+            return err(id, HomeLayoutProtocol.ERR_PROFILE_MISMATCH, at, includeState = true)
+        }
+        val baseRev = obj.string("baseRev")
+        if (baseRev != computeRev()) {
+            return err(id, HomeLayoutProtocol.ERR_CONFLICT, at, includeState = true)
+        }
+        val clearOrder = obj.get("clearOrder")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true
+        val nextOrder = if (clearOrder) {
+            catalog
+        } else {
+            val arr = obj.get("order")?.takeIf { it.isJsonArray }?.asJsonArray
+                ?: return err(id, HomeLayoutProtocol.ERR_BAD_ORDER, at, includeState = false)
+            val parsed = arr.mapNotNull { if (it.isJsonPrimitive && it.asJsonPrimitive.isString) it.asString else null }
+            if (parsed.size != catalog.size || parsed.toSet() != catalog.toSet()) {
+                return err(id, HomeLayoutProtocol.ERR_BAD_ORDER, at, includeState = false)
+            }
+            parsed
+        }
+        val applyLayout = obj.get("applyLayout")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true
+        val nextLayout = if (applyLayout) {
+            val lv = obj.string("layout")
+            if (lv != "grid" && lv != "list") {
+                return err(id, HomeLayoutProtocol.ERR_BAD_LAYOUT, at, includeState = false)
+            }
+            lv
+        } else layout
+
+        order = nextOrder
+        hasCustomOrder = !clearOrder
+        if (applyLayout) {
+            layout = nextLayout
+            homeStyle = nextLayout
+        }
+        val state = stateObject()
+        val ackJson = JsonObject().apply {
+            addProperty("app", HomeLayoutProtocol.APP_ID)
+            addProperty("v", HomeLayoutProtocol.VERSION)
+            addProperty("type", HomeLayoutProtocol.TYPE_ACK)
+            addProperty("id", id)
+            addProperty("ok", true)
+            addProperty("rev", state["rev"].asString)
+            add("state", state)
+        }.toString()
+        ackCache[id] = ackJson
+        return IncomingMessage(HomeLayoutProtocol.APP_ID, HomeLayoutProtocol.TYPE_ACK, ackJson, at)
+    }
+
+    private fun err(id: String, reason: String, at: Long, includeState: Boolean): IncomingMessage {
+        val state = stateObject()
+        val json = JsonObject().apply {
+            addProperty("app", HomeLayoutProtocol.APP_ID)
+            addProperty("v", HomeLayoutProtocol.VERSION)
+            addProperty("type", HomeLayoutProtocol.TYPE_ERR)
+            addProperty("id", id)
+            addProperty("reason", reason)
+            if (includeState) {
+                addProperty("rev", state["rev"].asString)
+                add("state", state)
+            }
+        }.toString()
+        return IncomingMessage(HomeLayoutProtocol.APP_ID, HomeLayoutProtocol.TYPE_ERR, json, at)
+    }
 }

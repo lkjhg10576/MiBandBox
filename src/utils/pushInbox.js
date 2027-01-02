@@ -50,7 +50,7 @@ function makeBucket() {
 
 if (!g[KEY]) {
   g[KEY] = {
-    buckets: { otp: makeBucket(), qr: makeBucket(), note: makeBucket(), clip: makeBucket(), feed: makeBucket() },
+    buckets: { otp: makeBucket(), qr: makeBucket(), note: makeBucket(), clip: makeBucket(), feed: makeBucket(), home: makeBucket() },
     linkStatus: 0,
     inited: false
   }
@@ -70,7 +70,8 @@ function classify(text) {
     text.indexOf('"bandbox-note"') < 0 &&
     text.indexOf('"bandbox-clip"') < 0 &&
     text.indexOf('"bandbox-feed"') < 0 &&
-    text.indexOf('"bandbox-holiday"') < 0
+    text.indexOf('"bandbox-holiday"') < 0 &&
+    text.indexOf('"bandbox-home"') < 0
   ) {
     return null
   }
@@ -86,6 +87,7 @@ function classify(text) {
   if (obj.app === 'bandbox-note') return { key: 'note', chunk: false }
   if (obj.app === 'bandbox-clip') return { key: 'clip', chunk: false }
   if (obj.app === 'bandbox-feed') return { key: 'feed', chunk: false }
+  if (obj.app === 'bandbox-home') return { key: 'home', chunk: false }
   if (obj.app === 'bandbox-holiday' && text.length <= 2048) return { key: 'holiday', obj }
   return null
 }

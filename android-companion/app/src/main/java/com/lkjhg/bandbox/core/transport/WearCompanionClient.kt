@@ -668,7 +668,7 @@ class WearCompanionClient(
         const val APP_DIAG = "bandbox"
 
         val KNOWN_APPS = setOf(
-            "bandbox-lyrics", "bandbox-otp", "bandbox-qr", "bandbox-note", "bandbox-feed", "bandbox-holiday",
+            "bandbox-lyrics", "bandbox-otp", "bandbox-qr", "bandbox-note", "bandbox-feed", "bandbox-holiday", "bandbox-home",
         )
     }
 }

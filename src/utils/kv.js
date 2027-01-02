@@ -37,6 +37,10 @@ let pending = false
 let revision = 0
 let unflushedKeys = Object.create(null)
 let unflushedReset = false
+let mutSeq = 0
+let persistedSeq = 0
+let lastWriteError = ''
+let flushWaiters = []
 let lastReadOk = true
 let readUnconfirmed = false
 let waiters = []
@@ -175,15 +179,37 @@ function clearStorageMirror(cb) {
   }
 }
 
+function settleFlushWaiters(upToSeq, ok, reason) {
+  if (!flushWaiters.length) return
+  const stay = []
+  const run = []
+  for (let i = 0; i < flushWaiters.length; i++) {
+    const w = flushWaiters[i]
+    if (w.seq <= upToSeq) run.push(w)
+    else stay.push(w)
+  }
+  flushWaiters = stay
+  for (let i = 0; i < run.length; i++) {
+    try {
+      run[i].cb(ok === true, ok === true ? '' : (reason || 'write-failed'))
+    } catch (e) {}
+  }
+}
+
 function drainStorage() {
   if (storBusy || !storNext) return
   const job = storNext
   storNext = null
   storBusy = true
   storInflight = job
-  const after = () => {
+  const after = (ok) => {
     storInflight = null
     storBusy = false
+    if (typeof job.onDone === 'function') {
+      try {
+        job.onDone(ok === true)
+      } catch (e) {}
+    }
     if (storNext) drainStorage()
   }
   try {
@@ -195,32 +221,39 @@ function drainStorage() {
         const wroteOk = job.fileOk
         writeStorageMeta(wroteOk, job.sig, job.prevFileSig, () => {
           if (!wroteOk && job.fileOk && !storNext) {
-            writeStorageMeta(true, job.sig, job.prevFileSig, after)
+            writeStorageMeta(true, job.sig, job.prevFileSig, () => after(true))
             return
           }
-          after()
+          after(true)
         })
       },
       fail() {
         if (storNext) {
-          after()
+          after(false)
         } else {
-          clearStorageMirror(after)
+          clearStorageMirror(() => after(false))
         }
       }
     })
   } catch (e) {
     if (storNext) {
-      after()
+      after(false)
     } else {
-      clearStorageMirror(after)
+      clearStorageMirror(() => after(false))
     }
   }
 }
 
-function mirrorStorage(text, sig, fileOk, prevFileSig) {
+function mirrorStorage(text, sig, fileOk, prevFileSig, onDone) {
   if (!USE_BAND9_PERSIST) return
-  storNext = { text, sig, fileOk: fileOk === true, prevFileSig: prevFileSig || '' }
+  const prev = storNext
+  storNext = { text, sig, fileOk: fileOk === true, prevFileSig: prevFileSig || '', onDone: onDone || null }
+  if (prev && typeof prev.onDone === 'function') {
+    // 已被更新的镜像任务覆盖：标记为被取代（null），交由后续任务按 seq 统一结算回调
+    try {
+      prev.onDone(null)
+    } catch (e) {}
+  }
   drainStorage()
 }
 
@@ -272,7 +305,7 @@ function ensureKvDir(cb) {
   }
 }
 
-function writeFileBand9(text, sig, prevFileSig, canRetry) {
+function writeFileBand9(text, sig, prevFileSig, canRetry, onDone) {
   ensureKvDir(() => {
     try {
       file.writeText({
@@ -282,6 +315,7 @@ function writeFileBand9(text, sig, prevFileSig, canRetry) {
           lastFileSig = sig
           markFileSyncedOnStorage(sig, prevFileSig)
           writing = false
+          if (typeof onDone === 'function') onDone(true)
           if (pending) {
             pending = false
             dirty = true
@@ -294,10 +328,11 @@ function writeFileBand9(text, sig, prevFileSig, canRetry) {
         fail() {
           dirReady = false
           if (canRetry) {
-            writeFileBand9(text, sig, prevFileSig, false)
+            writeFileBand9(text, sig, prevFileSig, false, onDone)
             return
           }
           writing = false
+          if (typeof onDone === 'function') onDone(false)
           if (pending) {
             pending = false
             dirty = true
@@ -310,10 +345,11 @@ function writeFileBand9(text, sig, prevFileSig, canRetry) {
     } catch (e) {
       dirReady = false
       if (canRetry) {
-        writeFileBand9(text, sig, prevFileSig, false)
+        writeFileBand9(text, sig, prevFileSig, false, onDone)
         return
       }
       writing = false
+      if (typeof onDone === 'function') onDone(false)
       if (pending) {
         pending = false
         dirty = true
@@ -325,16 +361,39 @@ function writeFileBand9(text, sig, prevFileSig, canRetry) {
   })
 }
 
-function flush() {
+function flush(cb) {
+  const hasCb = typeof cb === 'function'
   if (timer) {
     clearTimeout(timer)
     timer = null
   }
   // 读盘未确认（无响应超时耗尽）：保留内存里的写入，绝不回写覆盖可能仍在的原存档；
   // 待重试读盘成功（readUnconfirmed 清零）后再一并落盘。
-  if (readUnconfirmed) return
+  if (readUnconfirmed) {
+    if (hasCb) {
+      try { cb(false, 'read-unconfirmed') } catch (e) {}
+    }
+    return
+  }
   // 首读完成前不能拿局部改动覆盖整份存档。
-  if (!dirty || (reading && !ready)) return
+  if (reading && !ready) {
+    if (hasCb) {
+      try { cb(false, 'not-ready') } catch (e) {}
+    }
+    return
+  }
+  const targetSeq = mutSeq
+  if (hasCb) {
+    if (!dirty && !writing && !pending && persistedSeq >= targetSeq) {
+      try { cb(true, '') } catch (e) {}
+      return
+    }
+    flushWaiters.push({ seq: targetSeq, cb })
+  }
+  if (!dirty) {
+    if (writing) pending = true
+    return
+  }
   dirty = false
   if (writing) {
     // 正在写：本次改动合并到写完后的补写
@@ -342,6 +401,7 @@ function flush() {
     return
   }
   writing = true
+  const jobSeq = mutSeq
   let text = ''
   try {
     // 唯一一次序列化
@@ -349,13 +409,42 @@ function flush() {
   } catch (e) {
     writing = false
     dirty = true
+    lastWriteError = 'serialize-failed'
+    settleFlushWaiters(jobSeq, false, lastWriteError)
     return
   }
   if (USE_BAND9_PERSIST) {
     const sig = sigOf(text)
     const prevFileSig = lastFileSig
-    mirrorStorage(text, sig, false, prevFileSig)
-    writeFileBand9(text, sig, prevFileSig, true)
+    const tracker = { seq: jobSeq, fileDone: false, fileOk: false, storDone: false, storOk: false, settled: false }
+    const maybeSettle = () => {
+      if (tracker.settled || !tracker.fileDone || !tracker.storDone) return
+      tracker.settled = true
+      if (tracker.storOk === null && !tracker.fileOk) {
+        // 镜像任务已被更新的写入取代且本次文件写失败：交由后续写入按 seq 结算，不提前误报
+        return
+      }
+      const ok = tracker.fileOk === true || tracker.storOk === true
+      if (ok) {
+        if (jobSeq > persistedSeq) persistedSeq = jobSeq
+        lastWriteError = ''
+        settleFlushWaiters(jobSeq, true, '')
+      } else {
+        lastWriteError = 'write-failed'
+        dirty = true
+        settleFlushWaiters(jobSeq, false, lastWriteError)
+      }
+    }
+    mirrorStorage(text, sig, false, prevFileSig, (ok) => {
+      tracker.storDone = true
+      tracker.storOk = ok
+      maybeSettle()
+    })
+    writeFileBand9(text, sig, prevFileSig, true, (ok) => {
+      tracker.fileDone = true
+      tracker.fileOk = ok === true
+      maybeSettle()
+    })
     return
   }
   try {
@@ -364,6 +453,9 @@ function flush() {
       text: text,
       success() {
         writing = false
+        if (jobSeq > persistedSeq) persistedSeq = jobSeq
+        lastWriteError = ''
+        settleFlushWaiters(jobSeq, true, '')
         if (pending) {
           pending = false
           dirty = true
@@ -377,11 +469,23 @@ function flush() {
         writing = false
         // 写失败：保留脏标记，下次 set 会重新触发落盘
         dirty = true
+        lastWriteError = 'write-failed'
+        settleFlushWaiters(jobSeq, false, lastWriteError)
+        if (pending) {
+          pending = false
+          flush()
+        }
       }
     })
   } catch (e) {
     writing = false
     dirty = true
+    lastWriteError = 'write-failed'
+    settleFlushWaiters(jobSeq, false, lastWriteError)
+    if (pending) {
+      pending = false
+      flush()
+    }
   }
 }
 
@@ -555,6 +659,7 @@ function set(key, value) {
   data[key] = value
   unflushedKeys[key] = true
   dirty = true
+  mutSeq++
   revision++
   schedule()
   return value
@@ -565,6 +670,7 @@ function remove(key) {
   delete data[key]
   unflushedKeys[key] = true
   dirty = true
+  mutSeq++
   revision++
   schedule()
 }
@@ -578,6 +684,7 @@ function reset() {
   unflushedReset = true
   unflushedKeys = Object.create(null)
   dirty = true
+  mutSeq++
   revision++
   schedule()
 }

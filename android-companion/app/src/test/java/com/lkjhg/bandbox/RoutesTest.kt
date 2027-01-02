@@ -13,11 +13,11 @@ class RoutesTest {
     @Test
     fun `all frozen routes are present`() {
         val expected = setOf(
-            "home", "transfer", "feeds", "diagnostics", "settings",
+            "home", "home_layout", "transfer", "feeds", "diagnostics", "settings",
             "lyrics", "otp", "qr", "note", "clipboard", "backup", "remote",
         )
         val actual = setOf(
-            Routes.HOME, Routes.TRANSFER, Routes.FEEDS, Routes.DIAGNOSTICS,
+            Routes.HOME, Routes.HOME_LAYOUT, Routes.TRANSFER, Routes.FEEDS, Routes.DIAGNOSTICS,
             Routes.SETTINGS, Routes.LYRICS, Routes.OTP, Routes.QR, Routes.NOTE,
             Routes.CLIPBOARD, Routes.BACKUP, Routes.REMOTE,
         )

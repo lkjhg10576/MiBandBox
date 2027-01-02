@@ -47,6 +47,8 @@ import otp from '../../../utils/otp'
 import qrBridge from '../../../utils/qrBridge'
 import noteBridge from '../../../utils/noteBridge'
 import clipBridge from '../../../utils/clipBridge'
+import homeBridge from '../../../utils/homeBridgeApi'
+import layoutApi from '../../../utils/homeLayout'
 import prompt from '@system.prompt'
 import brightness from '@system.brightness'
 import life from '../../../utils/pageLife'
@@ -64,6 +66,7 @@ const state = {
   qrUnsub: null,
   noteUnsub: null,
   clipUnsub: null,
+  homeOff: null,
   session: null,
   pingId: '',
   pingSeq: 0,
@@ -236,6 +239,19 @@ export default life({
     qrBridge.init()
     noteBridge.init()
     clipBridge.init()
+    state.homeOff = homeBridge.init({
+      getLayoutApi: () => (page.$valid ? layoutApi.api(page) : null),
+      onSaved: (info) => {
+        if (!page.$valid) return
+        page.markConnected()
+        page.setReceived(
+          '首页布局',
+          info && info.layoutApplied ? '已更新排序与样式' : '已更新首页排序'
+        )
+        prompt.showToast({ message: '首页布局已保存', duration: 1500 })
+        g.haptic.short()
+      }
+    })
 
     // 兼容「刚进页面就收到消息」：只补处理缓存里的歌词推送，
     // 不用缓存的 pong 判断连接（可能是上一次会话的旧消息）
@@ -253,6 +269,10 @@ export default life({
 
   disarm() {
     otpBridge.disarm()
+    if (state.homeOff) {
+      safeUnsub(state.homeOff)
+      state.homeOff = null
+    }
     if (state.subscriber) {
       safeUnsub(state.subscriber)
       state.subscriber = null
@@ -421,6 +441,7 @@ export default life({
         app === 'bandbox-note' ||
         app === 'bandbox-clip' ||
         app === 'bandbox-holiday' ||
+        app === 'bandbox-home' ||
         app === 'bandbox-hb'
       ) {
         this.markConnected()

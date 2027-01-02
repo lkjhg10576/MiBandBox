@@ -38,7 +38,7 @@ import life from '../../../utils/pageLife'
 
 export default life({
   protected: { docName: '' },
-  private: { clock: '--:--', value: '', oldName: '', loaded: false, timer: null },
+  private: { clock: '--:--', value: '', oldName: '', loaded: false, saving: false, timer: null },
   onShow() {
     // 通用输入页（/pages/input）的结果是一次性文件，take 后即删除：
     // 必须在 loaded 守卫之外 —— 从输入页返回时 onShow 会再跑一次，这时才取得到结果。
@@ -70,31 +70,35 @@ export default life({
     })
   },
   save() {
+    if (this.saving) return
     const clean = docs.safeName(this.value)
     if (!clean) {
       prompt.showToast({ message: '名称不能为空', duration: 1400 })
       return
     }
     if (clean === this.oldName) {
-      g.router.back()
+      g.router.back(this)
       return
     }
+    this.saving = true
     docs.exists('notes', clean, (exists) => {
       if (!this.$valid) return
       if (exists) {
+        this.saving = false
         prompt.showToast({ message: '已有同名笔记', duration: 1500 })
         return
       }
       docs.rename('notes', this.oldName, clean, (ok) => {
         if (!this.$valid) return
         if (!ok) {
+          this.saving = false
           prompt.showToast({ message: '重命名失败', duration: 1500 })
           return
         }
         g.haptic.short()
         prompt.showToast({ message: '保存成功', duration: 1200 })
         this.oldName = clean
-        g.router.replace('/pages/notebook/list')
+        if (!g.router.backTo('/pages/notebook/list', this)) this.saving = false
       })
     })
   }

@@ -92,14 +92,16 @@ export function buildSignature(layout, items) {
 }
 
 /**
- * 偏好签名：布局 + pin/fav/hide 的内容与顺序。
+ * 偏好签名：布局 + pin/fav/hide（及自定义排序 order，若当前布局启用自定义排序）。
  * 工具列表完全由 apps（静态）+ 偏好 + 布局推导，签名一致就不必重建完整列表。
  */
 export function buildPrefsSignature(layout, prefs) {
   const pin = (prefs && prefs.pin) || []
   const fav = (prefs && prefs.fav) || []
   const hide = (prefs && prefs.hide) || []
-  return layout + '|p:' + pin.join(',') + '|f:' + fav.join(',') + '|h:' + hide.join(',')
+  const order = (prefs && Array.isArray(prefs.order)) ? prefs.order : []
+  const base = layout + '|p:' + pin.join(',') + '|f:' + fav.join(',') + '|h:' + hide.join(',')
+  return order.length > 0 ? base + '|o:' + order.join(',') : base
 }
 
 /** 只向响应式视图提供必要字段：open/onLong 需要 id/route/cat，模板需要 name/icon */

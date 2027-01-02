@@ -392,3 +392,103 @@ test('onShow 内发起跳转不被代次校验误拒', () => {
   a.onShow()
   assert.deepEqual(calls, ['/pages/b'])
 })
+
+test('router.backTo：直邻无参 back、跨层 {path} back、缺失/冻结兜底 replace 与 throw 回滚', () => {
+  reset()
+  const calls = []
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/notebook/list')
+  nav.pushFrame('/pages/notebook/show', { name: 'A' })
+  nav.pushFrame('/pages/notebook/edit', { name: 'A' })
+  const edit = makePage('/pages/notebook/edit')
+  edit.onShow()
+  native.getPages = () => [
+    { name: 'home', path: '/pages/home' },
+    { name: 'list', path: '/pages/notebook/list' },
+    { name: 'show', path: '/pages/notebook/show' },
+    { name: 'edit', path: '/pages/notebook/edit' }
+  ]
+  native.back = function (opts) { calls.push(opts === undefined ? 'back()' : ['back', opts.path]) }
+  native.replace = (opts) => calls.push(['replace', opts.uri])
+
+  assert.equal(router.backTo('/pages/notebook/list', edit), true)
+  assert.deepEqual(calls, [['back', '/pages/notebook/list']])
+  assert.equal(nav.current().route, '/pages/notebook/list')
+  assert.equal(globalThis.__bbNavStore.frames.length, 2, '跨层回退后中间 show/edit 已弹出')
+
+  // 直邻目标（如 show 删除笔记）走无参 back()
+  calls.length = 0
+  nav.pushFrame('/pages/notebook/show', { name: 'B' })
+  const show = makePage('/pages/notebook/show')
+  show.onShow()
+  native.getPages = () => [
+    { name: 'home', path: '/pages/home' },
+    { name: 'list', path: '/pages/notebook/list' },
+    { name: 'show', path: '/pages/notebook/show' }
+  ]
+  assert.equal(router.backTo('/pages/notebook/list', show), true)
+  assert.deepEqual(calls, ['back()'])
+  assert.equal(globalThis.__bbNavStore.frames.length, 2)
+
+  // 原生栈无目标页但虚拟栈有冻结目标页 → pending + thaw + replace
+  calls.length = 0
+  const listFrame = nav.freezeCurrent({ page: 2 })
+  nav.pushFrame('/pages/notebook/edit', { name: 'C' })
+  const edit2 = makePage('/pages/notebook/edit')
+  edit2.onShow()
+  native.getPages = () => [
+    { name: 'home', path: '/pages/home' },
+    { name: 'edit', path: '/pages/notebook/edit' }
+  ]
+  assert.equal(router.backTo('/pages/notebook/list', edit2), true)
+  assert.deepEqual(calls, [['replace', '/pages/notebook/list']])
+  assert.equal(listFrame.frozen, false)
+  assert.deepEqual(nav.takePending('/pages/notebook/list'), { page: 2 })
+
+  // back throw 时回滚虚拟帧栈
+  nav.pushFrame('/pages/notebook/show', { name: 'D' })
+  nav.pushFrame('/pages/notebook/edit', { name: 'D' })
+  const edit3 = makePage('/pages/notebook/edit')
+  edit3.onShow()
+  native.getPages = () => [
+    { name: 'home', path: '/pages/home' },
+    { name: 'list', path: '/pages/notebook/list' },
+    { name: 'show', path: '/pages/notebook/show' },
+    { name: 'edit', path: '/pages/notebook/edit' }
+  ]
+  const before = JSON.stringify(nav.backup())
+  native.back = () => { throw new Error('back fail') }
+  assert.equal(router.backTo('/pages/notebook/list', edit3), false)
+  assert.equal(JSON.stringify(nav.backup()), before)
+  delete native.getPages
+})
+
+test('pageLifeHost：冻结帧恢复先于页面 onShow 执行，避免 loaded=false 误重读盘', () => {
+  reset()
+  nav.reset('/pages/home')
+  nav.pushFrame('/pages/notebook/edit', { name: 'A' })
+  const f = nav.freezeCurrent({ title: 'draft', body: 'unsaved', loaded: true })
+  nav.pushFrame('/pages/input')
+  nav.setPending(f)
+  nav.popFrame()
+  nav.thaw(f)
+
+  let loadedAtShow = null
+  let titleAtShow = null
+  let bodyAtShow = null
+  const edit = makePage('/pages/notebook/edit', {
+    data: { awake: true, title: '', body: '', loaded: false },
+    onShow() {
+      loadedAtShow = this.loaded
+      titleAtShow = this.title
+      bodyAtShow = this.body
+    }
+  })
+  edit.title = ''
+  edit.body = ''
+  edit.loaded = false
+  edit.onShow()
+  assert.equal(loadedAtShow, true, 'onShow 时 loaded 应已从胶囊恢复')
+  assert.equal(titleAtShow, 'draft')
+  assert.equal(bodyAtShow, 'unsaved')
+})

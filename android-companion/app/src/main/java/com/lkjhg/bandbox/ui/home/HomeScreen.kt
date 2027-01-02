@@ -207,6 +207,9 @@ fun HomeScreen(
                 }
             }
 
+            // 2.8) 手环主页布局入口卡（位于设备卡下方）。
+            HomeLayoutEntryCard(onClick = { onNavigate(Routes.HOME_LAYOUT) })
+
             // 3) 2×2 功能宫格：IntrinsicSize.Max + fillMaxHeight 确保任意屏宽/字体下严格等高四边对齐。
             Row(
                 modifier = Modifier
@@ -225,8 +228,8 @@ fun HomeScreen(
                     onClick = { onNavigate(Routes.CLIPBOARD) },
                 )
                 FeatureCard(
-                    title = "五键翻页器",
-                    subtitle = "上下左右中遥控",
+                    title = "手机遥控",
+                    subtitle = "触控 · 五键 · 快捷控制",
                     icon = BandBoxIcons.Remote,
                     colors = features.remote,
                     modifier = Modifier
@@ -434,6 +437,56 @@ private fun HeroCard(
             }
             Spacer(Modifier.width(8.dp))
             Switch(checked = keepAlive, onCheckedChange = onKeepAliveChange)
+        }
+    }
+}
+
+@Composable
+private fun HomeLayoutEntryCard(onClick: () -> Unit) {
+    val palette = BandBoxTheme.palette
+    val features = BandBoxTheme.features
+    BandBoxCard(
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(
+                icon = BandBoxIcons.Sort,
+                contentDescription = null,
+                container = features.lyrics.container,
+                tint = palette.brandPrimary,
+                size = 40.dp,
+                iconSize = 20.dp,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "手环主页布局",
+                    style = BandBoxTheme.typography.cardTitle,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "拖动排序 · 实时预览 · 同步至手环",
+                    style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BandBoxIcon(
+                icon = BandBoxIcons.Next,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = palette.textSecondary.copy(alpha = 0.5f),
+                weight = 360f,
+            )
         }
     }
 }

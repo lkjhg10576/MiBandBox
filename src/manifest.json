@@ -2,7 +2,7 @@
   "package": "com.lkjhg.bandbox",
   "name": "BandBox",
   "versionName": "0.2.5",
-  "versionCode": 460,
+  "versionCode": 462,
   "minPlatformVersion": 1100,
   "simulationVersion": "default",
   "deviceTypeList": [
@@ -323,6 +323,9 @@
       },
       "pages/remote": {
         "component": "remote"
+      },
+      "pages/quickctl": {
+        "component": "quickctl"
       },
       "pages/clipboard": {
         "component": "clipboard"

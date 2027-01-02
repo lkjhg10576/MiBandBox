@@ -19,6 +19,9 @@ object Routes {
     const val CLIPBOARD = "clipboard"
     const val BACKUP = "backup"
     const val REMOTE = "remote"
+    const val REMOTE_CALIBRATION = "remote_calibration"
+    const val REMOTE_TOUCH_TEST = "remote_touch_test"
+    const val HOME_LAYOUT = "home_layout"
 
     val bottomTabs = listOf(HOME, TRANSFER, FEEDS, SETTINGS)
 
