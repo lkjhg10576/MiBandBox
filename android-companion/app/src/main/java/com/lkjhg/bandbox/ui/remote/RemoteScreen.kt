@@ -44,13 +44,21 @@ import top.yukonga.miuix.kmp.basic.Text
 import kotlin.math.roundToInt
 
 /**
+ * 组合手势界面入口临时屏蔽开关。
+ *
+ * false 时从手机遥控界面隐藏组合手势标签、直通录制测试与快捷动作类型中的「组合手势」入口；
+ * 底层录制、存储、回放与协议代码保持不变。
+ */
+internal const val REMOTE_MACRO_UI_ENABLED = false
+
+/**
  * 手机遥控主界面（原「五键翻页器」升级）。
  *
  * 顶部固定分段栏拆分为四个清晰模块：
  * - 状态与设置：无障碍/连接/心跳/锁屏策略/停止任务/标定入口/默认手势参数
  * - 五键配置：[RemoteBindingsSection]
  * - 快捷控制：[RemoteQuickActionsSection]
- * - 组合手势：[RemoteMacrosSection] + [RemoteMacroEditorDialog]
+ * - 组合手势：[RemoteMacrosSection] + [RemoteMacroEditorDialog]（入口当前暂时屏蔽）
  */
 @Composable
 fun RemoteScreen(
@@ -87,14 +95,20 @@ fun RemoteScreen(
 
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val overlayAvailability = vm.overlayAvailability()
+    val tabLabels = if (REMOTE_MACRO_UI_ENABLED) {
+        listOf("状态", "五键配置", "快捷控制", "组合手势")
+    } else {
+        listOf("状态", "五键配置", "快捷控制")
+    }
+    val safeTabIndex = tabIndex.coerceAtMost(tabLabels.lastIndex)
 
     PageScaffold(
         title = "手机遥控",
         onBack = onBack,
         header = {
             BandBoxSegmentedControl(
-                labels = listOf("状态", "五键配置", "快捷控制", "组合手势"),
-                selectedIndex = tabIndex,
+                labels = tabLabels,
+                selectedIndex = safeTabIndex,
                 onSelect = { tabIndex = it },
                 height = 38.dp,
             )
@@ -147,7 +161,7 @@ fun RemoteScreen(
             }
         }
 
-        when (tabIndex) {
+        when (safeTabIndex) {
             0 -> RemoteStatusTab(
                 prefs = prefs,
                 allowMediaAndRingOnLockScreen = config.allowMediaAndRingOnLockScreen,
@@ -203,39 +217,43 @@ fun RemoteScreen(
                 onStopRingtone = vm::stopRingtone,
                 onToggleTorch = vm::toggleTorch,
             )
-            else -> RemoteMacrosSection(
-                macros = macros,
-                recorderSnapshot = recorderSnapshot,
-                overlayAvailability = overlayAvailability,
-                activeRunId = activeRunId,
-                onOpenTouchTest = onOpenTouchTest,
-                onOpenAccessibilitySettings = vm::openAccessibilitySettings,
-                onOpenOverlaySettings = vm::openOverlaySettings,
-                onPlayMacro = vm::playMacro,
-                onStopActiveRun = vm::stopActiveRun,
-                onEditMacro = vm::startEditExistingMacro,
-                onRenameMacro = vm::renameMacro,
-                onAddMacroToQuick = vm::addMacroToQuick,
-                onReferencesOfMacro = vm::referencesOfMacro,
-                onDeleteMacro = vm::deleteMacro,
-                onResetAbort = vm::resetRecorderAbort,
-            )
+            else -> if (REMOTE_MACRO_UI_ENABLED) {
+                RemoteMacrosSection(
+                    macros = macros,
+                    recorderSnapshot = recorderSnapshot,
+                    overlayAvailability = overlayAvailability,
+                    activeRunId = activeRunId,
+                    onOpenTouchTest = onOpenTouchTest,
+                    onOpenAccessibilitySettings = vm::openAccessibilitySettings,
+                    onOpenOverlaySettings = vm::openOverlaySettings,
+                    onPlayMacro = vm::playMacro,
+                    onStopActiveRun = vm::stopActiveRun,
+                    onEditMacro = vm::startEditExistingMacro,
+                    onRenameMacro = vm::renameMacro,
+                    onAddMacroToQuick = vm::addMacroToQuick,
+                    onReferencesOfMacro = vm::referencesOfMacro,
+                    onDeleteMacro = vm::deleteMacro,
+                    onResetAbort = vm::resetRecorderAbort,
+                )
+            }
         }
     }
 
-    // 编辑已有组合手势，或刚从直通测试页停止录制返回时的草稿编辑器
-    val dialogDraft = editingDraft ?: recorderSnapshot.draft.takeIf {
-        recorderSnapshot.state == GestureRecorder.RecorderState.REVIEWING
-    }
-    if (dialogDraft != null) {
-        RemoteMacroEditorDialog(
-            draft = dialogDraft,
-            initialName = dialogDraft.suggestedName,
-            isEditingExisting = editingMacroId != null,
-            onUpdateDraft = vm::updateEditingDraft,
-            onSave = { name -> vm.saveDraft(name) },
-            onDismiss = vm::dismissDraftEditor,
-        )
+    // 编辑已有组合手势，或刚从直通测试页停止录制返回时的草稿编辑器（入口屏蔽时不展示）
+    if (REMOTE_MACRO_UI_ENABLED) {
+        val dialogDraft = editingDraft ?: recorderSnapshot.draft.takeIf {
+            recorderSnapshot.state == GestureRecorder.RecorderState.REVIEWING
+        }
+        if (dialogDraft != null) {
+            RemoteMacroEditorDialog(
+                draft = dialogDraft,
+                initialName = dialogDraft.suggestedName,
+                isEditingExisting = editingMacroId != null,
+                onUpdateDraft = vm::updateEditingDraft,
+                onSave = { name -> vm.saveDraft(name) },
+                onDismiss = vm::dismissDraftEditor,
+            )
+        }
     }
 }
 
@@ -367,13 +385,15 @@ private fun RemoteStatusTab(
             fillMaxWidth = false,
             tonal = true,
         )
-        SecondaryButton(
-            text = "直通录制测试",
-            onClick = onOpenTouchTest,
-            icon = BandBoxIcons.Edit,
-            modifier = Modifier.weight(1f),
-            fillMaxWidth = false,
-        )
+        if (REMOTE_MACRO_UI_ENABLED) {
+            SecondaryButton(
+                text = "直通录制测试",
+                onClick = onOpenTouchTest,
+                icon = BandBoxIcons.Edit,
+                modifier = Modifier.weight(1f),
+                fillMaxWidth = false,
+            )
+        }
     }
 
     SectionTitle("默认五键手势参数")
@@ -437,7 +457,11 @@ private fun RemoteStatusTab(
     }
 
     Text(
-        text = "在手环「触屏器」可直接点按/精点/手势或切回五键；「快捷控制」提供媒体、工具、应用与组合入口。",
+        text = if (REMOTE_MACRO_UI_ENABLED) {
+            "在手环「触屏器」可直接点按/精点/手势或切回五键；「快捷控制」提供媒体、工具、应用与组合入口。"
+        } else {
+            "在手环「触屏器」可直接点按/精点/手势或切回五键；「快捷控制」提供媒体、工具与应用入口。"
+        },
         style = BandBoxTheme.typography.caption.copy(fontWeight = FontWeight.Normal),
         color = palette.textSecondary,
         modifier = Modifier.padding(horizontal = 6.dp),

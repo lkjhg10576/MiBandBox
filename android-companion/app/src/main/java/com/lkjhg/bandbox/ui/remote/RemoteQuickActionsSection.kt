@@ -461,7 +461,12 @@ private fun ActionEditorDialog(
                         color = palette.textSecondary,
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        RemoteActionKind.entries.chunked(3).forEach { row ->
+                        val selectableKinds = if (REMOTE_MACRO_UI_ENABLED) {
+                            RemoteActionKind.entries
+                        } else {
+                            RemoteActionKind.entries.filter { it != RemoteActionKind.MACRO_REF }
+                        }
+                        selectableKinds.chunked(3).forEach { row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
