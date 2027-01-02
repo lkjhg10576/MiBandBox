@@ -7,11 +7,12 @@
   - src/common/icons/*.png（原始工具图标 + fav.png + settings.png）
   - src/common/images/homeGlow.png（首页氛围光 PNG）
   - src/pages/home/home.ux & src/components/PageHead.ux（基线 CSS）
-  - profiles/{band9,band10,pro336,rw432}.json（四套非圆屏布局令牌与替换表）
+  - profiles/{band9,band10,pro336,rw432,watch466,watch466_41,watch480}.json（七套设备配置）
 
 输出产物：
   - android-companion/app/src/main/assets/home_preview/icons/*.png
   - android-companion/app/src/main/assets/home_preview/homeGlow.png
+  - android-companion/app/src/main/assets/home_preview/homeGlowCircle.png
   - android-companion/app/src/main/java/com/lkjhg/bandbox/feature/homelayout/HomePreviewCatalogData.kt
 
 用法：
@@ -33,6 +34,7 @@ ANDROID_DIR = ROOT / "android-companion"
 OUT_ASSETS = ANDROID_DIR / "app" / "src" / "main" / "assets" / "home_preview"
 OUT_ICONS = OUT_ASSETS / "icons"
 OUT_GLOW = OUT_ASSETS / "homeGlow.png"
+OUT_GLOW_CIRCLE = OUT_ASSETS / "homeGlowCircle.png"
 OUT_KT = (
     ANDROID_DIR
     / "app"
@@ -47,7 +49,7 @@ OUT_KT = (
     / "HomePreviewCatalogData.kt"
 )
 
-TARGET_PROFILES = ["band9", "band10", "pro336", "rw432"]
+TARGET_PROFILES = ["band9", "band10", "pro336", "rw432", "watch466", "watch466_41", "watch480"]
 
 # 外观展示名（仅作回退，实际连接时优先使用手环上报的设备名）。
 PROFILE_LABELS = {
@@ -55,6 +57,9 @@ PROFILE_LABELS = {
     "band10": "小米手环 10 / 11",
     "pro336": "小米手环 9 / 10 Pro",
     "rw432": "REDMI Watch 5 / 6",
+    "watch466": "小米手表 S3 / S4 / S4 Sport",
+    "watch466_41": "小米手表 S4 / S5 41mm",
+    "watch480": "小米手表 S5 46mm",
 }
 
 
@@ -192,22 +197,50 @@ def parse_profile_spec(profile_id: str, home_base: str, ph_base: str) -> dict:
     list_pad = extract_css_block(home_src, ".listPad")
 
     cols = int(home_layout["cols"])
+    shape = str(screen["shape"])
+    is_circle = shape == "circle"
+    safe = p_data.get("layout", {}).get("safe", {})
+    mask = screen.get("mask", {})
     # 2 列机型（band9/band10）双栏使用 .cell；3 列机型（pro336/rw432）双栏使用 .cell2。
     dual_cell = cell if cols == 2 else cell2
     dual_margin = css_margin_all(dual_cell)
     row_margin = css_margin_all(row_cell)
+
+    pager_c = extract_css_block(home_src, ".pagerC")
+    pg_btn_c = extract_css_block(home_src, ".pgBtnC")
+    pg_num_c = extract_css_block(home_src, ".pgNumC")
 
     return {
         "id": profile_id,
         "label": PROFILE_LABELS[profile_id],
         "screenW": int(screen["w"]),
         "screenH": int(screen["h"]),
-        "shape": str(screen["shape"]),
+        "shape": shape,
         "capRadius": int(screen.get("cap", 0)),
         "defaultCols": cols,
         "homeRowH": int(home_layout["rowH"]),
         "homePadBottom": int(home_layout["padBottom"]),
         "defaultLowPerf": profile_id == "band9",
+        "isCircle": is_circle,
+        "maskCx": int(mask.get("cx", int(screen["w"]) // 2)) if is_circle else 0,
+        "maskCy": int(mask.get("cy", int(screen["h"]) // 2)) if is_circle else 0,
+        "maskR": int(mask.get("r", min(int(screen["w"]), int(screen["h"])) // 2)) if is_circle else 0,
+        "contentTop": int(safe.get("contentTop", 92)),
+        "contentBottom": int(safe.get("contentBottom", 466)),
+        "circlePageSize": int(home_layout.get("circlePageSize", 8)) if is_circle else 8,
+        "circleRows": [int(x) for x in home_layout.get("circleRows", [])] if is_circle else [],
+        "circleCellW": int(home_layout.get("circleCellW", 0)) if is_circle else 0,
+        "circlePagerLeft": css_px(pager_c, "left", 0) if is_circle else 0,
+        "circlePagerTop": css_px(pager_c, "top", 0) if is_circle else 0,
+        "circlePagerW": css_px(pager_c, "width", 0) if is_circle else 0,
+        "circlePagerH": css_px(pager_c, "height", 40) if is_circle else 40,
+        "circlePagerBtnW": css_px(pg_btn_c, "width", 0) if is_circle else 0,
+        "circlePgNumLeft": css_px(pg_num_c, "left", 0) if is_circle else 0,
+        "circlePgNumTop": css_px(pg_num_c, "top", 0) if is_circle else 0,
+        "circlePgNumW": css_px(pg_num_c, "width", 120) if is_circle else 120,
+        "circlePgNumH": css_px(pg_num_c, "height", 28) if is_circle else 28,
+        "circlePgNumFont": css_px(pg_num_c, "font-size", 21) if is_circle else 21,
+        "circleListLeft": css_px(list_apps, "left", 0) if is_circle else 0,
         # PageHead big mode
         "clockTop": css_px(ph_clock, "top"),
         "clockH": css_px(ph_clock, "height"),
@@ -290,7 +323,7 @@ def build_kt(apps: list[dict], specs: list[dict]) -> str:
     lines: list[str] = [
         "// 自动生成文件，勿手改。",
         "// 真源：src/data/apps.js、src/utils/homeTools.js、src/pages/home/home.ux、",
-        "//       src/components/PageHead.ux 与 profiles/{band9,band10,pro336,rw432}.json。",
+        "//       src/components/PageHead.ux 与 profiles/{band9,band10,pro336,rw432,watch466,watch466_41,watch480}.json。",
         "// 重新生成：python3 android-companion/scripts/prepare-home-preview.py",
         "package com.lkjhg.bandbox.feature.homelayout",
         "",
@@ -314,6 +347,26 @@ def build_kt(apps: list[dict], specs: list[dict]) -> str:
         "    val homeRowH: Int,",
         "    val homePadBottom: Int,",
         "    val defaultLowPerf: Boolean,",
+        "    val isCircle: Boolean = false,",
+        "    val maskCx: Int = 0,",
+        "    val maskCy: Int = 0,",
+        "    val maskR: Int = 0,",
+        "    val contentTop: Int = 92,",
+        "    val contentBottom: Int = 466,",
+        "    val circlePageSize: Int = 8,",
+        "    val circleRows: List<Int> = emptyList(),",
+        "    val circleCellW: Int = 0,",
+        "    val circlePagerLeft: Int = 0,",
+        "    val circlePagerTop: Int = 0,",
+        "    val circlePagerW: Int = 0,",
+        "    val circlePagerH: Int = 40,",
+        "    val circlePagerBtnW: Int = 0,",
+        "    val circlePgNumLeft: Int = 0,",
+        "    val circlePgNumTop: Int = 0,",
+        "    val circlePgNumW: Int = 120,",
+        "    val circlePgNumH: Int = 28,",
+        "    val circlePgNumFont: Int = 21,",
+        "    val circleListLeft: Int = 0,",
         "    val clockTop: Int,",
         "    val clockH: Int,",
         "    val clockFont: Int,",
@@ -376,6 +429,7 @@ def build_kt(apps: list[dict], specs: list[dict]) -> str:
         "",
         "object HomePreviewCatalogData {",
         "    const val GLOW_ASSET: String = \"home_preview/homeGlow.png\"",
+        "    const val GLOW_CIRCLE_ASSET: String = \"home_preview/homeGlowCircle.png\"",
         "    const val HOME_PAGE_SIZE: Int = 8",
         "    const val MAX_PIN: Int = 4",
         "",
@@ -416,6 +470,8 @@ def build_kt(apps: list[dict], specs: list[dict]) -> str:
                 lit = "true" if v else "false"
             elif isinstance(v, int):
                 lit = str(v)
+            elif isinstance(v, list):
+                lit = "emptyList()" if not v else "listOf(" + ", ".join(str(x) for x in v) + ")"
             else:
                 lit = kt_str(v)
             lines.append(f"            {k} = {lit},")
@@ -443,6 +499,9 @@ def main() -> int:
         "band10": (212, 520, 278, 368),
         "pro336": (336, 480, 218, 308),
         "rw432": (432, 514, 278, 368),
+        "watch466": (466, 466, 204, 274),
+        "watch466_41": (466, 466, 192, 262),
+        "watch480": (480, 480, 212, 282),
     }
     for s in specs:
         got = (s["screenW"], s["screenH"], s["listH"], s["listHUp"])
@@ -466,6 +525,9 @@ def main() -> int:
     glow_src = ROOT / "src" / "common" / "images" / "homeGlow.png"
     if not glow_src.is_file():
         raise RuntimeError(f"找不到氛围光资源：{glow_src}")
+    glow_circle_src = ROOT / "src" / "common" / "images" / "homeGlowCircle.png"
+    if not glow_circle_src.is_file():
+        raise RuntimeError(f"找不到圆屏氛围光资源：{glow_circle_src}")
 
     kt_content = build_kt(apps, specs)
 
@@ -475,6 +537,8 @@ def main() -> int:
             errors.append(f"漂移：{OUT_KT.relative_to(ROOT)}")
         if not OUT_GLOW.is_file() or OUT_GLOW.read_bytes() != glow_src.read_bytes():
             errors.append(f"漂移：{OUT_GLOW.relative_to(ROOT)}")
+        if not OUT_GLOW_CIRCLE.is_file() or OUT_GLOW_CIRCLE.read_bytes() != glow_circle_src.read_bytes():
+            errors.append(f"漂移：{OUT_GLOW_CIRCLE.relative_to(ROOT)}")
         actual_icons = {p.name for p in OUT_ICONS.glob("*.png")} if OUT_ICONS.is_dir() else set()
         expected_icons = set(icon_sources.keys())
         if actual_icons != expected_icons:
@@ -496,6 +560,7 @@ def main() -> int:
     for name, src_path in sorted(icon_sources.items()):
         shutil.copy2(src_path, OUT_ICONS / name)
     shutil.copy2(glow_src, OUT_GLOW)
+    shutil.copy2(glow_circle_src, OUT_GLOW_CIRCLE)
     OUT_KT.parent.mkdir(parents=True, exist_ok=True)
     OUT_KT.write_text(kt_content, "utf-8")
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -82,7 +83,9 @@ internal fun rememberPreviewAsset(assetPath: String): ImageBitmap? {
  * - 严格使用 `HomePreviewCatalogData.PROFILES` 中物化自 `home.ux` + `PageHead.ux` 的几何参数；
  * - 列表视口按真实可视高度裁切（band9 244/334、band10 278/368、pro336 218/308、rw432 278/368），
  *   绝不把每页 8 项压缩进一屏，支持页内纵向滚动；
- * - 氛围光复用项目原始 `homeGlow.png`；低性能模式切换为纯黑底 + 实色卡片；
+ * - 氛围光复用项目原始 `homeGlow.png`（圆屏复用 `homeGlowCircle.png`）；低性能模式切换为纯黑底 + 实色卡片；
+ * - 圆屏（watch466 / watch466_41 / watch480）使用圆形表圈、`grid` 渲染 3-4-3 行网格（每页 10 项）、
+ *   `list` 居中渲染单栏列表（每页 8 项），并固定使用底部 `.pagerC` + `.pgNumC` 翻页条；
  * - 目标日卡片只展示示例文案，不读取用户真实目标日内容；
  * - 支持左右滑动翻页、点击预览内置翻页条，以及点击画面放大查看。
  */
@@ -98,20 +101,27 @@ fun WatchHomePreview(
     highlightedToolId: String?,
     onPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    pageSize: Int = HomePreviewCatalogData.HOME_PAGE_SIZE,
     maxWidth: Dp = 260.dp,
     maxHeight: Dp = 280.dp,
     onEnlarge: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
-    val glowBitmap = if (!lowPerf) rememberPreviewAsset(HomePreviewCatalogData.GLOW_ASSET) else null
+    val glowAsset = if (spec.isCircle) HomePreviewCatalogData.GLOW_CIRCLE_ASSET else HomePreviewCatalogData.GLOW_ASSET
+    val glowBitmap = if (!lowPerf) rememberPreviewAsset(glowAsset) else null
+    val isCircleGrid = spec.isCircle && previewStyle != "list"
     val safePage = HomeLayoutPlanner.clampPage(page, pageCount)
-    val pageItems = remember(items, safePage) {
-        HomeLayoutPlanner.pageSlice(items, safePage)
+    val pageItems = remember(items, safePage, pageSize) {
+        HomeLayoutPlanner.pageSlice(items, safePage, pageSize)
+    }
+    val circleRows = remember(pageItems, spec, showToday, isCircleGrid) {
+        if (isCircleGrid) HomeLayoutPlanner.buildCircleRows(pageItems, spec, showToday) else emptyList()
     }
     val listScroll = rememberScrollState()
 
-    // 切换页码或高亮目标改变时自动滚到可见区。
-    LaunchedEffect(safePage, previewStyle, showToday, highlightedToolId) {
+    // 切换页码或高亮目标改变时自动滚到可见区（圆屏 3-4-3 一屏完整展示，无需滚动）。
+    LaunchedEffect(safePage, previewStyle, showToday, highlightedToolId, isCircleGrid) {
+        if (isCircleGrid) return@LaunchedEffect
         val targetIdx = if (highlightedToolId != null) {
             pageItems.indexOfFirst { it.id == highlightedToolId }
         } else {
@@ -158,8 +168,8 @@ fun WatchHomePreview(
         val screenDpH = (spec.screenH * scale).dp
         val cornerPx = if (spec.shape == "pill-shaped") spec.capRadius else if (spec.id == "rw432") 54 else 40
         val cornerDp = (cornerPx * scale).dp
-        val screenShape = RoundedCornerShape(cornerDp)
-        val bezelShape = RoundedCornerShape(cornerDp + 3.dp)
+        val screenShape = if (spec.isCircle) CircleShape else RoundedCornerShape(cornerDp)
+        val bezelShape = if (spec.isCircle) CircleShape else RoundedCornerShape(cornerDp + 3.dp)
 
         fun px(v: Int): Dp = (v * scale).dp
         fun pxF(v: Float): Dp = (v * scale).dp
@@ -301,191 +311,324 @@ fun WatchHomePreview(
                     }
                 }
 
-                // 顶部翻页条（.pagerTop / .pagerTopUp）。
-                val pagerY = if (showToday) spec.pagerTop else spec.pagerTopUp
                 val pillBg = if (lowPerf) Color(0xFF141C2E) else Color(0x8A14203A)
                 val pillBorder = if (lowPerf) Color(0xFF263147) else Color(0x24FFFFFF)
                 val pillShape = RoundedCornerShape(px(spec.pagerBtnRadius))
-                Row(
-                    modifier = Modifier
-                        .offset(x = px(spec.pagerLeft), y = px(pagerY))
-                        .size(width = px(spec.pagerW), height = px(spec.pagerH)),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = px(spec.pagerBtnW), height = px(spec.pagerBtnH))
-                            .clip(pillShape)
-                            .background(pillBg)
-                            .border(pxF(1f), pillBorder, pillShape)
-                            .clickable(enabled = safePage > 1) { onPageChange(safePage - 1) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "‹",
-                            color = if (safePage > 1) Color(0xFF4E87FF) else Color.White.copy(alpha = 0.30f),
-                            fontSize = spS(spec.pagerArrFont),
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier.offset(y = pxF(-1.5f)),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .offset(y = px(spec.pagerNumOffsetY - 1))
-                            .width(px(spec.pagerNumW)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "$safePage/$pageCount",
-                            color = Color.White.copy(alpha = 0.72f),
-                            fontSize = spS(spec.pagerNumFont),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(width = px(spec.pagerBtnW), height = px(spec.pagerBtnH))
-                            .clip(pillShape)
-                            .background(pillBg)
-                            .border(pxF(1f), pillBorder, pillShape)
-                            .clickable(enabled = safePage < pageCount) { onPageChange(safePage + 1) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "›",
-                            color = if (safePage < pageCount) Color(0xFF4E87FF) else Color.White.copy(alpha = 0.30f),
-                            fontSize = spS(spec.pagerArrFont),
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier.offset(y = pxF(-1.5f)),
-                        )
-                    }
-                }
-
-                // 真实可视区域裁切 + 纵向可滚动工具列表（.appsPg / .appsPgUp）。
-                val listTop = if (showToday) spec.listTop else spec.listTopUp
-                val listH = if (showToday) spec.listH else spec.listHUp
                 val cardBg = if (lowPerf) Color(0xFF141C2E) else Color(0x9414203A)
                 val cardBorder = if (lowPerf) Color(0xFF263147) else Color(0x29FFFFFF)
                 val rowBorder = if (lowPerf) Color(0xFF263147) else Color(0x24FFFFFF)
 
-                Box(
-                    modifier = Modifier
-                        .offset(y = px(listTop))
-                        .size(width = screenDpW, height = px(listH))
-                        .clip(RoundedCornerShape(0.dp)),
-                ) {
-                    Column(
+                // 非圆屏顶部翻页条（.pagerTop / .pagerTopUp）；圆屏改用底部 .pagerC + .pgNumC。
+                if (!spec.isCircle) {
+                    val pagerY = if (showToday) spec.pagerTop else spec.pagerTopUp
+                    Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(listScroll)
-                            .padding(horizontal = px(if (previewStyle == "list") spec.listPadH else spec.gridPadH)),
+                            .offset(x = px(spec.pagerLeft), y = px(pagerY))
+                            .size(width = px(spec.pagerW), height = px(spec.pagerH)),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (previewStyle == "list") {
-                            for (item in pageItems) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = px(spec.pagerBtnW), height = px(spec.pagerBtnH))
+                                .clip(pillShape)
+                                .background(pillBg)
+                                .border(pxF(1f), pillBorder, pillShape)
+                                .clickable(enabled = safePage > 1) { onPageChange(safePage - 1) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "‹",
+                                color = if (safePage > 1) Color(0xFF4E87FF) else Color.White.copy(alpha = 0.30f),
+                                fontSize = spS(spec.pagerArrFont),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                modifier = Modifier.offset(y = pxF(-1.5f)),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .offset(y = px(spec.pagerNumOffsetY - 1))
+                                .width(px(spec.pagerNumW)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "$safePage/$pageCount",
+                                color = Color.White.copy(alpha = 0.72f),
+                                fontSize = spS(spec.pagerNumFont),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(width = px(spec.pagerBtnW), height = px(spec.pagerBtnH))
+                                .clip(pillShape)
+                                .background(pillBg)
+                                .border(pxF(1f), pillBorder, pillShape)
+                                .clickable(enabled = safePage < pageCount) { onPageChange(safePage + 1) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "›",
+                                color = if (safePage < pageCount) Color(0xFF4E87FF) else Color.White.copy(alpha = 0.30f),
+                                fontSize = spS(spec.pagerArrFont),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                modifier = Modifier.offset(y = pxF(-1.5f)),
+                            )
+                        }
+                    }
+                }
+
+                // 圆屏 3-4-3 网格（每页 10 项，一屏完整展示、无需纵向滚动）。
+                if (isCircleGrid) {
+                    val cellGap = 2
+                    for (row in circleRows) {
+                        Row(
+                            modifier = Modifier
+                                .offset(y = px(row.rowY))
+                                .size(width = screenDpW, height = px(row.rowH)),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            for (cell in row.cells) {
+                                val item = cell.item
                                 val highlighted = item.id == highlightedToolId
-                                val shape = RoundedCornerShape(px(spec.rowRadius))
+                                val shape = RoundedCornerShape(px(spec.cellRadius))
                                 val iconBmp = rememberPreviewAsset(item.iconAsset)
-                                Row(
+                                Column(
                                     modifier = Modifier
-                                        .padding(bottom = px(spec.rowGap))
-                                        .size(width = px(spec.rowW), height = px(spec.rowH))
+                                        .padding(horizontal = px(cellGap), vertical = px(1))
+                                        .size(width = px(cell.w), height = px(cell.h))
                                         .clip(shape)
                                         .background(if (highlighted) Color(0xFF1B3A70) else cardBg)
                                         .border(
                                             width = if (highlighted) pxF(2f) else pxF(1f),
-                                            color = if (highlighted) Color(0xFF4E87FF) else rowBorder,
+                                            color = if (highlighted) Color(0xFF4E87FF) else cardBorder,
                                             shape = shape,
                                         )
-                                        .padding(horizontal = px(spec.rowPadH)),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                        .padding(top = px(cell.padTop)),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     if (iconBmp != null) {
                                         Image(
                                             bitmap = iconBmp,
                                             contentDescription = null,
-                                            modifier = Modifier.size(px(spec.rowIconSize)),
+                                            modifier = Modifier.size(px(spec.cellIconSize)),
                                             contentScale = ContentScale.Fit,
                                         )
                                     } else {
-                                        Spacer(Modifier.size(px(spec.rowIconSize)))
+                                        Spacer(Modifier.size(px(spec.cellIconSize)))
                                     }
-                                    Spacer(Modifier.width(px(spec.rowIconGap)))
+                                    Spacer(Modifier.height(px(2)))
                                     Text(
                                         text = item.name,
                                         color = Color.White,
-                                        fontSize = spS(spec.rowNameFont),
-                                        lineHeight = spS(spec.rowNameFont + 6),
+                                        fontSize = spS(spec.cellNameFont),
+                                        lineHeight = spS(spec.cellNameH),
                                         fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier
+                                            .width(px(cell.nameW))
+                                            .padding(horizontal = px(2)),
                                     )
                                 }
                             }
-                            Spacer(Modifier.height(px(spec.listPadBottom)))
-                        } else {
-                            // 双栏网格（band9/band10 使用 .cell，pro336/rw432 使用 .cell2）。
-                            val rows = pageItems.chunked(2)
-                            for (pair in rows) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(px(spec.gridRowH)),
-                                    horizontalArrangement = Arrangement.Start,
-                                    verticalAlignment = Alignment.Top,
-                                ) {
-                                    for (item in pair) {
-                                        val highlighted = item.id == highlightedToolId
-                                        val shape = RoundedCornerShape(px(spec.cellRadius))
-                                        val iconBmp = rememberPreviewAsset(item.iconAsset)
-                                        Column(
-                                            modifier = Modifier
-                                                .padding(px(spec.cellMargin))
-                                                .size(width = px(spec.cellW), height = px(spec.cellH))
-                                                .clip(shape)
-                                                .background(if (highlighted) Color(0xFF1B3A70) else cardBg)
-                                                .border(
-                                                    width = if (highlighted) pxF(2f) else pxF(1f),
-                                                    color = if (highlighted) Color(0xFF4E87FF) else cardBorder,
-                                                    shape = shape,
-                                                )
-                                                .padding(top = px(spec.cellPadTop)),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                        ) {
-                                            if (iconBmp != null) {
-                                                Image(
-                                                    bitmap = iconBmp,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(px(spec.cellIconSize)),
-                                                    contentScale = ContentScale.Fit,
-                                                )
-                                            } else {
-                                                Spacer(Modifier.size(px(spec.cellIconSize)))
-                                            }
-                                            Spacer(Modifier.height(px(2)))
-                                            Text(
-                                                text = item.name,
-                                                color = Color.White,
-                                                fontSize = spS(spec.cellNameFont),
-                                                lineHeight = spS(spec.cellNameH),
-                                                fontWeight = FontWeight.SemiBold,
-                                                textAlign = TextAlign.Center,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .width(px(spec.cellNameW))
-                                                    .padding(horizontal = px(2)),
+                        }
+                    }
+                } else {
+                    // 真实可视区域裁切 + 纵向可滚动工具列表（非圆屏 .appsPg / 圆屏单栏 .listApps）。
+                    val listTop = if (showToday) spec.listTop else spec.listTopUp
+                    val listH = if (showToday) spec.listH else spec.listHUp
+                    val vpX = if (spec.isCircle && previewStyle == "list") spec.circleListLeft else 0
+                    val vpW = if (spec.isCircle && previewStyle == "list") spec.rowW else spec.screenW
+                    val listHorizPad = if (previewStyle == "list") {
+                        if (spec.isCircle) 0 else spec.listPadH
+                    } else {
+                        spec.gridPadH
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .offset(x = px(vpX), y = px(listTop))
+                            .size(width = px(vpW), height = px(listH))
+                            .clip(RoundedCornerShape(0.dp)),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(listScroll)
+                                .padding(horizontal = px(listHorizPad)),
+                        ) {
+                            if (previewStyle == "list") {
+                                for (item in pageItems) {
+                                    val highlighted = item.id == highlightedToolId
+                                    val shape = RoundedCornerShape(px(spec.rowRadius))
+                                    val iconBmp = rememberPreviewAsset(item.iconAsset)
+                                    Row(
+                                        modifier = Modifier
+                                            .padding(bottom = px(spec.rowGap))
+                                            .size(width = px(spec.rowW), height = px(spec.rowH))
+                                            .clip(shape)
+                                            .background(if (highlighted) Color(0xFF1B3A70) else cardBg)
+                                            .border(
+                                                width = if (highlighted) pxF(2f) else pxF(1f),
+                                                color = if (highlighted) Color(0xFF4E87FF) else rowBorder,
+                                                shape = shape,
                                             )
+                                            .padding(horizontal = px(spec.rowPadH)),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (iconBmp != null) {
+                                            Image(
+                                                bitmap = iconBmp,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(px(spec.rowIconSize)),
+                                                contentScale = ContentScale.Fit,
+                                            )
+                                        } else {
+                                            Spacer(Modifier.size(px(spec.rowIconSize)))
+                                        }
+                                        Spacer(Modifier.width(px(spec.rowIconGap)))
+                                        Text(
+                                            text = item.name,
+                                            color = Color.White,
+                                            fontSize = spS(spec.rowNameFont),
+                                            lineHeight = spS(spec.rowNameFont + 6),
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(px(spec.listPadBottom)))
+                            } else {
+                                // 双栏网格（band9/band10 使用 .cell，pro336/rw432 使用 .cell2）。
+                                val rows = pageItems.chunked(2)
+                                for (pair in rows) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(px(spec.gridRowH)),
+                                        horizontalArrangement = Arrangement.Start,
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        for (item in pair) {
+                                            val highlighted = item.id == highlightedToolId
+                                            val shape = RoundedCornerShape(px(spec.cellRadius))
+                                            val iconBmp = rememberPreviewAsset(item.iconAsset)
+                                            Column(
+                                                modifier = Modifier
+                                                    .padding(px(spec.cellMargin))
+                                                    .size(width = px(spec.cellW), height = px(spec.cellH))
+                                                    .clip(shape)
+                                                    .background(if (highlighted) Color(0xFF1B3A70) else cardBg)
+                                                    .border(
+                                                        width = if (highlighted) pxF(2f) else pxF(1f),
+                                                        color = if (highlighted) Color(0xFF4E87FF) else cardBorder,
+                                                        shape = shape,
+                                                    )
+                                                    .padding(top = px(spec.cellPadTop)),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                            ) {
+                                                if (iconBmp != null) {
+                                                    Image(
+                                                        bitmap = iconBmp,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(px(spec.cellIconSize)),
+                                                        contentScale = ContentScale.Fit,
+                                                    )
+                                                } else {
+                                                    Spacer(Modifier.size(px(spec.cellIconSize)))
+                                                }
+                                                Spacer(Modifier.height(px(2)))
+                                                Text(
+                                                    text = item.name,
+                                                    color = Color.White,
+                                                    fontSize = spS(spec.cellNameFont),
+                                                    lineHeight = spS(spec.cellNameH),
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier
+                                                        .width(px(spec.cellNameW))
+                                                        .padding(horizontal = px(2)),
+                                                )
+                                            }
                                         }
                                     }
                                 }
+                                Spacer(Modifier.height(px(spec.gridPadBottom)))
                             }
-                            Spacer(Modifier.height(px(spec.gridPadBottom)))
                         }
+                    }
+                }
+
+                // 圆屏底部翻页条（.pagerC 两键铺满 cardW，页码 .pgNumC 沉到键行下方）。
+                if (spec.isCircle) {
+                    val btnShape = RoundedCornerShape(px(spec.circlePagerH / 2))
+                    Row(
+                        modifier = Modifier
+                            .offset(x = px(spec.circlePagerLeft), y = px(spec.circlePagerTop))
+                            .size(width = px(spec.circlePagerW), height = px(spec.circlePagerH)),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = px(spec.circlePagerBtnW), height = px(spec.circlePagerH))
+                                .clip(btnShape)
+                                .background(pillBg)
+                                .border(pxF(1f), pillBorder, btnShape)
+                                .clickable(enabled = safePage > 1) { onPageChange(safePage - 1) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "‹",
+                                color = if (safePage > 1) Color(0xFF4E87FF) else Color.White.copy(alpha = 0.30f),
+                                fontSize = spS(spec.pagerArrFont),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                modifier = Modifier.offset(y = pxF(-1.5f)),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(width = px(spec.circlePagerBtnW), height = px(spec.circlePagerH))
+                                .clip(btnShape)
+                                .background(pillBg)
+                                .border(pxF(1f), pillBorder, btnShape)
+                                .clickable(enabled = safePage < pageCount) { onPageChange(safePage + 1) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "›",
+                                color = if (safePage < pageCount) Color(0xFF4E87FF) else Color.White.copy(alpha = 0.30f),
+                                fontSize = spS(spec.pagerArrFont),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                modifier = Modifier.offset(y = pxF(-1.5f)),
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset(x = px(spec.circlePgNumLeft), y = px(spec.circlePgNumTop))
+                            .size(width = px(spec.circlePgNumW), height = px(spec.circlePgNumH)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "$safePage/$pageCount",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = spS(spec.circlePgNumFont),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
                     }
                 }
             }

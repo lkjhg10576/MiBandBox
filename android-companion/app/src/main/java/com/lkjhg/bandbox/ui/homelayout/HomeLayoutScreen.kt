@@ -230,11 +230,13 @@ fun HomeLayoutScreen(
     val draft = uiState.draft
     val spec = draft?.let { HomePreviewCatalog.profileSpec(it.base.profile) }
     if (uiState.showEnlargePreview && draft != null && spec != null) {
+        val styleName = HomePreviewCatalog.layoutDisplayName(draft.previewStyle, draft.base.cols, draft.base.shape)
+        val scrollHint = if (draft.base.isCircle && draft.previewStyle != "list") "可左右滑翻页 · 每页 ${uiState.activePageSize} 项" else "可左右滑翻页、列表内纵向滚动"
         BandBoxDialog(
             title = "${spec.label} · 放大预览",
-            summary = "${HomePreviewCatalog.layoutDisplayName(draft.previewStyle, draft.base.cols)} · " +
+            summary = "$styleName · " +
                 "${if (draft.base.showToday) "显示目标日" else "收起目标日"}" +
-                "${if (draft.base.lowPerf) " · 低性能纯色" else ""} · 可左右滑翻页、列表内纵向滚动",
+                "${if (draft.base.lowPerf) " · 低性能纯色" else ""} · $scrollHint",
             onDismissRequest = { viewModel.toggleEnlargePreview(false) },
             content = {
                 Box(
@@ -253,6 +255,7 @@ fun HomeLayoutScreen(
                         pageCount = uiState.pageCount,
                         highlightedToolId = uiState.highlightedToolId,
                         onPageChange = { viewModel.setPreviewPage(it) },
+                        pageSize = uiState.activePageSize,
                         maxWidth = 280.dp,
                         maxHeight = 420.dp,
                     )
@@ -293,8 +296,8 @@ fun HomeLayoutScreen(
 
     // 3) 切换离开分类 / 三栏模式确认。
     if (uiState.showStyleSwitchConfirm && draft != null) {
-        val fromName = HomePreviewCatalog.layoutDisplayName(draft.base.layout, draft.base.cols)
-        val toName = HomePreviewCatalog.layoutDisplayName(draft.previewStyle, draft.base.cols)
+        val fromName = HomePreviewCatalog.layoutDisplayName(draft.base.layout, draft.base.cols, draft.base.shape)
+        val toName = HomePreviewCatalog.layoutDisplayName(draft.previewStyle, draft.base.cols, draft.base.shape)
         BandBoxDialog(
             title = "切换手环首页样式？",
             summary = "手环当前处于「$fromName」模式，勾选「同时应用预览样式」后，保存将把首页切换为「$toName」并应用新的工具顺序。",
@@ -523,9 +526,12 @@ private fun EditorContent(
             val styleModes = remember(draft.base.cols) {
                 listOf("list", draft.base.dualLayoutMode)
             }
+            val styleLabels = remember(draft.base.isCircle) {
+                listOf("单栏", if (draft.base.isCircle) "3-4-3" else "双栏")
+            }
             val selectedIdx = styleModes.indexOf(draft.previewStyle).coerceAtLeast(0)
             BandBoxSegmentedControl(
-                labels = listOf("单栏", "双栏"),
+                labels = styleLabels,
                 selectedIndex = selectedIdx,
                 onSelect = { idx -> viewModel.selectPreviewStyle(styleModes[idx]) },
                 modifier = Modifier.width(188.dp),
@@ -548,6 +554,7 @@ private fun EditorContent(
                     pageCount = uiState.pageCount,
                     highlightedToolId = uiState.highlightedToolId,
                     onPageChange = { viewModel.setPreviewPage(it) },
+                    pageSize = uiState.activePageSize,
                     maxWidth = 196.dp,
                     maxHeight = 236.dp,
                     onEnlarge = { viewModel.toggleEnlargePreview(true) },
@@ -940,13 +947,13 @@ private fun EditorContent(
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "同时应用预览样式（${HomePreviewCatalog.layoutDisplayName(draft.previewStyle, draft.base.cols)}）",
+                            text = "同时应用预览样式（${HomePreviewCatalog.layoutDisplayName(draft.previewStyle, draft.base.cols, draft.base.shape)}）",
                             style = BandBoxTheme.typography.bodySecondary,
                             color = palette.textPrimary,
                         )
                         if (uiState.styleWillLeaveSpecialMode) {
                             Text(
-                                text = "注意：手环当前为「${HomePreviewCatalog.layoutDisplayName(draft.base.layout, draft.base.cols)}」，保存将切换为所选样式",
+                                text = "注意：手环当前为「${HomePreviewCatalog.layoutDisplayName(draft.base.layout, draft.base.cols, draft.base.shape)}」，保存将切换为所选样式",
                                 style = BandBoxTheme.typography.caption.copy(fontSize = 11.sp),
                                 color = palette.statusWarning,
                             )

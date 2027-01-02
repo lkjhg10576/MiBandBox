@@ -27,15 +27,21 @@ import java.io.File
 
 class HomePreviewCatalogTest {
     @Test
-    fun `catalog has 53 tools and all 4 non-circle profiles with exact viewport heights`() {
+    fun `catalog has 53 tools and all 7 profiles (4 non-circle + 3 circle) with exact viewport heights`() {
         assertEquals(53, HomePreviewCatalogData.DEFAULT_TOOLS.size)
-        assertEquals(setOf("band9", "band10", "pro336", "rw432"), HomePreviewCatalog.supportedProfiles)
+        assertEquals(
+            setOf("band9", "band10", "pro336", "rw432", "watch466", "watch466_41", "watch480"),
+            HomePreviewCatalog.supportedProfiles,
+        )
 
         val expected = mapOf(
             "band9" to listOf(192, 490, 244, 334),
             "band10" to listOf(212, 520, 278, 368),
             "pro336" to listOf(336, 480, 218, 308),
             "rw432" to listOf(432, 514, 278, 368),
+            "watch466" to listOf(466, 466, 204, 274),
+            "watch466_41" to listOf(466, 466, 192, 262),
+            "watch480" to listOf(480, 480, 212, 282),
         )
         for ((id, dims) in expected) {
             val spec = HomePreviewCatalog.profileSpec(id)
@@ -44,17 +50,34 @@ class HomePreviewCatalogTest {
         }
         assertTrue(HomePreviewCatalog.isSupported("band10", "pill-shaped"))
         assertTrue(HomePreviewCatalog.isSupported("pro336", "rect"))
-        assertFalse(HomePreviewCatalog.isSupported("watch466", "circle"))
+        assertTrue(HomePreviewCatalog.isSupported("watch466", "circle"))
+        assertTrue(HomePreviewCatalog.isSupported("watch466_41", "circle"))
+        assertTrue(HomePreviewCatalog.isSupported("watch480", "circle"))
+        assertFalse(HomePreviewCatalog.isSupported("watch466", "rect"))
         assertFalse(HomePreviewCatalog.isSupported("band10", "circle"))
+        assertFalse(HomePreviewCatalog.isSupported("unknown_watch", "circle"))
 
         // Verify generated assets exist on disk.
         val assetsRoot = File("src/main/assets")
         assertTrue(File(assetsRoot, HomePreviewCatalogData.GLOW_ASSET).isFile)
+        assertTrue(File(assetsRoot, HomePreviewCatalogData.GLOW_CIRCLE_ASSET).isFile)
         for (tool in HomePreviewCatalogData.DEFAULT_TOOLS) {
             assertTrue("missing icon for ${tool.id}", File(assetsRoot, tool.iconAsset).isFile)
         }
         assertTrue(File(assetsRoot, HomePreviewCatalogData.FAV_TILE.iconAsset).isFile)
         assertTrue(File(assetsRoot, HomePreviewCatalogData.SETTINGS_TILE.iconAsset).isFile)
+
+        // Verify circle 3-4-3 specs and display naming.
+        for (cid in listOf("watch466", "watch466_41", "watch480")) {
+            val spec = HomePreviewCatalog.profileSpec(cid)!!
+            assertTrue(spec.isCircle)
+            assertEquals(10, spec.circlePageSize)
+            assertEquals(listOf(3, 4, 3), spec.circleRows)
+            assertEquals(10, HomePreviewCatalog.pageSizeFor("grid", "circle", cid))
+            assertEquals(8, HomePreviewCatalog.pageSizeFor("list", "circle", cid))
+        }
+        assertEquals("3-4-3 网格", HomePreviewCatalog.layoutDisplayName("grid", 2, "circle"))
+        assertEquals("双栏网格", HomePreviewCatalog.layoutDisplayName("grid", 2, "pill-shaped"))
     }
 }
 
@@ -102,6 +125,42 @@ class HomeLayoutPlannerParityTest {
         // When unhidden, "b" returns between "e" and "a".
         val unhidden = HomeLayoutPlanner.buildMainItems(catalog, pin, false, 0, emptyList(), moved)
         assertEquals(listOf("c", "e", "b", "a", "d", "__settings__"), unhidden.map { it.id })
+    }
+
+    @Test
+    fun `circle 3-4-3 pagination and rowCells match watch geometry`() {
+        val catalog = HomePreviewCatalog.defaultCatalogIds()
+        val items10 = HomeLayoutPlanner.buildMainItems(catalog, emptyList(), false, 0, emptyList(), catalog, pageSize = 10)
+        assertEquals(54, items10.size)
+        assertEquals(6, HomeLayoutPlanner.pageCount(items10.size, 10))
+        assertEquals(1, items10[9].previewPage)
+        assertEquals(2, items10[10].previewPage)
+        assertEquals(6, items10[53].previewPage)
+        assertEquals(4, HomeLayoutPlanner.pageSlice(items10, 6, 10).size)
+
+        val page1 = HomeLayoutPlanner.pageSlice(items10, 1, 10)
+        val w466 = HomePreviewCatalog.profileSpec("watch466")!!
+        val rowsShown = HomeLayoutPlanner.buildCircleRows(page1, w466, showToday = true)
+        assertEquals(listOf(3, 4, 3), rowsShown.map { it.cells.size })
+        assertEquals(162, rowsShown[0].rowY)
+        assertEquals(68, rowsShown[0].rowH)
+        assertTrue(rowsShown[1].cells[0].w <= w466.circleCellW)
+        assertTrue(rowsShown[1].cells[0].w >= 84)
+        // Ensure every row fits strictly inside circular mask at top & bottom corners.
+        for (showToday in listOf(true, false)) {
+            for (cid in listOf("watch466", "watch466_41", "watch480")) {
+                val spec = HomePreviewCatalog.profileSpec(cid)!!
+                val rows = HomeLayoutPlanner.buildCircleRows(page1, spec, showToday = showToday)
+                assertEquals(listOf(3, 4, 3), rows.map { it.cells.size })
+                for (row in rows) {
+                    val halfW = row.rowW / 2.0
+                    val dyTop = kotlin.math.abs(row.rowY - spec.maskCy)
+                    val dyBot = kotlin.math.abs(row.rowY + row.rowH - spec.maskCy)
+                    assertTrue("$cid top outside circle", kotlin.math.hypot(halfW, dyTop.toDouble()) <= spec.maskR)
+                    assertTrue("$cid bot outside circle", kotlin.math.hypot(halfW, dyBot.toDouble()) <= spec.maskR)
+                }
+            }
+        }
     }
 }
 
@@ -301,22 +360,59 @@ class HomeLayoutViewModelTest {
         assertTrue((oldVm.uiState.value.status as HomeLayoutLoadStatus.Unsupported).message.contains("版本较旧"))
         oldVm.clear()
 
-        // 2) Circle watch rejected.
+        // 2) Circle watch supported with 3-4-3 (10/page) and list (8/page).
         val circleClient = FakeClient("Xiaomi Watch S4")
         circleClient.onSend = { c, app, json ->
-            val id = JsonParser.parseString(json).asJsonObject["id"].asString
-            c.emitIncoming(app, "state", sampleStateJson(id = id, profile = "watch466", shape = "circle", cols = 3))
+            val obj = JsonParser.parseString(json).asJsonObject
+            val id = obj["id"].asString
+            if (obj["type"].asString == "get") {
+                c.emitIncoming(app, "state", sampleStateJson(id = id, profile = "watch466", shape = "circle", cols = 2, pin = emptyList(), favCount = 0))
+            } else {
+                val ord = obj["order"].asJsonArray.map { it.asString }
+                c.emitIncoming(app, "ack", sampleStateJson(id = id, type = "ack", profile = "watch466", shape = "circle", cols = 2, rev = "rev-2", order = ord, hasCustomOrder = true, pin = emptyList(), favCount = 0))
+            }
             SendResult(ok = true)
         }
         val circleVm = HomeLayoutViewModel(
             circleClient,
-            HomeLayoutRepository(circleClient, probeTimeoutMillis = 80, replyTimeoutMillis = 100, ensureConnectedTimeoutMillis = 50),
+            HomeLayoutRepository(circleClient, probeTimeoutMillis = 80, replyTimeoutMillis = 120, ensureConnectedTimeoutMillis = 50),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
         circleVm.load()
-        waitUntil { circleVm.uiState.value.status is HomeLayoutLoadStatus.Unsupported }
-        assertTrue((circleVm.uiState.value.status as HomeLayoutLoadStatus.Unsupported).message.contains("圆屏"))
+        waitUntil { circleVm.uiState.value.status == HomeLayoutLoadStatus.Ready }
+        assertEquals(10, circleVm.uiState.value.activePageSize)
+        assertEquals(6, circleVm.uiState.value.pageCount)
+        assertEquals(1, circleVm.uiState.value.previewItems[9].previewPage)
+        assertEquals(2, circleVm.uiState.value.previewItems[10].previewPage)
+        circleVm.moveToolToNormalIndex("rss", 9)
+        assertEquals(1, circleVm.uiState.value.previewPage)
+        circleVm.selectPreviewStyle("list")
+        assertEquals(8, circleVm.uiState.value.activePageSize)
+        assertEquals(7, circleVm.uiState.value.pageCount)
+        assertEquals(2, circleVm.uiState.value.previewPage)
+        circleVm.selectPreviewStyle("grid")
+        assertEquals(10, circleVm.uiState.value.activePageSize)
+        assertEquals(1, circleVm.uiState.value.previewPage)
+        circleVm.requestSave()
+        waitUntil { circleVm.uiState.value.notice?.text == "已保存到手环" }
         circleVm.clear()
+
+        // 2b) Unknown/mismatched circle profile still rejected.
+        val badCircleClient = FakeClient("Mystery Watch")
+        badCircleClient.onSend = { c, app, json ->
+            val id = JsonParser.parseString(json).asJsonObject["id"].asString
+            c.emitIncoming(app, "state", sampleStateJson(id = id, profile = "band10", shape = "circle", cols = 2))
+            SendResult(ok = true)
+        }
+        val badCircleVm = HomeLayoutViewModel(
+            badCircleClient,
+            HomeLayoutRepository(badCircleClient, probeTimeoutMillis = 80, replyTimeoutMillis = 100, ensureConnectedTimeoutMillis = 50),
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+        badCircleVm.load()
+        waitUntil { badCircleVm.uiState.value.status is HomeLayoutLoadStatus.Unsupported }
+        assertTrue((badCircleVm.uiState.value.status as HomeLayoutLoadStatus.Unsupported).message.contains("圆屏"))
+        badCircleVm.clear()
 
         // 3) Conflict + write-failed + lost ack retry reusing same request id.
         val client = FakeClient("小米手环 10")

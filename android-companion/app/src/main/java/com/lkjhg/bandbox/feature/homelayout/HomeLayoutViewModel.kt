@@ -52,14 +52,17 @@ data class HomeLayoutUiState(
     /** 保存时的请求 ID，超时后重发可复用同一 ID 走手环幂等重放。 */
     val pendingRetryId: String? = null,
 ) {
+    val activePageSize: Int
+        get() = draft?.let { it.base.pageSizeFor(it.previewStyle) } ?: HomeLayoutPlanner.HOME_PAGE_SIZE
+
     val previewItems: List<HomePreviewItem>
-        get() = draft?.let { HomeLayoutPlanner.buildMainItems(it.base, it.order) } ?: emptyList()
+        get() = draft?.let { HomeLayoutPlanner.buildMainItems(it.base, it.order, activePageSize) } ?: emptyList()
 
     val hiddenItems: List<HomePreviewItem>
         get() = draft?.let { HomeLayoutPlanner.hiddenItems(it.base, it.order) } ?: emptyList()
 
     val pageCount: Int
-        get() = HomeLayoutPlanner.pageCount(previewItems.size)
+        get() = HomeLayoutPlanner.pageCount(previewItems.size, activePageSize)
 
     val normalToolIds: List<String>
         get() = draft?.let {
@@ -172,9 +175,9 @@ class HomeLayoutViewModel(
                     cur.copy(status = HomeLayoutLoadStatus.Unsupported(res.message), draft = null)
                 }
                 is LoadLayoutResult.UnsupportedProfile -> _uiState.update { cur ->
-                    val label = if (res.state.shape == "circle") "圆屏设备" else res.state.profile
+                    val label = if (res.state.shape == "circle") "圆屏设备(${res.state.profile})" else res.state.profile
                     cur.copy(
-                        status = HomeLayoutLoadStatus.Unsupported("当前设备（$label）暂不支持布局编辑，本轮仅支持 band9 / band10 / pro336 / rw432。"),
+                        status = HomeLayoutLoadStatus.Unsupported("当前设备（$label）暂不支持布局编辑，当前支持 band9 / band10 / pro336 / rw432 / watch466 / watch466_41 / watch480。"),
                         draft = null,
                     )
                 }
@@ -206,7 +209,15 @@ class HomeLayoutViewModel(
             val d = cur.draft ?: return@update cur
             val allowed = if (d.base.cols == 3) setOf("list", "grid2") else setOf("list", "grid")
             if (style !in allowed || style == d.previewStyle) return@update cur
-            cur.copy(draft = d.copy(previewStyle = style))
+            val nextPageSize = d.base.pageSizeFor(style)
+            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, d.order, nextPageSize)
+            val nextPageCount = HomeLayoutPlanner.pageCount(nextItems.size, nextPageSize)
+            val nextPage = cur.highlightedToolId?.let { HomeLayoutPlanner.pageOfItem(nextItems, it) }
+                ?: HomeLayoutPlanner.clampPage(cur.previewPage, nextPageCount)
+            cur.copy(
+                draft = d.copy(previewStyle = style),
+                previewPage = nextPage,
+            )
         }
     }
 
@@ -285,7 +296,7 @@ class HomeLayoutViewModel(
                 targetNormalIndex = targetNormalIndex,
             )
             if (nextOrder == d.order) return@update cur
-            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, nextOrder)
+            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, nextOrder, d.base.pageSizeFor(d.previewStyle))
             val targetPage = HomeLayoutPlanner.pageOfItem(nextItems, toolId) ?: cur.previewPage
             cur.copy(
                 draft = d.copy(order = nextOrder, clearOrder = false),
@@ -327,7 +338,7 @@ class HomeLayoutViewModel(
             )
             if (nextOrder == d.order) return@update cur.copy(moveDialogToolId = null)
             val nextUndo = (d.undoStack + OrderUndoEntry(d.order, d.clearOrder)).takeLast(MAX_UNDO)
-            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, nextOrder)
+            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, nextOrder, d.base.pageSizeFor(d.previewStyle))
             val page = HomeLayoutPlanner.pageOfItem(nextItems, toolId) ?: cur.previewPage
             cur.copy(
                 draft = d.copy(order = nextOrder, clearOrder = false, undoStack = nextUndo),
@@ -357,8 +368,9 @@ class HomeLayoutViewModel(
             if (d.undoStack.isEmpty()) return@update cur
             val last = d.undoStack.last()
             val rest = d.undoStack.dropLast(1)
-            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, last.order)
-            val nextPage = HomeLayoutPlanner.clampPage(cur.previewPage, HomeLayoutPlanner.pageCount(nextItems.size))
+            val ps = d.base.pageSizeFor(d.previewStyle)
+            val nextItems = HomeLayoutPlanner.buildMainItems(d.base, last.order, ps)
+            val nextPage = HomeLayoutPlanner.clampPage(cur.previewPage, HomeLayoutPlanner.pageCount(nextItems.size, ps))
             cur.copy(
                 draft = d.copy(order = last.order, clearOrder = last.clearOrder, undoStack = rest),
                 previewPage = nextPage,

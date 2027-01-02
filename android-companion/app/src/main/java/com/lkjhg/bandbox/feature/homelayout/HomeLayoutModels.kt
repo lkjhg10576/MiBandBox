@@ -2,15 +2,17 @@ package com.lkjhg.bandbox.feature.homelayout
 
 import kotlin.math.ceil
 
-/** 支持本轮编辑与预览的四套非圆屏设备配置。 */
+/** 支持本轮编辑与预览的七套设备配置（四套非圆屏 + 三套圆屏 3-4-3）。 */
 object HomePreviewCatalog {
     val supportedProfiles: Set<String> = HomePreviewCatalogData.PROFILES.keys
 
     private val toolMap: Map<String, WatchToolMeta> =
         HomePreviewCatalogData.DEFAULT_TOOLS.associateBy { it.id }
 
-    fun isSupported(profile: String, shape: String): Boolean =
-        shape != "circle" && profile in supportedProfiles
+    fun isSupported(profile: String, shape: String): Boolean {
+        val spec = HomePreviewCatalogData.PROFILES[profile] ?: return false
+        return if (shape == "circle") spec.isCircle else !spec.isCircle
+    }
 
     fun profileSpec(profile: String): WatchProfileSpec? =
         HomePreviewCatalogData.PROFILES[profile]
@@ -34,12 +36,25 @@ object HomePreviewCatalog {
             id == HomePreviewCatalogData.FAV_TILE.id ||
             toolMap.containsKey(id)
 
-    fun layoutDisplayName(layout: String, cols: Int): String = when (layout) {
+    fun layoutDisplayName(layout: String, cols: Int, shape: String = ""): String = when (layout) {
         "cat" -> "分类单栏"
         "list" -> "单栏列表"
         "grid2" -> "双栏网格"
-        "grid" -> if (cols == 3) "三栏网格" else "双栏网格"
+        "grid" -> when {
+            shape == "circle" -> "3-4-3 网格"
+            cols == 3 -> "三栏网格"
+            else -> "双栏网格"
+        }
         else -> layout
+    }
+
+    /** 镜像手环端 `pager.homeSizeFor(layout, shape, cols, circlePageSize)`。 */
+    fun pageSizeFor(layout: String, shape: String, profile: String): Int {
+        if (layout == "grid" && shape == "circle") {
+            val circleSize = profileSpec(profile)?.circlePageSize ?: 10
+            if (circleSize > 0) return circleSize
+        }
+        return HomePreviewCatalogData.HOME_PAGE_SIZE
     }
 }
 
@@ -66,8 +81,15 @@ data class HomeLayoutState(
     val hasFav: Boolean,
     val hide: List<String>,
 ) {
-    /** 预览模式中代表「双栏」的真实手环 layout 值（2 列机为 grid，3 列机为 grid2）。 */
+    /** 是否为圆屏手表（网格采用 3-4-3 分页，每页 10 项；单栏仍每页 8 项）。 */
+    val isCircle: Boolean get() = shape == "circle"
+
+    /** 预览模式中代表「网格」的真实手环 layout 值（2 列机/圆屏为 grid，3 列机为 grid2）。 */
     val dualLayoutMode: String get() = if (cols == 3) "grid2" else "grid"
+
+    /** 指定预览样式下的每页项数。 */
+    fun pageSizeFor(previewStyle: String): Int =
+        HomePreviewCatalog.pageSizeFor(previewStyle, shape, profile)
 
     /** 当前手环处于不支持自定义排序的布局（三栏或分类）。 */
     val isNonCustomLayout: Boolean get() = layout == "cat" || (cols == 3 && layout == "grid")
@@ -174,6 +196,7 @@ object HomeLayoutPlanner {
         favCount: Int,
         hide: List<String>,
         order: List<String>,
+        pageSize: Int = HOME_PAGE_SIZE,
     ): List<HomePreviewItem> {
         val validSet = catalog.filter { it.isNotEmpty() && !it.startsWith("__") }.toHashSet()
         val hideSet = hide.toHashSet()
@@ -243,13 +266,18 @@ object HomeLayoutPlanner {
             ),
         )
 
-        // 补齐每项所在的预览页码（每页 8 项，置顶与收藏入口同样占位置）。
+        // 补齐每项所在的预览页码（非圆屏与圆屏单栏每页 8 项，圆屏 3-4-3 每页 10 项）。
+        val safePageSize = if (pageSize > 0) pageSize else HOME_PAGE_SIZE
         return out.mapIndexed { idx, item ->
-            item.copy(previewPage = (idx / HOME_PAGE_SIZE) + 1)
+            item.copy(previewPage = (idx / safePageSize) + 1)
         }
     }
 
-    fun buildMainItems(state: HomeLayoutState, order: List<String>): List<HomePreviewItem> =
+    fun buildMainItems(
+        state: HomeLayoutState,
+        order: List<String>,
+        pageSize: Int = HOME_PAGE_SIZE,
+    ): List<HomePreviewItem> =
         buildMainItems(
             catalog = state.catalog,
             pin = state.pin,
@@ -257,6 +285,7 @@ object HomeLayoutPlanner {
             favCount = state.favCount,
             hide = state.hide,
             order = order,
+            pageSize = pageSize,
         )
 
     /** 已隐藏工具（按完整 order 顺序展示，不参与拖动）。 */
@@ -348,4 +377,85 @@ object HomeLayoutPlanner {
     /** 冲突合并：保留草稿中仍有效的相对顺序，新工具追加末尾、已删工具移除。 */
     fun rebaseOrder(draftOrder: List<String>, latestCatalog: List<String>): List<String> =
         normalizeOrder(draftOrder, latestCatalog)
+
+    /** 圆屏 3-4-3 单行计算结果（严格镜像手环端 `home.ux` `buildCircleRows` + `circleGeo.rowCells`）。 */
+    data class CircleRowCell(
+        val item: HomePreviewItem,
+        val w: Int,
+        val h: Int,
+        val nameW: Int,
+        val padTop: Int,
+    )
+
+    data class CircleGridRow(
+        val rowY: Int,
+        val rowH: Int,
+        val rowW: Int,
+        val x: Int,
+        val cells: List<CircleRowCell>,
+    )
+
+    fun buildCircleRows(
+        items: List<HomePreviewItem>,
+        spec: WatchProfileSpec,
+        showToday: Boolean,
+        gap: Int = 4,
+        inset: Int = 6,
+    ): List<CircleGridRow> {
+        val rowSpec = if (spec.circleRows.isNotEmpty()) spec.circleRows else listOf(3, 4, 3)
+        val rowsTop = if (showToday) spec.contentTop + 70 else spec.contentTop + 18
+        val pagerTop = spec.contentBottom - 40
+        val region = maxOf(120, pagerTop - rowsTop)
+        val pitch = region / rowSpec.size
+        val cellH = pitch - 2
+        val designW = if (spec.circleCellW > 0) spec.circleCellW else 84
+        val padTop = maxOf(0, (cellH - 62) / 2)
+        val out = ArrayList<CircleGridRow>(rowSpec.size)
+        var idx = 0
+        for (want in rowSpec) {
+            if (idx >= items.size) break
+            val n = minOf(want, items.size - idx)
+            val y = rowsTop + out.size * pitch
+            val bandW = circleBandWidth(spec, y, pitch, inset)
+            val cellW = minOf(designW, (bandW - gap * (n - 1)) / n)
+            if (cellW < 1) break
+            val rowW = cellW * n + gap * (n - 1)
+            val cells = ArrayList<CircleRowCell>(n)
+            for (k in 0 until n) {
+                cells.add(
+                    CircleRowCell(
+                        item = items[idx + k],
+                        w = cellW,
+                        h = cellH,
+                        nameW = maxOf(1, cellW - 2),
+                        padTop = padTop,
+                    ),
+                )
+            }
+            out.add(
+                CircleGridRow(
+                    rowY = y,
+                    rowH = pitch,
+                    rowW = rowW,
+                    x = kotlin.math.round((spec.screenW - rowW) / 2.0).toInt(),
+                    cells = cells,
+                ),
+            )
+            idx += n
+        }
+        return out
+    }
+
+    private fun circleBandWidth(spec: WatchProfileSpec, y: Int, h: Int, inset: Int): Int {
+        val cy = if (spec.maskR > 0) spec.maskCy.toDouble() else spec.screenH / 2.0
+        val r = if (spec.maskR > 0) spec.maskR.toDouble() else minOf(spec.screenW, spec.screenH) / 2.0
+        fun safeW(yy: Int): Int {
+            val dy = kotlin.math.abs(yy - cy)
+            if (dy >= r) return 0
+            val hw = kotlin.math.sqrt(r * r - dy * dy)
+            val w = kotlin.math.floor(maxOf(0.0, 2.0 * hw - 2.0 * inset)).toInt()
+            return if (w > 0) w else 0
+        }
+        return minOf(safeW(y), safeW(y + h))
+    }
 }
