@@ -3238,6 +3238,30 @@
       [
         ".pmR3C2 { left: 104px; top: 118px; }",
         ".pmR3C2 { left: 144px; top: 118px; }"
+      ],
+      [
+        ".padConfirmCard { position: absolute; left: 6px; top: 136px; width: 200px;",
+        ".padConfirmCard { position: absolute; left: 76px; top: 140px; width: 280px;"
+      ],
+      [
+        ".pcTitle { position: absolute; left: 12px; top: 18px; width: 176px;",
+        ".pcTitle { position: absolute; left: 16px; top: 18px; width: 248px;"
+      ],
+      [
+        ".pcMsg { position: absolute; left: 14px; top: 56px; width: 172px;",
+        ".pcMsg { position: absolute; left: 16px; top: 56px; width: 248px;"
+      ],
+      [
+        ".pcBtn { position: absolute; top: 164px; width: 84px;",
+        ".pcBtn { position: absolute; top: 164px; width: 122px;"
+      ],
+      [
+        ".pcCancel { left: 104px; background-color: #2C2F3A; }",
+        ".pcCancel { left: 146px; background-color: #2C2F3A; }"
+      ],
+      [
+        ".padClockHit { position: absolute; left: 0px; top: 0px; width: 212px; height: 44px; }",
+        ".padClockHit { position: absolute; left: 0px; top: 0px; width: 432px; height: 44px; }"
       ]
     ],
     "src/pages/quickctl/quickctl.ux": [

@@ -3,7 +3,7 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <pagehead title="触屏器" clock="{{ clock }}" noback="{{ true }}" if="{{ mode === 'keys' }}"></pagehead>
+    <pagehead title="触屏器" clock="{{ clock }}" noback="{{ true }}" if="{{ mode === 'keys' || mode === 'padConfirm' }}"></pagehead>
 
     <!-- 五键模式（老用户升级默认保持五键，可一键切到触控板） -->
     <div class="key keyUp" if="{{ mode === 'keys' }}" style="background-color: {{ litKey === 'up' ? '#0D6EFF' : '#262626' }};" @click="press('up')"><text class="f keyT">上</text></div>
@@ -29,6 +29,14 @@
       <text class="f stopMiniT">停止</text>
     </div>
 
+    <!-- 触控板进入前提醒（点确定进入触控板，点取消退出触控板回到五键模式） -->
+    <div class="padConfirmCard" if="{{ mode === 'padConfirm' }}">
+      <text class="f pcTitle">触控板提醒</text>
+      <text class="f pcMsg">触控板模式下，需要通过双击顶部时间区域以退出。</text>
+      <div class="pcBtn pcOk" @click="confirmPadEnter"><text class="f pcBtnT">确定</text></div>
+      <div class="pcBtn pcCancel" @click="cancelPadConfirm"><text class="f pcBtnT">取消</text></div>
+    </div>
+
     <!-- 触控板模式（整块手环屏幕直通映射，自动识别单击/双击/长按/滑动/拖动/双指缩放） -->
     <div class="padSurface" if="{{ mode === 'pad' }}" @touchstart="onPadTouchStart" @touchmove="onPadTouchMove" @touchend="onPadTouchEnd" @touchcancel="onPadTouchCancel">
       <div class="gridV" if="{{ padReady }}" style="left: {{ gV1 }}px; height: {{ surfH }}px;"></div>
@@ -49,6 +57,9 @@
         <text class="f padPlaceholderS">{{ padEmptySub }}</text>
       </div>
     </div>
+
+    <!-- 触控板顶部时间双击退出命中区（独立于触控区，避免误把退出点按发送到手机） -->
+    <div class="padClockHit" if="{{ mode === 'pad' && !showMenu }}" @click="onPadHeadTap"></div>
 
     <!-- 未就绪态操作钮（与整屏触控区平级，避免误触穿透） -->
     <div class="padEmptyBtn padEmptyRefresh" if="{{ mode === 'pad' && !padReady && !showMenu && protoMode !== 'v1' }}" @click="refreshCaps">
@@ -83,7 +94,7 @@
       </div>
     </div>
 
-    <backbtn if="{{ mode === 'keys' || (mode === 'pad' && (!padReady || showMenu)) }}"></backbtn>
+    <backbtn if="{{ mode === 'keys' }}"></backbtn>
   </div></div>
 </template>
 
@@ -109,6 +120,18 @@
 .stopMiniBtn { position: absolute; left: 134px; top: 396px; width: 72px; height: 42px; border-radius: 21px; background-color: #D93025; align-items: center; justify-content: center; }
 .modeSwitchT { font-size: 15px; color: #FFFFFF; }
 .stopMiniT { font-size: 15px; color: #FFFFFF; }
+
+/* 触控板进入前提醒卡片 */
+.padConfirmCard { position: absolute; left: 6px; top: 136px; width: 200px; height: 224px; border-radius: 24px; background-color: #161B26; }
+.pcTitle { position: absolute; left: 12px; top: 18px; width: 176px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #4E87FF; lines: 1; }
+.pcMsg { position: absolute; left: 14px; top: 56px; width: 172px; height: 96px; line-height: 24px; text-align: center; font-size: 16px; color: #FFFFFF; }
+.pcBtn { position: absolute; top: 164px; width: 84px; height: 44px; border-radius: 22px; align-items: center; justify-content: center; }
+.pcOk { left: 12px; background-color: #0D6EFF; }
+.pcCancel { left: 104px; background-color: #2C2F3A; }
+.pcBtnT { font-size: 16px; color: #FFFFFF; lines: 1; }
+
+/* 触控板顶部时间双击退出命中区 */
+.padClockHit { position: absolute; left: 0px; top: 0px; width: 212px; height: 44px; }
 
 /* 触控板模式（整块手环屏幕直通映射，参考线与水印均不拦截触摸） */
 .padSurface { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; background-color: #05080F; }
@@ -166,6 +189,7 @@ import remoteClient from '../../utils/remoteClient'
 import remoteGesture from '../../utils/remoteGesture'
 import accelHub from '../../utils/accelHub'
 import { createRemoteMotion } from '../../utils/remoteMotion'
+import { HEAD_EXIT_DOUBLE_TAP_MS } from '../../utils/homePaging'
 import { SCREEN } from '../../common/layout.js'
 
 const MODE_KV_KEY = 'remoteMode'
@@ -253,17 +277,23 @@ export default life({
 
   onDestroy() {
     this.teardown()
+    state.modeTouchedByUser = false
+    state.introShownOnce = false
   },
 
   beforeBack() {
-    if (this.mode === 'pad' && this.showMenu) {
-      this.showMenu = false
+    if (this.mode === 'pad') {
+      return true
+    }
+    if (this.mode === 'padConfirm') {
+      this.cancelPadConfirm()
       return true
     }
     return false
   },
 
   teardown() {
+    this._padHeadTapAt = 0
     this.clearPadTimers()
     this.abortPadGesture('')
     this.stopMotion()
@@ -314,10 +344,10 @@ export default life({
     g.kv.init(() => {
       if (!page.$valid || state.modeTouchedByUser) return
       const saved = g.kv.get(MODE_KV_KEY, 'keys')
-      const next = normalizeMode(saved)
+      const next = normalizeMode(saved) === 'pad' ? 'padConfirm' : 'keys'
       if (next !== page.mode) {
         page.mode = next
-        if (next === 'pad') page.stopMotion()
+        if (next === 'padConfirm') page.stopMotion()
         page.refreshBoard()
         page.syncPadLabels()
       }
@@ -419,24 +449,68 @@ export default life({
     const next = normalizeMode(nextMode)
     state.modeTouchedByUser = true
     this.showMenu = false
-    if (next === this.mode) return
-    if (this.mode === 'keys') this.stopMotion()
+    this._padHeadTapAt = 0
+    if (next === 'pad') {
+      if (this.mode === 'pad' || this.mode === 'padConfirm') return
+      this.stopMotion()
+      this.mode = 'padConfirm'
+      this.notice = ''
+      return
+    }
+    if (this.mode === 'keys') return
     if (this.mode === 'pad') {
       this.abortPadGesture('')
       this.clearPadTimers()
     }
-    this.mode = next
+    this.mode = 'keys'
     this.notice = ''
-    this.saveMode(next)
-    if (next === 'pad') {
-      this.ensureRecognizer()
-      state.introShownOnce = false
-      if (state.client && state.client.getMode() === 'unknown') {
-        state.client.sendHello()
-      }
-      this.refreshBoard()
-      this.syncPadLabels()
+    this.saveMode('keys')
+  },
+
+  confirmPadEnter() {
+    if (this.mode !== 'padConfirm') return
+    g.haptic.short()
+    state.modeTouchedByUser = true
+    state.introShownOnce = false
+    this.showMenu = false
+    this._padHeadTapAt = 0
+    this.stopMotion()
+    this.mode = 'pad'
+    this.notice = ''
+    this.saveMode('pad')
+    this.ensureRecognizer()
+    if (state.client && state.client.getMode() === 'unknown') {
+      state.client.sendHello()
     }
+    this.refreshBoard()
+    this.syncPadLabels()
+  },
+
+  cancelPadConfirm() {
+    if (this.mode !== 'padConfirm') return
+    g.haptic.short()
+    state.modeTouchedByUser = true
+    this.showMenu = false
+    this._padHeadTapAt = 0
+    this.abortPadGesture('')
+    this.clearPadTimers()
+    this.mode = 'keys'
+    this.notice = ''
+    this.saveMode('keys')
+  },
+
+  /** 触控板界面双击顶部时间区域退出 */
+  onPadHeadTap() {
+    if (!this.$valid || this.mode !== 'pad' || this.showMenu) return
+    const now = Date.now()
+    const last = this._padHeadTapAt || 0
+    const elapsed = now - last
+    if (last && elapsed >= 0 && elapsed <= HEAD_EXIT_DOUBLE_TAP_MS) {
+      this._padHeadTapAt = 0
+      this.exitPage()
+      return
+    }
+    this._padHeadTapAt = now
   },
 
   armPadIntro() {

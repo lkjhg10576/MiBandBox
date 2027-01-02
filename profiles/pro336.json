@@ -2848,6 +2848,30 @@
       [
         ".pmR3C2 { left: 104px; top: 118px; }",
         ".pmR3C2 { left: 134px; top: 118px; }"
+      ],
+      [
+        ".padConfirmCard { position: absolute; left: 6px; top: 136px; width: 200px;",
+        ".padConfirmCard { position: absolute; left: 38px; top: 126px; width: 260px;"
+      ],
+      [
+        ".pcTitle { position: absolute; left: 12px; top: 18px; width: 176px;",
+        ".pcTitle { position: absolute; left: 16px; top: 18px; width: 228px;"
+      ],
+      [
+        ".pcMsg { position: absolute; left: 14px; top: 56px; width: 172px;",
+        ".pcMsg { position: absolute; left: 16px; top: 56px; width: 228px;"
+      ],
+      [
+        ".pcBtn { position: absolute; top: 164px; width: 84px;",
+        ".pcBtn { position: absolute; top: 164px; width: 112px;"
+      ],
+      [
+        ".pcCancel { left: 104px; background-color: #2C2F3A; }",
+        ".pcCancel { left: 136px; background-color: #2C2F3A; }"
+      ],
+      [
+        ".padClockHit { position: absolute; left: 0px; top: 0px; width: 212px; height: 44px; }",
+        ".padClockHit { position: absolute; left: 0px; top: 0px; width: 336px; height: 44px; }"
       ]
     ],
     "src/pages/quickctl/quickctl.ux": [
