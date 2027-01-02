@@ -2861,92 +2861,92 @@
         ".stopMiniBtn { position: absolute; left: 122px; top: 396px; width: 66px;"
       ],
       [
-        ".padInfo { position: absolute; left: 4px; top: 90px; width: 204px;",
-        ".padInfo { position: absolute; left: 4px; top: 90px; width: 184px;"
+        ".padSurface { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px;",
+        ".padSurface { position: absolute; left: 0px; top: 0px; width: 192px; height: 490px;"
       ],
       [
-        ".padStage { position: absolute; left: 4px; top: 114px; width: 204px; height: 226px;",
-        ".padStage { position: absolute; left: 4px; top: 114px; width: 184px; height: 220px;"
+        ".padClock { position: absolute; left: 0px; top: 22px; width: 212px;",
+        ".padClock { position: absolute; left: 0px; top: 22px; width: 192px;"
       ],
       [
-        "const PAD_STAGE_W = 204",
-        "const PAD_STAGE_W = 184"
+        ".padInfo { position: absolute; left: 6px; top: 44px; width: 200px;",
+        ".padInfo { position: absolute; left: 4px; top: 44px; width: 184px;"
       ],
       [
-        "const PAD_STAGE_H = 226",
-        "const PAD_STAGE_H = 220"
+        ".padNotice { position: absolute; left: 6px; top: 66px; width: 200px;",
+        ".padNotice { position: absolute; left: 4px; top: 66px; width: 184px;"
       ],
       [
-        ".padPlaceholder { position: absolute; left: 6px; top: 56px; width: 192px;",
-        ".padPlaceholder { position: absolute; left: 4px; top: 54px; width: 176px;"
+        ".padPlaceholder { position: absolute; left: 10px; top: 170px; width: 192px;",
+        ".padPlaceholder { position: absolute; left: 8px; top: 158px; width: 176px;"
       ],
       [
-        ".gesturePanel { position: absolute; left: 4px; top: 114px; width: 204px; height: 226px;",
-        ".gesturePanel { position: absolute; left: 4px; top: 114px; width: 184px; height: 220px;"
+        ".padEmptyBtn { position: absolute; left: 16px; width: 180px;",
+        ".padEmptyBtn { position: absolute; left: 10px; width: 172px;"
       ],
       [
-        ".gBtn { position: absolute; width: 94px; height: 48px;",
-        ".gBtn { position: absolute; width: 84px; height: 46px;"
+        ".padEmptyRefresh { top: 300px;",
+        ".padEmptyRefresh { top: 288px;"
       ],
       [
-        ".gR1C2 { left: 106px; top: 8px; }",
-        ".gR1C2 { left: 96px; top: 8px; }"
+        ".padEmptyKeys { top: 348px;",
+        ".padEmptyKeys { top: 336px;"
       ],
       [
-        ".gR2C1 { left: 4px; top: 62px; }",
-        ".gR2C1 { left: 4px; top: 60px; }"
+        ".padEmptyStop { position: absolute; left: 16px; top: 396px; width: 180px;",
+        ".padEmptyStop { position: absolute; left: 10px; top: 384px; width: 172px;"
       ],
       [
-        ".gR2C2 { left: 106px; top: 62px; }",
-        ".gR2C2 { left: 96px; top: 60px; }"
+        ".padMenuBtn { position: absolute; left: 74px; top: 432px; width: 64px;",
+        ".padMenuBtn { position: absolute; left: 64px; top: 422px; width: 64px;"
       ],
       [
-        ".gR3C1 { left: 4px; top: 116px; }",
-        ".gR3C1 { left: 4px; top: 112px; }"
+        ".padMenuBtnHalf { left: 42px; width: 62px; }",
+        ".padMenuBtnHalf { left: 32px; width: 62px; }"
       ],
       [
-        ".gR3C2 { left: 106px; top: 116px; }",
-        ".gR3C2 { left: 96px; top: 112px; }"
+        ".padStopPill { position: absolute; left: 110px; top: 432px; width: 60px;",
+        ".padStopPill { position: absolute; left: 98px; top: 422px; width: 62px;"
       ],
       [
-        ".gR4C1 { left: 4px; top: 170px; }",
-        ".gR4C1 { left: 4px; top: 164px; }"
+        ".padMenuPanel { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px;",
+        ".padMenuPanel { position: absolute; left: 0px; top: 0px; width: 192px; height: 490px;"
       ],
       [
-        ".gR4C2 { left: 106px; top: 170px; }",
-        ".gR4C2 { left: 96px; top: 164px; }"
+        ".pmCard { position: absolute; left: 6px; top: 136px; width: 200px;",
+        ".pmCard { position: absolute; left: 4px; top: 130px; width: 184px;"
       ],
       [
-        ".padNotice { position: absolute; left: 4px; top: 342px; width: 204px;",
-        ".padNotice { position: absolute; left: 4px; top: 336px; width: 184px;"
+        ".pmBtn { position: absolute; width: 88px;",
+        ".pmBtn { position: absolute; width: 82px;"
       ],
       [
-        ".padActBtn { position: absolute; top: 364px;",
-        ".padActBtn { position: absolute; top: 358px;"
+        ".pmBtnWide { position: absolute; left: 8px; width: 184px;",
+        ".pmBtnWide { position: absolute; left: 6px; width: 172px;"
       ],
       [
-        ".padZoomBtn { left: 4px; width: 62px; }",
-        ".padZoomBtn { left: 4px; width: 56px; }"
+        ".pmR1C1 { left: 8px; top: 14px; }",
+        ".pmR1C1 { left: 6px; top: 14px; }"
       ],
       [
-        ".padGestBtn { left: 70px; width: 74px; }",
-        ".padGestBtn { left: 64px; width: 64px; }"
+        ".pmR1C2 { left: 104px; top: 14px; }",
+        ".pmR1C2 { left: 96px; top: 14px; }"
       ],
       [
-        ".padRightBtn { left: 148px; width: 60px; }",
-        ".padRightBtn { left: 132px; width: 56px; }"
+        ".pmR2C1 { left: 8px; top: 66px; }",
+        ".pmR2C1 { left: 6px; top: 66px; }"
       ],
       [
-        ".padModeBtn { position: absolute; left: 4px; top: 404px; width: 204px;",
-        ".padModeBtn { position: absolute; left: 4px; top: 398px; width: 184px;"
+        ".pmR2C2 { left: 104px; top: 66px; }",
+        ".pmR2C2 { left: 96px; top: 66px; }"
       ],
       [
-        ".padModeHalf { width: 120px; }",
-        ".padModeHalf { width: 108px; }"
+        ".pmR3C1 { left: 8px; top: 118px; }",
+        ".pmR3C1 { left: 6px; top: 118px; }"
       ],
       [
-        ".padStopBtn { position: absolute; left: 130px; top: 404px; width: 78px;",
-        ".padStopBtn { position: absolute; left: 118px; top: 398px; width: 70px;"
+        ".pmR3C2 { left: 104px; top: 118px; }",
+        ".pmR3C2 { left: 96px; top: 118px; }"
       ]
     ],
     "src/pages/quickctl/quickctl.ux": [
