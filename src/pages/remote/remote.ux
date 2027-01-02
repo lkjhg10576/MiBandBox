@@ -549,31 +549,36 @@ export default life({
 
   updateTopMarker(topDir) {
     const t = 3
-    const padCircle = SCREEN.shape === 'circle' ? 10 : 0
+    const isCircle = SCREEN.shape === 'circle'
+    const padCircle = isCircle ? 14 : 0
+    const spanW = isCircle ? Math.round(SCREEN.w * 0.24) : Math.round(SCREEN.w * 0.5)
+    const spanH = isCircle ? Math.round(SCREEN.h * 0.24) : Math.round(SCREEN.h * 0.5)
+    const offsetW = Math.round((SCREEN.w - spanW) / 2)
+    const offsetH = Math.round((SCREEN.h - spanH) / 2)
     if (topDir === remotePad.TOP_DIRS.RIGHT) {
       this.topMarkL = SCREEN.w - t - padCircle
-      this.topMarkT = Math.round(SCREEN.h * 0.25)
+      this.topMarkT = offsetH
       this.topMarkW = t
-      this.topMarkH = Math.round(SCREEN.h * 0.5)
+      this.topMarkH = spanH
       return
     }
     if (topDir === remotePad.TOP_DIRS.BOTTOM) {
-      this.topMarkL = Math.round(SCREEN.w * 0.25)
+      this.topMarkL = offsetW
       this.topMarkT = SCREEN.h - t - padCircle
-      this.topMarkW = Math.round(SCREEN.w * 0.5)
+      this.topMarkW = spanW
       this.topMarkH = t
       return
     }
     if (topDir === remotePad.TOP_DIRS.LEFT) {
       this.topMarkL = padCircle
-      this.topMarkT = Math.round(SCREEN.h * 0.25)
+      this.topMarkT = offsetH
       this.topMarkW = t
-      this.topMarkH = Math.round(SCREEN.h * 0.5)
+      this.topMarkH = spanH
       return
     }
-    this.topMarkL = Math.round(SCREEN.w * 0.25)
+    this.topMarkL = offsetW
     this.topMarkT = padCircle
-    this.topMarkW = Math.round(SCREEN.w * 0.5)
+    this.topMarkW = spanW
     this.topMarkH = t
   },
 
