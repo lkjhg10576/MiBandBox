@@ -77,6 +77,7 @@ export default life({
     this.title = this.name || '笔记'
     this.showMenu = false
     this.delStep = 0
+    this._deleting = false
     this.load()
   },
   onHide() {
@@ -150,19 +151,22 @@ export default life({
     })
   },
   del() {
+    if (this._deleting) return
     if (this.delStep === 0) {
       g.haptic.short()
       this.delStep = 1
       return
     }
+    this._deleting = true
     const page = this
     docs.remove('notes', page.name, (ok) => {
       if (!page.$valid) return
       g.haptic.long()
       if (ok) {
         prompt.showToast({ message: '删除成功', duration: 1200 })
-        g.router.replace('/pages/notebook/list')
+        if (!g.router.backTo('/pages/notebook/list', page)) page._deleting = false
       } else {
+        page._deleting = false
         prompt.showToast({ message: '删除失败', duration: 1400 })
       }
     })

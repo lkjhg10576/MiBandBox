@@ -30,13 +30,32 @@ function rollback(snap) {
   endNavigation()
 }
 
+function normRoute(p) {
+  let s = String(p || '').trim()
+  if (!s) return ''
+  if (s.charAt(0) !== '/') s = '/' + s
+  if (s.length > 1 && s.charAt(s.length - 1) === '/') s = s.slice(0, -1)
+  return s
+}
+
+function getNativePages() {
+  try {
+    if (typeof router.getPages === 'function') {
+      const list = router.getPages()
+      if (Array.isArray(list) && list.length > 0) return list
+    }
+  } catch (e) {}
+  return null
+}
+
 // 原生动作：throw 同步失败，fail 回调异步失败，两条路径都回滚到 snap。
-// Vela 官方签名里 back 无参（无 success/fail），保持 no-arg 调用 + throw 兜底；
+// 普通返回保持无参 router.back()；指定目标页返回时传 {path}（Vela router.back(OBJECT)）；
 // push/replace 传 {uri, params, success, fail}。
 function runNative(method, payload, snap) {
   try {
     if (method === 'back') {
-      router.back()
+      if (payload && payload.path) router.back({ path: payload.path })
+      else router.back()
       return true
     }
     router[method]({
@@ -141,6 +160,78 @@ function back(owner) {
   return true
 }
 
+function backTo(uri, owner) {
+  if (!beginNavigation(owner)) return false
+  markBack()
+  const target = normRoute(uri)
+  if (!target) {
+    endNavigation()
+    return false
+  }
+  const snap = navStore.backup()
+  const pages = getNativePages()
+  if (pages) {
+    let nativeIdx = -1
+    for (let i = pages.length - 2; i >= 0; i--) {
+      if (pages[i] && normRoute(pages[i].path) === target) {
+        nativeIdx = i
+        break
+      }
+    }
+    if (nativeIdx >= 0) {
+      try {
+        const hit = navStore.popTo(target, { skipFrozen: true })
+        if (hit) navStore.thaw(hit)
+        const payload = nativeIdx === pages.length - 2 ? null : { path: target }
+        if (!runNative('back', payload, snap)) return false
+      } catch (e) {
+        rollback(snap)
+        return false
+      }
+      rebalance()
+      return true
+    }
+  }
+
+  const frame = navStore.findBelow(target)
+  if (frame) {
+    if (!pages && !frame.frozen) {
+      try {
+        const isImmediate = navStore.previous() === frame
+        navStore.popTo(target)
+        const payload = isImmediate ? null : { path: target }
+        if (!runNative('back', payload, snap)) return false
+      } catch (e) {
+        rollback(snap)
+        return false
+      }
+      rebalance()
+      return true
+    }
+    try {
+      if (frame.frozen) navStore.setPending(frame)
+      navStore.popTo(target)
+      navStore.thaw(frame)
+      if (!runNative('replace', { uri: target, params: frame.params }, snap)) return false
+    } catch (e) {
+      rollback(snap)
+      return false
+    }
+    rebalance()
+    return true
+  }
+
+  try {
+    navStore.replaceFrame(target, {})
+    if (!runNative('replace', { uri: target, params: {} }, snap)) return false
+  } catch (e) {
+    rollback(snap)
+    return false
+  }
+  rebalance()
+  return true
+}
+
 function home(owner) {
   if (!beginNavigation(owner)) return false
   return replaceHome()
@@ -171,4 +262,4 @@ function dispose() {
   navStore.dispose()
 }
 
-export default { push, replace, back, home, length, dispose }
+export default { push, replace, back, backTo, home, length, dispose }

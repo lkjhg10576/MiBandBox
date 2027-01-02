@@ -17,9 +17,14 @@ export const MAX_TITLE_LEN = 24
  * 是为了与旧版 safeName 的行为逐字一致（旧版对 0 / false 会得到空串）。
  */
 export function normalizeTitle(s) {
-  return String(s || '')
+  let out = String(s || '')
     .replace(/[\\/:*?"<>|]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_TITLE_LEN)
+  if (out.length) {
+    const last = out.charCodeAt(out.length - 1)
+    if (last >= 0xd800 && last <= 0xdbff) out = out.slice(0, -1)
+  }
+  return out
 }

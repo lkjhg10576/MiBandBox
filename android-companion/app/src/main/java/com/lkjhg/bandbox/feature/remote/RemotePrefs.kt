@@ -85,6 +85,20 @@ class RemotePrefs(context: Context) {
 
     fun setInvertHorizontal(value: Boolean) = write { it.putBoolean(KEY_INVERT_H, value) }
 
+    fun setThrottleMs(value: Int) {
+        val clamped = value.coerceIn(0, 1000)
+        write { it.putInt(KEY_THROTTLE, clamped) }
+    }
+
+    /** 恢复全部手势参数至默认值（幅度 44%、自动时长、不反转、节流 150ms）。 */
+    fun resetDefaults() = write {
+        it.putInt(KEY_AMPLITUDE, RemotePrefsState.DEFAULT_AMPLITUDE_PERCENT)
+        it.putInt(KEY_DURATION, DURATION_UNSET)
+        it.putBoolean(KEY_INVERT_V, false)
+        it.putBoolean(KEY_INVERT_H, false)
+        it.putInt(KEY_THROTTLE, GestureEngine.DEFAULT_THROTTLE_MS.toInt())
+    }
+
     private fun readState(): RemotePrefsState {
         val amplitude = prefs.getInt(KEY_AMPLITUDE, RemotePrefsState.DEFAULT_AMPLITUDE_PERCENT)
         val durationRaw = prefs.getInt(KEY_DURATION, DURATION_UNSET)

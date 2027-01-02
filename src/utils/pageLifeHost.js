@@ -375,12 +375,14 @@ function life(options) {
       show(this)
       // show() 已把 __bbGen 更新为本轮代次，再捕获 token，避免 onShow 内跳转被误拒
       activePage = tokenOf(this)
-      if (origShow) origShow.call(this)
+      // 先还原冻结帧胶囊，再跑页面 onShow：避免表单页在恢复 loaded=true 前又发起读盘，
+      // 异步覆盖刚恢复的草稿或刚从输入页带回的新值。
       try {
         const ns = globalRoot.__bbNav
         const st = ns && typeof ns.takePending === 'function' ? ns.takePending(routeOf(this)) : null
         if (st !== null && st !== undefined) restore(this, st)
       } catch (e) {}
+      if (origShow) origShow.call(this)
       rebalance()
       // 页面 onShow 跑完再挂时钟：页面自己的初始化（含 _ck 手工订阅的兼容路径）先完成。
       if (autoClock) startClock(this)

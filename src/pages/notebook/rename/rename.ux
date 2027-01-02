@@ -43,7 +43,7 @@ const CHECK_W = 64
 
 export default life({
   protected: { docName: '' },
-  private: { clock: '--:--', value: '', oldName: '', loaded: false, timer: null,
+  private: { clock: '--:--', value: '', oldName: '', loaded: false, saving: false, timer: null,
     // 动态几何整串走 data 绑定（模板只写一个 {{ }}，生成器不改写内联 mustache）；
     // band10 基线沿用 CSS 的 left:74px，圆屏按屏宽居中 (屏宽−64)/2。
     checkStyle: SHAPE === 'circle' ? 'left: ' + Math.round((SCREEN.w - CHECK_W) / 2) + 'px;' : 'left: 74px;' },
@@ -78,31 +78,35 @@ export default life({
     })
   },
   save() {
+    if (this.saving) return
     const clean = docs.safeName(this.value)
     if (!clean) {
       prompt.showToast({ message: '名称不能为空', duration: 1400 })
       return
     }
     if (clean === this.oldName) {
-      g.router.back()
+      g.router.back(this)
       return
     }
+    this.saving = true
     docs.exists('notes', clean, (exists) => {
       if (!this.$valid) return
       if (exists) {
+        this.saving = false
         prompt.showToast({ message: '已有同名笔记', duration: 1500 })
         return
       }
       docs.rename('notes', this.oldName, clean, (ok) => {
         if (!this.$valid) return
         if (!ok) {
+          this.saving = false
           prompt.showToast({ message: '重命名失败', duration: 1500 })
           return
         }
         g.haptic.short()
         prompt.showToast({ message: '保存成功', duration: 1200 })
         this.oldName = clean
-        g.router.replace('/pages/notebook/list')
+        if (!g.router.backTo('/pages/notebook/list', this)) this.saving = false
       })
     })
   }

@@ -1,0 +1,473 @@
+<import name="pagehead" src="../../components/PageHead.ux"></import>
+<import name="backbtn" src="../../components/BackBtn.ux"></import>
+<import name="glowbg" src="../../components/GlowBg.ux"></import>
+
+<template>
+  <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
+    <glowbg opacity="0.60"></glowbg>
+    <pagehead title="快捷控制" clock="{{ clock }}"></pagehead>
+
+    <!-- 四分组页签：常用 / 媒体 / 工具 / 应用（含组合），全部 y >= 92 -->
+    <div class="tab tabCommon" style="background-color: {{ group === 'common' ? '#0D6EFF' : '#262626' }};" @click="selectGroup('common')"><text class="f tabT">常用</text></div>
+    <div class="tab tabMedia" style="background-color: {{ group === 'media' ? '#0D6EFF' : '#262626' }};" @click="selectGroup('media')"><text class="f tabT">媒体</text></div>
+    <div class="tab tabTools" style="background-color: {{ group === 'tools' ? '#0D6EFF' : '#262626' }};" @click="selectGroup('tools')"><text class="f tabT">工具</text></div>
+    <div class="tab tabApps" style="background-color: {{ group === 'apps' ? '#0D6EFF' : '#262626' }};" @click="selectGroup('apps')"><text class="f tabT">应用</text></div>
+
+    <!-- 上翻页条（复用 pager.js SIZE=5，44×36 圆钮 + 90 宽页码） -->
+    <div class="pager pagerTop">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <scroll class="body" scroll-y="true" bounces="true">
+      <div class="inner" style="height: {{ innerH }}px;">
+        <div class="qCard {{ lowPerf ? 'solidRow' : 'glassRow' }}" for="{{ items }}" @click="tapItem($item)">
+          <div class="qMeta">
+            <text class="f qName">{{ $item.name }}</text>
+            <text class="f qSub">{{ $item.statusText }}</text>
+          </div>
+          <div class="qBadge" style="background-color: {{ $item.badgeBg }};">
+            <text class="f qBadgeT" style="color: {{ $item.badgeColor }};">{{ $item.badgeText }}</text>
+          </div>
+        </div>
+        <div class="empty" if="{{ items.length === 0 }}">
+          <text class="f emptyT">{{ emptyTitle }}</text>
+          <text class="f emptyS">{{ emptySub }}</text>
+        </div>
+        <div class="pad"></div>
+      </div>
+    </scroll>
+
+    <text class="f notice">{{ notice || statusText }}</text>
+
+    <!-- 底部翻页条：无运行任务时显示；有组合/提示音运行时替换为醒目停止键 -->
+    <div class="pager pagerBot" if="{{ !hasStopTarget }}">
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="prevPage"><text class="f pgArr" style="color: {{ page > 1 ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">‹</text></div>
+      <text class="f pgNum">{{ page }}/{{ pageCount }}</text>
+      <div class="pgBtn {{ lowPerf ? 'solidPill' : 'glassPill' }}" @click="nextPage"><text class="f pgArr" style="color: {{ page < pageCount ? '#4E87FF' : 'rgba(255,255,255,0.3)' }};">›</text></div>
+    </div>
+
+    <div class="stopBar" if="{{ hasStopTarget }}" @click="stopActive">
+      <text class="f stopBarT">{{ stopLabel }}</text>
+    </div>
+
+    <!-- 页内二次确认卡片（需要确认的动作或收到 confirm-required 回执时弹出） -->
+    <div class="confirmMask" if="{{ confirmVisible }}">
+      <text class="f cfTitle">确认执行？</text>
+      <text class="f cfName">{{ confirmName }}</text>
+      <text class="f cfTarget">{{ confirmTarget }}</text>
+      <text class="f cfHint">确认后将立即在手机执行</text>
+      <div class="cfBtn cfCancel" @click="cancelConfirm"><text class="f cfBtnT">取消</text></div>
+      <div class="cfBtn cfOk" @click="submitConfirm"><text class="f cfBtnT">执行</text></div>
+    </div>
+
+    <backbtn></backbtn>
+  </div></div>
+</template>
+
+<style>
+@import '../../common/styles/theme.css';
+@import '../../common/styles/themeGlass.css';
+@import '../../common/styles/themeSolid.css';
+
+/* 四分组页签（y=92，全控件严格避开页头命中区） */
+.tab { position: absolute; top: 92px; width: 49px; height: 30px; border-radius: 15px; background-color: #262626; align-items: center; justify-content: center; }
+.tabCommon { left: 3px; }
+.tabMedia { left: 55px; }
+.tabTools { left: 107px; }
+.tabApps { left: 159px; }
+.tabT { font-size: 14px; color: #FFFFFF; lines: 1; }
+
+/* 翻页条：与仓库长列表页同口径（44×36 圆钮 + 90 宽页码） */
+.pager { position: absolute; left: 3px; width: 206px; height: 36px; flex-direction: row; align-items: center; justify-content: space-between; }
+.pagerTop { top: 126px; }
+.pagerBot { top: 422px; }
+.pgBtn { width: 44px; height: 36px; border-radius: 18px; align-items: center; justify-content: center; }
+.pgArr { width: 44px; height: 36px; line-height: 36px; text-align: center; font-size: 22px; }
+.pgNum { width: 90px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+
+/* 列表体：显式 INNER_H，仅渲染当前页 5 项 */
+.body { position: absolute; left: 0px; top: 166px; width: 212px; height: 230px; }
+.inner { width: 212px; flex-direction: column; flex-shrink: 0; }
+.qCard { width: 206px; height: 46px; margin: 0px 3px 4px 3px; border-radius: 22px; flex-direction: row; align-items: center; justify-content: space-between; padding: 0px 10px 0px 12px; flex-shrink: 0; }
+.qMeta { width: 126px; height: 40px; flex-direction: column; justify-content: center; }
+.qName { width: 126px; height: 22px; line-height: 22px; font-size: 16px; color: #FFFFFF; lines: 1; text-overflow: ellipsis; }
+.qSub { width: 126px; height: 18px; line-height: 18px; font-size: 14px; color: rgba(255,255,255,0.62); lines: 1; text-overflow: ellipsis; }
+.qBadge { width: 52px; height: 24px; border-radius: 12px; align-items: center; justify-content: center; flex-shrink: 0; }
+.qBadgeT { font-size: 14px; lines: 1; }
+.empty { width: 212px; height: 180px; align-items: center; justify-content: center; flex-direction: column; flex-shrink: 0; }
+.emptyT { font-size: 16px; color: rgba(255,255,255,0.82); text-align: center; }
+.emptyS { margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.55); text-align: center; }
+.pad { width: 212px; height: 12px; flex-shrink: 0; }
+
+.notice { position: absolute; left: 4px; top: 398px; width: 204px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.68); lines: 1; text-overflow: ellipsis; }
+.stopBar { position: absolute; left: 3px; top: 422px; width: 206px; height: 38px; border-radius: 19px; background-color: #D93025; align-items: center; justify-content: center; }
+.stopBarT { font-size: 16px; color: #FFFFFF; }
+
+/* 页内确认卡（遮蔽列表防误点） */
+.confirmMask { position: absolute; left: 6px; top: 124px; width: 200px; height: 274px; border-radius: 24px; background-color: #161B26; }
+.cfTitle { position: absolute; left: 10px; top: 18px; width: 180px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #4E87FF; }
+.cfName { position: absolute; left: 10px; top: 58px; width: 180px; height: 56px; line-height: 28px; text-align: center; font-size: 21px; color: #FFFFFF; lines: 2; text-overflow: ellipsis; }
+.cfTarget { position: absolute; left: 10px; top: 122px; width: 180px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.78); lines: 1; }
+.cfHint { position: absolute; left: 10px; top: 152px; width: 180px; height: 40px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.58); }
+.cfBtn { position: absolute; top: 210px; width: 84px; height: 42px; border-radius: 21px; align-items: center; justify-content: center; }
+.cfCancel { left: 12px; background-color: #2C2F3A; }
+.cfOk { left: 104px; background-color: #0D6EFF; }
+.cfBtnT { font-size: 16px; color: #FFFFFF; }
+</style>
+
+<script>
+import g from '../../utils/g'
+import life from '../../utils/pageLife'
+import pager from '../../utils/pager'
+import interconnectUtil from '../../utils/ic'
+import remoteProtocol from '../../utils/remoteProtocol'
+import remoteClient from '../../utils/remoteClient'
+
+/* 与 CSS 常量一一对应：5 条卡 + 底部留白 */
+const CARD_H = 46
+const CARD_GAP = 4
+const CARD_COUNT = pager.SIZE
+const PAD_H = 12
+const INNER_H = CARD_COUNT * (CARD_H + CARD_GAP) + PAD_H
+
+const state = {
+  client: null,
+  confirmItem: null,
+  confirmToken: ''
+}
+
+function decorItem(raw) {
+  const sText = remoteClient.quickStatusText(raw)
+  let badgeText = '执行'
+  let badgeBg = 'rgba(13,110,255,0.28)'
+  let badgeColor = '#8AB4FF'
+  if (raw.running) {
+    badgeText = '运行'
+    badgeBg = '#0D6EFF'
+    badgeColor = '#FFFFFF'
+  } else if (raw.status === 'on') {
+    badgeText = '开'
+    badgeBg = '#0D6EFF'
+    badgeColor = '#FFFFFF'
+  } else if (raw.status === 'off') {
+    badgeText = '关'
+    badgeBg = 'rgba(255,255,255,0.12)'
+    badgeColor = 'rgba(255,255,255,0.72)'
+  } else if (raw.status === 'unknown') {
+    badgeText = '未知'
+    badgeBg = 'rgba(255,193,7,0.20)'
+    badgeColor = '#FFD54F'
+  } else if (raw.status !== 'ready') {
+    badgeText = '不可用'
+    badgeBg = 'rgba(255,255,255,0.10)'
+    badgeColor = 'rgba(255,255,255,0.45)'
+  } else if (raw.confirm) {
+    badgeText = '确认'
+    badgeBg = 'rgba(255,152,0,0.24)'
+    badgeColor = '#FFB74D'
+  }
+  return {
+    id: raw.id,
+    name: raw.name,
+    group: raw.group,
+    status: raw.status,
+    confirm: !!raw.confirm,
+    running: !!raw.running,
+    statusText: sText,
+    badgeText: badgeText,
+    badgeBg: badgeBg,
+    badgeColor: badgeColor
+  }
+}
+
+export default life({
+  data: {
+    clock: '--:--',
+    lowPerf: g.lowPerf ? g.lowPerf.peek() : false,
+    group: 'common',
+    page: 1,
+    pageCount: 1,
+    items: [],
+    innerH: INNER_H,
+    link: 'waiting',
+    protoMode: 'unknown',
+    statusText: '等待手机连接',
+    notice: '',
+    emptyTitle: '等待手机连接',
+    emptySub: '连接后自动加载快捷动作',
+    activeRunId: '',
+    ringPlaying: false,
+    hasStopTarget: false,
+    stopLabel: '停止当前运行',
+    confirmVisible: false,
+    confirmName: '',
+    confirmTarget: ''
+  },
+
+  onShow() {
+    this.lowPerf = g.lowPerf ? g.lowPerf.peek() : false
+    this.armClient()
+  },
+
+  onHide() {
+    this.teardown()
+  },
+
+  onDestroy() {
+    this.teardown()
+  },
+
+  teardown() {
+    this.closeConfirm()
+    if (state.client) state.client.stop()
+  },
+
+  armClient() {
+    if (!state.client) {
+      const page = this
+      state.client = remoteClient.createRemoteClient({
+        ic: interconnectUtil,
+        protocol: remoteProtocol,
+        onEvent: (evt) => {
+          if (page.$valid) page.onClientEvent(evt)
+        }
+      })
+    }
+    state.client.start()
+    this.link = state.client.getLink()
+    this.protoMode = state.client.getMode()
+    this.statusText = remoteClient.linkText(this.link)
+    this.syncEmptyText()
+    if (state.client.getMode() === 'v2') {
+      this.loadPage(false)
+    }
+  },
+
+  onClientEvent(evt) {
+    if (!evt) return
+    if (evt.type === 'link') {
+      this.link = evt.link
+      this.statusText = remoteClient.linkText(evt.link)
+      this.syncEmptyText()
+      return
+    }
+    if (evt.type === 'caps' || evt.type === 'status') {
+      this.protoMode = state.client ? state.client.getMode() : 'unknown'
+      const caps = evt.caps || evt.status
+      this.syncStopState(
+        caps ? caps.activeRunId : '',
+        state.client ? state.client.isRingPlaying() : false
+      )
+      if (caps && caps.rec) {
+        this.notice = '手机正在录制手势'
+      }
+      if (evt.type === 'caps' && evt.mode === 'v2') {
+        this.loadPage(false)
+      } else if (evt.configChanged) {
+        this.notice = '配置已更新，正在刷新'
+        this.loadPage(true)
+      }
+      this.syncEmptyText()
+      return
+    }
+    if (evt.type === 'v1_fallback') {
+      this.protoMode = 'v1'
+      this.items = []
+      this.notice = evt.message || remoteClient.LEGACY_HINT
+      this.syncEmptyText()
+      return
+    }
+    if (evt.type === 'qpage' && evt.qpage) {
+      const qp = evt.qpage
+      if (qp.group !== this.group || qp.page !== this.page) return
+      this.pageCount = qp.pages > 0 ? qp.pages : 1
+      this.page = pager.clamp(qp.page, this.pageCount)
+      const list = []
+      const src = qp.items || []
+      const limit = Math.min(src.length, pager.SIZE)
+      for (let i = 0; i < limit; i++) list.push(decorItem(src[i]))
+      this.items = list
+      this.syncEmptyText()
+      return
+    }
+    if (evt.type === 'send_fail') {
+      this.notice = evt.text || '发送失败'
+      return
+    }
+    if (evt.type === 'timeout') {
+      if (evt.kind === 'qlist') this.syncEmptyText()
+      return
+    }
+    if (evt.type === 'receipt') {
+      if (state.client) {
+        this.syncStopState(state.client.getActiveRunId(), state.client.isRingPlaying())
+      }
+      if (evt.reason === remoteProtocol.REASONS.CONFIRM_REQUIRED && evt.actionId) {
+        const found = this.findItemById(evt.actionId)
+        this.openConfirm(found || { id: evt.actionId, name: evt.actionId, group: this.group, status: 'ready' }, evt.token)
+        this.notice = '请确认后执行'
+        return
+      }
+      if (evt.reason === remoteProtocol.REASONS.STALE_CONFIG) {
+        this.notice = '配置已更新，正在刷新'
+        this.loadPage(true)
+        return
+      }
+      this.notice = evt.text || '已执行'
+    }
+  },
+
+  findItemById(id) {
+    for (let i = 0; i < this.items.length; i++) {
+      if (this.items[i].id === id) return this.items[i]
+    }
+    return null
+  },
+
+  syncStopState(runId, ringPlaying) {
+    this.activeRunId = runId || ''
+    this.ringPlaying = !!ringPlaying
+    this.hasStopTarget = this.activeRunId.length > 0 || this.ringPlaying
+    if (this.activeRunId.length > 0 && this.ringPlaying) this.stopLabel = '停止全部运行'
+    else if (this.ringPlaying) this.stopLabel = '停止提示音'
+    else this.stopLabel = '停止当前组合'
+  },
+
+  syncEmptyText() {
+    if (this.protoMode === 'v1') {
+      this.emptyTitle = remoteClient.LEGACY_HINT
+      this.emptySub = '请升级手机伴侣使用快捷控制'
+      return
+    }
+    if (this.link === 'silent') {
+      this.emptyTitle = '手机未响应'
+      this.emptySub = '点分页或分组重试'
+      return
+    }
+    if (this.link === 'waiting' || this.protoMode === 'unknown') {
+      this.emptyTitle = '等待手机连接'
+      this.emptySub = '连接后自动加载快捷动作'
+      return
+    }
+    this.emptyTitle = '该分组暂无动作'
+    this.emptySub = '可在手机伴侣中添加卡片'
+  },
+
+  selectGroup(nextGroup) {
+    g.haptic.short()
+    this.closeConfirm()
+    if (nextGroup === this.group) {
+      this.loadPage(true)
+      return
+    }
+    this.group = nextGroup
+    this.page = 1
+    this.pageCount = 1
+    this.items = []
+    this.notice = ''
+    this.loadPage(false)
+  },
+
+  loadPage(force) {
+    if (!state.client) return
+    const res = state.client.requestQPage(this.group, this.page, { force: !!force })
+    if (!res.ok) {
+      if (res.reason === 'legacy-companion') {
+        this.protoMode = 'v1'
+        this.items = []
+      }
+      if (res.reason !== 'no-caps') {
+        this.notice = res.text || '加载失败'
+      }
+      this.syncEmptyText()
+    }
+  },
+
+  prevPage() {
+    this.turn(-1)
+  },
+
+  nextPage() {
+    this.turn(1)
+  },
+
+  turn(delta) {
+    const next = this.page + delta
+    if (next < 1 || next > this.pageCount) return
+    g.haptic.short()
+    this.closeConfirm()
+    this.page = next
+    this.loadPage(false)
+  },
+
+  tapItem(item) {
+    g.haptic.short()
+    if (!item || !item.id || !state.client) return
+    const blocked = remoteClient.quickItemBlockedReason(item, remoteProtocol)
+    if (blocked) {
+      this.notice = blocked
+      return
+    }
+    if (item.confirm) {
+      this.openConfirm(item, '')
+      return
+    }
+    this.execItem(item, false, '')
+  },
+
+  openConfirm(item, token) {
+    state.confirmItem = item
+    state.confirmToken = token || ''
+    this.confirmName = item.name || item.id
+    this.confirmTarget = remoteClient.quickGroupLabel(item.group) + ' · ' + remoteClient.quickStatusText(item)
+    this.confirmVisible = true
+  },
+
+  closeConfirm() {
+    state.confirmItem = null
+    state.confirmToken = ''
+    this.confirmVisible = false
+    this.confirmName = ''
+    this.confirmTarget = ''
+  },
+
+  cancelConfirm() {
+    g.haptic.short()
+    this.closeConfirm()
+    this.notice = '已取消'
+  },
+
+  submitConfirm() {
+    g.haptic.short()
+    const item = state.confirmItem
+    const token = state.confirmToken
+    this.closeConfirm()
+    if (!item) return
+    this.execItem(item, true, token)
+  },
+
+  execItem(item, confirmed, token) {
+    if (!state.client) return
+    const res = state.client.sendQExec(item.id, {
+      confirmed: !!confirmed,
+      token: token || ''
+    })
+    this.notice = res.ok ? '发送中…' : (res.text || '执行失败')
+  },
+
+  stopActive() {
+    g.haptic.short()
+    if (!state.client) return
+    let target = remoteProtocol.STOP_TARGETS.ALL
+    if (this.activeRunId.length > 0 && !this.ringPlaying) {
+      target = remoteProtocol.STOP_TARGETS.MACRO
+    } else if (this.ringPlaying && this.activeRunId.length === 0) {
+      target = remoteProtocol.STOP_TARGETS.RINGTONE
+    }
+    const res = state.client.sendStop(target, this.activeRunId)
+    this.notice = res.ok ? '已发送停止' : (res.text || '停止失败')
+  }
+})
+</script>

@@ -22,16 +22,21 @@ import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.DrawerListHandle
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Error1
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.icon.symbol.ExpressDeliveryTakeout
 import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
 import top.yukonga.miuix.kmp.icon.symbol.Feedback1
+import top.yukonga.miuix.kmp.icon.symbol.FullScreen
 import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Key
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Music1
 import top.yukonga.miuix.kmp.icon.symbol.Next
@@ -40,7 +45,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
 import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.icon.symbol.PasteEditPoint
+import top.yukonga.miuix.kmp.icon.symbol.Pin
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Reset
 import top.yukonga.miuix.kmp.icon.symbol.Scan
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
@@ -52,6 +59,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
 import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
 import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.icon.symbol.UniversalRemote
 import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.symbol.Symbol
@@ -92,6 +100,14 @@ object BandBoxIcons {
     val ChevronLeft: VariableSymbol = MiuixIcons.Symbol.ChevronBackward
     val DragHandle: VariableSymbol = MiuixIcons.Symbol.DrawerListHandle
     val Sort: VariableSymbol = MiuixIcons.Symbol.Sort1
+    val Lock: VariableSymbol = MiuixIcons.Symbol.Lock
+    val Pin: VariableSymbol = MiuixIcons.Symbol.Pin
+    val Hide: VariableSymbol = MiuixIcons.Symbol.Hide
+    val Undo: VariableSymbol = MiuixIcons.Symbol.Undo
+    val Reset: VariableSymbol = MiuixIcons.Symbol.Reset
+    val ArrowUp: VariableSymbol = MiuixIcons.Symbol.ExpandLess
+    val ArrowDown: VariableSymbol = MiuixIcons.Symbol.ExpandMore1
+    val FullScreen: VariableSymbol = MiuixIcons.Symbol.FullScreen
     val Link: VariableSymbol = MiuixIcons.Symbol.Link
     val OpenExternal: VariableSymbol = MiuixIcons.Symbol.OpenWithOtherApp
     val Import: VariableSymbol = MiuixIcons.Symbol.Import

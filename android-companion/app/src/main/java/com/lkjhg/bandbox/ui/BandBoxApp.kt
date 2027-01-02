@@ -50,10 +50,13 @@ import com.lkjhg.bandbox.ui.components.LocalTopInset
 import com.lkjhg.bandbox.ui.diagnostics.DiagnosticsScreen
 import com.lkjhg.bandbox.ui.feeds.FeedsScreen
 import com.lkjhg.bandbox.ui.home.HomeScreen
+import com.lkjhg.bandbox.ui.homelayout.HomeLayoutScreen
 import com.lkjhg.bandbox.ui.motion.LayerPose
 import com.lkjhg.bandbox.ui.motion.NavLayerRole
 import com.lkjhg.bandbox.ui.motion.PageMotion
+import com.lkjhg.bandbox.ui.remote.RemoteCalibrationScreen
 import com.lkjhg.bandbox.ui.remote.RemoteScreen
+import com.lkjhg.bandbox.ui.remote.RemoteTouchTestScreen
 import com.lkjhg.bandbox.ui.settings.SettingsScreen
 import com.lkjhg.bandbox.ui.theme.BandBoxAppTheme
 import com.lkjhg.bandbox.ui.theme.BandBoxTheme
@@ -110,6 +113,7 @@ fun BandBoxApp(startRoute: String? = null) {
         val palette = BandBoxTheme.palette
         val motion = BandBoxTheme.motion
         val nav = rememberNavigator(startRoute ?: Routes.HOME, motion)
+        val backGuardRef = remember { arrayOfNulls<() -> Boolean>(1) }
 
         PredictiveBackHandler(enabled = nav.canGoBack) { progress: Flow<BackEventCompat> ->
             try {
@@ -172,7 +176,7 @@ fun BandBoxApp(startRoute: String? = null) {
                         .fillMaxSize()
                         .background(palette.background)
                         .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Horizontal))
-                        .edgeBackGesture(nav),
+                        .edgeBackGesture(nav, backGuard = { backGuardRef[0]?.invoke() == true }),
                 ) {
                     // 页面层直接作为根 Box 子节点，保证 Z_LOWER < Z_BAR_BETWEEN < Z_UPPER < Z_BAR_TOP 生效。
                     nav.layers.forEach { layer ->
@@ -192,6 +196,13 @@ fun BandBoxApp(startRoute: String? = null) {
                                     }
                                 }
                             }
+                            val routeBackGuard = remember(layer.route, nav) {
+                                { guard: (() -> Boolean)? ->
+                                    if (layer.route == nav.current) {
+                                        backGuardRef[0] = guard
+                                    }
+                                }
+                            }
                             NavPage(
                                 layer = layer,
                                 nav = nav,
@@ -202,7 +213,11 @@ fun BandBoxApp(startRoute: String? = null) {
                                 },
                                 backdrop = layerBackdrop,
                             ) {
-                                RouteContent(route = layer.route, nav = nav)
+                                RouteContent(
+                                    route = layer.route,
+                                    nav = nav,
+                                    registerBackGuard = routeBackGuard,
+                                )
                             }
                         }
                     }
@@ -293,7 +308,10 @@ private fun Modifier.applyPose(pose: () -> LayerPose): Modifier = graphicsLayer 
 /**
  * 应用自己识别的边缘返回手势。
  */
-private fun Modifier.edgeBackGesture(nav: Navigator): Modifier = pointerInput(nav) {
+private fun Modifier.edgeBackGesture(
+    nav: Navigator,
+    backGuard: () -> Boolean = { false },
+): Modifier = pointerInput(nav) {
     val edgeZone = EDGE_ZONE.toPx()
     val slop = EDGE_SLOP.toPx()
     awaitEachGesture {
@@ -324,6 +342,7 @@ private fun Modifier.edgeBackGesture(nav: Navigator): Modifier = pointerInput(na
                     val dy = change.position.y - down.position.y
                     val inward = if (edge == Navigator.EDGE_LEFT) dx else -dx
                     if (inward < slop || abs(dx) < abs(dy)) continue
+                    if (backGuard()) break
                     if (!nav.onAppBackEvent(0f, edge)) break
                     dragging = true
                     startX = change.position.x
@@ -381,11 +400,19 @@ private fun Modifier.drawPose(
 
 /** 路由 → 页面。未知路由回首页。 */
 @Composable
-private fun RouteContent(route: String, nav: Navigator) {
+private fun RouteContent(
+    route: String,
+    nav: Navigator,
+    registerBackGuard: ((() -> Boolean)?) -> Unit = {},
+) {
     when (route) {
         Routes.HOME -> HomeScreen(
             onNavigate = { nav.navigate(it) },
             onSelectTab = { nav.selectTab(it) },
+        )
+        Routes.HOME_LAYOUT -> HomeLayoutScreen(
+            onBack = { nav.goBack() },
+            registerBackGuard = registerBackGuard,
         )
         Routes.TRANSFER -> TransferHubScreen(onNavigate = { nav.navigate(it) })
         Routes.FEEDS -> FeedsScreen()
@@ -399,7 +426,18 @@ private fun RouteContent(route: String, nav: Navigator) {
         Routes.NOTE -> NoteScreen(onBack = { nav.goBack() })
         Routes.CLIPBOARD -> ClipboardScreen(onBack = { nav.goBack() })
         Routes.BACKUP -> BackupScreen(onBack = { nav.goBack() })
-        Routes.REMOTE -> RemoteScreen(onBack = { nav.goBack() })
+        Routes.REMOTE -> RemoteScreen(
+            onBack = { nav.goBack() },
+            onOpenCalibration = { nav.navigate(Routes.REMOTE_CALIBRATION) },
+            onOpenTouchTest = { nav.navigate(Routes.REMOTE_TOUCH_TEST) },
+        )
+        Routes.REMOTE_CALIBRATION -> RemoteCalibrationScreen(
+            onBack = { nav.goBack() },
+        )
+        Routes.REMOTE_TOUCH_TEST -> RemoteTouchTestScreen(
+            onBack = { nav.goBack() },
+            onOpenDraftEditor = { nav.goBack() },
+        )
         else -> HomeScreen(onNavigate = { nav.navigate(it) })
     }
 }

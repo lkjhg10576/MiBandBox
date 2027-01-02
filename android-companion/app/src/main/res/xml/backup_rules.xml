@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 及以下自动备份规则（android:fullBackupContent）。
+  仅排除本机私有组合手势目录 remote_macros/，避免触摸轨迹随系统云备份外传。
+-->
+<full-backup-content>
+    <exclude domain="file" path="remote_macros/" />
+</full-backup-content>

@@ -507,6 +507,7 @@ import layoutApi from '../../utils/homeLayout'
 import homeEvents from '../../utils/homeEvents'
 import homeToday from '../../utils/homeToday'
 import homeTools from '../../utils/homeTools'
+import homeBridge from '../../utils/homeBridge'
 import homePaging from '../../utils/homePaging'
 import pager from '../../utils/pager'
 import { HOME, SCREEN, SHAPE, SAFE } from '../../common/layout.js'
@@ -587,6 +588,7 @@ export default life({
     lastSwipeAt = 0
     this.watchLayout()
     this._visible = true
+    this.armHomeBridge()
     this.resetSwipe()
     this.syncAllOnShow()
     this.refresh()
@@ -596,6 +598,7 @@ export default life({
     this._pendingMount = null
     this._asx = null
     this._asy = null
+    this.disarmHomeBridge()
     this.resetSwipe()
     this.clearPendingPage()
     this.clearRemount()
@@ -603,10 +606,34 @@ export default life({
   },
   onDestroy() {
     this._visible = false
+    this.disarmHomeBridge()
     this.resetSwipe()
     this.clearPendingPage()
     this.clearRemount()
     this.unwatchLayout()
+  },
+  armHomeBridge() {
+    const page = this
+    if (this._homeBridgeOff) return
+    this._homeBridgeOff = homeBridge.init({
+      apps,
+      getLayoutApi: () => (page.$valid ? layoutApi.api(page) : null),
+      onSaved: (info) => {
+        if (!page.$valid || !page._visible) return
+        page._keepFromLong = false
+        if (info && info.layoutApplied) {
+          const app = layoutApi.api(page)
+          if (app && app.setHomeLayout) app.setHomeLayout(info.layout)
+        }
+        page.syncAllOnShow()
+      }
+    })
+  },
+  disarmHomeBridge() {
+    if (this._homeBridgeOff) {
+      try { this._homeBridgeOff() } catch (e) {}
+      this._homeBridgeOff = null
+    }
   },
   /** 取消待处理翻页：导航开始、布局切换、隐藏/销毁、低性能重建都走这一处 */
   clearPendingPage() {
@@ -653,10 +680,14 @@ export default life({
       if (!page.$valid || !page._visible) return
       const nextLow = g.lowPerf ? g.lowPerf.peek() : false
       const lowChanged = page.lowPerf !== nextLow
-      const rawMode = (app && app.getHomeLayout && app.isHomeLayoutReady && app.isHomeLayoutReady())
+      const layoutDirty = homeBridge.consumeLayoutDirty()
+      const rawMode = (!layoutDirty && app && app.getHomeLayout && app.isHomeLayoutReady && app.isHomeLayoutReady())
         ? app.getHomeLayout()
         : g.kv.get('home', 'grid')
       const nextLayout = homePaging.normalizeHomeLayout(rawMode)
+      if (layoutDirty && app && app.setHomeLayout) {
+        app.setHomeLayout(nextLayout)
+      }
 
       homeToday.read((on) => {
         if (!page.$valid || !page._visible) return
@@ -684,7 +715,11 @@ export default life({
   syncToolList(targetLayout, prefs, lowChanged, nextLow) {
     const page = this
     const sameLayout = this._builtLayout === targetLayout && this.layoutReady
-    const prefsSig = homePaging.buildPrefsSignature(targetLayout, prefs)
+    const useCustomOrder = homeTools.customOrderEnabled(targetLayout, HOME.cols)
+    const effectivePrefs = useCustomOrder
+      ? prefs
+      : { pin: (prefs && prefs.pin) || [], fav: (prefs && prefs.fav) || [], hide: (prefs && prefs.hide) || [] }
+    const prefsSig = homePaging.buildPrefsSignature(targetLayout, effectivePrefs)
     const prefsChanged = prefsSig !== this._prefsSig
     // 布局、偏好都没变时不重建完整工具列表，直接复用现有 _allItems
     const unchanged = sameLayout && !lowChanged && !prefsChanged
@@ -696,8 +731,8 @@ export default life({
 
     const buildItems = function () {
       const raw = targetLayout === 'cat'
-        ? homeTools.buildCatRows(catData.CATS, apps, prefs)
-        : homeTools.buildMain(apps, prefs)
+        ? homeTools.buildCatRows(catData.CATS, apps, effectivePrefs)
+        : homeTools.buildMain(apps, effectivePrefs)
       const s = homePaging.buildSignature(targetLayout, raw)
       const view = targetLayout === 'cat'
         ? homePaging.trimCatItems(raw)

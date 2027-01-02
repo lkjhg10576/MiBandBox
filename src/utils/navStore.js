@@ -79,6 +79,43 @@ function replaceFrame(route, params) {
   }
 }
 
+function normRoute(route) {
+  let s = String(route || '').trim()
+  if (!s) return ''
+  if (s.charAt(0) !== '/') s = '/' + s
+  if (s.length > 1 && s.charAt(s.length - 1) === '/') s = s.slice(0, -1)
+  return s
+}
+
+function findBelowIndex(route, opts) {
+  ensureHome()
+  const target = normRoute(route)
+  if (!target) return -1
+  const skipFrozen = !!(opts && opts.skipFrozen)
+  for (let i = store.frames.length - 2; i >= 0; i--) {
+    const f = store.frames[i]
+    if (!f || normRoute(f.route) !== target) continue
+    if (skipFrozen && f.frozen) continue
+    return i
+  }
+  return -1
+}
+
+function findBelow(route, opts) {
+  const idx = findBelowIndex(route, opts)
+  return idx >= 0 ? store.frames[idx] : null
+}
+
+function popTo(route, opts) {
+  const idx = findBelowIndex(route, opts)
+  if (idx < 0) return null
+  while (store.frames.length - 1 > idx) {
+    const old = store.frames.pop()
+    if (old && old.id) dropCapsule(old.id)
+  }
+  return store.frames[idx] || null
+}
+
 function popFrame() {
   ensureHome()
   if (store.frames.length <= 1) return store.frames[0] || null
@@ -290,6 +327,8 @@ export default {
   pushFrame,
   replaceFrame,
   popFrame,
+  findBelow,
+  popTo,
   current,
   previous,
   freezeCurrent,

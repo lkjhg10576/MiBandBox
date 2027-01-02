@@ -3116,40 +3116,254 @@
     ],
     "src/pages/remote/remote.ux": [
       [
-        ".keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }",
-        ".keyUp { left: 184px; top: 120px; width: 64px; height: 80px; }"
+        ".keyUp { left: 74px; top: 92px; width: 64px; height: 62px; }",
+        ".keyUp { left: 180px; top: 104px; width: 72px; height: 70px; }"
       ],
       [
-        ".keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }",
-        ".keyLeft { left: 112px; top: 220px; width: 62px; height: 80px; }"
+        ".keyLeft { left: 6px; top: 162px; width: 62px; height: 62px; }",
+        ".keyLeft { left: 96px; top: 186px; width: 72px; height: 70px; }"
       ],
       [
-        ".keyMid { left: 74px; top: 188px; width: 64px; height: 64px;",
-        ".keyMid { left: 184px; top: 228px; width: 64px; height: 64px;"
+        ".keyMid { left: 74px; top: 162px; width: 64px; height: 62px; border-radius: 31px;",
+        ".keyMid { left: 180px; top: 186px; width: 72px; height: 70px; border-radius: 35px;"
       ],
       [
-        ".keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }",
-        ".keyRight { left: 258px; top: 220px; width: 62px; height: 80px; }"
+        ".keyRight { left: 144px; top: 162px; width: 62px; height: 62px; }",
+        ".keyRight { left: 264px; top: 186px; width: 72px; height: 70px; }"
       ],
       [
-        ".keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }",
-        ".keyDown { left: 184px; top: 320px; width: 64px; height: 80px; }"
+        ".keyDown { left: 74px; top: 232px; width: 64px; height: 62px; }",
+        ".keyDown { left: 180px; top: 268px; width: 72px; height: 70px; }"
       ],
       [
-        ".status { position: absolute; left: 0px; top: 354px; width: 212px;",
-        ".status { position: absolute; left: 0px; top: 404px; width: 432px;"
+        ".status { position: absolute; left: 0px; top: 300px; width: 212px;",
+        ".status { position: absolute; left: 0px; top: 348px; width: 432px;"
       ],
       [
-        ".notice { position: absolute; left: 0px; top: 378px; width: 212px;",
-        ".notice { position: absolute; left: 0px; top: 428px; width: 432px;"
+        ".notice { position: absolute; left: 0px; top: 322px; width: 212px;",
+        ".notice { position: absolute; left: 0px; top: 372px; width: 432px;"
       ],
       [
-        ".keepBtn { left: 7px; top: 410px; width: 80px; }",
-        ".keepBtn { left: 82px; top: 456px; width: 112px; }"
+        ".keepBtn { left: 6px; top: 348px; width: 92px; }",
+        ".keepBtn { left: 82px; top: 400px; width: 124px; }"
       ],
       [
-        ".motionBtn { left: 93px; top: 410px; width: 112px; }",
-        ".motionBtn { left: 206px; top: 456px; width: 144px; }"
+        ".motionBtn { left: 104px; top: 348px; width: 102px; }",
+        ".motionBtn { left: 218px; top: 400px; width: 132px; }"
+      ],
+      [
+        ".modeSwitchBtn { position: absolute; left: 6px; top: 396px; width: 200px;",
+        ".modeSwitchBtn { position: absolute; left: 82px; top: 448px; width: 268px;"
+      ],
+      [
+        ".modeSwitchHalf { width: 122px; }",
+        ".modeSwitchHalf { width: 168px; }"
+      ],
+      [
+        ".stopMiniBtn { position: absolute; left: 134px; top: 396px; width: 72px;",
+        ".stopMiniBtn { position: absolute; left: 260px; top: 448px; width: 90px;"
+      ],
+      [
+        ".padSurface { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px;",
+        ".padSurface { position: absolute; left: 0px; top: 0px; width: 432px; height: 514px;"
+      ],
+      [
+        ".padClock { position: absolute; left: 0px; top: 22px; width: 212px;",
+        ".padClock { position: absolute; left: 0px; top: 22px; width: 432px;"
+      ],
+      [
+        ".padInfo { position: absolute; left: 6px; top: 44px; width: 200px;",
+        ".padInfo { position: absolute; left: 16px; top: 44px; width: 400px;"
+      ],
+      [
+        ".padNotice { position: absolute; left: 6px; top: 66px; width: 200px;",
+        ".padNotice { position: absolute; left: 16px; top: 66px; width: 400px;"
+      ],
+      [
+        ".padPlaceholder { position: absolute; left: 10px; top: 170px; width: 192px;",
+        ".padPlaceholder { position: absolute; left: 66px; top: 168px; width: 300px;"
+      ],
+      [
+        ".padEmptyBtn { position: absolute; left: 16px; width: 180px;",
+        ".padEmptyBtn { position: absolute; left: 96px; width: 240px;"
+      ],
+      [
+        ".padEmptyRefresh { top: 300px;",
+        ".padEmptyRefresh { top: 298px;"
+      ],
+      [
+        ".padEmptyKeys { top: 348px;",
+        ".padEmptyKeys { top: 346px;"
+      ],
+      [
+        ".padEmptyStop { position: absolute; left: 16px; top: 396px; width: 180px;",
+        ".padEmptyStop { position: absolute; left: 96px; top: 394px; width: 240px;"
+      ],
+      [
+        ".padMenuBtn { position: absolute; left: 74px; top: 432px; width: 64px;",
+        ".padMenuBtn { position: absolute; left: 176px; top: 454px; width: 80px;"
+      ],
+      [
+        ".padMenuBtnHalf { left: 42px; width: 62px; }",
+        ".padMenuBtnHalf { left: 138px; width: 74px; }"
+      ],
+      [
+        ".padStopPill { position: absolute; left: 110px; top: 432px; width: 60px;",
+        ".padStopPill { position: absolute; left: 220px; top: 454px; width: 74px;"
+      ],
+      [
+        ".padMenuPanel { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px;",
+        ".padMenuPanel { position: absolute; left: 0px; top: 0px; width: 432px; height: 514px;"
+      ],
+      [
+        ".pmCard { position: absolute; left: 6px; top: 136px; width: 200px;",
+        ".pmCard { position: absolute; left: 76px; top: 140px; width: 280px;"
+      ],
+      [
+        ".pmBtn { position: absolute; width: 88px;",
+        ".pmBtn { position: absolute; width: 128px;"
+      ],
+      [
+        ".pmBtnWide { position: absolute; left: 8px; width: 184px;",
+        ".pmBtnWide { position: absolute; left: 8px; width: 264px;"
+      ],
+      [
+        ".pmR1C2 { left: 104px; top: 14px; }",
+        ".pmR1C2 { left: 144px; top: 14px; }"
+      ],
+      [
+        ".pmR2C2 { left: 104px; top: 66px; }",
+        ".pmR2C2 { left: 144px; top: 66px; }"
+      ],
+      [
+        ".pmR3C2 { left: 104px; top: 118px; }",
+        ".pmR3C2 { left: 144px; top: 118px; }"
+      ],
+      [
+        ".padConfirmCard { position: absolute; left: 6px; top: 136px; width: 200px;",
+        ".padConfirmCard { position: absolute; left: 76px; top: 140px; width: 280px;"
+      ],
+      [
+        ".pcTitle { position: absolute; left: 12px; top: 18px; width: 176px;",
+        ".pcTitle { position: absolute; left: 16px; top: 18px; width: 248px;"
+      ],
+      [
+        ".pcMsg { position: absolute; left: 14px; top: 56px; width: 172px;",
+        ".pcMsg { position: absolute; left: 16px; top: 56px; width: 248px;"
+      ],
+      [
+        ".pcBtn { position: absolute; top: 164px; width: 84px;",
+        ".pcBtn { position: absolute; top: 164px; width: 122px;"
+      ],
+      [
+        ".pcCancel { left: 104px; background-color: #2C2F3A; }",
+        ".pcCancel { left: 146px; background-color: #2C2F3A; }"
+      ],
+      [
+        ".padClockHit { position: absolute; left: 0px; top: 0px; width: 212px; height: 44px; }",
+        ".padClockHit { position: absolute; left: 0px; top: 0px; width: 432px; height: 44px; }"
+      ]
+    ],
+    "src/pages/quickctl/quickctl.ux": [
+      [
+        ".tab { position: absolute; top: 92px; width: 49px;",
+        ".tab { position: absolute; top: 92px; width: 98px;"
+      ],
+      [
+        ".tabCommon { left: 3px; }",
+        ".tabCommon { left: 8px; }"
+      ],
+      [
+        ".tabMedia { left: 55px; }",
+        ".tabMedia { left: 114px; }"
+      ],
+      [
+        ".tabTools { left: 107px; }",
+        ".tabTools { left: 220px; }"
+      ],
+      [
+        ".tabApps { left: 159px; }",
+        ".tabApps { left: 326px; }"
+      ],
+      [
+        ".pager { position: absolute; left: 3px; width: 206px;",
+        ".pager { position: absolute; left: 8px; width: 416px;"
+      ],
+      [
+        ".pagerBot { top: 422px; }",
+        ".pagerBot { top: 456px; }"
+      ],
+      [
+        ".body { position: absolute; left: 0px; top: 166px; width: 212px; height: 230px; }",
+        ".body { position: absolute; left: 0px; top: 166px; width: 432px; height: 262px; }"
+      ],
+      [
+        ".inner { width: 212px;",
+        ".inner { width: 432px;"
+      ],
+      [
+        ".qCard { width: 206px; height: 46px; margin: 0px 3px 4px 3px;",
+        ".qCard { width: 416px; height: 46px; margin: 0px 8px 4px 8px;"
+      ],
+      [
+        ".qMeta { width: 126px;",
+        ".qMeta { width: 334px;"
+      ],
+      [
+        ".qName { width: 126px;",
+        ".qName { width: 334px;"
+      ],
+      [
+        ".qSub { width: 126px;",
+        ".qSub { width: 334px;"
+      ],
+      [
+        ".empty { width: 212px;",
+        ".empty { width: 432px;"
+      ],
+      [
+        ".pad { width: 212px;",
+        ".pad { width: 432px;"
+      ],
+      [
+        ".notice { position: absolute; left: 4px; top: 398px; width: 204px;",
+        ".notice { position: absolute; left: 8px; top: 432px; width: 416px;"
+      ],
+      [
+        ".stopBar { position: absolute; left: 3px; top: 422px; width: 206px;",
+        ".stopBar { position: absolute; left: 8px; top: 456px; width: 416px;"
+      ],
+      [
+        ".confirmMask { position: absolute; left: 6px; top: 124px; width: 200px;",
+        ".confirmMask { position: absolute; left: 56px; top: 140px; width: 320px;"
+      ],
+      [
+        ".cfTitle { position: absolute; left: 10px; top: 18px; width: 180px;",
+        ".cfTitle { position: absolute; left: 20px; top: 18px; width: 280px;"
+      ],
+      [
+        ".cfName { position: absolute; left: 10px; top: 58px; width: 180px;",
+        ".cfName { position: absolute; left: 20px; top: 58px; width: 280px;"
+      ],
+      [
+        ".cfTarget { position: absolute; left: 10px; top: 122px; width: 180px;",
+        ".cfTarget { position: absolute; left: 20px; top: 122px; width: 280px;"
+      ],
+      [
+        ".cfHint { position: absolute; left: 10px; top: 152px; width: 180px;",
+        ".cfHint { position: absolute; left: 20px; top: 152px; width: 280px;"
+      ],
+      [
+        ".cfBtn { position: absolute; top: 210px; width: 84px;",
+        ".cfBtn { position: absolute; top: 210px; width: 132px;"
+      ],
+      [
+        ".cfCancel { left: 12px; background-color: #2C2F3A; }",
+        ".cfCancel { left: 20px; background-color: #2C2F3A; }"
+      ],
+      [
+        ".cfOk { left: 104px; background-color: #0D6EFF; }",
+        ".cfOk { left: 168px; background-color: #0D6EFF; }"
       ]
     ],
     "src/pages/clipboard/clipboard.ux": [

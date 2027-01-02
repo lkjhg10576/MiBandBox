@@ -47,6 +47,18 @@ import prompt from '@system.prompt'
 import inputResult from '../../../utils/inputResult'
 import life from '../../../utils/pageLife'
 
+const MAX_AUTO_TITLE = 20
+
+function trimSurrogate(s, max) {
+  let out = String(s || '')
+  if (max > 0 && out.length > max) {
+    out = out.slice(0, max)
+    const last = out.charCodeAt(out.length - 1)
+    if (last >= 0xd800 && last <= 0xdbff) out = out.slice(0, -1)
+  }
+  return out
+}
+
 export default life({
   protected: { name: '' },
   private: {
@@ -56,6 +68,7 @@ export default life({
     active: 'title',
     oldName: '',
     loaded: false,
+    saving: false,
     timer: null
   },
   onShow() {
@@ -65,8 +78,13 @@ export default life({
     // ② 同一份结果只能 take 一次，所以标题/正文合并在同一个回调里分支处理。
     inputResult.take((r) => {
       if (!r || !this.$valid) return
-      if (r.field === 'nbTitle') this.title = String(r.value || '')
-      else if (r.field === 'nbBody') this.body = String(r.value || '')
+      if (r.field === 'nbTitle') {
+        this._titleEdited = true
+        this.title = String(r.value || '')
+      } else if (r.field === 'nbBody') {
+        this._bodyEdited = true
+        this.body = String(r.value || '')
+      }
     })
     // 文档重载只在首次进入时做（loaded 守卫）：否则从输入页返回时，
     // 这里会把刚从输入页取回的标题/正文重新覆盖成旧值。
@@ -74,21 +92,33 @@ export default life({
       this.loaded = true
       docs.read('notes', this.name, (text) => {
         if (!this.$valid) return
-        const raw = text || ''
-        const pos = raw.indexOf('\n')
+        if (text === null || text === undefined) {
+          prompt.showToast({ message: '笔记读取失败', duration: 1500 })
+          return
+        }
+        const pos = text.indexOf('\n')
         if (pos >= 0) {
-          this.title = raw.slice(0, pos)
-          this.body = raw.slice(pos + 1)
+          if (!this._titleEdited) this.title = text.slice(0, pos)
+          if (!this._bodyEdited) this.body = text.slice(pos + 1)
         } else {
-          this.title = raw
-          this.body = ''
+          if (!this._titleEdited) this.title = text
+          if (!this._bodyEdited) this.body = ''
         }
       })
     }
   },
   onHide() {
+    if (this._removeTimer) {
+      clearTimeout(this._removeTimer)
+      this._removeTimer = null
+      this.saving = false
+    }
   },
   onDestroy() {
+    if (this._removeTimer) {
+      clearTimeout(this._removeTimer)
+      this._removeTimer = null
+    }
   },
   openTitle() {
     this.active = 'title'
@@ -115,28 +145,49 @@ export default life({
     })
   },
   save() {
+    if (this.saving) return
+    this.saving = true
     let name = docs.safeName(this.title)
     if (!name) {
       const firstLine = (this.body || '').split('\n')[0]
-      name = docs.safeName(firstLine || '未命名笔记')
+      name = trimSurrogate(docs.safeName(firstLine || '未命名笔记'), MAX_AUTO_TITLE)
     }
     if (!name) name = '未命名笔记'
     const text = name + '\n' + this.body
+    const oldName = this.oldName
     const page = this
     docs.save('notes', name, text, (ok) => {
       if (!page.$valid) return
       if (!ok) {
+        page.saving = false
         prompt.showToast({ message: '保存失败，请重试', duration: 1500 })
         return
       }
-      const renamed = this.oldName && this.oldName !== name
-      if (renamed) {
-        docs.remove('notes', this.oldName, () => {})
+      const renamed = !!(oldName && oldName !== name)
+      let navigated = false
+      const finish = () => {
+        if (navigated) return
+        navigated = true
+        if (page._removeTimer) {
+          clearTimeout(page._removeTimer)
+          page._removeTimer = null
+        }
+        if (!page.$valid) return
+        g.haptic.short()
+        prompt.showToast({ message: '保存成功', duration: 1200 })
+        const okNav = renamed
+          ? g.router.backTo('/pages/notebook/list', page)
+          : g.router.back(page)
+        if (!okNav) page.saving = false
       }
-      g.haptic.short()
-      prompt.showToast({ message: '保存成功', duration: 1200 })
-      if (renamed) g.router.replace('/pages/notebook/list')
-      else g.router.back()
+      if (renamed) {
+        // 等待旧文件删除完再返回列表，避免列表中闪出已删旧笔记；
+        // 非 band9 下 rawRemove 无超时，1500ms 兜底防保存态永久卡死。
+        page._removeTimer = setTimeout(finish, 1500)
+        docs.remove('notes', oldName, finish)
+      } else {
+        finish()
+      }
     })
   }
 })

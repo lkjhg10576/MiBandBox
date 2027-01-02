@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs'
 import { createRemoteMotion } from '../src/utils/remoteMotion.js'
 import { createInterconnect } from '../src/utils/interconnectCore.js'
 import remoteProtocol from '../src/utils/remoteProtocol.js'
+import remotePad from '../src/utils/remotePad.js'
+import remoteClient from '../src/utils/remoteClient.js'
+import remoteGesture from '../src/utils/remoteGesture.js'
+import { HEAD_EXIT_DOUBLE_TAP_MS } from '../src/utils/homePaging.js'
+import { SCREEN } from '../src/common/layout.js'
 
 const waves = [
   ['up', 1, 9], ['down', -1, -9], ['left', -9, 2], ['right', 9, -2]
@@ -122,6 +127,7 @@ const phone = { send({ data }) { sent.push(data) } }
 const interconnectUtil = createInterconnect({ instance: () => phone }, {})
 const page = load('pages/remote/remote.ux', {
   accelHub, createRemoteMotion, remoteProtocol, interconnectUtil,
+  remotePad, remoteClient, remoteGesture, HEAD_EXIT_DOUBLE_TAP_MS, SCREEN,
   life: opts => opts,
   g: { haptic: { short() {}, pattern() {} }, screen: { leave() {}, enter() {} } },
   Date: { now: () => now },
@@ -129,7 +135,8 @@ const page = load('pages/remote/remote.ux', {
   clearTimeout(fn) { timers.delete(fn) }
 })
 Object.assign(page, page.data, { $valid: true })
-page.arm()
+page.armClient()
+sent.length = 0 // 丢弃 armClient.start() 发出的 v2 hello 协商帧
 assert.equal(page.motionOn, false)
 assert.equal(sensorFrame, undefined)
 page.toggleMotion()

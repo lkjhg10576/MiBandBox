@@ -111,6 +111,7 @@ const ROUTES = [
   'pages/reaction',
   'pages/kinship',
   'pages/remote',
+  'pages/quickctl',
   'pages/clipboard',
   'pages/clipboard/show',
   'pages/backup',

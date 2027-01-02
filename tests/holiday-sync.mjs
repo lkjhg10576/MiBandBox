@@ -115,6 +115,16 @@ test('慢读与新帧串行，跨年部分更新保留旧月，已确认空月�
 })
 
 test('真实页面在推送后保留选中日期，显示休、班及普通日周数，离页后停止刷新', async () => {
+  // 冻结「今天」为 2026-12-31（非节假日），避免在元旦假期运行时 1 月 2 日额外带上 today 标记
+  const RealDate = globalThis.Date
+  class FixedDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(2026, 11, 31)
+      else super(...args)
+    }
+  }
+  globalThis.Date = FixedDate
+  try {
   const calendarCircle = await load('calendarCircle')
   const { send } = setup('bad-json')
   const script = readFileSync(new URL('../src/pages/calendar/calendar.ux', import.meta.url), 'utf8')
@@ -173,6 +183,9 @@ test('真实页面在推送后保留选中日期，显示休、班及普通日�
   cPage.onDestroy()
   inbox.dispose()
   link.dispose()
+  } finally {
+    globalThis.Date = RealDate
+  }
 })
 
 test('今天恰逢放假或补班时保留今日标记，普通周末和空格不误标', () => {

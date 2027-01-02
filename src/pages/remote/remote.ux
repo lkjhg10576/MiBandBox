@@ -3,47 +3,180 @@
 
 <template>
   <div class="page"><div class="napWrap" if="{{ !awake }}"><text class="napLoadT">加载中…</text></div><div class="napWrap" if="{{ awake }}">
-    <pagehead title="翻页器" clock="{{ clock }}" noback="{{ true }}"></pagehead>
+    <pagehead title="触屏器" clock="{{ clock }}" noback="{{ true }}" if="{{ mode === 'keys' || mode === 'padConfirm' }}"></pagehead>
 
-    <!-- 十字五键与底部开关同屏，圆屏由 remoteCirclePairs 整组居中。 -->
-    <div class="key keyUp" style="background-color: {{ litKey === 'up' ? '#0D6EFF' : '#262626' }};" @click="press('up')"><text class="f keyT">上</text></div>
+    <!-- 五键模式（老用户升级默认保持五键，可一键切到触控板） -->
+    <div class="key keyUp" if="{{ mode === 'keys' }}" style="background-color: {{ litKey === 'up' ? '#0D6EFF' : '#262626' }};" @click="press('up')"><text class="f keyT">上</text></div>
 
-    <div class="key keyLeft" style="background-color: {{ litKey === 'left' ? '#0D6EFF' : '#262626' }};" @click="press('left')"><text class="f keyT">左</text></div>
-    <div class="key keyMid" @click="press('tap')"><text class="f keyT">中</text></div>
-    <div class="key keyRight" style="background-color: {{ litKey === 'right' ? '#0D6EFF' : '#262626' }};" @click="press('right')"><text class="f keyT">右</text></div>
+    <div class="key keyLeft" if="{{ mode === 'keys' }}" style="background-color: {{ litKey === 'left' ? '#0D6EFF' : '#262626' }};" @click="press('left')"><text class="f keyT">左</text></div>
+    <div class="key keyMid" if="{{ mode === 'keys' }}" @click="press('tap')"><text class="f keyT">中</text></div>
+    <div class="key keyRight" if="{{ mode === 'keys' }}" style="background-color: {{ litKey === 'right' ? '#0D6EFF' : '#262626' }};" @click="press('right')"><text class="f keyT">右</text></div>
 
-    <div class="key keyDown" style="background-color: {{ litKey === 'down' ? '#0D6EFF' : '#262626' }};" @click="press('down')"><text class="f keyT">下</text></div>
+    <div class="key keyDown" if="{{ mode === 'keys' }}" style="background-color: {{ litKey === 'down' ? '#0D6EFF' : '#262626' }};" @click="press('down')"><text class="f keyT">下</text></div>
 
-    <text class="f status">{{ statusText }}</text>
-    <text class="f notice">{{ notice || (motionOn ? '手环侧立，稍停后挥手' : '') }}</text>
+    <text class="f status" if="{{ mode === 'keys' }}">{{ statusText }}</text>
+    <text class="f notice" if="{{ mode === 'keys' }}">{{ notice || (motionOn ? '手环侧立，稍停后挥手' : '') }}</text>
 
-    <div class="toggle keepBtn" @click="toggleKeep"><text class="f toggleT">常亮 {{ keepOn ? '开' : '关' }}</text></div>
-    <div class="toggle motionBtn" style="background-color: {{ motionOn ? '#0D6EFF' : '#262626' }};" @click="toggleMotion">
-      <text class="f toggleT">体感模式 {{ motionOn ? '开' : '关' }}</text>
+    <div class="toggle keepBtn" if="{{ mode === 'keys' }}" @click="toggleKeep"><text class="f toggleT">常亮 {{ keepOn ? '开' : '关' }}</text></div>
+    <div class="toggle motionBtn" if="{{ mode === 'keys' }}" style="background-color: {{ motionOn ? '#0D6EFF' : '#262626' }};" @click="toggleMotion">
+      <text class="f toggleT">体感 {{ motionOn ? '开' : '关' }}</text>
     </div>
 
-    <backbtn></backbtn>
+    <div class="modeSwitchBtn {{ hasActiveRun ? 'modeSwitchHalf' : '' }}" if="{{ mode === 'keys' }}" @click="switchMode('pad')">
+      <text class="f modeSwitchT">切到触控板</text>
+    </div>
+    <div class="stopMiniBtn" if="{{ mode === 'keys' && hasActiveRun }}" @click="stopActive">
+      <text class="f stopMiniT">停止</text>
+    </div>
+
+    <!-- 触控板进入前提醒（点确定进入触控板，点取消退出触控板回到五键模式） -->
+    <div class="padConfirmCard" if="{{ mode === 'padConfirm' }}">
+      <text class="f pcTitle">触控板提醒</text>
+      <text class="f pcMsg">触控板模式下，需要通过双击顶部时间区域以退出。</text>
+      <div class="pcBtn pcOk" @click="confirmPadEnter"><text class="f pcBtnT">确定</text></div>
+      <div class="pcBtn pcCancel" @click="cancelPadConfirm"><text class="f pcBtnT">取消</text></div>
+    </div>
+
+    <!-- 触控板模式（整块手环屏幕直通映射，自动识别单击/双击/长按/滑动/拖动/双指缩放） -->
+    <div class="padSurface" if="{{ mode === 'pad' }}" @touchstart="onPadTouchStart" @touchmove="onPadTouchMove" @touchend="onPadTouchEnd" @touchcancel="onPadTouchCancel">
+      <div class="gridV" if="{{ padReady }}" style="left: {{ gV1 }}px; height: {{ surfH }}px;"></div>
+      <div class="gridV" if="{{ padReady }}" style="left: {{ gV2 }}px; height: {{ surfH }}px;"></div>
+      <div class="gridH" if="{{ padReady }}" style="top: {{ gH1 }}px; width: {{ surfW }}px;"></div>
+      <div class="gridH" if="{{ padReady }}" style="top: {{ gH2 }}px; width: {{ surfW }}px;"></div>
+      <div class="topEdge" if="{{ padReady }}" style="left: {{ topMarkL }}px; top: {{ topMarkT }}px; width: {{ topMarkW }}px; height: {{ topMarkH }}px; background-color: {{ boardRotateDeg !== 0 ? '#4E87FF' : 'rgba(78,135,255,0.45)' }};"></div>
+
+      <text class="f padClock">{{ clock }}</text>
+      <text class="f padInfo">{{ padInfoText }}</text>
+      <text class="f padNotice" if="{{ padReady && notice }}">{{ notice }}</text>
+
+      <div class="startDot" if="{{ startDotVisible }}" style="left: {{ startDotL }}px; top: {{ startDotT }}px;"></div>
+      <div class="{{ dotHold ? 'tapDotHold' : 'tapDot' }}" if="{{ dotVisible }}" style="left: {{ dotL }}px; top: {{ dotT }}px;"></div>
+
+      <div class="padPlaceholder" if="{{ !padReady }}">
+        <text class="f padPlaceholderT">{{ padEmptyTitle }}</text>
+        <text class="f padPlaceholderS">{{ padEmptySub }}</text>
+      </div>
+    </div>
+
+    <!-- 触控板顶部时间双击退出命中区（独立于触控区，避免误把退出点按发送到手机） -->
+    <div class="padClockHit" if="{{ mode === 'pad' && !showMenu }}" @click="onPadHeadTap"></div>
+
+    <!-- 未就绪态操作钮（与整屏触控区平级，避免误触穿透） -->
+    <div class="padEmptyBtn padEmptyRefresh" if="{{ mode === 'pad' && !padReady && !showMenu && protoMode !== 'v1' }}" @click="refreshCaps">
+      <text class="f padEmptyBtnT">刷新</text>
+    </div>
+    <div class="padEmptyBtn padEmptyKeys" if="{{ mode === 'pad' && !padReady && !showMenu }}" @click="switchMode('keys')">
+      <text class="f padEmptyBtnT">切到五键</text>
+    </div>
+    <div class="padEmptyStop" if="{{ mode === 'pad' && !padReady && !showMenu && hasActiveRun }}" @click="stopActive">
+      <text class="f stopMiniT">停止</text>
+    </div>
+
+    <!-- 已就绪态底部迷你悬浮胶囊（仅占极小边缘面积，不压缩整屏触控区域） -->
+    <div class="padMenuBtn {{ hasActiveRun ? 'padMenuBtnHalf' : '' }}" if="{{ mode === 'pad' && padReady && !showMenu }}" @click="openMenu">
+      <text class="f padMenuT">菜单</text>
+    </div>
+    <div class="padStopPill" if="{{ mode === 'pad' && padReady && !showMenu && hasActiveRun }}" @click="stopActive">
+      <text class="f padMenuT">停止</text>
+    </div>
+
+    <!-- 触控板控制菜单浮层（遮罩拦住触摸，避免操作菜单时误触手机） -->
+    <div class="padMenuPanel" if="{{ mode === 'pad' && showMenu }}" @touchstart="onMenuMaskTouch" @touchend="onMenuMaskTouch">
+      <div class="pmCard">
+        <div class="pmBtn pmR1C1" @click="switchMode('keys')"><text class="f pmBtnT">切到五键</text></div>
+        <div class="pmBtn pmR1C2" @click="refreshCaps"><text class="f pmBtnT">刷新</text></div>
+        <div class="pmBtn pmR2C1" style="background-color: {{ (suggestRotate || boardRotateDeg !== 0) ? '#0D6EFF' : '#262626' }};" @click="toggleRotate"><text class="f pmBtnT">{{ boardRotateDeg === 90 ? '还原' : '转90°' }}</text></div>
+        <div class="pmBtn pmR2C2" style="background-color: {{ keepOn ? 'rgba(13,110,255,0.36)' : '#262626' }};" @click="toggleKeep"><text class="f pmBtnT">常亮 {{ keepOn ? '开' : '关' }}</text></div>
+        <div class="pmBtn pmR3C1 pmStopBtn" if="{{ hasActiveRun }}" @click="stopActive"><text class="f pmBtnT">停止</text></div>
+        <div class="pmBtn pmR3C2" if="{{ hasActiveRun }}" @click="exitPage"><text class="f pmBtnT">退出</text></div>
+        <div class="pmBtnWide pmR3W" if="{{ !hasActiveRun }}" @click="exitPage"><text class="f pmBtnT">退出触屏器</text></div>
+        <div class="pmBtnWide pmR4W pmCloseBtn" @click="closeMenu"><text class="f pmBtnT">返回触控</text></div>
+      </div>
+    </div>
+
+    <backbtn if="{{ mode === 'keys' }}"></backbtn>
   </div></div>
 </template>
 
 <style>
 @import '../../common/styles/theme.css';
-/* 键帽：绝对定位、整数几何；中键圆形高亮（蓝底），其余深灰。 */
+
+/* 五键模式（绝对定位、整数几何，全控件 y >= 92） */
 .key { position: absolute; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
-.keyUp { left: 74px; top: 96px; width: 64px; height: 72px; }
-.keyLeft { left: 2px; top: 184px; width: 62px; height: 72px; }
-.keyMid { left: 74px; top: 188px; width: 64px; height: 64px; border-radius: 32px; background-color: #0D6EFF; }
-.keyRight { left: 148px; top: 184px; width: 62px; height: 72px; }
-.keyDown { left: 74px; top: 272px; width: 64px; height: 72px; }
-.keyT { font-size: 26px; color: #FFFFFF; }
-/* 状态行三态：等待手机连接 / 已连接 / 手机未响应 */
-.status { position: absolute; left: 0px; top: 354px; width: 212px; height: 24px; line-height: 24px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
-/* 回执提示行：成功「已执行」，失败按 reason 显示中文原因 */
-.notice { position: absolute; left: 0px; top: 378px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); }
-.toggle { position: absolute; height: 44px; border-radius: 22px; background-color: #262626; align-items: center; justify-content: center; }
-.keepBtn { left: 7px; top: 410px; width: 80px; }
-.motionBtn { left: 93px; top: 410px; width: 112px; }
-.toggleT { font-size: 16px; color: #FFFFFF; }
+.keyUp { left: 74px; top: 92px; width: 64px; height: 62px; }
+.keyLeft { left: 6px; top: 162px; width: 62px; height: 62px; }
+.keyMid { left: 74px; top: 162px; width: 64px; height: 62px; border-radius: 31px; background-color: #0D6EFF; }
+.keyRight { left: 144px; top: 162px; width: 62px; height: 62px; }
+.keyDown { left: 74px; top: 232px; width: 64px; height: 62px; }
+.keyT { font-size: 24px; color: #FFFFFF; }
+.status { position: absolute; left: 0px; top: 300px; width: 212px; height: 22px; line-height: 22px; text-align: center; font-size: 15px; color: rgba(255,255,255,0.72); }
+.notice { position: absolute; left: 0px; top: 322px; width: 212px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.55); lines: 1; text-overflow: ellipsis; }
+.toggle { position: absolute; height: 40px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.keepBtn { left: 6px; top: 348px; width: 92px; }
+.motionBtn { left: 104px; top: 348px; width: 102px; }
+.toggleT { font-size: 15px; color: #FFFFFF; }
+.modeSwitchBtn { position: absolute; left: 6px; top: 396px; width: 200px; height: 42px; border-radius: 21px; background-color: rgba(13,110,255,0.28); align-items: center; justify-content: center; }
+.modeSwitchHalf { width: 122px; }
+.stopMiniBtn { position: absolute; left: 134px; top: 396px; width: 72px; height: 42px; border-radius: 21px; background-color: #D93025; align-items: center; justify-content: center; }
+.modeSwitchT { font-size: 15px; color: #FFFFFF; }
+.stopMiniT { font-size: 15px; color: #FFFFFF; }
+
+/* 触控板进入前提醒卡片 */
+.padConfirmCard { position: absolute; left: 6px; top: 136px; width: 200px; height: 224px; border-radius: 24px; background-color: #161B26; }
+.pcTitle { position: absolute; left: 12px; top: 18px; width: 176px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; color: #4E87FF; lines: 1; }
+.pcMsg { position: absolute; left: 14px; top: 56px; width: 172px; height: 96px; line-height: 24px; text-align: center; font-size: 16px; color: #FFFFFF; }
+.pcBtn { position: absolute; top: 164px; width: 84px; height: 44px; border-radius: 22px; align-items: center; justify-content: center; }
+.pcOk { left: 12px; background-color: #0D6EFF; }
+.pcCancel { left: 104px; background-color: #2C2F3A; }
+.pcBtnT { font-size: 16px; color: #FFFFFF; lines: 1; }
+
+/* 触控板顶部时间双击退出命中区 */
+.padClockHit { position: absolute; left: 0px; top: 0px; width: 212px; height: 44px; }
+
+/* 触控板模式（整块手环屏幕直通映射，参考线与水印均不拦截触摸） */
+.padSurface { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; background-color: #05080F; }
+.gridV { position: absolute; top: 0px; width: 1px; background-color: rgba(255,255,255,0.12); }
+.gridH { position: absolute; left: 0px; height: 1px; background-color: rgba(255,255,255,0.12); }
+.topEdge { position: absolute; border-radius: 2px; }
+.padClock { position: absolute; left: 0px; top: 22px; width: 212px; height: 18px; line-height: 18px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); lines: 1; }
+.padInfo { position: absolute; left: 6px; top: 44px; width: 200px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: rgba(255,255,255,0.72); lines: 1; text-overflow: ellipsis; }
+.padNotice { position: absolute; left: 6px; top: 66px; width: 200px; height: 20px; line-height: 20px; text-align: center; font-size: 14px; color: #4E87FF; lines: 1; text-overflow: ellipsis; }
+.startDot { position: absolute; width: 10px; height: 10px; border-radius: 5px; background-color: rgba(255,255,255,0.42); }
+.tapDot { position: absolute; width: 14px; height: 14px; border-radius: 7px; background-color: rgba(78,135,255,0.88); }
+.tapDotHold { position: absolute; width: 26px; height: 26px; border-radius: 13px; background-color: rgba(255,149,0,0.82); }
+.padPlaceholder { position: absolute; left: 10px; top: 170px; width: 192px; height: 112px; align-items: center; justify-content: center; flex-direction: column; }
+.padPlaceholderT { font-size: 16px; color: #FFFFFF; text-align: center; }
+.padPlaceholderS { margin-top: 8px; font-size: 14px; color: rgba(255,255,255,0.60); text-align: center; }
+
+/* 未就绪态按钮 */
+.padEmptyBtn { position: absolute; left: 16px; width: 180px; height: 40px; border-radius: 20px; align-items: center; justify-content: center; }
+.padEmptyRefresh { top: 300px; background-color: #0D6EFF; }
+.padEmptyKeys { top: 348px; background-color: rgba(255,255,255,0.16); }
+.padEmptyStop { position: absolute; left: 16px; top: 396px; width: 180px; height: 40px; border-radius: 20px; background-color: #D93025; align-items: center; justify-content: center; }
+.padEmptyBtnT { font-size: 15px; color: #FFFFFF; lines: 1; }
+
+/* 已就绪态迷你悬浮控制胶囊 */
+.padMenuBtn { position: absolute; left: 74px; top: 432px; width: 64px; height: 30px; border-radius: 15px; background-color: rgba(255,255,255,0.18); align-items: center; justify-content: center; }
+.padMenuBtnHalf { left: 42px; width: 62px; }
+.padStopPill { position: absolute; left: 110px; top: 432px; width: 60px; height: 30px; border-radius: 15px; background-color: #D93025; align-items: center; justify-content: center; }
+.padMenuT { font-size: 14px; color: #FFFFFF; lines: 1; }
+
+/* 触控板控制菜单浮层 */
+.padMenuPanel { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; background-color: rgba(0,0,0,0.88); }
+.pmCard { position: absolute; left: 6px; top: 136px; width: 200px; height: 228px; border-radius: 22px; background-color: #161B26; }
+.pmBtn { position: absolute; width: 88px; height: 44px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.pmBtnWide { position: absolute; left: 8px; width: 184px; height: 44px; border-radius: 20px; background-color: #262626; align-items: center; justify-content: center; }
+.pmR1C1 { left: 8px; top: 14px; }
+.pmR1C2 { left: 104px; top: 14px; }
+.pmR2C1 { left: 8px; top: 66px; }
+.pmR2C2 { left: 104px; top: 66px; }
+.pmR3C1 { left: 8px; top: 118px; }
+.pmR3C2 { left: 104px; top: 118px; }
+.pmR3W { top: 118px; }
+.pmR4W { top: 170px; }
+.pmStopBtn { background-color: #D93025; }
+.pmCloseBtn { background-color: rgba(13,110,255,0.34); }
+.pmBtnT { font-size: 15px; color: #FFFFFF; lines: 1; }
 </style>
 
 <script>
@@ -51,58 +184,90 @@ import g from '../../utils/g'
 import life from '../../utils/pageLife'
 import interconnectUtil from '../../utils/ic'
 import remoteProtocol from '../../utils/remoteProtocol'
+import remotePad from '../../utils/remotePad'
+import remoteClient from '../../utils/remoteClient'
+import remoteGesture from '../../utils/remoteGesture'
 import accelHub from '../../utils/accelHub'
 import { createRemoteMotion } from '../../utils/remoteMotion'
+import { HEAD_EXIT_DOUBLE_TAP_MS } from '../../utils/homePaging'
+import { SCREEN } from '../../common/layout.js'
 
-/** 发指令后等回执的超时：2s 无 ack 判「手机未响应」。 */
-const ACK_TIMEOUT = 2000
+const MODE_KV_KEY = 'remoteMode'
+const PAD_INTRO_MS = 3200
+const DOT_HIDE_MS = 260
 
-/**
- * 页面内部状态：定时器与订阅句柄放模块闭包，不进 data 响应式代理。
- * seq 每次发送 +1、id 每次新生成，规避 interconnectCore 的 80ms 同文本去重。
- */
 const state = {
-  msgUnsub: null,
-  statusUnsub: null,
-  ackTimer: null,
+  client: null,
+  recognizer: null,
   motion: null,
   consumer: null,
   sensorTimer: null,
-  lightTimer: null
+  lightTimer: null,
+  padIntroTimer: null,
+  dotHideTimer: null,
+  downPt: null,
+  modeTouchedByUser: false,
+  introShownOnce: false
 }
 
-/** 连接状态三态 → 中文。 */
-function linkText(link) {
-  if (link === 'connected') return '已连接'
-  if (link === 'silent') return '手机未响应'
-  return '等待手机连接'
+function normalizeMode(v) {
+  return v === 'pad' ? 'pad' : 'keys'
 }
 
-/** 回执原因 → 中文提示（与协议 ERROR_TEXT 口径一致，按验收要求的简写）。 */
-function reasonText(reason) {
-  if (reason === remoteProtocol.ACK_REASONS.A11Y_DISABLED) return '请在手机开启无障碍'
-  if (reason === remoteProtocol.ACK_REASONS.SCREEN_OFF) return '手机已锁屏'
-  if (reason === remoteProtocol.ACK_REASONS.GESTURE_FAILED) return '手势注入失败'
-  return '已执行'
+function gestureLabelText(gEvt) {
+  if (!gEvt) return ''
+  if (gEvt.op === 'long_press') {
+    const sec = Math.round((gEvt.hold || 0) / 100) / 10
+    return '长按 ' + sec + 's'
+  }
+  return remoteClient.GESTURE_LABELS[gEvt.op] || '已发送'
 }
 
 export default life({
   data: {
     clock: '--:--',
+    mode: 'keys',
     link: 'waiting',
+    protoMode: 'unknown',
     statusText: '等待手机连接',
     notice: '',
     keepOn: true,
     motionOn: false,
     litKey: '',
-    seq: 0,
-    pendingId: ''
+    hasActiveRun: false,
+    activeRunId: '',
+    surfW: SCREEN.w,
+    surfH: SCREEN.h,
+    padReady: false,
+    padIntroActive: false,
+    padEmptyTitle: '等待手机屏幕信息',
+    padEmptySub: '连接后自动同步比例',
+    padInfoText: '等待手机连接',
+    gV1: 0,
+    gV2: 0,
+    gH1: 0,
+    gH2: 0,
+    topMarkL: 0,
+    topMarkT: 0,
+    topMarkW: 0,
+    topMarkH: 0,
+    boardRotateDeg: 0,
+    suggestRotate: false,
+    showMenu: false,
+    dotVisible: false,
+    dotHold: false,
+    dotL: 0,
+    dotT: 0,
+    startDotVisible: false,
+    startDotL: 0,
+    startDotT: 0
   },
 
   onShow() {
-    this.statusText = linkText(this.link)
-    this.arm()
-    // 进页默认保持常亮：bright:false 只开常亮、不动亮度；离开时 leave() 释放
+    this.statusText = remoteClient.linkText(this.link)
+    this.ensureRecognizer()
+    this.loadSavedMode()
+    this.armClient()
     if (this.keepOn) g.screen.enter({ bright: false, keepOn: true })
   },
 
@@ -112,111 +277,551 @@ export default life({
 
   onDestroy() {
     this.teardown()
+    state.modeTouchedByUser = false
+    state.introShownOnce = false
+  },
+
+  beforeBack() {
+    if (this.mode === 'pad') {
+      return true
+    }
+    if (this.mode === 'padConfirm') {
+      this.cancelPadConfirm()
+      return true
+    }
+    return false
   },
 
   teardown() {
+    this._padHeadTapAt = 0
+    this.clearPadTimers()
+    this.abortPadGesture('')
     this.stopMotion()
-    this.disarm()
+    if (state.client) {
+      state.client.stop()
+    }
     g.screen.leave()
   },
 
-  /** 订阅手机消息与连接状态（幂等）。 */
-  arm() {
-    if (!interconnectUtil.isReady()) interconnectUtil.init()
-    if (state.msgUnsub) return
-    state.msgUnsub = interconnectUtil.onMessage((text) => {
-      this.onMsg(text)
-    })
-    state.statusUnsub = interconnectUtil.onStatus((s) => {
-      if (s === 1 && this.link === 'waiting') this.setLink('connected')
-    })
-  },
-
-  disarm() {
-    if (state.msgUnsub) {
-      try { state.msgUnsub() } catch (e) {}
-      state.msgUnsub = null
+  clearPadTimers() {
+    if (state.padIntroTimer) {
+      clearTimeout(state.padIntroTimer)
+      state.padIntroTimer = null
     }
-    if (state.statusUnsub) {
-      try { state.statusUnsub() } catch (e) {}
-      state.statusUnsub = null
+    if (state.dotHideTimer) {
+      clearTimeout(state.dotHideTimer)
+      state.dotHideTimer = null
     }
-    this.clearAckTimer()
-    interconnectUtil.clearLastMessage()
+    this.padIntroActive = false
   },
 
-  setLink(link) {
-    this.link = link
-    this.statusText = linkText(link)
+  ensureRecognizer() {
+    if (state.recognizer) return
+    const page = this
+    state.recognizer = remoteGesture.createRemoteGestureRecognizer({
+      onHoldStart: (info) => {
+        if (!page.$valid || page.mode !== 'pad' || !page.padReady || page.showMenu) return
+        g.haptic.short()
+        page.dotHold = true
+        page.placeDot(info.x, info.y, true)
+        page.notice = '长按中…'
+      },
+      onGesture: (evt) => {
+        if (!page.$valid) return
+        page.submitRecognizedGesture(evt)
+      },
+      onCancel: (reason) => {
+        if (!page.$valid) return
+        page.hideDotsSoon()
+        if (reason === 'out-of-bounds') page.notice = '已越界取消'
+      }
+    })
   },
 
-  /** 收到手机消息：先认「已连接」，再按协议校验回执。 */
-  onMsg(text) {
-    if (!text) return
-    if (this.link === 'waiting') this.setLink('connected')
-    const p = remoteProtocol.parse(text)
-    if (!p.ok) return
-    const ack = remoteProtocol.validateAck(p.msg)
-    if (!ack.ok) return
-    if (ack.id !== this.pendingId) return
-    this.clearAckTimer()
-    this.pendingId = ''
-    this.setLink('connected')
-    if (ack.passed) {
-      this.notice = '已执行'
+  loadSavedMode() {
+    if (!g.kv || !g.kv.init) return
+    const page = this
+    g.kv.init(() => {
+      if (!page.$valid || state.modeTouchedByUser) return
+      const saved = g.kv.get(MODE_KV_KEY, 'keys')
+      const next = normalizeMode(saved) === 'pad' ? 'padConfirm' : 'keys'
+      if (next !== page.mode) {
+        page.mode = next
+        if (next === 'padConfirm') page.stopMotion()
+        page.refreshBoard()
+        page.syncPadLabels()
+      }
+    })
+  },
+
+  saveMode(next) {
+    if (!g.kv || !g.kv.set) return
+    g.kv.set(MODE_KV_KEY, next)
+    if (g.kv.flush) g.kv.flush()
+  },
+
+  armClient() {
+    if (!state.client) {
+      const page = this
+      state.client = remoteClient.createRemoteClient({
+        ic: interconnectUtil,
+        protocol: remoteProtocol,
+        onEvent: (evt) => {
+          if (page.$valid) page.onClientEvent(evt)
+        }
+      })
+    }
+    state.client.start()
+    this.link = state.client.getLink()
+    this.protoMode = state.client.getMode()
+    this.statusText = remoteClient.linkText(this.link)
+    this.refreshBoard()
+    this.syncPadLabels()
+  },
+
+  onClientEvent(evt) {
+    if (!evt) return
+    if (evt.type === 'link') {
+      this.link = evt.link
+      this.statusText = remoteClient.linkText(evt.link)
+      this.syncPadLabels()
       return
     }
-    this.notice = reasonText(ack.reason)
-    if (ack.reason === remoteProtocol.ACK_REASONS.A11Y_DISABLED) {
-      // 无障碍未开：双短振 + 顶部提示，比单次短振更明确
-      if (state.motion) state.motion.mute(Date.now(), 600)
-      g.haptic.pattern(2, 160)
+    if (evt.type === 'caps' || evt.type === 'status') {
+      this.protoMode = state.client ? state.client.getMode() : 'unknown'
+      const caps = evt.caps || evt.status
+      this.syncActiveRun(caps ? caps.activeRunId : '')
+      if (evt.layoutChanged || evt.rotationChanged) {
+        this.abortPadGesture('屏幕已旋转，请重试')
+        this.boardRotateDeg = 0
+      }
+      this.refreshBoard()
+      this.syncPadLabels()
+      return
+    }
+    if (evt.type === 'v1_fallback') {
+      this.protoMode = 'v1'
+      this.padReady = false
+      this.abortPadGesture('')
+      this.notice = evt.message || remoteClient.LEGACY_HINT
+      this.syncPadLabels()
+      return
+    }
+    if (evt.type === 'gesture_cancelled') {
+      if (evt.reason === 'stale-layout') {
+        if (state.recognizer) state.recognizer.cancel('')
+        this.hideDotsNow()
+        this.notice = '屏幕已变化，请重试'
+      }
+      return
+    }
+    if (evt.type === 'timeout') {
+      if (evt.kind !== 'stop' && evt.kind !== 'hello') {
+        this.notice = ''
+      }
+      return
+    }
+    if (evt.type === 'send_fail') {
+      this.notice = evt.text || '发送失败'
+      return
+    }
+    if (evt.type === 'receipt') {
+      if (state.client) this.syncActiveRun(state.client.getActiveRunId())
+      if (evt.state === remoteProtocol.STATES.RECEIVED || evt.state === remoteProtocol.STATES.RUNNING) {
+        return
+      }
+      this.notice = evt.text || '已执行'
+      if (evt.reason === remoteProtocol.REASONS.A11Y_DISABLED) {
+        if (state.motion) state.motion.mute(Date.now(), 600)
+        g.haptic.pattern(2, 160)
+      }
     }
   },
 
-  /** 按下五键之一：短振 + 编码 cmd + 发送 + 武装回执超时。 */
+  syncActiveRun(runId) {
+    const rid = runId || ''
+    this.activeRunId = rid
+    this.hasActiveRun = rid.length > 0
+  },
+
+  switchMode(nextMode) {
+    g.haptic.short()
+    const next = normalizeMode(nextMode)
+    state.modeTouchedByUser = true
+    this.showMenu = false
+    this._padHeadTapAt = 0
+    if (next === 'pad') {
+      if (this.mode === 'pad' || this.mode === 'padConfirm') return
+      this.stopMotion()
+      this.mode = 'padConfirm'
+      this.notice = ''
+      return
+    }
+    if (this.mode === 'keys') return
+    if (this.mode === 'pad') {
+      this.abortPadGesture('')
+      this.clearPadTimers()
+    }
+    this.mode = 'keys'
+    this.notice = ''
+    this.saveMode('keys')
+  },
+
+  confirmPadEnter() {
+    if (this.mode !== 'padConfirm') return
+    g.haptic.short()
+    state.modeTouchedByUser = true
+    state.introShownOnce = false
+    this.showMenu = false
+    this._padHeadTapAt = 0
+    this.stopMotion()
+    this.mode = 'pad'
+    this.notice = ''
+    this.saveMode('pad')
+    this.ensureRecognizer()
+    if (state.client && state.client.getMode() === 'unknown') {
+      state.client.sendHello()
+    }
+    this.refreshBoard()
+    this.syncPadLabels()
+  },
+
+  cancelPadConfirm() {
+    if (this.mode !== 'padConfirm') return
+    g.haptic.short()
+    state.modeTouchedByUser = true
+    this.showMenu = false
+    this._padHeadTapAt = 0
+    this.abortPadGesture('')
+    this.clearPadTimers()
+    this.mode = 'keys'
+    this.notice = ''
+    this.saveMode('keys')
+  },
+
+  /** 触控板界面双击顶部时间区域退出 */
+  onPadHeadTap() {
+    if (!this.$valid || this.mode !== 'pad' || this.showMenu) return
+    const now = Date.now()
+    const last = this._padHeadTapAt || 0
+    const elapsed = now - last
+    if (last && elapsed >= 0 && elapsed <= HEAD_EXIT_DOUBLE_TAP_MS) {
+      this._padHeadTapAt = 0
+      this.exitPage()
+      return
+    }
+    this._padHeadTapAt = now
+  },
+
+  armPadIntro() {
+    if (this.mode !== 'pad' || !this.padReady || state.introShownOnce) return
+    state.introShownOnce = true
+    this.padIntroActive = true
+    if (state.padIntroTimer) clearTimeout(state.padIntroTimer)
+    state.padIntroTimer = setTimeout(() => {
+      state.padIntroTimer = null
+      if (!this.$valid) return
+      this.padIntroActive = false
+      this.syncPadLabels()
+    }, PAD_INTRO_MS)
+  },
+
+  refreshBoard() {
+    if (!state.client) return
+    const caps = state.client.getCaps()
+    if (!caps || caps.w < 2 || caps.h < 2) {
+      this.padReady = false
+      return
+    }
+    const surf = { left: 0, top: 0, width: SCREEN.w, height: SCREEN.h }
+    this.surfW = SCREEN.w
+    this.surfH = SCREEN.h
+    this.suggestRotate = remotePad.shouldSuggestRotate(surf, caps.w, caps.h)
+    const gl = remotePad.gridLines(surf)
+    this.gV1 = gl ? gl.v1 : 0
+    this.gV2 = gl ? gl.v2 : 0
+    this.gH1 = gl ? gl.h1 : 0
+    this.gH2 = gl ? gl.h2 : 0
+    this.updateTopMarker(remotePad.topDirection(this.boardRotateDeg))
+    this.padReady = true
+    if (this.mode === 'pad') this.armPadIntro()
+  },
+
+  updateTopMarker(topDir) {
+    const t = 3
+    const padCircle = SCREEN.shape === 'circle' ? 10 : 0
+    if (topDir === remotePad.TOP_DIRS.RIGHT) {
+      this.topMarkL = SCREEN.w - t - padCircle
+      this.topMarkT = Math.round(SCREEN.h * 0.25)
+      this.topMarkW = t
+      this.topMarkH = Math.round(SCREEN.h * 0.5)
+      return
+    }
+    if (topDir === remotePad.TOP_DIRS.BOTTOM) {
+      this.topMarkL = Math.round(SCREEN.w * 0.25)
+      this.topMarkT = SCREEN.h - t - padCircle
+      this.topMarkW = Math.round(SCREEN.w * 0.5)
+      this.topMarkH = t
+      return
+    }
+    if (topDir === remotePad.TOP_DIRS.LEFT) {
+      this.topMarkL = padCircle
+      this.topMarkT = Math.round(SCREEN.h * 0.25)
+      this.topMarkW = t
+      this.topMarkH = Math.round(SCREEN.h * 0.5)
+      return
+    }
+    this.topMarkL = Math.round(SCREEN.w * 0.25)
+    this.topMarkT = padCircle
+    this.topMarkW = Math.round(SCREEN.w * 0.5)
+    this.topMarkH = t
+  },
+
+  syncPadLabels() {
+    if (this.protoMode === 'v1') {
+      this.padInfoText = remoteClient.LEGACY_HINT
+      this.padEmptyTitle = remoteClient.LEGACY_HINT
+      this.padEmptySub = '请切回五键或升级手机端'
+      return
+    }
+    const caps = state.client ? state.client.getCaps() : null
+    if (!caps || !this.padReady) {
+      this.padInfoText = remoteClient.linkText(this.link)
+      this.padEmptyTitle = this.link === 'silent' ? '手机未响应' : '等待手机屏幕信息'
+      this.padEmptySub = this.link === 'silent' ? '点下方刷新重试' : '连接后自动同步比例'
+      return
+    }
+    const dirTxt = remoteClient.topDirText(remotePad.topDirection(this.boardRotateDeg))
+    if (caps.rec) {
+      this.padInfoText = '手机正在录制手势'
+    } else if (!caps.a11y) {
+      this.padInfoText = '请开无障碍 · ' + dirTxt
+    } else if (this.padIntroActive) {
+      this.padInfoText = '轻点·双击·长按·滑动'
+    } else {
+      this.padInfoText = remoteClient.linkText(this.link) + ' · ' + dirTxt
+    }
+  },
+
+  openMenu() {
+    g.haptic.short()
+    this.abortPadGesture('')
+    this.showMenu = true
+  },
+
+  closeMenu() {
+    g.haptic.short()
+    this.showMenu = false
+  },
+
+  onMenuMaskTouch() {},
+
+  refreshCaps() {
+    g.haptic.short()
+    this.showMenu = false
+    if (state.client) {
+      this.notice = '正在刷新…'
+      state.client.sendHello()
+    }
+  },
+
+  toggleRotate() {
+    g.haptic.short()
+    this.abortPadGesture('')
+    this.boardRotateDeg = this.boardRotateDeg === 90 ? 0 : 90
+    this.showMenu = false
+    this.refreshBoard()
+    this.syncPadLabels()
+    this.notice = this.boardRotateDeg === 90 ? '已旋转 90°' : '已还原方向'
+  },
+
+  exitPage() {
+    g.haptic.short()
+    this.showMenu = false
+    g.router.back(this.$page)
+  },
+
+  abortPadGesture(msg) {
+    if (state.recognizer) state.recognizer.cancel('')
+    this.hideDotsNow()
+    if (state.client) state.client.cancelGesture('cancelled')
+    if (msg) this.notice = msg
+  },
+
+  placeDot(absX, absY, isHold) {
+    const size = isHold ? 26 : 14
+    const half = isHold ? 13 : 7
+    this.dotHold = !!isHold
+    this.dotL = Math.max(0, Math.min(SCREEN.w - size, Math.round(absX - half)))
+    this.dotT = Math.max(0, Math.min(SCREEN.h - size, Math.round(absY - half)))
+    this.dotVisible = true
+  },
+
+  placeStartDot(absX, absY) {
+    this.startDotL = Math.max(0, Math.min(SCREEN.w - 10, Math.round(absX - 5)))
+    this.startDotT = Math.max(0, Math.min(SCREEN.h - 10, Math.round(absY - 5)))
+    this.startDotVisible = true
+  },
+
+  hideDotsNow() {
+    if (state.dotHideTimer) {
+      clearTimeout(state.dotHideTimer)
+      state.dotHideTimer = null
+    }
+    state.downPt = null
+    this.dotVisible = false
+    this.dotHold = false
+    this.startDotVisible = false
+  },
+
+  hideDotsSoon() {
+    if (state.dotHideTimer) clearTimeout(state.dotHideTimer)
+    state.dotHideTimer = setTimeout(() => {
+      state.dotHideTimer = null
+      if (!this.$valid) return
+      state.downPt = null
+      this.dotVisible = false
+      this.dotHold = false
+      this.startDotVisible = false
+    }, DOT_HIDE_MS)
+  },
+
+  onPadTouchStart(e) {
+    if (this.mode !== 'pad' || this.showMenu || !this.padReady || !state.client) return
+    const caps = state.client.getCaps()
+    if (!caps) return
+    if (caps.rec) {
+      this.notice = '手机正在录制手势'
+      return
+    }
+    this.ensureRecognizer()
+    if (state.dotHideTimer) {
+      clearTimeout(state.dotHideTimer)
+      state.dotHideTimer = null
+    }
+    state.client.beginGesture()
+    const res = state.recognizer.start(e, {
+      width: SCREEN.w,
+      height: SCREEN.h,
+      rotateDeg: this.boardRotateDeg,
+      meta: { lv: caps.lv, rot: caps.rot }
+    })
+    if (!res) return
+    if (res.cancelled === 'out-of-bounds') {
+      state.client.cancelGesture('out-of-bounds')
+      this.notice = '已越界取消'
+      return
+    }
+    if (res.phase === 'single' && res.pt) {
+      state.downPt = { x: res.pt.x, y: res.pt.y }
+      this.startDotVisible = false
+      this.placeDot(res.pt.x, res.pt.y, false)
+      return
+    }
+    if (res.phase === 'pinch' && res.center) {
+      state.downPt = null
+      this.startDotVisible = false
+      this.placeDot(res.center.x, res.center.y, true)
+    }
+  },
+
+  onPadTouchMove(e) {
+    if (this.mode !== 'pad' || this.showMenu || !state.recognizer) return
+    const res = state.recognizer.move(e)
+    if (!res) return
+    if (res.phase === 'pinch' && res.center) {
+      this.placeDot(res.center.x, res.center.y, true)
+      return
+    }
+    if (res.phase === 'single') {
+      if (res.oob) return
+      if (res.moved && !this.startDotVisible && state.downPt) {
+        this.placeStartDot(state.downPt.x, state.downPt.y)
+      }
+      if (res.pt) {
+        this.placeDot(res.pt.x, res.pt.y, res.holdFired)
+      }
+    }
+  },
+
+  onPadTouchCancel(e) {
+    if (this.mode !== 'pad' || !state.recognizer) return
+    if (this.showMenu || !this.padReady || !state.client) {
+      this.abortPadGesture('')
+      return
+    }
+    const res = state.recognizer.cancelTouch(e)
+    if (!res) return
+    if (res.gesture) {
+      if (res.pt) this.placeDot(res.pt.x, res.pt.y, res.gesture.op === 'drag')
+      this.hideDotsSoon()
+      return
+    }
+    if (res.cancelled === 'out-of-bounds') {
+      this.hideDotsNow()
+      state.client.cancelGesture('out-of-bounds')
+      this.notice = '已越界取消'
+      return
+    }
+    if (res.cancelled) {
+      this.abortPadGesture('手势已取消')
+    }
+  },
+
+  onPadTouchEnd(e) {
+    if (this.mode !== 'pad' || !state.recognizer) return
+    const res = state.recognizer.end(e)
+    if (!res) return
+    if (res.phase === 'idle' || res.phase === 'wait_double') {
+      this.hideDotsSoon()
+    }
+  },
+
+  submitRecognizedGesture(gEvt) {
+    if (!gEvt || !state.client || this.mode !== 'pad' || !this.padReady) return
+    const caps = state.client.getCaps()
+    if (!caps || !gEvt.meta || gEvt.meta.lv !== caps.lv || gEvt.meta.rot !== caps.rot) {
+      this.notice = '屏幕已变化，请重试'
+      return
+    }
+    const params = {
+      op: gEvt.op,
+      lv: gEvt.meta.lv,
+      rot: gEvt.meta.rot,
+      x: gEvt.x,
+      y: gEvt.y
+    }
+    if (gEvt.path != null) params.path = gEvt.path
+    if (gEvt.dur != null) params.dur = gEvt.dur
+    if (gEvt.hold != null) params.hold = gEvt.hold
+    if (gEvt.scale != null) params.scale = gEvt.scale
+
+    if (gEvt.op !== 'long_press' && gEvt.op !== 'drag') {
+      g.haptic.short()
+    }
+    const res = state.client.sendTouch(params)
+    if (!res.ok) {
+      this.notice = res.text || '发送失败'
+    } else {
+      this.notice = gestureLabelText(gEvt)
+    }
+  },
+
+  stopActive() {
+    g.haptic.short()
+    if (!state.client) return
+    const res = state.client.sendStop(remoteProtocol.STOP_TARGETS.ALL, this.activeRunId)
+    this.notice = res.ok ? '已发送停止' : (res.text || '停止失败')
+  },
+
+  /** 按下五键之一：短振 + 编码 v1 cmd + 发送 + 多 ID 独立追踪回执。 */
   press(action) {
     if (state.motion) state.motion.mute(Date.now(), 400)
     g.haptic.short()
-    if (!interconnectUtil.isReady()) interconnectUtil.init()
-    if (!interconnectUtil.isReady()) {
-      this.notice = '手机未连接'
-      return
-    }
-    this.seq = remoteProtocol.nextSeq(this.seq)
-    const id = remoteProtocol.makeId()
-    const frame = remoteProtocol.encodeCmd(action, this.seq, { id: id })
-    if (!frame) {
-      this.notice = '指令编码失败'
-      return
-    }
-    const page = this
-    const sent = interconnectUtil.send(frame, () => {}, () => {
-      if (page.$valid) page.notice = '发送失败'
-    })
-    if (!sent) {
-      this.notice = '发送失败'
-      return
-    }
-    this.pendingId = id
-    this.armAckTimer()
-  },
-
-  armAckTimer() {
-    this.clearAckTimer()
-    state.ackTimer = setTimeout(() => {
-      state.ackTimer = null
-      if (!this.$valid) return
-      this.pendingId = ''
-      this.notice = ''
-      this.setLink('silent')
-    }, ACK_TIMEOUT)
-  },
-
-  clearAckTimer() {
-    if (state.ackTimer) {
-      clearTimeout(state.ackTimer)
-      state.ackTimer = null
+    if (!state.client) this.armClient()
+    const res = state.client.sendKey(action)
+    if (!res.ok) {
+      this.notice = res.text || '发送失败'
     }
   },
 
@@ -247,7 +852,6 @@ export default life({
       this.press(action)
     }
     accelHub.setConsumer(state.consumer)
-    // 部分固件不报订阅失败也不送帧，等不到首帧就退回点按。
     state.sensorTimer = setTimeout(() => this.sensorUnavailable(), 1800)
     if (!accelHub.ensureSubscribed()) this.sensorUnavailable()
   },
@@ -261,7 +865,6 @@ export default life({
     if (state.sensorTimer) clearTimeout(state.sensorTimer)
     if (state.lightTimer) clearTimeout(state.lightTimer)
     state.sensorTimer = state.lightTimer = null
-    // 翻页器为独立叶子页，关闭后释放自己持有的传感器。
     if (accelHub.clearConsumer(state.consumer)) accelHub.unsubscribe()
     state.consumer = state.motion = null
     this.motionOn = false

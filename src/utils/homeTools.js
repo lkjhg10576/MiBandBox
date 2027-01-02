@@ -2,11 +2,13 @@
  * 首页工具管理（置顶 / 收藏 / 隐藏）数据层。
  *
  * KV 键约定：
- *   'pinApps'  - 置顶工具 id 列表（上限 4 个，顺序 = 置顶操作先后）
- *   'favApps'  - 收藏工具 id 列表（无上限）
- *   'hideApps' - 隐藏工具 id 列表
+ *   'pinApps'   - 置顶工具 id 列表（上限 4 个，顺序 = 置顶操作先后）
+ *   'favApps'   - 收藏工具 id 列表（无上限）
+ *   'hideApps'  - 隐藏工具 id 列表
+ *   'homeOrder' - 自定义完整排序 id 列表（单栏 list / 原生双栏 grid / 大屏双栏 grid2 共用）
  *
  * 隐藏动作包含侧动作：把 id 同步移出 pinApps 与 favApps（数据层统一收口）。
+ * 置顶/隐藏工具仍保留在 homeOrder 原位置中，取消置顶或恢复显示后回到原排序位置。
  *
  * 注意：不使用 .find( 与 .includes(，保持全仓引擎兼容性约束。
  */
@@ -15,6 +17,7 @@ import g from './g.js'
 const PIN_KEY = 'pinApps'
 const FAV_KEY = 'favApps'
 const HIDE_KEY = 'hideApps'
+const ORDER_KEY = 'homeOrder'
 const MAX_PIN = 4
 
 const SETTINGS_TILE = {
@@ -40,16 +43,63 @@ function buildFavTile(favCount) {
 }
 
 /**
+ * 归一化自定义排序：去重、剔除未知/已删除 ID，新版本新增工具自动追加到末尾。
+ * @param {Array} rawOrder 原始顺序数组
+ * @param {Array} appsList 基础工具目录（含或不含 __ 占位格）
+ * @returns {Array<string>} 覆盖全部有效工具的完整 ID 排列
+ */
+function normalizeOrder(rawOrder, appsList) {
+  const defaultIds = []
+  const validMap = Object.create(null)
+  const list = appsList || []
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i]
+    if (!a || !a.id || typeof a.id !== 'string' || a.id.indexOf('__') === 0) continue
+    if (!validMap[a.id]) {
+      validMap[a.id] = true
+      defaultIds.push(a.id)
+    }
+  }
+  const seen = Object.create(null)
+  const out = []
+  if (Array.isArray(rawOrder)) {
+    for (let i = 0; i < rawOrder.length; i++) {
+      const id = rawOrder[i]
+      if (typeof id === 'string' && validMap[id] && !seen[id]) {
+        seen[id] = true
+        out.push(id)
+      }
+    }
+  }
+  for (let i = 0; i < defaultIds.length; i++) {
+    const id = defaultIds[i]
+    if (!seen[id]) {
+      seen[id] = true
+      out.push(id)
+    }
+  }
+  return out
+}
+
+/** 仅单栏 list、原生双栏 grid 与大屏双栏 grid2 应用自定义排序；三栏与分类保持原序。 */
+function customOrderEnabled(layout, homeCols) {
+  if (layout === 'list' || layout === 'grid2') return true
+  if (layout === 'grid') return homeCols !== 3
+  return false
+}
+
+/**
  * 构建首页主要布局（grid / grid2 / list）的数据列表
  * @param {Array} appsList 基础工具列表
- * @param {Object} prefs { pin, fav, hide }
+ * @param {Object} prefs { pin, fav, hide, order? }
  * @param {Object} [favTile] 可选的自定义收藏格
- * @returns {Array} [置顶工具] + [收藏格(有收藏时)] + [其余工具(去置顶去隐藏)] + [设置行]
+ * @returns {Array} [置顶工具] + [收藏格(有收藏时)] + [其余工具(自定义序或默认序，去置顶去隐藏)] + [设置行]
  */
 function buildMain(appsList, prefs, favTile) {
   const pin = (prefs && prefs.pin) || []
   const fav = (prefs && prefs.fav) || []
   const hide = (prefs && prefs.hide) || []
+  const rawOrder = (prefs && Array.isArray(prefs.order)) ? prefs.order : []
 
   const hideMap = {}
   for (let i = 0; i < hide.length; i++) {
@@ -98,12 +148,22 @@ function buildMain(appsList, prefs, favTile) {
     favRows.push(favTile || buildFavTile(fav.length))
   }
 
-  // 3. 其余工具（原 apps 序，去置顶去隐藏）
+  // 3. 其余工具（有自定义 order 时按归一化完整顺序排列，否则沿用默认 apps 序；去置顶去隐藏）
   const rest = []
-  for (let i = 0; i < tools.length; i++) {
-    const a = tools[i]
-    if (!pinMap[a.id] && !hideMap[a.id]) {
-      rest.push(a)
+  if (rawOrder.length > 0) {
+    const fullOrder = normalizeOrder(rawOrder, tools)
+    for (let i = 0; i < fullOrder.length; i++) {
+      const id = fullOrder[i]
+      if (!pinMap[id] && !hideMap[id] && appMap[id]) {
+        rest.push(appMap[id])
+      }
+    }
+  } else {
+    for (let i = 0; i < tools.length; i++) {
+      const a = tools[i]
+      if (!pinMap[a.id] && !hideMap[a.id]) {
+        rest.push(a)
+      }
     }
   }
 
@@ -179,8 +239,8 @@ function buildCatRows(catsList, appsList, prefs, favTile) {
 }
 
 /**
- * 读三组偏好设置
- * @param {Function} cb 回调参数为 { pin, fav, hide }
+ * 读四组偏好设置
+ * @param {Function} cb 回调参数为 { pin, fav, hide, order }
  */
 function read(cb) {
   if (typeof cb !== 'function') return
@@ -188,6 +248,7 @@ function read(cb) {
     const rawPin = g.kv.get(PIN_KEY, [])
     const rawFav = g.kv.get(FAV_KEY, [])
     const rawHide = g.kv.get(HIDE_KEY, [])
+    const rawOrder = g.kv.get(ORDER_KEY, [])
 
     const pin = []
     if (Array.isArray(rawPin)) {
@@ -213,7 +274,19 @@ function read(cb) {
       }
     }
 
-    cb({ pin, fav, hide })
+    const seenOrder = Object.create(null)
+    const order = []
+    if (Array.isArray(rawOrder)) {
+      for (let i = 0; i < rawOrder.length; i++) {
+        const id = rawOrder[i]
+        if (typeof id === 'string' && id && !seenOrder[id]) {
+          seenOrder[id] = true
+          order.push(id)
+        }
+      }
+    }
+
+    cb({ pin, fav, hide, order })
   })
 }
 
@@ -348,12 +421,15 @@ export {
   togglePin,
   toggleFav,
   toggleHide,
+  normalizeOrder,
+  customOrderEnabled,
   buildMain,
   buildCatRows,
   buildFavTile,
   PIN_KEY,
   FAV_KEY,
   HIDE_KEY,
+  ORDER_KEY,
   MAX_PIN,
   SETTINGS_TILE
 }
@@ -363,12 +439,15 @@ export default {
   togglePin,
   toggleFav,
   toggleHide,
+  normalizeOrder,
+  customOrderEnabled,
   buildMain,
   buildCatRows,
   buildFavTile,
   PIN_KEY,
   FAV_KEY,
   HIDE_KEY,
+  ORDER_KEY,
   MAX_PIN,
   SETTINGS_TILE
 }
